@@ -45,7 +45,6 @@ yarn-error.log
 # System files
 .DS_Store
 Thumbs.db
-
 # Python
 **/venv/
 **/.venv/
@@ -54,3 +53,5 @@ Thumbs.db
 **/*$py.class
 **/.pytest_cache/
 **/.mypy_cache/
+
+.angular/cache
