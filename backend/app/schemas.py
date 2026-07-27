@@ -28,6 +28,9 @@ class TokenResponse(BaseModel):
     user: UserResponse
 
 
+from pydantic import AliasGenerator
+from pydantic.alias_generators import to_camel
+
 # Transaction schemas
 class TransactionBase(BaseModel):
     period: datetime
@@ -39,6 +42,15 @@ class TransactionBase(BaseModel):
     flow_direction: Literal["Income", "Exp."]
     transaction_type: Optional[str] = None
 
+    model_config = {
+        "alias_generator": AliasGenerator(
+            validation_alias=to_camel,
+            serialization_alias=to_camel,
+        ),
+        "populate_by_name": True,
+        "from_attributes": True
+    }
+
 class TransactionCreate(TransactionBase):
     pass
 
@@ -47,8 +59,6 @@ class TransactionResponse(TransactionBase):
     user_id: UUID
     created_at: datetime
 
-    class Config:
-        from_attributes = True
 
 
 # Bulk Ledger batch schemas
