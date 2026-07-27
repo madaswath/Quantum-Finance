@@ -30,8 +30,9 @@ async def startup_event():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         # Dynamically execute raw SQL migration to add column in local setups safely
+        from sqlalchemy import text
         try:
-            await conn.execute("ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT TRUE")
+            await conn.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT TRUE"))
         except Exception:
             pass
 
