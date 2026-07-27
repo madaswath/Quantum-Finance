@@ -1,0 +1,5 @@
+{
+	"appId": "com.fiduciary.quantumwealth",
+	"appName": "Quantum Wealth",
+	"webDir": "../frontend/dist/app/browser"
+}
