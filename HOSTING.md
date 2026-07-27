@@ -1,80 +1,155 @@
-# Production Hosting Guide
+# Dockerization & Production Hosting Guide
 
-This guide outlines how to host the **BudgetBee** personal finance super-app in a live production environment.
-
----
-
-## 🏗️ Deployment Architecture
-
-BudgetBee consists of three main components:
-1.  **Frontend Client**: Angular 19 SPA (can be deployed as static files or SSR node servers).
-2.  **Backend API Service**: FastAPI Python app.
-3.  **Database**: PostgreSQL server.
+This guide details how to build Docker containers for **BudgetBee** and deploy it to a live cloud server (VPS like AWS EC2, DigitalOcean, or Linode) so other users can securely access it.
 
 ---
 
-## 1. 🗄️ Database Hosting (Supabase)
+## 🏗️ 1. Docker Architecture
 
-Since BudgetBee uses PostgreSQL (with pgvector for advanced search support), **Supabase** is the recommended hosting partner.
+BudgetBee has a pre-configured multi-container Docker structure via `docker-compose.yml` in the root workspace.
 
-1.  Sign up at [Supabase.com](https://supabase.com) and create a new project.
-2.  Navigate to **Settings -> Database -> Connection string**.
-3.  Copy the **URI connection string** (specifically choose the **Transaction Mode** on port `6543`).
-4.  Replace the protocol prefix with `postgresql+asyncpg://`. Your final URI will look like:
+### Core Services
+1.  **`backend-api`**: Runs the FastAPI app on port `8000`.
+2.  **`frontend`**: Serves the Angular SSR application on port `4000`.
+3.  **`fintech-db`**: PostgreSQL container with pgvector plugins for search support on port `5432`.
+
+### Dockerfile Definitions
+
+#### A. Backend (`backend/Dockerfile`)
+The backend compiles a lightweight python-slim image, installs dependencies, copies code, and mounts the ASGI server:
+```dockerfile
+FROM python:3.11-slim
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+#### B. Frontend (`frontend/Dockerfile`)
+The frontend uses a multi-stage node builder to compile Angular templates and run the Angular SSR Server:
+```dockerfile
+FROM node:20 AS build
+WORKDIR /usr/src/app
+COPY package*.json ./
+RUN npm install
+COPY . .
+RUN npm run build
+
+FROM node:20-alpine
+WORKDIR /usr/src/app
+COPY --from=build /usr/src/app/dist/app /usr/src/app/dist/app
+COPY package*.json ./
+RUN npm install --omit=dev
+EXPOSE 4000
+CMD ["npm", "run", "serve:ssr:app"]
+```
+
+---
+
+## 🚀 2. Deploying to a Live Cloud Server (VPS)
+
+Follow these steps to deploy on a Linux server (Ubuntu 22.04 LTS is recommended).
+
+### Step 1: Provision your Server & DNS
+1.  Launch a virtual machine on AWS EC2, DigitalOcean, or Linode (minimum 2GB RAM recommended).
+2.  Point your domain name DNS records to your server's public IP address:
+    *   `budgetbee.example.com` (Frontend) -> `YOUR_SERVER_IP`
+    *   `api.budgetbee.example.com` (Backend) -> `YOUR_SERVER_IP`
+
+### Step 2: Install Docker & Docker Compose
+SSH into your server and run:
+```bash
+sudo apt update && sudo apt upgrade -y
+# Install Docker
+sudo apt install docker.io -y
+sudo systemctl enable --now docker
+# Install Docker Compose
+sudo curl -L "https://github.com/docker/compose/releases/download/v2.20.2/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+sudo chmod +x /usr/local/bin/docker-compose
+```
+
+### Step 3: Clone Project & Configure Production Variables
+1.  Clone your project repository on the server.
+2.  Create a `.env` file in the root workspace folder:
     ```env
-    DATABASE_URL="postgresql+asyncpg://postgres.<tenant_id>:<password>@aws-0-us-east-1.pooler.supabase.com:6543/postgres"
+    GEMINI_API_KEY="your-gemini-api-key"
+    JWT_SECRET_KEY="generate-a-secure-random-key"
     ```
+
+3.  Configure `docker-compose.yml` environment variables to point to your live domains:
+    *   Under `backend-api` environment, change `FRONTEND_URL` to `https://budgetbee.example.com`.
+    *   Under `frontend` environment, change `BACKEND_URL` to `https://api.budgetbee.example.com`.
+
+### Step 4: Run the Application
+From the repository root on the server, execute:
+```bash
+docker-compose up -d --build
+```
+This builds and starts all containers in detached mode.
 
 ---
 
-## 2. ⚙️ Backend API Hosting (Render / Fly.io)
+## 🔒 3. Configure Reverse Proxy & SSL (Nginx & Let's Encrypt)
 
-You can host the FastAPI Python backend on platforms like **Render** or **Fly.io** using the provided `backend/Dockerfile` or native Python runtimes.
+To secure traffic with HTTPS and map domain names to ports `4000` (frontend) and `8000` (backend), install Nginx on the server.
 
-### Option A: Hosting on Render (Web Service)
-1.  Sign up at [Render.com](https://render.com) and click **New -> Web Service**.
-2.  Connect your GitHub repository.
-3.  Set the following configuration:
-    *   **Root Directory**: `backend`
-    *   **Runtime**: `Python 3.10+` (or select `Docker` to compile using `backend/Dockerfile`)
-    *   **Build Command**: `pip install -r requirements.txt`
-    *   **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-4.  Configure **Environment Variables**:
-    *   `DATABASE_URL`: Your Supabase connection string.
-    *   `GEMINI_API_KEY`: Your Gemini API access key from Google AI Studio.
-    *   `JWT_SECRET_KEY`: A cryptographically secure secret key string.
-    *   `ENVIRONMENT`: `production`
-    *   `FRONTEND_URL`: The URL of your deployed Angular frontend (e.g. `https://your-app.vercel.app`).
+### Step 1: Install Nginx
+```bash
+sudo apt install nginx -y
+```
 
----
+### Step 2: Setup Nginx Sites Config
+Create a configuration file: `/etc/nginx/sites-available/budgetbee`
+```nginx
+server {
+    server_name budgetbee.example.com;
 
-## 3. 🖥️ Frontend Hosting (Vercel / Netlify)
+    location / {
+        proxy_pass http://localhost:4000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
 
-The Angular frontend can be compiled into high-performance static assets and deployed for free on **Vercel** or **Netlify**.
+server {
+    server_name api.budgetbee.example.com;
 
-### Option A: Hosting on Vercel
-1.  Install the Vercel CLI globally or use the Vercel GitHub integration:
-    ```bash
-    npm install -g vercel
-    ```
-2.  Navigate to the `frontend/` directory and run:
-    ```bash
-    vercel
-    ```
-3.  Vercel will auto-detect the Angular project. Configure the settings:
-    *   **Build Command**: `npm run build`
-    *   **Output Directory**: `dist/app/browser` (or `dist/app` depending on version)
-4.  Add the **Environment Variable** to map frontend routing to your live backend:
-    *   Go to **Vercel Dashboard -> Settings -> Environment Variables**.
-    *   Add `BACKEND_URL` pointing to your deployed Render/Fly.io backend API (e.g. `https://budgetbee-api.onrender.com`).
-5.  Deploy to production:
-    ```bash
-    vercel --prod
-    ```
+    location / {
+        proxy_pass http://localhost:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_cache_bypass $http_upgrade;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
 
----
+Enable the configuration:
+```bash
+sudo ln -s /etc/nginx/sites-available/budgetbee /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl restart nginx
+```
 
-## 4. 🔗 CORS & Networking Configuration
-
-Once both backend and frontend domains are live:
-*   Ensure that your FastAPI backend has the frontend domain listed in its CORS configuration. Update your backend `FRONTEND_URL` environment variable to match the exact Vercel URL.
+### Step 3: Install Certbot & Generate SSL Certificates
+Let's Encrypt provides free SSL certificates. Run:
+```bash
+sudo apt install certbot python3-certbot-nginx -y
+sudo certbot --nginx -d budgetbee.example.com -d api.budgetbee.example.com
+```
+Follow the interactive prompts to enable automatic HTTPS redirects. Nginx is now fully configured! Your app is live at `https://budgetbee.example.com` and open for other users to register and use.
