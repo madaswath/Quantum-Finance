@@ -316,12 +316,6 @@
                 <mat-icon class="scale-75 text-cyan-400">category</mat-icon>
                 Custom Rules
               </button>
-              <!-- Import CSV Button -->
-              <button (click)="csvFileInput.click()" class="flex items-center gap-2 bg-[#121620] hover:bg-white/5 border border-white/10 text-slate-300 font-bold px-4 py-2 rounded-xl text-xs cursor-pointer transition-all">
-                <mat-icon class="scale-75 text-violet-400">upload_file</mat-icon>
-                Import CSV
-              </button>
-              <input type="file" (change)="onCSVFileSelected($event)" accept=".csv" #csvFileInput class="hidden">
               <!-- Add Transaction Button -->
               <button (click)="showAddTxModal.set(true)" class="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs cursor-pointer transition-all shadow-md shadow-emerald-500/10">
                 <mat-icon class="scale-75 font-bold">add</mat-icon>
@@ -407,16 +401,32 @@
                     </button>
                   </div>
                   
-                  <button (click)="subscriptionTier() === 'Free' ? showPlansModal.set(true) : exportFilteredToCSV()" 
-                          [class]="'flex items-center gap-1.5 text-slate-950 font-bold px-3 py-2 rounded-xl text-xs font-mono tracking-wider cursor-pointer transition-all shadow-md ' + 
-                                   (subscriptionTier() === 'Free' ? 'bg-slate-800 text-cyan-400 border border-cyan-400/20 hover:bg-slate-700' : 'bg-gradient-to-r from-cyan-400 to-teal-400 hover:from-cyan-300 hover:to-teal-300 shadow-cyan-400/10')">
-                    @if (subscriptionTier() === 'Free') {
-                      <mat-icon class="scale-75 text-sm font-bold text-cyan-400">lock</mat-icon>
-                    } @else {
-                      <mat-icon class="scale-75 text-sm font-bold">download</mat-icon>
-                    }
-                    <span>EXPORT</span>
-                  </button>
+                  <div class="flex items-center gap-2">
+                    <!-- Import Button -->
+                    <button (click)="subscriptionTier() === 'Free' ? showPlansModal.set(true) : csvFileInput.click()"
+                            [class]="'flex items-center gap-1.5 font-bold px-3 py-2 rounded-xl text-xs font-mono tracking-wider cursor-pointer transition-all shadow-md ' + 
+                                     (subscriptionTier() === 'Free' ? 'bg-slate-800 text-cyan-400 border border-cyan-400/20 hover:bg-slate-700' : 'bg-white/5 hover:bg-white/10 text-white border border-white/10')">
+                      @if (subscriptionTier() === 'Free') {
+                        <mat-icon class="scale-75 text-sm font-bold text-cyan-400">lock</mat-icon>
+                      } @else {
+                        <mat-icon class="scale-75 text-sm font-bold text-violet-400">upload_file</mat-icon>
+                      }
+                      <span>IMPORT</span>
+                    </button>
+                    <input type="file" (change)="onCSVFileSelected($event)" accept=".csv" #csvFileInput class="hidden">
+
+                    <!-- Export Button -->
+                    <button (click)="subscriptionTier() === 'Free' ? showPlansModal.set(true) : exportFilteredToCSV()" 
+                            [class]="'flex items-center gap-1.5 text-slate-950 font-bold px-3 py-2 rounded-xl text-xs font-mono tracking-wider cursor-pointer transition-all shadow-md ' + 
+                                     (subscriptionTier() === 'Free' ? 'bg-slate-800 text-cyan-400 border border-cyan-400/20 hover:bg-slate-700' : 'bg-gradient-to-r from-cyan-400 to-teal-400 hover:from-cyan-300 hover:to-teal-300 shadow-cyan-400/10')">
+                      @if (subscriptionTier() === 'Free') {
+                        <mat-icon class="scale-75 text-sm font-bold text-cyan-400">lock</mat-icon>
+                      } @else {
+                        <mat-icon class="scale-75 text-sm font-bold">download</mat-icon>
+                      }
+                      <span>EXPORT</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
