@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 from app.database import get_db
-from app.models import User, UserProfile
+from app.models import User
 from app.schemas import UserCreate, UserResponse, LoginRequest, TokenResponse
 from app.config import settings
 
@@ -44,16 +44,6 @@ async def register_user(user_data: UserCreate, db: AsyncSession = Depends(get_db
         hashed_password=hashed_pw
     )
     db.add(new_user)
-    await db.flush() # ensure new_user.id is populated
-    
-    default_profile = UserProfile(
-        user_id=new_user.id,
-        name="",
-        age=None,
-        income=None,
-        goals=[]
-    )
-    db.add(default_profile)
     await db.commit()
     await db.refresh(new_user)
     return new_user
@@ -69,11 +59,6 @@ async def login_user(login_data: LoginRequest, response: Response, db: AsyncSess
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password"
-        )
-    if hasattr(user, "is_active") and not user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your account has been deactivated by an administrator."
         )
     
     # Generate tokens
@@ -203,7 +188,4 @@ async def get_current_user(request: Request, db: AsyncSession = Depends(get_db))
     user = result.scalars().first()
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
-    if hasattr(user, "is_active") and not user.is_active:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User account is deactivated")
     return user
-

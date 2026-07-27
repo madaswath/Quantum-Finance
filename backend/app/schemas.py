@@ -14,6 +14,18 @@ class UserResponse(BaseModel):
     email: str
     created_at: datetime
 
+    @field_validator("email")
+    @classmethod
+    def mask_email_field(cls, v: str) -> str:
+        if "@" in v:
+            name, domain = v.split("@", 1)
+            if len(name) <= 2:
+                masked = name[0] + "*" * len(name)
+            else:
+                masked = name[0] + "*" * (len(name) - 2) + name[-1]
+            return f"{masked}@{domain}"
+        return v
+
     class Config:
         from_attributes = True
 
@@ -137,14 +149,6 @@ class UserProfileUpdate(BaseModel):
     income: Optional[Decimal] = None
     goals: Optional[List[MilestoneSchema]] = None
     is_premium: Optional[bool] = None
-    subscription_tier: Optional[str] = None
-    wallet_balance: Optional[Decimal] = None
-    current_theme: Optional[str] = None
-    layout_density: Optional[str] = None
-    current_language: Optional[str] = None
-    category_budgets: Optional[dict] = None
-    starting_balances: Optional[dict] = None
-    accounts: Optional[List[dict]] = None
 
 class UserProfileResponse(BaseModel):
     id: UUID
@@ -154,60 +158,8 @@ class UserProfileResponse(BaseModel):
     income: Optional[Decimal] = None
     goals: Optional[List[MilestoneSchema]] = None
     is_premium: bool = False
-    subscription_tier: str = "Free"
-    wallet_balance: Decimal = Decimal("0.00")
-    current_theme: str = "cyberpunk-slate"
-    layout_density: str = "cozy"
-    current_language: str = "en"
-    category_budgets: Optional[dict] = None
-    starting_balances: Optional[dict] = None
-    accounts: Optional[List[dict]] = None
     created_at: datetime
 
     class Config:
         from_attributes = True
-
-
-# Wallet Credit Schemas
-class WalletCreditRequest(BaseModel):
-    amount: Decimal = Field(..., gt=0)
-
-
-# Subscription Purchase Schemas
-class SubscriptionPurchaseRequest(BaseModel):
-    tier: Literal["Plus", "Pro"]
-
-
-# Administrative Finance Summary
-class AdminUserSummary(BaseModel):
-    email: str
-    subscription_tier: str
-    wallet_balance: Decimal
-    total_tokens: int
-    total_llm_cost: Decimal
-    is_active: bool = True
-
-class AdminFinanceResponse(BaseModel):
-    total_revenue: Decimal
-    total_wallet_balance: Decimal
-    total_llm_cost: Decimal
-    total_tokens_used: int
-    users: list[AdminUserSummary]
-
-class AdminToggleUserStatusRequest(BaseModel):
-    email: str
-    is_active: bool
-
-class AdminResetPasswordRequest(BaseModel):
-    email: str
-    new_password: str
-
-
-# Fiduciary Chatbot Schemas
-class ChatRequest(BaseModel):
-    message: str
-
-class ChatResponse(BaseModel):
-    response: str
-
 

@@ -5,7 +5,6 @@ from app.config import settings
 # Create async engine for PostgreSQL connection pool
 engine = create_async_engine(
     settings.DATABASE_URL,
-    connect_args={"statement_cache_size": 0},
     pool_size=20,
     max_overflow=10,
     pool_recycle=1800,

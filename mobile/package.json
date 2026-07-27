@@ -1,11 +1,11 @@
 {
-  "name": "quantum-finance-mobile",
+  "name": "budgetbee-mobile",
   "version": "1.0.0",
-  "private": true,
   "scripts": {
-    "sync": "cap sync",
-    "open:android": "cap open android",
-    "open:ios": "cap open ios"
+    "sync": "npx cap sync",
+    "open:android": "npx cap open android",
+    "open:ios": "npx cap open ios",
+    "build:mobile": "cd ../frontend && npm run build && cd ../mobile && npx cap sync"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.1",
@@ -13,7 +13,6 @@
     "@capacitor/ios": "^8.4.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.4.1",
-    "typescript": "~5.9.2"
+    "@capacitor/cli": "^8.4.1"
   }
 }

@@ -1,0 +1,5 @@
+{
+  "appId": "com.budgetbee.app",
+  "appName": "BudgetBee",
+  "webDir": "../frontend/dist/app/browser"
+}
