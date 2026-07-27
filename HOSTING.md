@@ -1,12 +1,12 @@
 # Dockerization & Production Hosting Guide
 
-This guide details how to build Docker containers for **BudgetBee** and deploy it to a live cloud server (VPS like AWS EC2, DigitalOcean, or Linode) so other users can securely access it.
+This guide details how to build Docker containers for **PocketFi** and deploy it to a live cloud server (VPS like AWS EC2, DigitalOcean, or Linode) so other users can securely access it.
 
 ---
 
 ## 🏗️ 1. Docker Architecture
 
-BudgetBee has a pre-configured multi-container Docker structure via `docker-compose.yml` in the root workspace.
+PocketFi has a pre-configured multi-container Docker structure via `docker-compose.yml` in the root workspace.
 
 ### Core Services
 1.  **`backend-api`**: Runs the FastAPI app on port `8000`.

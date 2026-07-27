@@ -326,7 +326,7 @@ export class App implements OnInit {
   chatbotVisible = signal<boolean>(false);
   chatbotQuery = signal<string>('');
   chatbotMessages = signal<{ sender: 'user' | 'bot'; text: string }[]>([
-    { sender: 'bot', text: 'Hello! I am your BudgetBee AI Fiduciary Assistant. Ask me anything about your net worth, goals, or budgets!' }
+    { sender: 'bot', text: 'Hello! I am your PocketFi AI Fiduciary Assistant. Ask me anything about your net worth, goals, or budgets!' }
   ]);
   chatbotLoading = signal<boolean>(false);
 
@@ -2062,7 +2062,7 @@ export class App implements OnInit {
       }
     } catch (e) {
       console.error(e);
-      this.chatbotMessages.update(msgs => [...msgs, { sender: 'bot', text: 'Network error connecting to BudgetBee AI.' }]);
+      this.chatbotMessages.update(msgs => [...msgs, { sender: 'bot', text: 'Network error connecting to PocketFi AI.' }]);
     } finally {
       this.chatbotLoading.set(false);
     }

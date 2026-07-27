@@ -93,7 +93,7 @@ async def chat_with_fiduciary(
         tx_str = "\n".join(tx_lines)
 
         system_instruction = (
-            "You are an elite, friendly, private banking fiduciary wealth chatbot named BudgetBee AI. "
+            "You are an elite, friendly, private banking fiduciary wealth chatbot named PocketFi AI. "
             "Your duty is to answer questions, guide financial decisions, and offer smart financial advice "
             "to the user based on their financial profile, budget limits, asset accounts, and recent transactions. "
             "Be concise, insightful, helpful, and polite. Make sure your advice aligns with fiduciary duties."
