@@ -45,7 +45,7 @@ async def generate_fiduciary_diagnostic(
         
         llm_usage = LLMUsage(
             user_id=current_user.id,
-            model="gemini-3.5-flash",
+            model="gemini-2.5-flash",
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,
             total_tokens=total_tokens,
@@ -113,7 +113,7 @@ async def chat_with_fiduciary(
         )
 
         response = diagnostic_engine.client.models.generate_content(
-            model='gemini-3.5-flash',
+            model='gemini-2.5-flash',
             contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=system_instruction,
@@ -131,7 +131,7 @@ async def chat_with_fiduciary(
             cost = Decimal(prompt_tokens) * Decimal("0.00001") + Decimal(completion_tokens) * Decimal("0.00004")
             llm_usage = LLMUsage(
                 user_id=current_user.id,
-                model="gemini-3.5-flash",
+                model="gemini-2.5-flash",
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
                 total_tokens=total_tokens,

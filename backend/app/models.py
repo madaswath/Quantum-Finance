@@ -155,7 +155,7 @@ class LLMUsage(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    model = Column(String(50), default="gemini-3.5-flash", nullable=False)
+    model = Column(String(50), default="gemini-2.5-flash", nullable=False)
     prompt_tokens = Column(Integer, default=0, nullable=False)
     completion_tokens = Column(Integer, default=0, nullable=False)
     total_tokens = Column(Integer, default=0, nullable=False)

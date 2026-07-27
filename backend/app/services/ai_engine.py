@@ -75,9 +75,9 @@ class FinancialDiagnosticEngine:
         )
 
         try:
-            # Call Gemini using the latest, non-deprecated gemini-3.5-flash model
+            # Call Gemini using the latest, non-deprecated gemini-2.5-flash model
             response = self.client.models.generate_content(
-                model='gemini-3.5-flash',
+                model='gemini-2.5-flash',
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     system_instruction=system_instruction,
