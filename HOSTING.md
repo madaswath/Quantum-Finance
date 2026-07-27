@@ -61,8 +61,8 @@ Follow these steps to deploy on a Linux server (Ubuntu 22.04 LTS is recommended)
 ### Step 1: Provision your Server & DNS
 1.  Launch a virtual machine on AWS EC2, DigitalOcean, or Linode (minimum 2GB RAM recommended).
 2.  Point your domain name DNS records to your server's public IP address:
-    *   `budgetbee.example.com` (Frontend) -> `YOUR_SERVER_IP`
-    *   `api.budgetbee.example.com` (Backend) -> `YOUR_SERVER_IP`
+    *   `pocketfi.example.com` (Frontend) -> `YOUR_SERVER_IP`
+    *   `api.pocketfi.example.com` (Backend) -> `YOUR_SERVER_IP`
 
 ### Step 2: Install Docker & Docker Compose
 SSH into your server and run:
@@ -85,8 +85,8 @@ sudo chmod +x /usr/local/bin/docker-compose
     ```
 
 3.  Configure `docker-compose.yml` environment variables to point to your live domains:
-    *   Under `backend-api` environment, change `FRONTEND_URL` to `https://budgetbee.example.com`.
-    *   Under `frontend` environment, change `BACKEND_URL` to `https://api.budgetbee.example.com`.
+    *   Under `backend-api` environment, change `FRONTEND_URL` to `https://pocketfi.example.com`.
+    *   Under `frontend` environment, change `BACKEND_URL` to `https://api.pocketfi.example.com`.
 
 ### Step 4: Run the Application
 From the repository root on the server, execute:
@@ -107,10 +107,10 @@ sudo apt install nginx -y
 ```
 
 ### Step 2: Setup Nginx Sites Config
-Create a configuration file: `/etc/nginx/sites-available/budgetbee`
+Create a configuration file: `/etc/nginx/sites-available/pocketfi`
 ```nginx
 server {
-    server_name budgetbee.example.com;
+    server_name pocketfi.example.com;
 
     location / {
         proxy_pass http://localhost:4000;
@@ -123,7 +123,7 @@ server {
 }
 
 server {
-    server_name api.budgetbee.example.com;
+    server_name api.pocketfi.example.com;
 
     location / {
         proxy_pass http://localhost:8000;
@@ -141,7 +141,7 @@ server {
 
 Enable the configuration:
 ```bash
-sudo ln -s /etc/nginx/sites-available/budgetbee /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/pocketfi /etc/nginx/sites-enabled/
 sudo nginx -t
 sudo systemctl restart nginx
 ```
@@ -150,6 +150,6 @@ sudo systemctl restart nginx
 Let's Encrypt provides free SSL certificates. Run:
 ```bash
 sudo apt install certbot python3-certbot-nginx -y
-sudo certbot --nginx -d budgetbee.example.com -d api.budgetbee.example.com
+sudo certbot --nginx -d pocketfi.example.com -d api.pocketfi.example.com
 ```
-Follow the interactive prompts to enable automatic HTTPS redirects. Nginx is now fully configured! Your app is live at `https://budgetbee.example.com` and open for other users to register and use.
+Follow the interactive prompts to enable automatic HTTPS redirects. Nginx is now fully configured! Your app is live at `https://pocketfi.example.com` and open for other users to register and use.
