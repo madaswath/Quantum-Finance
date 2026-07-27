@@ -46,3 +46,25 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 .angular/cache
+
+# Python Virtual Environments & Cache
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Frontend Build & Cache
+frontend/dist/
+frontend/.angular/cache/
+frontend/quantum_wealth_db.json
+
+# Capacitor Mobile Build Outputs & User Preferences
+mobile/android/app/build/
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/capacitor-cordova-android-plugins/
+mobile/ios/App/App.xcodeproj/xcuserdata/
+mobile/ios/App/App.xcodeproj/project.xcworkspace/xcuserdata/
+mobile/ios/App/CapApp-SPM/.swiftpm/
+mobile/ios/capacitor-cordova-ios-plugins/
+
