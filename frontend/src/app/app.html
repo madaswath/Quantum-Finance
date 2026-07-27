@@ -316,6 +316,12 @@
                 <mat-icon class="scale-75 text-cyan-400">category</mat-icon>
                 Custom Rules
               </button>
+              <!-- Import CSV Button -->
+              <button (click)="csvFileInput.click()" class="flex items-center gap-2 bg-[#121620] hover:bg-white/5 border border-white/10 text-slate-300 font-bold px-4 py-2 rounded-xl text-xs cursor-pointer transition-all">
+                <mat-icon class="scale-75 text-violet-400">upload_file</mat-icon>
+                Import CSV
+              </button>
+              <input type="file" (change)="onCSVFileSelected($event)" accept=".csv" #csvFileInput class="hidden">
               <!-- Add Transaction Button -->
               <button (click)="showAddTxModal.set(true)" class="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs cursor-pointer transition-all shadow-md shadow-emerald-500/10">
                 <mat-icon class="scale-75 font-bold">add</mat-icon>

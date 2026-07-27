@@ -1041,6 +1041,105 @@ export class App implements OnInit {
     this.showCheckoutModal.set(false);
   }
 
+  async onCSVFileSelected(event: Event) {
+    const target = event.target as HTMLInputElement;
+    if (!target.files || target.files.length === 0) return;
+    const file = target.files[0];
+    
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const csvText = e.target?.result as string;
+      if (!csvText) return;
+      
+      const parsedTransactions = this.parseCSVToTransactions(csvText);
+      if (parsedTransactions.length === 0) {
+        alert('No valid transactions found in the CSV. Please check formatting and headers (expected: Date/Period, Account/Source, Category, Amount, Flow/Direction).');
+        return;
+      }
+      
+      const userToken = this.token();
+      if (!userToken) return;
+      
+      try {
+        const res = await fetch(this.getApiUrl('/api/transactions/batch'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${userToken}`
+          },
+          body: JSON.stringify({ transactions: parsedTransactions })
+        });
+        
+        if (res.ok) {
+          alert(`Successfully imported ${parsedTransactions.length} transactions!`);
+          this.loadTransactions();
+        } else {
+          const data = await res.json();
+          alert(data.detail || 'Failed to upload batch transactions.');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Network error uploading batch transactions.');
+      }
+    };
+    reader.readAsText(file);
+    target.value = '';
+  }
+
+  parseCSVToTransactions(text: string): any[] {
+    const lines = text.split(/\r?\n/);
+    if (lines.length < 2) return [];
+    
+    const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+    
+    const dateIdx = headers.findIndex(h => h.includes('date') || h.includes('period'));
+    const sourceIdx = headers.findIndex(h => h.includes('source') || h.includes('account'));
+    const categoryIdx = headers.findIndex(h => h.includes('category'));
+    const subcategoryIdx = headers.findIndex(h => h.includes('subcategory'));
+    const noteIdx = headers.findIndex(h => h.includes('note'));
+    const amountIdx = headers.findIndex(h => h.includes('amount'));
+    const flowIdx = headers.findIndex(h => h.includes('flow') || h.includes('direction'));
+    const typeIdx = headers.findIndex(h => h.includes('type'));
+    
+    if (dateIdx === -1 || sourceIdx === -1 || categoryIdx === -1 || amountIdx === -1 || flowIdx === -1) {
+      console.error('Missing required CSV headers. Expected: Date/Period, Account/Source, Category, Amount, Flow/Direction');
+      return [];
+    }
+    
+    const transactions = [];
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      
+      const cols = line.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+      if (cols.length < headers.length) continue;
+      
+      const rawDate = cols[dateIdx];
+      let period = new Date().toISOString();
+      if (rawDate) {
+        const d = new Date(rawDate);
+        if (!isNaN(d.getTime())) {
+          period = d.toISOString();
+        }
+      }
+      
+      const amountVal = parseFloat(cols[amountIdx]);
+      if (isNaN(amountVal) || amountVal <= 0) continue;
+      
+      transactions.push({
+        period: period,
+        accountSource: cols[sourceIdx] || 'Cash',
+        category: cols[categoryIdx] || 'General',
+        subcategory: subcategoryIdx !== -1 ? cols[subcategoryIdx] : 'General',
+        note: noteIdx !== -1 ? cols[noteIdx] : '',
+        amount: amountVal,
+        flowDirection: cols[flowIdx].toLowerCase().includes('in') ? 'Income' : 'Exp.',
+        transactionType: typeIdx !== -1 ? cols[typeIdx] : undefined
+      });
+    }
+    return transactions;
+  }
+
   async confirmPremiumUpgrade() {
     const tier = this.checkoutPlan();
     const cycle = this.checkoutBilling();
