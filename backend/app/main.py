@@ -29,6 +29,12 @@ async def startup_event():
     from app.models import Base
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        # Dynamically execute raw SQL migration to add column in local setups safely
+        try:
+            await conn.execute("ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT TRUE")
+        except Exception:
+            pass
+
 
 # Mount Routes
 from app.routes import auth, transactions, advisor, categorization_rules, user_profiles, wallet, admin

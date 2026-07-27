@@ -16,6 +16,7 @@ class User(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     is_deleted = Column(Boolean, default=False, nullable=False)
     deleted_at = Column(DateTime(timezone=True), nullable=True)
+    is_active = Column(Boolean, default=True, server_default="true", nullable=False)
 
     transactions = relationship("Transaction", back_populates="user", cascade="all, delete-orphan")
     categorization_rules = relationship("CategorizationRule", back_populates="user", cascade="all, delete-orphan")
@@ -23,6 +24,7 @@ class User(Base):
     subscription_payments = relationship("SubscriptionPayment", back_populates="user", cascade="all, delete-orphan")
     wallet_transactions = relationship("WalletTransaction", back_populates="user", cascade="all, delete-orphan")
     llm_usages = relationship("LLMUsage", back_populates="user", cascade="all, delete-orphan")
+
 
 
 class Transaction(Base):

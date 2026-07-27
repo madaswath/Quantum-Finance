@@ -1028,7 +1028,12 @@ export class App implements OnInit {
     this.saveUserProfile();
   }
 
-  openCheckout() {
+  checkoutPlan = signal<'Plus' | 'Pro'>('Pro');
+  checkoutBilling = signal<'monthly' | 'yearly'>('monthly');
+
+  openCheckout(plan: 'Plus' | 'Pro' = 'Pro') {
+    this.checkoutPlan.set(plan);
+    this.checkoutBilling.set(this.billingCycle());
     this.showCheckoutModal.set(true);
   }
 
@@ -1036,9 +1041,64 @@ export class App implements OnInit {
     this.showCheckoutModal.set(false);
   }
 
-  confirmPremiumUpgrade() {
-    this.purchaseSubscription('Pro');
-    this.showCheckoutModal.set(false);
+  async confirmPremiumUpgrade() {
+    const tier = this.checkoutPlan();
+    const cycle = this.checkoutBilling();
+    let cost = 0;
+    if (tier === 'Plus') {
+      cost = cycle === 'monthly' ? 99 : 79 * 12;
+    } else {
+      cost = cycle === 'monthly' ? 199 : 159 * 12;
+    }
+
+    this.isProcessingWallet.set(true);
+    this.walletError.set('');
+    this.walletSuccess.set('');
+    const userToken = this.token();
+    if (!userToken) return;
+
+    try {
+      // 1. Credit wallet dynamically
+      const creditRes = await fetch(this.getApiUrl('/api/wallet/credit'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${userToken}`
+        },
+        body: JSON.stringify({ amount: cost })
+      });
+      if (!creditRes.ok) {
+        const errData = await creditRes.json();
+        this.walletError.set(errData.detail || 'Sandbox credit transaction failed.');
+        return;
+      }
+      
+      // 2. Purchase subscription immediately
+      const subRes = await fetch(this.getApiUrl('/api/wallet/purchase-subscription'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${userToken}`
+        },
+        body: JSON.stringify({ tier })
+      });
+      const subData = await subRes.json();
+      if (subRes.ok) {
+        this.walletBalance.set(Number(subData.wallet_balance) || 0);
+        this.subscriptionTier.set(subData.subscription_tier || 'Free');
+        this.walletSuccess.set(`Live Sandbox Billing Complete! Billed ₹${cost}.`);
+        this.showCheckoutModal.set(false);
+        this.loadTransactions();
+        setTimeout(() => this.walletSuccess.set(''), 5000);
+      } else {
+        this.walletError.set(subData.detail || 'Failed to complete subscription upgrade.');
+      }
+    } catch (e) {
+      console.error(e);
+      this.walletError.set('Network error during sandbox payment checkout.');
+    } finally {
+      this.isProcessingWallet.set(false);
+    }
   }
 
   // Wallet and Administrative methods
@@ -1129,6 +1189,7 @@ export class App implements OnInit {
       wallet_balance: number;
       total_tokens: number;
       total_llm_cost: number;
+      is_active: boolean;
     }[];
   } | null>(null);
   isLoadingAdminReport = signal<boolean>(false);
@@ -1175,6 +1236,57 @@ export class App implements OnInit {
     } catch (e) {
       console.error(e);
       alert('Network error updating user tier.');
+    }
+  }
+
+  async toggleUserActive(email: string, isActive: boolean) {
+    const userToken = this.token();
+    if (!userToken) return;
+    try {
+      const res = await fetch(this.getApiUrl('/api/admin/toggle-user-status'), {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${userToken}`
+        },
+        body: JSON.stringify({ email, is_active: isActive })
+      });
+      if (res.ok) {
+        this.loadAdminFinanceReport();
+      } else {
+        const data = await res.json();
+        alert(data.detail || 'Failed to toggle user status.');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Network error toggling user status.');
+    }
+  }
+
+  async adminResetPassword(email: string) {
+    const newPassword = prompt(`Enter new password for ${email}:`);
+    if (!newPassword || !newPassword.trim()) return;
+
+    const userToken = this.token();
+    if (!userToken) return;
+    try {
+      const res = await fetch(this.getApiUrl('/api/admin/reset-user-password'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${userToken}`
+        },
+        body: JSON.stringify({ email, new_password: newPassword })
+      });
+      if (res.ok) {
+        alert(`Successfully reset password for ${email}!`);
+      } else {
+        const data = await res.json();
+        alert(data.detail || 'Failed to reset user password.');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Network error resetting user password.');
     }
   }
 

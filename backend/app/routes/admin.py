@@ -57,13 +57,15 @@ async def get_company_finance(
             u_tokens = usage_row[0] or 0
             u_cost = usage_row[1] or Decimal("0.000000")
 
+        is_act = u.is_active if hasattr(u, "is_active") else True
         user_summaries.append(
             AdminUserSummary(
                 email=u.email,
                 subscription_tier=tier,
                 wallet_balance=w_bal,
                 total_tokens=u_tokens,
-                total_llm_cost=u_cost
+                total_llm_cost=u_cost,
+                is_active=is_act
             )
         )
 
@@ -100,3 +102,44 @@ async def update_user_tier(
         
     await db.commit()
     return {"status": "success", "email": email, "subscription_tier": tier}
+
+from app.routes.auth import get_password_hash
+from app.schemas import AdminToggleUserStatusRequest, AdminResetPasswordRequest
+
+@router.put("/toggle-user-status")
+async def toggle_user_status(
+    payload: AdminToggleUserStatusRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    if current_user.email.lower() not in ["madaswath@gmail.com", "aswathramana@gmail.com"] and "admin" not in current_user.email.lower():
+        raise HTTPException(status_code=403, detail="Forbidden: Administrative access required")
+        
+    user_query = await db.execute(select(User).filter(User.email == payload.email.lower()))
+    target_user = user_query.scalars().first()
+    if not target_user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    target_user.is_active = payload.is_active
+    await db.commit()
+    return {"status": "success", "email": payload.email, "is_active": payload.is_active}
+
+@router.post("/reset-user-password")
+async def reset_user_password(
+    payload: AdminResetPasswordRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    if current_user.email.lower() not in ["madaswath@gmail.com", "aswathramana@gmail.com"] and "admin" not in current_user.email.lower():
+        raise HTTPException(status_code=403, detail="Forbidden: Administrative access required")
+        
+    user_query = await db.execute(select(User).filter(User.email == payload.email.lower()))
+    target_user = user_query.scalars().first()
+    if not target_user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    hashed_pw = get_password_hash(payload.new_password)
+    target_user.hashed_password = hashed_pw
+    await db.commit()
+    return {"status": "success", "email": payload.email, "message": "Password reset successfully"}
+
