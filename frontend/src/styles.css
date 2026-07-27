@@ -129,15 +129,14 @@ body {
   --mesh-1: radial-gradient(circle at 10% 20%, rgba(16, 185, 129, 0.08) 0%, transparent 60%);
   --mesh-2: radial-gradient(circle at 90% 80%, rgba(20, 184, 166, 0.08) 0%, transparent 60%);
 }
-
 .theme-aurora-purple {
   --bg-app: #08031a;
   --text-main: #fcfaff;
   --text-muted: #e9d5ff;
-  --accent: #d946ef; /* fuchsia-500 */
-  --accent-hover: #f0abfc; /* fuchsia-400 */
+  --accent: #d946ef;
+  --accent-hover: #f0abfc;
   --accent-rgb: 217, 70, 239;
-  --secondary: #6366f1; /* indigo-500 */
+  --secondary: #6366f1;
   --secondary-rgb: 99, 102, 241;
   --card-bg: rgba(255, 255, 255, 0.03);
   --card-border: rgba(255, 255, 255, 0.08);
@@ -145,7 +144,6 @@ body {
   --mesh-1: radial-gradient(circle at 10% 20%, rgba(217, 70, 239, 0.08) 0%, transparent 60%);
   --mesh-2: radial-gradient(circle at 90% 80%, rgba(99, 102, 241, 0.08) 0%, transparent 60%);
 }
-
 .theme-nordic-light {
   --bg-app: #f8fafc;
   --text-main: #0f172a;
@@ -162,31 +160,86 @@ body {
   --mesh-2: radial-gradient(circle at 90% 80%, rgba(79, 70, 229, 0.04) 0%, transparent 60%);
 }
 
+.theme-crimson-rust {
+  --bg-app: #180509;
+  --text-main: #ffebee;
+  --text-muted: #ffcdd2;
+  --accent: #f43f5e; /* rose-500 */
+  --accent-hover: #fda4af; /* rose-300 */
+  --accent-rgb: 244, 63, 94;
+  --secondary: #f97316; /* orange-500 */
+  --secondary-rgb: 249, 115, 22;
+  --card-bg: rgba(255, 255, 255, 0.03);
+  --card-border: rgba(255, 255, 255, 0.08);
+  --card-text: #ffebee;
+  --mesh-1: radial-gradient(circle at 10% 20%, rgba(244, 63, 94, 0.08) 0%, transparent 60%);
+  --mesh-2: radial-gradient(circle at 90% 80%, rgba(249, 115, 22, 0.08) 0%, transparent 60%);
+}
+
+.theme-midnight-amber {
+  --bg-app: #0f0b03;
+  --text-main: #fef3c7;
+  --text-muted: #fde68a;
+  --accent: #f59e0b; /* amber-500 */
+  --accent-hover: #fcd34d; /* amber-300 */
+  --accent-rgb: 245, 158, 11;
+  --secondary: #ea580c; /* orange-600 */
+  --secondary-rgb: 234, 88, 12;
+  --card-bg: rgba(255, 255, 255, 0.03);
+  --card-border: rgba(255, 255, 255, 0.08);
+  --card-text: #fef3c7;
+  --mesh-1: radial-gradient(circle at 10% 20%, rgba(245, 158, 11, 0.08) 0%, transparent 60%);
+  --mesh-2: radial-gradient(circle at 90% 80%, rgba(234, 88, 12, 0.08) 0%, transparent 60%);
+}
+
 /* Map CSS variables to layout */
-.theme-cyberpunk-slate, .theme-fiduciary-emerald, .theme-aurora-purple, .theme-nordic-light {
+.theme-cyberpunk-slate, .theme-fiduciary-emerald, .theme-aurora-purple, .theme-nordic-light, .theme-crimson-rust, .theme-midnight-amber {
   background-color: var(--bg-app) !important;
   color: var(--text-main) !important;
 }
 
+/* Sidebar & Layout wrapper theme backgrounds overrides */
+.theme-cyberpunk-slate aside, .theme-cyberpunk-slate .bg-\[\#0c1017\] { background-color: #0c1017 !important; }
+.theme-fiduciary-emerald aside, .theme-fiduciary-emerald .bg-\[\#0c1017\] { background-color: #01150e !important; }
+.theme-aurora-purple aside, .theme-aurora-purple .bg-\[\#0c1017\] { background-color: #050212 !important; }
+.theme-nordic-light aside, .theme-nordic-light .bg-\[\#0c1017\] { background-color: #f1f5f9 !important; border-color: rgba(15, 23, 42, 0.1) !important; }
+.theme-crimson-rust aside, .theme-crimson-rust .bg-\[\#0c1017\] { background-color: #120306 !important; }
+.theme-midnight-amber aside, .theme-midnight-amber .bg-\[\#0c1017\] { background-color: #0b0702 !important; }
+
+.theme-cyberpunk-slate .bg-\[\#080b11\], .theme-cyberpunk-slate .flex.min-h-screen { background-color: #080b11 !important; }
+.theme-fiduciary-emerald .bg-\[\#080b11\], .theme-fiduciary-emerald .flex.min-h-screen { background-color: #020c08 !important; }
+.theme-aurora-purple .bg-\[\#080b11\], .theme-aurora-purple .flex.min-h-screen { background-color: #03010b !important; }
+.theme-nordic-light .bg-\[\#080b11\], .theme-nordic-light .flex.min-h-screen { background-color: #ffffff !important; }
+.theme-crimson-rust .bg-\[\#080b11\], .theme-crimson-rust .flex.min-h-screen { background-color: #0e0204 !important; }
+.theme-midnight-amber .bg-\[\#080b11\], .theme-midnight-amber .flex.min-h-screen { background-color: #070501 !important; }
+
+/* Cards background overrides */
+.theme-cyberpunk-slate .glass-card, .theme-cyberpunk-slate .bg-\[\#121620\], .theme-cyberpunk-slate .bg-\[\#121620\]\/50 { background-color: rgba(18, 22, 32, 0.6) !important; }
+.theme-fiduciary-emerald .glass-card, .theme-fiduciary-emerald .bg-\[\#121620\], .theme-fiduciary-emerald .bg-\[\#121620\]\/50 { background-color: rgba(2, 31, 21, 0.6) !important; }
+.theme-aurora-purple .glass-card, .theme-aurora-purple .bg-\[\#121620\], .theme-aurora-purple .bg-\[\#121620\]\/50 { background-color: rgba(15, 7, 36, 0.6) !important; }
+.theme-nordic-light .glass-card, .theme-nordic-light .bg-\[\#121620\], .theme-nordic-light .bg-\[\#121620\]\/50 { background-color: rgba(255, 255, 255, 0.8) !important; border-color: rgba(15, 23, 42, 0.08) !important; }
+.theme-crimson-rust .glass-card, .theme-crimson-rust .bg-\[\#121620\], .theme-crimson-rust .bg-\[\#121620\]\/50 { background-color: rgba(36, 8, 14, 0.6) !important; }
+.theme-midnight-amber .glass-card, .theme-midnight-amber .bg-\[\#121620\], .theme-midnight-amber .bg-\[\#121620\]\/50 { background-color: rgba(30, 22, 6, 0.6) !important; }
+
 /* Specific class overrides */
-.theme-cyberpunk-slate .mesh-gradient, .theme-fiduciary-emerald .mesh-gradient, .theme-aurora-purple .mesh-gradient, .theme-nordic-light .mesh-gradient {
+.theme-cyberpunk-slate .mesh-gradient, .theme-fiduciary-emerald .mesh-gradient, .theme-aurora-purple .mesh-gradient, .theme-nordic-light .mesh-gradient, .theme-crimson-rust .mesh-gradient, .theme-midnight-amber .mesh-gradient {
   background: var(--mesh-1) !important;
 }
-.theme-cyberpunk-slate .mesh-gradient-2, .theme-fiduciary-emerald .mesh-gradient-2, .theme-aurora-purple .mesh-gradient-2, .theme-nordic-light .mesh-gradient-2 {
+.theme-cyberpunk-slate .mesh-gradient-2, .theme-fiduciary-emerald .mesh-gradient-2, .theme-aurora-purple .mesh-gradient-2, .theme-nordic-light .mesh-gradient-2, .theme-crimson-rust .mesh-gradient-2, .theme-midnight-amber .mesh-gradient-2 {
   background: var(--mesh-2) !important;
 }
 
-.theme-cyberpunk-slate .glass-card, .theme-fiduciary-emerald .glass-card, .theme-aurora-purple .glass-card, .theme-nordic-light .glass-card {
+.theme-cyberpunk-slate .glass-card, .theme-fiduciary-emerald .glass-card, .theme-aurora-purple .glass-card, .theme-nordic-light .glass-card, .theme-crimson-rust .glass-card, .theme-midnight-amber .glass-card {
   background: var(--card-bg) !important;
   border-color: var(--card-border) !important;
   color: var(--card-text) !important;
 }
-.theme-cyberpunk-slate .glass-card:hover, .theme-fiduciary-emerald .glass-card:hover, .theme-aurora-purple .glass-card:hover, .theme-nordic-light .glass-card:hover {
+.theme-cyberpunk-slate .glass-card:hover, .theme-fiduciary-emerald .glass-card:hover, .theme-aurora-purple .glass-card:hover, .theme-nordic-light .glass-card:hover, .theme-crimson-rust .glass-card:hover, .theme-midnight-amber .glass-card:hover {
   border-color: rgba(var(--accent-rgb), 0.25) !important;
 }
 
 /* Override input fields */
-.theme-cyberpunk-slate .glass-input, .theme-fiduciary-emerald .glass-input, .theme-aurora-purple .glass-input, .theme-nordic-light .glass-input {
+.theme-cyberpunk-slate .glass-input, .theme-fiduciary-emerald .glass-input, .theme-aurora-purple .glass-input, .theme-nordic-light .glass-input, .theme-crimson-rust .glass-input, .theme-midnight-amber .glass-input {
   background: rgba(255, 255, 255, 0.02) !important;
   border-color: var(--card-border) !important;
   color: var(--card-text) !important;
@@ -195,47 +248,47 @@ body {
   background: rgba(15, 23, 42, 0.02) !important;
   color: #0f172a !important;
 }
-.theme-cyberpunk-slate .glass-input:focus, .theme-fiduciary-emerald .glass-input:focus, .theme-aurora-purple .glass-input:focus, .theme-nordic-light .glass-input:focus {
+.theme-cyberpunk-slate .glass-input:focus, .theme-fiduciary-emerald .glass-input:focus, .theme-aurora-purple .glass-input:focus, .theme-nordic-light .glass-input:focus, .theme-crimson-rust .glass-input:focus, .theme-midnight-amber .glass-input:focus {
   border-color: var(--accent) !important;
 }
 
 /* Text overrides */
-.theme-cyberpunk-slate .text-cyan-400, .theme-fiduciary-emerald .text-cyan-400, .theme-aurora-purple .text-cyan-400, .theme-nordic-light .text-cyan-400 {
+.theme-cyberpunk-slate .text-cyan-400, .theme-fiduciary-emerald .text-cyan-400, .theme-aurora-purple .text-cyan-400, .theme-nordic-light .text-cyan-400, .theme-crimson-rust .text-cyan-400, .theme-midnight-amber .text-cyan-400 {
   color: var(--accent) !important;
 }
-.theme-cyberpunk-slate .text-cyan-500, .theme-fiduciary-emerald .text-cyan-500, .theme-aurora-purple .text-cyan-500, .theme-nordic-light .text-cyan-500 {
+.theme-cyberpunk-slate .text-cyan-500, .theme-fiduciary-emerald .text-cyan-500, .theme-aurora-purple .text-cyan-500, .theme-nordic-light .text-cyan-500, .theme-crimson-rust .text-cyan-500, .theme-midnight-amber .text-cyan-500 {
   color: var(--accent) !important;
 }
-.theme-cyberpunk-slate .hover\:text-cyan-300:hover, .theme-fiduciary-emerald .hover\:text-cyan-300:hover, .theme-aurora-purple .hover\:text-cyan-300:hover, .theme-nordic-light .hover\:text-cyan-300:hover {
+.theme-cyberpunk-slate .hover\:text-cyan-300:hover, .theme-fiduciary-emerald .hover\:text-cyan-300:hover, .theme-aurora-purple .hover\:text-cyan-300:hover, .theme-nordic-light .hover\:text-cyan-300:hover, .theme-crimson-rust .hover\:text-cyan-300:hover, .theme-midnight-amber .hover\:text-cyan-300:hover {
   color: var(--accent-hover) !important;
 }
-.theme-cyberpunk-slate .bg-cyan-400, .theme-fiduciary-emerald .bg-cyan-400, .theme-aurora-purple .bg-cyan-400, .theme-nordic-light .bg-cyan-400 {
+.theme-cyberpunk-slate .bg-cyan-400, .theme-fiduciary-emerald .bg-cyan-400, .theme-aurora-purple .bg-cyan-400, .theme-nordic-light .bg-cyan-400, .theme-crimson-rust .bg-cyan-400, .theme-midnight-amber .bg-cyan-400 {
   background-color: var(--accent) !important;
 }
-.theme-cyberpunk-slate .hover\:bg-cyan-300:hover, .theme-fiduciary-emerald .hover\:bg-cyan-300:hover, .theme-aurora-purple .hover\:bg-cyan-300:hover, .theme-nordic-light .hover\:bg-cyan-300:hover {
+.theme-cyberpunk-slate .hover\:bg-cyan-300:hover, .theme-fiduciary-emerald .hover\:bg-cyan-300:hover, .theme-aurora-purple .hover\:bg-cyan-300:hover, .theme-nordic-light .hover\:bg-cyan-300:hover, .theme-crimson-rust .hover\:bg-cyan-300:hover, .theme-midnight-amber .hover\:bg-cyan-300:hover {
   background-color: var(--accent-hover) !important;
 }
-.theme-cyberpunk-slate .bg-cyan-500\/5, .theme-fiduciary-emerald .bg-cyan-500\/5, .theme-aurora-purple .bg-cyan-500\/5, .theme-nordic-light .bg-cyan-500\/5 {
+.theme-cyberpunk-slate .bg-cyan-500\/5, .theme-fiduciary-emerald .bg-cyan-500\/5, .theme-aurora-purple .bg-cyan-500\/5, .theme-nordic-light .bg-cyan-500\/5, .theme-crimson-rust .bg-cyan-500\/5, .theme-midnight-amber .bg-cyan-500\/5 {
   background-color: rgba(var(--accent-rgb), 0.05) !important;
 }
-.theme-cyberpunk-slate .border-cyan-500\/10, .theme-fiduciary-emerald .border-cyan-500\/10, .theme-aurora-purple .border-cyan-500\/10, .theme-nordic-light .border-cyan-500\/10 {
+.theme-cyberpunk-slate .border-cyan-500\/10, .theme-fiduciary-emerald .border-cyan-500\/10, .theme-aurora-purple .border-cyan-500\/10, .theme-nordic-light .border-cyan-500\/10, .theme-crimson-rust .border-cyan-500\/10, .theme-midnight-amber .border-cyan-500\/10 {
   border-color: rgba(var(--accent-rgb), 0.1) !important;
 }
-.theme-cyberpunk-slate .border-cyan-500\/20, .theme-fiduciary-emerald .border-cyan-500\/20, .theme-aurora-purple .border-cyan-500\/20, .theme-nordic-light .border-cyan-500\/20 {
+.theme-cyberpunk-slate .border-cyan-500\/20, .theme-fiduciary-emerald .border-cyan-500\/20, .theme-aurora-purple .border-cyan-500\/20, .theme-nordic-light .border-cyan-500\/20, .theme-crimson-rust .border-cyan-500\/20, .theme-midnight-amber .border-cyan-500\/20 {
   border-color: rgba(var(--accent-rgb), 0.2) !important;
 }
-.theme-cyberpunk-slate .border-cyan-500\/30, .theme-fiduciary-emerald .border-cyan-500\/30, .theme-aurora-purple .border-cyan-500\/30, .theme-nordic-light .border-cyan-500\/30 {
+.theme-cyberpunk-slate .border-cyan-500\/30, .theme-fiduciary-emerald .border-cyan-500\/30, .theme-aurora-purple .border-cyan-500\/30, .theme-nordic-light .border-cyan-500\/30, .theme-crimson-rust .border-cyan-500\/30, .theme-midnight-amber .border-cyan-500\/30 {
   border-color: rgba(var(--accent-rgb), 0.3) !important;
 }
 
 /* Secondary (Purple/Indigo) Overrides */
-.theme-cyberpunk-slate .text-violet-400, .theme-fiduciary-emerald .text-violet-400, .theme-aurora-purple .text-violet-400, .theme-nordic-light .text-violet-400 {
+.theme-cyberpunk-slate .text-violet-400, .theme-fiduciary-emerald .text-violet-400, .theme-aurora-purple .text-violet-400, .theme-nordic-light .text-violet-400, .theme-crimson-rust .text-violet-400, .theme-midnight-amber .text-violet-400 {
   color: var(--secondary) !important;
 }
-.theme-cyberpunk-slate .bg-violet-400\/10, .theme-fiduciary-emerald .bg-violet-400\/10, .theme-aurora-purple .bg-violet-400\/10, .theme-nordic-light .bg-violet-400\/10 {
+.theme-cyberpunk-slate .bg-violet-400\/10, .theme-fiduciary-emerald .bg-violet-400\/10, .theme-aurora-purple .bg-violet-400\/10, .theme-nordic-light .bg-violet-400\/10, .theme-crimson-rust .bg-violet-400\/10, .theme-midnight-amber .bg-violet-400\/10 {
   background-color: rgba(var(--secondary-rgb), 0.1) !important;
 }
-.theme-cyberpunk-slate .border-violet-500\/20, .theme-fiduciary-emerald .border-violet-500\/20, .theme-aurora-purple .border-violet-500\/20, .theme-nordic-light .border-violet-500\/20 {
+.theme-cyberpunk-slate .border-violet-500\/20, .theme-fiduciary-emerald .border-violet-500\/20, .theme-aurora-purple .border-violet-500\/20, .theme-nordic-light .border-violet-500\/20, .theme-crimson-rust .border-violet-500\/20, .theme-midnight-amber .border-violet-500\/20 {
   border-color: rgba(var(--secondary-rgb), 0.2) !important;
 }
 
@@ -304,6 +357,37 @@ body {
 }
 .density-compact .p-4 {
   padding: 0.75rem !important;
+}
+
+/* Light Theme Contrast & Card Color Fixes */
+.theme-nordic-light .bg-\[\#121620\], 
+.theme-nordic-light .bg-\[\#121620\]\/50 {
+  background-color: rgba(15, 23, 42, 0.04) !important;
+}
+.theme-nordic-light .text-slate-200 {
+  color: #1e293b !important;
+}
+.theme-nordic-light .text-slate-350 {
+  color: #334155 !important;
+}
+.theme-nordic-light .text-slate-400 {
+  color: #475569 !important;
+}
+.theme-nordic-light .text-slate-450 {
+  color: #57606a !important;
+}
+.theme-nordic-light .text-slate-500 {
+  color: #64748b !important;
+}
+.theme-nordic-light .border-white\/5 {
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+.theme-nordic-light input.glass-input::placeholder {
+  color: #94a3b8 !important;
+}
+.theme-nordic-light select.glass-input option {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
 }
 
 

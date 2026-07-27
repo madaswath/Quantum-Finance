@@ -61,8 +61,9 @@ async def update_profile(
     if profile_data.income is not None:
         profile.income = profile_data.income
     if profile_data.goals is not None:
-        # Convert List[MilestoneSchema] to a JSON-compatible list of dicts
-        profile.goals = [goal.model_dump() for goal in profile_data.goals]
+        # Convert List[MilestoneSchema] to a JSON-compatible list of dicts using model_dump_json to serialize Decimals
+        import json
+        profile.goals = [json.loads(goal.model_dump_json()) for goal in profile_data.goals]
     if profile_data.is_premium is not None:
         profile.is_premium = profile_data.is_premium
     if profile_data.subscription_tier is not None:

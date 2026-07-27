@@ -14,18 +14,6 @@ class UserResponse(BaseModel):
     email: str
     created_at: datetime
 
-    @field_validator("email")
-    @classmethod
-    def mask_email_field(cls, v: str) -> str:
-        if "@" in v:
-            name, domain = v.split("@", 1)
-            if len(name) <= 2:
-                masked = name[0] + "*" * len(name)
-            else:
-                masked = name[0] + "*" * (len(name) - 2) + name[-1]
-            return f"{masked}@{domain}"
-        return v
-
     class Config:
         from_attributes = True
 
@@ -203,6 +191,12 @@ class AdminFinanceResponse(BaseModel):
     total_wallet_balance: Decimal
     total_llm_cost: Decimal
     total_tokens_used: int
-    users: List[AdminUserSummary]
+
+# Fiduciary Chatbot Schemas
+class ChatRequest(BaseModel):
+    message: str
+
+class ChatResponse(BaseModel):
+    response: str
 
 

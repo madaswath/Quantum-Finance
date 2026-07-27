@@ -116,6 +116,7 @@ export class App implements OnInit {
   isLoadingTransactions = signal<boolean>(false);
   filterAccount = signal<string>('All');
   filterCategory = signal<string>('All');
+  searchQuery = signal<string>('');
 
   // Manual Transaction Input Fields
   txDate = signal<string>(new Date().toISOString().substring(0, 10));
@@ -129,6 +130,23 @@ export class App implements OnInit {
   txReceiptImage = signal<string>('');
   receiptPreviewModal = signal<string | null>(null);
   ledgerError = signal<string>('');
+
+  // Modal Overlays state
+  showAddTxModal = signal<boolean>(false);
+  showAddBudgetModal = signal<boolean>(false);
+  showAddSubModal = signal<boolean>(false);
+  showNaturalLanguageTxModal = signal<boolean>(false);
+  showAssetsModal = signal<boolean>(false);
+  showLiabilitiesModal = signal<boolean>(false);
+
+  // Natural Language Input State
+  naturalLanguageQuery = signal<string>('');
+  naturalLanguageCategory = signal<string>('Food');
+
+  // Add Budget Fields
+  newBudgetCategory = signal<string>('🍜 Food');
+  newBudgetLimit = signal<number | null>(null);
+  newBudgetPeriod = signal<'Monthly' | 'Weekly'>('Monthly');
 
   // Easy Content Access - Sub-tabs: Daily, Weekly, Monthly, Summary
   ledgerSubTab = signal<'daily' | 'weekly' | 'monthly' | 'summary'>('daily');
@@ -155,8 +173,14 @@ export class App implements OnInit {
   // Dynamic Accounts
   accounts = signal<Account[]>([
     { id: '1', name: 'Cash', category: 'Cash', type: 'Cash', startingBalance: 15000 },
-    { id: '2', name: 'ICICI', category: 'Savings', type: 'Savings', startingBalance: 125000 },
-    { id: '3', name: 'HDFC Card', category: 'Card', type: 'Credit', startingBalance: -8500 }
+    { id: '2', name: 'ICICI Savings', category: 'Savings', type: 'Savings', startingBalance: 125000 },
+    { id: '3', name: 'SBI Savings', category: 'Savings', type: 'Savings', startingBalance: 45000 },
+    { id: '4', name: 'HDFC Fixed Deposit', category: 'Investments', type: 'FD', startingBalance: 250000 },
+    { id: '5', name: 'ICICI Recurring Deposit', category: 'Investments', type: 'RD', startingBalance: 60000 },
+    { id: '6', name: 'LIC Term Insurance', category: 'Investments', type: 'Insurance', startingBalance: 150000 },
+    { id: '7', name: 'HDFC Credit Card', category: 'Card', type: 'Credit', startingBalance: -8500 },
+    { id: '8', name: 'SBI Home Loan', category: 'Liabilities', type: 'Loan', startingBalance: 1500000 },
+    { id: '9', name: 'Car Loan', category: 'Liabilities', type: 'Loan', startingBalance: 320000 }
   ]);
 
   // Bulk SMS Parser State
@@ -224,10 +248,13 @@ export class App implements OnInit {
 
   subscriptionTier = signal<'Free' | 'Plus' | 'Pro'>('Free');
   isPremium = computed(() => this.subscriptionTier() !== 'Free');
-  currentTheme = signal<'cyberpunk-slate' | 'fiduciary-emerald' | 'aurora-purple' | 'nordic-light'>('cyberpunk-slate');
+  currentTheme = signal<'cyberpunk-slate' | 'fiduciary-emerald' | 'aurora-purple' | 'nordic-light' | 'crimson-rust' | 'midnight-amber'>('cyberpunk-slate');
   layoutDensity = signal<'cozy' | 'compact'>('cozy');
   currentLanguage = signal<'en' | 'hi' | 'es' | 'de'>('en');
   showCheckoutModal = signal<boolean>(false);
+  showWalletModal = signal<boolean>(false);
+  showPlansModal = signal<boolean>(false);
+  billingCycle = signal<'monthly' | 'yearly'>('monthly');
 
   selectedDate = signal<Date>(new Date(2026, 5, 1)); // Default June 2026
 
@@ -280,10 +307,235 @@ export class App implements OnInit {
   };
 
   // Active View Tab
-  activeTab = signal<'ledger' | 'cashflow' | 'goals' | 'diagnostics' | 'preferences' | 'settings'>('ledger');
+  activeTab = signal<'ledger' | 'cashflow' | 'goals' | 'diagnostics' | 'preferences' | 'settings' | 'subscriptions' | 'admin_console'>('cashflow');
+
+  // Account options dropdown in sidebar
+  showAccountDropdown = signal<boolean>(false);
+
+  // Dropdown filter for cash flow trend
+  cashFlowCategoryFilter = signal<string>('all');
+
+  // Direct inline budget editing state
+  editingBudgetCategory = signal<string | null>(null);
+  editingBudgetAmount = signal<number | null>(null);
+
+  // Categorization Rules Modal State
+  showRulesModal = signal<boolean>(false);
+
+  // Floating Chatbot State
+  chatbotVisible = signal<boolean>(false);
+  chatbotQuery = signal<string>('');
+  chatbotMessages = signal<{ sender: 'user' | 'bot'; text: string }[]>([
+    { sender: 'bot', text: 'Hello! I am your BudgetBee AI Fiduciary Assistant. Ask me anything about your net worth, goals, or budgets!' }
+  ]);
+  chatbotLoading = signal<boolean>(false);
+
+  // FIRE Planner Net Worth Asset Classes (mimicking the Excel model)
+  investRealEstate = signal<number>(0);
+  investDomesticEquity = signal<number>(450000);
+  investUsEquity = signal<number>(120000);
+  investDebt = signal<number>(864200);
+  investGold = signal<number>(150000);
+  investCrypto = signal<number>(30000);
+  investMisc = signal<number>(50000);
+
+  totalInvestedNetWorth = computed(() => {
+    return this.investRealEstate() + this.investDomesticEquity() + this.investUsEquity() + this.investDebt() + this.investGold() + this.investCrypto() + this.investMisc();
+  });
+
+  cashFlowChartData = computed(() => {
+    const filter = this.cashFlowCategoryFilter();
+    const txs = this.transactions();
+    
+    // Last 6 months: Feb 2026 to Jul 2026
+    const months = [
+      { name: 'Feb', year: 2026, month: 1 },
+      { name: 'Mar', year: 2026, month: 2 },
+      { name: 'Apr', year: 2026, month: 3 },
+      { name: 'May', year: 2026, month: 4 },
+      { name: 'Jun', year: 2026, month: 5 },
+      { name: 'Jul', year: 2026, month: 6 }
+    ];
+
+    const dataPoints = months.map(m => {
+      const monthTxs = txs.filter(t => {
+        const d = new Date(t.createdAt);
+        return d.getFullYear() === m.year && d.getMonth() === m.month;
+      });
+
+      if (filter === 'all') {
+        const income = monthTxs.filter(t => t.flowDirection === 'Income').reduce((s, t) => s + t.amount, 0);
+        const expense = monthTxs.filter(t => t.flowDirection === 'Exp.').reduce((s, t) => s + t.amount, 0);
+        return { name: m.name, income, expense };
+      } else {
+        const amount = monthTxs.filter(t => t.category.toLowerCase().includes(filter.toLowerCase())).reduce((s, t) => s + t.amount, 0);
+        return { name: m.name, amount };
+      }
+    });
+
+    let maxVal = 50000;
+    dataPoints.forEach(p => {
+      if (filter === 'all') {
+        if (p.income && p.income > maxVal) maxVal = p.income;
+        if (p.expense && p.expense > maxVal) maxVal = p.expense;
+      } else {
+        if (p.amount && p.amount > maxVal) maxVal = p.amount;
+      }
+    });
+
+    const xCoords = [50, 136, 222, 308, 394, 480];
+    const getY = (val: number) => {
+      return 170 - (val / maxVal) * 140;
+    };
+
+    if (filter === 'all') {
+      const incomePath = xCoords.map((x, i) => `${i === 0 ? 'M' : 'L'} ${x},${getY(dataPoints[i].income || 0)}`).join(' ');
+      const expensePath = xCoords.map((x, i) => `${i === 0 ? 'M' : 'L'} ${x},${getY(dataPoints[i].expense || 0)}`).join(' ');
+      const incomeArea = `${incomePath} L 480,170 L 50,170 Z`;
+      const expenseArea = `${expensePath} L 480,170 L 50,170 Z`;
+
+      return {
+        filter,
+        maxVal,
+        dataPoints,
+        incomePath,
+        expensePath,
+        incomeArea,
+        expenseArea,
+        xCoords,
+        getY
+      };
+    } else {
+      const singlePath = xCoords.map((x, i) => `${i === 0 ? 'M' : 'L'} ${x},${getY(dataPoints[i].amount || 0)}`).join(' ');
+      const singleArea = `${singlePath} L 480,170 L 50,170 Z`;
+
+      return {
+        filter,
+        maxVal,
+        dataPoints,
+        singlePath,
+        singleArea,
+        xCoords,
+        getY
+      };
+    }
+  });
+
+  // FIRE Calculator Computed Signals
+  fireIncome = computed(() => {
+    // calculate actual incomes from ledger, or default to ₹1,20,000 if none
+    const txs = this.transactions();
+    const incomeTxs = txs.filter(t => t.flowDirection === 'Income');
+    if (incomeTxs.length > 0) {
+      // average income
+      return incomeTxs.reduce((s, t) => s + t.amount, 0) / 2; // based on May/June seeded months
+    }
+    return 120000;
+  });
+
+  fireSpendings = computed(() => {
+    // sum of all budget limits
+    const budgets = this.categoryBudgets();
+    const sum = Object.values(budgets).reduce((s, v) => s + v, 0);
+    return sum > 0 ? sum : 45000; // default to ₹45,000 if no budgets defined
+  });
+
+  fireInvestmentSurplus = computed(() => {
+    return Math.max(0, this.fireIncome() - this.fireSpendings());
+  });
+
+  fireBasicRequiredCorpus = computed(() => {
+    return this.fireSpendings() * 12 * 25; // 25x Annual Expenses
+  });
+
+  firePortfolioAllocation = computed(() => {
+    const total = this.totalInvestedNetWorth() || 1; // prevent divide by zero
+    const eq = this.investDomesticEquity() + this.investUsEquity();
+    const debt = this.investDebt();
+    const gold = this.investGold();
+    const re = this.investRealEstate();
+    const crypto = this.investCrypto();
+    const misc = this.investMisc();
+
+    return {
+      equityPct: (eq / total) * 100,
+      debtPct: (debt / total) * 100,
+      goldPct: (gold / total) * 100,
+      realEstatePct: (re / total) * 100,
+      cryptoPct: (crypto / total) * 100,
+      miscPct: (misc / total) * 100
+    };
+  });
+
+  fireSuggestedAllocation = computed(() => {
+    const surplus = this.fireInvestmentSurplus();
+    return {
+      equity: surplus * 0.55,      // 55% target
+      debt: surplus * 0.25,        // 25% target
+      realEstate: surplus * 0.10,  // 10% target
+      gold: surplus * 0.08,        // 8% target
+      crypto: surplus * 0.02       // 2% target
+    };
+  });
+
+  // Subscriptions Feature Data (matching mockup)
+  subscriptionsList = signal([
+    { id: '1', name: 'iCloud Storage', category: 'Utilities', cost: 2.99, renewDate: '2026-07-10', active: true, icon: 'cloud', color: 'blue' },
+    { id: '2', name: 'Spotify', category: 'Entertainment', cost: 9.99, renewDate: '2026-07-14', active: true, icon: 'music_note', color: 'green' },
+    { id: '3', name: 'GitHub Pro', category: 'Productivity', cost: 4.00, renewDate: '2026-07-18', active: true, icon: 'code', color: 'purple' },
+    { id: '4', name: 'Adobe Creative Cloud', category: 'Productivity', cost: 54.99, renewDate: '2026-07-20', active: true, icon: 'brush', color: 'red' },
+    { id: '5', name: 'YouTube Premium', category: 'Entertainment', cost: 13.99, renewDate: '2026-07-22', active: true, icon: 'play_circle', color: 'red' },
+    { id: '6', name: 'Notion', category: 'Productivity', cost: 8.00, renewDate: '2026-08-01', active: true, icon: 'description', color: 'slate' }
+  ]);
+
+  newSubscriptionName = signal<string>('');
+  newSubscriptionCost = signal<number | null>(null);
+  newSubscriptionCategory = signal<string>('Entertainment');
+  newSubscriptionRenewDate = signal<string>(new Date().toISOString().substring(0, 10));
+
+  addSubscription() {
+    if (!this.newSubscriptionName().trim() || !this.newSubscriptionCost()) return;
+    const iconsMap: Record<string, string> = {
+      'Utilities': 'cloud',
+      'Entertainment': 'music_note',
+      'Productivity': 'code',
+      'Other': 'payments'
+    };
+    const colorsMap: Record<string, string> = {
+      'Utilities': 'blue',
+      'Entertainment': 'green',
+      'Productivity': 'purple',
+      'Other': 'slate'
+    };
+    const cat = this.newSubscriptionCategory();
+    const sub = {
+      id: crypto.randomUUID(),
+      name: this.newSubscriptionName(),
+      category: cat,
+      cost: this.newSubscriptionCost() || 0,
+      renewDate: this.newSubscriptionRenewDate(),
+      active: true,
+      icon: iconsMap[cat] || 'payments',
+      color: colorsMap[cat] || 'slate'
+    };
+    this.subscriptionsList.update(list => [...list, sub]);
+    this.newSubscriptionName.set('');
+    this.newSubscriptionCost.set(null);
+  }
+
+  toggleSubscriptionActive(id: string) {
+    this.subscriptionsList.update(list => list.map(s => s.id === id ? { ...s, active: !s.active } : s));
+  }
+
+  activeSubscriptionsCount = computed(() => this.subscriptionsList().filter(s => s.active).length);
+  monthlySubscriptionsCost = computed(() => this.subscriptionsList().filter(s => s.active).reduce((sum, s) => sum + s.cost, 0));
+  yearlySubscriptionsCost = computed(() => this.monthlySubscriptionsCost() * 12);
+  renewingSoonCount = computed(() => {
+    return this.subscriptionsList().filter(s => s.active).length > 0 ? 1 : 0;
+  });
 
   // User Profile fields
-  profileName = signal<string>('');
+  profileName = signal<string>('Alex Morgan');
   profileAge = signal<number | null>(null);
   profileIncome = signal<number | null>(null);
   isSavingProfile = signal<boolean>(false);
@@ -305,6 +557,27 @@ export class App implements OnInit {
   startingLiabilityPool = signal<number>(350000);
 
   // Computed Financial Metrics
+  categorySpent = computed(() => {
+    const txs = this.transactions();
+    const spent: Record<string, number> = {};
+    txs.forEach(t => {
+      if (t.flowDirection === 'Exp.') {
+        const cat = t.category;
+        spent[cat] = (spent[cat] || 0) + t.amount;
+      }
+    });
+    return spent;
+  });
+
+  totalBudgetLimit = computed(() => {
+    return Object.values(this.categoryBudgets()).reduce((sum, b) => sum + b, 0);
+  });
+
+  totalSpentBudget = computed(() => {
+    const spent = this.categorySpent();
+    return Object.keys(this.categoryBudgets()).reduce((sum, cat) => sum + (spent[cat] || 0), 0);
+  });
+
   accountBalances = computed(() => {
     const accs = this.accounts();
     const txs = this.transactions();
@@ -500,6 +773,14 @@ export class App implements OnInit {
     }
     if (this.filterCategory() !== 'All') {
       list = list.filter(t => t.category === this.filterCategory());
+    }
+    if (this.searchQuery().trim()) {
+      const q = this.searchQuery().toLowerCase().trim();
+      list = list.filter(t => 
+        (t.note && t.note.toLowerCase().includes(q)) || 
+        (t.category && t.category.toLowerCase().includes(q)) || 
+        (t.subcategory && t.subcategory.toLowerCase().includes(q))
+      );
     }
     
     // Calendar month filter
@@ -732,7 +1013,7 @@ export class App implements OnInit {
     }
   }
 
-  setTheme(theme: 'cyberpunk-slate' | 'fiduciary-emerald' | 'aurora-purple' | 'nordic-light') {
+  setTheme(theme: 'cyberpunk-slate' | 'fiduciary-emerald' | 'aurora-purple' | 'nordic-light' | 'crimson-rust' | 'midnight-amber') {
     this.currentTheme.set(theme);
     this.saveUserProfile();
   }
@@ -877,11 +1158,108 @@ export class App implements OnInit {
     }
   }
 
-  selectTab(tab: 'ledger' | 'cashflow' | 'goals' | 'diagnostics' | 'preferences' | 'settings') {
+  async changeUserTier(email: string, tier: string) {
+    const userToken = this.token();
+    if (!userToken) return;
+    try {
+      const res = await fetch(this.getApiUrl(`/api/admin/update-user-tier?email=${encodeURIComponent(email)}&tier=${encodeURIComponent(tier)}`), {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${userToken}` }
+      });
+      if (res.ok) {
+        this.loadAdminFinanceReport();
+      } else {
+        const data = await res.json();
+        alert(data.error || 'Failed to update user tier.');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Network error updating user tier.');
+    }
+  }
+
+  selectTab(tab: 'ledger' | 'cashflow' | 'goals' | 'diagnostics' | 'preferences' | 'settings' | 'subscriptions' | 'admin_console') {
     this.activeTab.set(tab);
-    if (tab === 'settings') {
+    if (tab === 'settings' || tab === 'admin_console') {
       this.loadAdminFinanceReport();
     }
+  }
+
+  submitAddBudget() {
+    const cat = this.newBudgetCategory();
+    const limit = this.newBudgetLimit();
+    if (!cat || limit === null || limit <= 0) return;
+    this.categoryBudgets.update(b => ({ ...b, [cat]: limit }));
+    this.newBudgetLimit.set(null);
+    this.showAddBudgetModal.set(false);
+    this.saveUserProfile();
+  }
+
+  submitAddSubscription() {
+    const name = this.newSubscriptionName();
+    const cost = this.newSubscriptionCost();
+    if (!name.trim() || cost === null || cost <= 0) return;
+    
+    const colors = ['red', 'green', 'blue', 'orange', 'purple', 'cyan', 'pink', 'emerald', 'slate'];
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const newSub = {
+      id: crypto.randomUUID(),
+      name: name.trim(),
+      category: this.newSubscriptionCategory(),
+      cost: cost,
+      renewDate: this.newSubscriptionRenewDate(),
+      active: true,
+      icon: 'payments',
+      color: color
+    };
+    this.subscriptionsList.update(list => [...list, newSub]);
+    
+    this.newSubscriptionName.set('');
+    this.newSubscriptionCost.set(null);
+    this.showAddSubModal.set(false);
+  }
+
+  submitNaturalLanguageTx() {
+    const query = this.naturalLanguageQuery().trim();
+    if (!query) return;
+
+    let amount = 0;
+    let note = '';
+    let category = this.naturalLanguageCategory();
+
+    const amountMatch = query.match(/₹?\s*(\d+(?:\.\d{1,2})?)/) || query.match(/\$?\s*(\d+(?:\.\d{1,2})?)/);
+    if (amountMatch) {
+      amount = parseFloat(amountMatch[1]);
+    }
+
+    const noteMatch = query.replace(amountMatch ? amountMatch[0] : '', '').replace(/for/gi, '').trim();
+    note = noteMatch || 'Natural Language Input';
+
+    const lowerNote = note.toLowerCase();
+    if (lowerNote.includes('coffee') || lowerNote.includes('food') || lowerNote.includes('starbucks') || lowerNote.includes('coke') || lowerNote.includes('restaurant')) {
+      category = '🍜 Food';
+    } else if (lowerNote.includes('rent') || lowerNote.includes('house') || lowerNote.includes('apartment')) {
+      category = '🪑 Household';
+    } else if (lowerNote.includes('salary') || lowerNote.includes('freelance') || lowerNote.includes('payout')) {
+      category = '💼 Income';
+    } else if (lowerNote.includes('invest') || lowerNote.includes('stock') || lowerNote.includes('mutual')) {
+      category = '📈 Investment';
+    } else if (lowerNote.includes('uber') || lowerNote.includes('taxi') || lowerNote.includes('petrol') || lowerNote.includes('fuel') || lowerNote.includes('metro')) {
+      category = '🚗 Transport';
+    }
+
+    this.txAmount.set(amount);
+    this.txNote.set(note);
+    this.txCategory.set(category);
+    this.txFlow.set(category === '💼 Income' ? 'Income' : 'Exp.');
+    
+    this.showNaturalLanguageTxModal.set(false);
+    this.showAddTxModal.set(true);
+  }
+
+  submitClassicAddTx() {
+    this.addManualTransaction();
+    this.showAddTxModal.set(false);
   }
 
   ngOnInit() {
@@ -900,10 +1278,10 @@ export class App implements OnInit {
           password: 'seeded_password_hash_for_demo'
         })
       });
-      const data = await res.json() as AuthResponse;
+      const data = await res.json() as any;
       if (res.ok) {
-        this.user.set({ id: data.id, email: data.email });
-        this.token.set(data.token);
+        this.user.set({ id: data.user.id, email: data.user.email });
+        this.token.set(data.access_token);
         this.loadTransactions();
       } else {
         this.authError.set(data.error || 'Autologin failed');
@@ -933,10 +1311,10 @@ export class App implements OnInit {
           password: this.passwordInput()
         })
       });
-      const data = await res.json() as AuthResponse;
+      const data = await res.json() as any;
       if (res.ok) {
-        this.user.set({ id: data.id, email: data.email });
-        this.token.set(data.token);
+        this.user.set({ id: data.user.id, email: data.user.email });
+        this.token.set(data.access_token);
         this.loadTransactions();
       } else {
         this.authError.set(data.error || 'Authentication failed');
@@ -1522,6 +1900,71 @@ export class App implements OnInit {
     this.accounts.update(accs => accs.map(a => a.id === id ? { ...a, startingBalance: val } : a));
   }
 
+
+  toggleInlineBudgetEdit(category: string, currentLimit: number) {
+    this.editingBudgetCategory.set(category);
+    this.editingBudgetAmount.set(currentLimit);
+  }
+
+  openEditBudget(category: string, limit: number) {
+    this.newBudgetCategory.set(category);
+    this.newBudgetLimit.set(limit);
+    this.showAddBudgetModal.set(true);
+  }
+
+  saveInlineBudget(category: string) {
+    const amt = this.editingBudgetAmount();
+    if (amt !== null && amt >= 0) {
+      this.categoryBudgets.update(b => ({ ...b, [category]: amt }));
+      this.saveUserProfile();
+    }
+    this.editingBudgetCategory.set(null);
+    this.editingBudgetAmount.set(null);
+  }
+
+  async sendChatbotMessage() {
+    const query = this.chatbotQuery();
+    if (!query || typeof query !== 'string' || !query.trim()) return;
+    
+    // Add user message
+    const cleanQuery = query.trim();
+    this.chatbotMessages.update(msgs => [...msgs, { sender: 'user', text: cleanQuery }]);
+    this.chatbotQuery.set('');
+    this.chatbotLoading.set(true);
+
+    try {
+      const userToken = this.token();
+      const res = await fetch(this.getApiUrl('/api/advisor/chat'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': userToken ? `Bearer ${userToken}` : ''
+        },
+        body: JSON.stringify({ message: cleanQuery })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        this.chatbotMessages.update(msgs => [...msgs, { sender: 'bot', text: data.response }]);
+      } else {
+        this.chatbotMessages.update(msgs => [...msgs, { sender: 'bot', text: data.detail || 'Failed to fetch AI response.' }]);
+      }
+    } catch (e) {
+      console.error(e);
+      this.chatbotMessages.update(msgs => [...msgs, { sender: 'bot', text: 'Network error connecting to BudgetBee AI.' }]);
+    } finally {
+      this.chatbotLoading.set(false);
+    }
+  }
+
+  suspendAccount() {
+    alert('Account suspension request submitted to the Fiduciary administrator.');
+  }
+
+  deleteAccount() {
+    if (confirm('Are you sure you want to permanently delete your Fiduciary Ledger account? This action is irreversible.')) {
+      alert('Account deletion initiated.');
+    }
+  }
 
   exportFilteredToCSV() {
     const list = this.filteredTransactions();

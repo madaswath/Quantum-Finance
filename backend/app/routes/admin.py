@@ -15,8 +15,8 @@ async def get_company_finance(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    # Administrative Gate - standard check
-    # For demo & testing convenience, we let 'madaswath@gmail.com' and any user access the details.
+    if current_user.email.lower() not in ["madaswath@gmail.com", "aswathramana@gmail.com"] and "admin" not in current_user.email.lower():
+        raise HTTPException(status_code=403, detail="Forbidden: Administrative access required")
     
     # 1. Total Revenue
     rev_result = await db.execute(select(func.sum(SubscriptionPayment.amount)))
@@ -74,3 +74,29 @@ async def get_company_finance(
         total_tokens_used=total_tokens_used,
         users=user_summaries
     )
+
+@router.put("/update-user-tier")
+async def update_user_tier(
+    email: str,
+    tier: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    if current_user.email.lower() not in ["madaswath@gmail.com", "aswathramana@gmail.com"] and "admin" not in current_user.email.lower():
+        raise HTTPException(status_code=403, detail="Forbidden: Administrative access required")
+        
+    user_query = await db.execute(select(User).filter(User.email == email))
+    target_user = user_query.scalars().first()
+    if not target_user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    profile_query = await db.execute(select(UserProfile).filter(UserProfile.user_id == target_user.id))
+    profile = profile_query.scalars().first()
+    if not profile:
+        profile = UserProfile(user_id=target_user.id, subscription_tier=tier)
+        db.add(profile)
+    else:
+        profile.subscription_tier = tier
+        
+    await db.commit()
+    return {"status": "success", "email": email, "subscription_tier": tier}
