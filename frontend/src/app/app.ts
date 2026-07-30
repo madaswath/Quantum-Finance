@@ -359,7 +359,7 @@ export class App implements OnInit {
 
     const dataPoints = months.map(m => {
       const monthTxs = txs.filter(t => {
-        const d = new Date(t.createdAt);
+        const d = new Date(t.period);
         return d.getFullYear() === m.year && d.getMonth() === m.month;
       });
 
@@ -1061,6 +1061,9 @@ export class App implements OnInit {
       if (!userToken) return;
       
       try {
+        // Sync accounts and budget categories from CSV transactions first
+        await this.syncCSVAccountsAndBudgets(parsedTransactions);
+
         const res = await fetch(this.getApiUrl('/api/transactions/batch'), {
           method: 'POST',
           headers: {
@@ -1084,6 +1087,80 @@ export class App implements OnInit {
     };
     reader.readAsText(file);
     target.value = '';
+  }
+
+  async syncCSVAccountsAndBudgets(txs: any[]) {
+    const currentAccounts = [...this.accounts()];
+    const currentBudgets = { ...this.categoryBudgets() };
+    const addedAccounts: Account[] = [];
+    const addedCategories: string[] = [];
+    
+    // 1. Sync Accounts
+    const csvSources = Array.from(new Set(txs.map(t => t.accountSource).filter(Boolean)));
+    for (const source of csvSources) {
+      const exists = currentAccounts.some(acc => acc.name.toLowerCase() === source.toString().toLowerCase());
+      if (!exists) {
+        // Guess Category
+        let category: AccountCategory = 'Savings';
+        let type = 'Savings';
+        const nameLower = source.toString().toLowerCase();
+        
+        if (nameLower.includes('card') || nameLower.includes('credit')) {
+          category = 'Card';
+          type = 'Credit';
+        } else if (nameLower.includes('cash') || nameLower.includes('wallet')) {
+          category = 'Cash';
+          type = 'Cash';
+        } else if (nameLower.includes('fd') || nameLower.includes('fixed deposit')) {
+          category = 'Investments';
+          type = 'FD';
+        } else if (nameLower.includes('rd') || nameLower.includes('recurring')) {
+          category = 'Investments';
+          type = 'RD';
+        } else if (nameLower.includes('loan') || nameLower.includes('outstanding') || nameLower.includes('debt') || nameLower.includes('personal')) {
+          category = 'Liabilities';
+          type = 'Loan';
+        }
+        
+        const newAcc: Account = {
+          id: crypto.randomUUID(),
+          name: source.toString(),
+          category,
+          type,
+          startingBalance: 0
+        };
+        currentAccounts.push(newAcc);
+        addedAccounts.push(newAcc);
+      }
+    }
+    
+    // 2. Sync Budgets
+    const csvCategories = Array.from(new Set(txs.map(t => t.category).filter(Boolean)));
+    for (const cat of csvCategories) {
+      const exists = Object.keys(currentBudgets).some(b => b.toLowerCase() === cat.toString().toLowerCase());
+      if (!exists) {
+        currentBudgets[cat.toString()] = 0;
+        addedCategories.push(cat.toString());
+      }
+    }
+    
+    if (addedAccounts.length > 0 || addedCategories.length > 0) {
+      this.accounts.set(currentAccounts);
+      this.categoryBudgets.set(currentBudgets);
+      await this.saveUserProfile();
+      
+      let message = '';
+      if (addedAccounts.length > 0) {
+        message += `We detected and automatically registered new accounts from the CSV:\n` +
+          addedAccounts.map(a => `• ${a.name} (Mapped to Category: ${a.category}, Type: ${a.type})`).join('\n') + '\n\n';
+      }
+      if (addedCategories.length > 0) {
+        message += `We added new budget categories with a 0 limit:\n` +
+          addedCategories.map(c => `• ${c}`).join('\n') + '\n\n';
+      }
+      message += `Please confirm if these match the correct account references. You can modify their types/balances under the Profile & Accounts tab.`;
+      alert(message);
+    }
   }
 
   parseCSVToTransactions(text: string): any[] {
@@ -1126,10 +1203,33 @@ export class App implements OnInit {
       const amountVal = parseFloat(cols[amountIdx]);
       if (isNaN(amountVal) || amountVal <= 0) continue;
       
+      const rawCategory = cols[categoryIdx] || 'General';
+      let category = rawCategory.trim();
+      const lowerCat = category.toLowerCase();
+      if (lowerCat === 'food') {
+        category = '🍜 Food';
+      } else if (lowerCat === 'household') {
+        category = '🪑 Household';
+      } else if (lowerCat === 'health') {
+        category = '🧘🏼 Health';
+      } else if (lowerCat === 'transport') {
+        category = '🚗 Transport';
+      } else if (lowerCat === 'social life' || lowerCat === 'entertainment') {
+        category = '🎉 Entertainment';
+      } else if (lowerCat === 'investment' || lowerCat === 'investments') {
+        category = '📈 Investment';
+      } else if (lowerCat === 'education') {
+        category = '🎓 Education';
+      } else if (lowerCat === 'gift' || lowerCat === 'gifts') {
+        category = '🎁 Gift';
+      } else if (lowerCat === 'apparel' || lowerCat === 'clothing') {
+        category = '🛍️ Apparel';
+      }
+      
       transactions.push({
         period: period,
         accountSource: cols[sourceIdx] || 'Cash',
-        category: cols[categoryIdx] || 'General',
+        category: category,
         subcategory: subcategoryIdx !== -1 ? cols[subcategoryIdx] : 'General',
         note: noteIdx !== -1 ? cols[noteIdx] : '',
         amount: amountVal,
@@ -1145,9 +1245,9 @@ export class App implements OnInit {
     const cycle = this.checkoutBilling();
     let cost = 0;
     if (tier === 'Plus') {
-      cost = cycle === 'monthly' ? 99 : 79 * 12;
+      cost = cycle === 'monthly' ? 1 : 1 * 12;
     } else {
-      cost = cycle === 'monthly' ? 199 : 159 * 12;
+      cost = cycle === 'monthly' ? 2 : 2 * 12;
     }
 
     this.isProcessingWallet.set(true);
@@ -2088,11 +2188,26 @@ export class App implements OnInit {
   newAccountType = signal<string>('Savings');
   newAccountBalance = signal<number>(0);
 
+  onAccountCategoryChange(cat: AccountCategory) {
+    this.newAccountCategory.set(cat);
+    if (cat === 'Cash') {
+      this.newAccountType.set('Cash');
+    } else if (cat === 'Card') {
+      this.newAccountType.set('Credit');
+    } else if (cat === 'Investments') {
+      this.newAccountType.set('FD');
+    } else if (cat === 'Liabilities') {
+      this.newAccountType.set('Loan');
+    } else {
+      this.newAccountType.set('Savings');
+    }
+  }
+
   addAccount() {
     if (!this.newAccountName().trim()) return;
     const account: Account = {
       id: crypto.randomUUID(),
-      name: this.newAccountName(),
+      name: this.newAccountName().trim(),
       category: this.newAccountCategory(),
       type: this.newAccountType(),
       startingBalance: this.newAccountBalance()
@@ -2100,15 +2215,18 @@ export class App implements OnInit {
     this.accounts.update(accs => [...accs, account]);
     this.newAccountName.set('');
     this.newAccountBalance.set(0);
+    this.saveUserProfile();
   }
 
   removeAccount(id: string) {
     this.accounts.update(accs => accs.filter(a => a.id !== id));
+    this.saveUserProfile();
   }
 
   updateAccountBalance(id: string, event: Event) {
     const val = +(event.target as HTMLInputElement).value || 0;
     this.accounts.update(accs => accs.map(a => a.id === id ? { ...a, startingBalance: val } : a));
+    this.saveUserProfile();
   }
 
 

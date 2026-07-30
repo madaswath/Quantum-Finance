@@ -1918,7 +1918,7 @@
                 <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Add New Account</div>
                 <div class="grid grid-cols-2 gap-2 text-xs font-mono">
                   <input type="text" [value]="newAccountName()" (input)="newAccountName.set($any($event.target).value)" placeholder="Account Name" class="glass-input rounded-lg p-2 text-white bg-slate-900 border border-white/10" />
-                  <select [value]="newAccountCategory()" (change)="newAccountCategory.set($any($event.target).value)" class="glass-input rounded-lg p-2 text-white bg-slate-900 border border-white/10">
+                  <select [value]="newAccountCategory()" (change)="onAccountCategoryChange($any($event.target).value)" class="glass-input rounded-lg p-2 text-white bg-slate-900 border border-white/10">
                     <option value="Savings">Savings</option>
                     <option value="Cash">Cash</option>
                     <option value="Card">Card</option>
@@ -1929,6 +1929,7 @@
                 <div class="grid grid-cols-2 gap-2 text-xs font-mono">
                   <select [value]="newAccountType()" (change)="newAccountType.set($any($event.target).value)" class="glass-input rounded-lg p-2 text-white bg-slate-900 border border-white/10">
                     <option value="Savings">Savings Account</option>
+                    <option value="Cash">Cash / Wallet</option>
                     <option value="FD">Fixed Deposit (FD)</option>
                     <option value="RD">Recurring Deposit (RD)</option>
                     <option value="Credit">Credit Card</option>
@@ -2447,11 +2448,11 @@
               </div>
               <div class="space-y-1">
                 @if (billingCycle() === 'monthly') {
-                  <div class="text-3xl font-bold font-mono text-white">₹99 <span class="text-xs text-slate-400">/ mo</span></div>
+                  <div class="text-3xl font-bold font-mono text-white">₹1 <span class="text-xs text-slate-400">/ mo</span></div>
                   <div class="text-[10px] text-slate-500 font-mono">Billed monthly</div>
                 } @else {
-                  <div class="text-3xl font-bold font-mono text-white">₹79 <span class="text-xs text-slate-400">/ mo</span></div>
-                  <div class="text-[10px] text-emerald-400 font-mono">Billed ₹948 annually (Save ₹240/yr)</div>
+                  <div class="text-3xl font-bold font-mono text-white">₹1 <span class="text-xs text-slate-400">/ mo</span></div>
+                  <div class="text-[10px] text-emerald-400 font-mono">Billed ₹12 annually</div>
                 }
               </div>
               <ul class="space-y-2 text-xs text-slate-300">
@@ -2460,6 +2461,11 @@
                 <li class="flex items-center gap-1.5"><mat-icon class="text-emerald-400 text-sm scale-75">check_circle</mat-icon> Automated SMS banking alert parser</li>
                 <li class="flex items-center gap-1.5"><mat-icon class="text-emerald-400 text-sm scale-75">check_circle</mat-icon> Export transactions to CSV/Excel</li>
               </ul>
+              <div class="pt-1">
+                <a href="https://razorpay.me/@quantumwealthplus" target="_blank" class="text-[11px] text-violet-400 hover:text-violet-300 underline font-mono flex items-center gap-1">
+                  <mat-icon class="scale-75 text-sm">link</mat-icon> Plus Plan Payment Link
+                </a>
+              </div>
             </div>
             <button (click)="openCheckout('Plus'); showPlansModal.set(false)" [disabled]="subscriptionTier() === 'Plus'" class="w-full bg-violet-600 hover:bg-violet-500 text-white font-bold py-2.5 rounded-xl text-xs transition-all cursor-pointer shadow-md shadow-violet-500/10 disabled:opacity-50">
               {{ subscriptionTier() === 'Plus' ? 'Current Plan' : 'Get Plus' }}
@@ -2476,11 +2482,11 @@
               </div>
               <div class="space-y-1">
                 @if (billingCycle() === 'monthly') {
-                  <div class="text-3xl font-bold font-mono text-white">₹199 <span class="text-xs text-slate-400">/ mo</span></div>
+                  <div class="text-3xl font-bold font-mono text-white">₹2 <span class="text-xs text-slate-400">/ mo</span></div>
                   <div class="text-[10px] text-slate-500 font-mono">Billed monthly</div>
                 } @else {
-                  <div class="text-3xl font-bold font-mono text-white">₹159 <span class="text-xs text-slate-400">/ mo</span></div>
-                  <div class="text-[10px] text-emerald-400 font-mono">Billed ₹1,908 annually (Save ₹480/yr)</div>
+                  <div class="text-3xl font-bold font-mono text-white">₹2 <span class="text-xs text-slate-400">/ mo</span></div>
+                  <div class="text-[10px] text-emerald-400 font-mono">Billed ₹24 annually</div>
                 }
               </div>
               <ul class="space-y-2 text-xs text-slate-300">
@@ -2489,6 +2495,11 @@
                 <li class="flex items-center gap-1.5"><mat-icon class="text-cyan-400 text-sm scale-75">check_circle</mat-icon> Dedicated Gemini advisor</li>
                 <li class="flex items-center gap-1.5"><mat-icon class="text-cyan-400 text-sm scale-75">check_circle</mat-icon> Priority customer support</li>
               </ul>
+              <div class="pt-1">
+                <a href="https://razorpay.me/@quantumwealthpro" target="_blank" class="text-[11px] text-cyan-400 hover:text-cyan-300 underline font-mono flex items-center gap-1">
+                  <mat-icon class="scale-75 text-sm">link</mat-icon> Pro Plan Payment Link
+                </a>
+              </div>
             </div>
             <button (click)="openCheckout('Pro'); showPlansModal.set(false)" [disabled]="subscriptionTier() === 'Pro'" class="w-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold py-2.5 rounded-xl text-xs transition-all cursor-pointer shadow-md shadow-cyan-400/10 disabled:opacity-50">
               {{ subscriptionTier() === 'Pro' ? 'Current Plan' : 'Get Pro' }}

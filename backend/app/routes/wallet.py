@@ -56,7 +56,7 @@ async def purchase_subscription(
         raise HTTPException(status_code=404, detail="UserProfile not found")
 
     tier = payload.tier
-    cost = 99 if tier == "Plus" else 199
+    cost = 1 if tier == "Plus" else 2
 
     if (profile.wallet_balance or 0) < cost:
         raise HTTPException(
