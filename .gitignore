@@ -48,12 +48,3 @@ Thumbs.db
 .angular/
 frontend/.angular/
 frontend/dist/
-
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-.pytest_cache/
-.venv/
-venv/
