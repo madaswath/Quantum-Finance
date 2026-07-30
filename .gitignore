@@ -47,12 +47,3 @@ __screenshots__/
 Thumbs.db
 .angular/cache
 frontend/dist/
-
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-.pytest_cache/
-.venv/
-venv/
