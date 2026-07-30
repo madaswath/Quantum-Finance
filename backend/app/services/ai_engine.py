@@ -75,9 +75,9 @@ class FinancialDiagnosticEngine:
         )
 
         try:
-            # Call Gemini using the latest, non-deprecated gemini-2.5-flash model
+            # Call Gemini using the latest, non-deprecated gemini-3.5-flash model
             response = self.client.models.generate_content(
-                model='gemini-2.5-flash',
+                model='gemini-3.5-flash',
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     system_instruction=system_instruction,
@@ -90,24 +90,7 @@ class FinancialDiagnosticEngine:
             if cleaned_text.startswith("```"):
                 cleaned_text = cleaned_text.replace("```json", "").replace("```", "").strip()
                 
-            usage_data = {}
-            if response.usage_metadata:
-                usage_data = {
-                    "prompt_tokens": getattr(response.usage_metadata, "prompt_token_count", 0),
-                    "completion_tokens": getattr(response.usage_metadata, "candidates_token_count", 0),
-                    "total_tokens": getattr(response.usage_metadata, "total_token_count", 0)
-                }
-            else:
-                usage_data = {
-                    "prompt_tokens": 0,
-                    "completion_tokens": 0,
-                    "total_tokens": 0
-                }
-
-            return {
-                "result": json.loads(cleaned_text),
-                "usage": usage_data
-            }
+            return json.loads(cleaned_text)
             
         except Exception as e:
             return {

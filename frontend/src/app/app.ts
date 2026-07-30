@@ -3,7 +3,6 @@ import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
 import {DonutChartComponent} from './donut-chart';
-import {Capacitor} from '@capacitor/core';
 
 export type AccountCategory = 'Savings' | 'Cash' | 'Card' | 'Investments' | 'Liabilities';
 
@@ -98,10 +97,6 @@ export interface ParsedSMSTransaction {
   styleUrl: './app.css',
 })
 export class App implements OnInit {
-  getApiUrl(path: string): string {
-    const base = Capacitor.isNativePlatform() ? 'http://10.0.2.2:8000' : '';
-    return `${base}${path}`;
-  }
   // Session State
   user = signal<{ id: string; email: string } | null>(null);
   token = signal<string | null>(null);
@@ -116,7 +111,6 @@ export class App implements OnInit {
   isLoadingTransactions = signal<boolean>(false);
   filterAccount = signal<string>('All');
   filterCategory = signal<string>('All');
-  searchQuery = signal<string>('');
 
   // Manual Transaction Input Fields
   txDate = signal<string>(new Date().toISOString().substring(0, 10));
@@ -130,23 +124,6 @@ export class App implements OnInit {
   txReceiptImage = signal<string>('');
   receiptPreviewModal = signal<string | null>(null);
   ledgerError = signal<string>('');
-
-  // Modal Overlays state
-  showAddTxModal = signal<boolean>(false);
-  showAddBudgetModal = signal<boolean>(false);
-  showAddSubModal = signal<boolean>(false);
-  showNaturalLanguageTxModal = signal<boolean>(false);
-  showAssetsModal = signal<boolean>(false);
-  showLiabilitiesModal = signal<boolean>(false);
-
-  // Natural Language Input State
-  naturalLanguageQuery = signal<string>('');
-  naturalLanguageCategory = signal<string>('Food');
-
-  // Add Budget Fields
-  newBudgetCategory = signal<string>('🍜 Food');
-  newBudgetLimit = signal<number | null>(null);
-  newBudgetPeriod = signal<'Monthly' | 'Weekly'>('Monthly');
 
   // Easy Content Access - Sub-tabs: Daily, Weekly, Monthly, Summary
   ledgerSubTab = signal<'daily' | 'weekly' | 'monthly' | 'summary'>('daily');
@@ -173,14 +150,8 @@ export class App implements OnInit {
   // Dynamic Accounts
   accounts = signal<Account[]>([
     { id: '1', name: 'Cash', category: 'Cash', type: 'Cash', startingBalance: 15000 },
-    { id: '2', name: 'ICICI Savings', category: 'Savings', type: 'Savings', startingBalance: 125000 },
-    { id: '3', name: 'SBI Savings', category: 'Savings', type: 'Savings', startingBalance: 45000 },
-    { id: '4', name: 'HDFC Fixed Deposit', category: 'Investments', type: 'FD', startingBalance: 250000 },
-    { id: '5', name: 'ICICI Recurring Deposit', category: 'Investments', type: 'RD', startingBalance: 60000 },
-    { id: '6', name: 'LIC Term Insurance', category: 'Investments', type: 'Insurance', startingBalance: 150000 },
-    { id: '7', name: 'HDFC Credit Card', category: 'Card', type: 'Credit', startingBalance: -8500 },
-    { id: '8', name: 'SBI Home Loan', category: 'Liabilities', type: 'Loan', startingBalance: 1500000 },
-    { id: '9', name: 'Car Loan', category: 'Liabilities', type: 'Loan', startingBalance: 320000 }
+    { id: '2', name: 'ICICI', category: 'Savings', type: 'Savings', startingBalance: 125000 },
+    { id: '3', name: 'HDFC Card', category: 'Card', type: 'Credit', startingBalance: -8500 }
   ]);
 
   // Bulk SMS Parser State
@@ -246,39 +217,8 @@ export class App implements OnInit {
   newMilestoneStepUp = signal<number>(0.05);
   newMilestoneSip = signal<number | null>(null);
 
-  subscriptionTier = signal<'Free' | 'Plus' | 'Pro'>('Free');
-  isPremium = computed(() => this.subscriptionTier() !== 'Free');
-  currentTheme = signal<'cyberpunk-slate' | 'fiduciary-emerald' | 'aurora-purple' | 'nordic-light' | 'crimson-rust' | 'midnight-amber'>('cyberpunk-slate');
-  layoutDensity = signal<'cozy' | 'compact'>('cozy');
-  currentLanguage = signal<'en' | 'hi' | 'es' | 'de'>('en');
+  isPremium = signal<boolean>(false);
   showCheckoutModal = signal<boolean>(false);
-  showWalletModal = signal<boolean>(false);
-  showPlansModal = signal<boolean>(false);
-  billingCycle = signal<'monthly' | 'yearly'>('monthly');
-
-  selectedDate = signal<Date>(new Date(2026, 5, 1)); // Default June 2026
-
-  prevMonth() {
-    this.selectedDate.update(d => {
-      const nd = new Date(d);
-      nd.setMonth(nd.getMonth() - 1);
-      return nd;
-    });
-  }
-
-  nextMonth() {
-    this.selectedDate.update(d => {
-      const nd = new Date(d);
-      nd.setMonth(nd.getMonth() + 1);
-      return nd;
-    });
-  }
-
-  getSelectedMonthYearString() {
-    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    const d = this.selectedDate();
-    return `${months[d.getMonth()]} ${d.getFullYear()}`;
-  }
   
   activeAccountTab = signal<'All' | AccountCategory>('All');
 
@@ -535,7 +475,7 @@ export class App implements OnInit {
   });
 
   // User Profile fields
-  profileName = signal<string>('Alex Morgan');
+  profileName = signal<string>('');
   profileAge = signal<number | null>(null);
   profileIncome = signal<number | null>(null);
   isSavingProfile = signal<boolean>(false);
@@ -557,27 +497,6 @@ export class App implements OnInit {
   startingLiabilityPool = signal<number>(350000);
 
   // Computed Financial Metrics
-  categorySpent = computed(() => {
-    const txs = this.transactions();
-    const spent: Record<string, number> = {};
-    txs.forEach(t => {
-      if (t.flowDirection === 'Exp.') {
-        const cat = t.category;
-        spent[cat] = (spent[cat] || 0) + t.amount;
-      }
-    });
-    return spent;
-  });
-
-  totalBudgetLimit = computed(() => {
-    return Object.values(this.categoryBudgets()).reduce((sum, b) => sum + b, 0);
-  });
-
-  totalSpentBudget = computed(() => {
-    const spent = this.categorySpent();
-    return Object.keys(this.categoryBudgets()).reduce((sum, cat) => sum + (spent[cat] || 0), 0);
-  });
-
   accountBalances = computed(() => {
     const accs = this.accounts();
     const txs = this.transactions();
@@ -750,21 +669,6 @@ export class App implements OnInit {
     return this.calculatedSavingsPool() - this.calculatedLiabilityPool();
   });
 
-  savingsRate = computed(() => {
-    const inc = this.totalIncomes() || 1;
-    return ((inc - this.totalExpenses()) / inc) * 100;
-  });
-
-  debtToIncome = computed(() => {
-    const inc = this.totalIncomes() || 1;
-    return (this.calculatedLiabilityPool() / inc) * 100;
-  });
-
-  liquidToNetWorthRatio = computed(() => {
-    const nw = this.calculatedNetWorth() || 1;
-    return (this.calculatedSavingsPool() / nw) * 100;
-  });
-
   // Filtered ledger view
   filteredTransactions = computed(() => {
     let list = this.transactions();
@@ -774,25 +678,6 @@ export class App implements OnInit {
     if (this.filterCategory() !== 'All') {
       list = list.filter(t => t.category === this.filterCategory());
     }
-    if (this.searchQuery().trim()) {
-      const q = this.searchQuery().toLowerCase().trim();
-      list = list.filter(t => 
-        (t.note && t.note.toLowerCase().includes(q)) || 
-        (t.category && t.category.toLowerCase().includes(q)) || 
-        (t.subcategory && t.subcategory.toLowerCase().includes(q))
-      );
-    }
-    
-    // Calendar month filter
-    const d = this.selectedDate();
-    const targetYr = d.getFullYear();
-    const targetMo = d.getMonth();
-    list = list.filter(t => {
-      if (!t.period) return false;
-      const tDate = new Date(t.period);
-      return tDate.getFullYear() === targetYr && tDate.getMonth() === targetMo;
-    });
-    
     return list;
   });
 
@@ -1000,40 +885,11 @@ export class App implements OnInit {
   }
 
   togglePremiumMembership() {
-    this.subscriptionTier.update(val => val === 'Free' ? 'Pro' : 'Free');
+    this.isPremium.update(val => !val);
     this.saveUserProfile();
   }
 
-  setSubscriptionTier(tier: 'Free' | 'Plus' | 'Pro') {
-    if (tier !== 'Free') {
-      this.purchaseSubscription(tier);
-    } else {
-      this.subscriptionTier.set('Free');
-      this.saveUserProfile();
-    }
-  }
-
-  setTheme(theme: 'cyberpunk-slate' | 'fiduciary-emerald' | 'aurora-purple' | 'nordic-light' | 'crimson-rust' | 'midnight-amber') {
-    this.currentTheme.set(theme);
-    this.saveUserProfile();
-  }
-
-  setDensity(density: 'cozy' | 'compact') {
-    this.layoutDensity.set(density);
-    this.saveUserProfile();
-  }
-
-  setLanguage(lang: 'en' | 'hi' | 'es' | 'de') {
-    this.currentLanguage.set(lang);
-    this.saveUserProfile();
-  }
-
-  checkoutPlan = signal<'Plus' | 'Pro'>('Pro');
-  checkoutBilling = signal<'monthly' | 'yearly'>('monthly');
-
-  openCheckout(plan: 'Plus' | 'Pro' = 'Pro') {
-    this.checkoutPlan.set(plan);
-    this.checkoutBilling.set(this.billingCycle());
+  openCheckout() {
     this.showCheckoutModal.set(true);
   }
 
@@ -1506,73 +1362,6 @@ export class App implements OnInit {
     this.saveUserProfile();
   }
 
-  submitAddSubscription() {
-    const name = this.newSubscriptionName();
-    const cost = this.newSubscriptionCost();
-    if (!name.trim() || cost === null || cost <= 0) return;
-    
-    const colors = ['red', 'green', 'blue', 'orange', 'purple', 'cyan', 'pink', 'emerald', 'slate'];
-    const color = colors[Math.floor(Math.random() * colors.length)];
-    const newSub = {
-      id: crypto.randomUUID(),
-      name: name.trim(),
-      category: this.newSubscriptionCategory(),
-      cost: cost,
-      renewDate: this.newSubscriptionRenewDate(),
-      active: true,
-      icon: 'payments',
-      color: color
-    };
-    this.subscriptionsList.update(list => [...list, newSub]);
-    
-    this.newSubscriptionName.set('');
-    this.newSubscriptionCost.set(null);
-    this.showAddSubModal.set(false);
-  }
-
-  submitNaturalLanguageTx() {
-    const query = this.naturalLanguageQuery().trim();
-    if (!query) return;
-
-    let amount = 0;
-    let note = '';
-    let category = this.naturalLanguageCategory();
-
-    const amountMatch = query.match(/₹?\s*(\d+(?:\.\d{1,2})?)/) || query.match(/\$?\s*(\d+(?:\.\d{1,2})?)/);
-    if (amountMatch) {
-      amount = parseFloat(amountMatch[1]);
-    }
-
-    const noteMatch = query.replace(amountMatch ? amountMatch[0] : '', '').replace(/for/gi, '').trim();
-    note = noteMatch || 'Natural Language Input';
-
-    const lowerNote = note.toLowerCase();
-    if (lowerNote.includes('coffee') || lowerNote.includes('food') || lowerNote.includes('starbucks') || lowerNote.includes('coke') || lowerNote.includes('restaurant')) {
-      category = '🍜 Food';
-    } else if (lowerNote.includes('rent') || lowerNote.includes('house') || lowerNote.includes('apartment')) {
-      category = '🪑 Household';
-    } else if (lowerNote.includes('salary') || lowerNote.includes('freelance') || lowerNote.includes('payout')) {
-      category = '💼 Income';
-    } else if (lowerNote.includes('invest') || lowerNote.includes('stock') || lowerNote.includes('mutual')) {
-      category = '📈 Investment';
-    } else if (lowerNote.includes('uber') || lowerNote.includes('taxi') || lowerNote.includes('petrol') || lowerNote.includes('fuel') || lowerNote.includes('metro')) {
-      category = '🚗 Transport';
-    }
-
-    this.txAmount.set(amount);
-    this.txNote.set(note);
-    this.txCategory.set(category);
-    this.txFlow.set(category === '💼 Income' ? 'Income' : 'Exp.');
-    
-    this.showNaturalLanguageTxModal.set(false);
-    this.showAddTxModal.set(true);
-  }
-
-  submitClassicAddTx() {
-    this.addManualTransaction();
-    this.showAddTxModal.set(false);
-  }
-
   ngOnInit() {
     this.autoSignInDemo();
   }
@@ -1581,7 +1370,7 @@ export class App implements OnInit {
   async autoSignInDemo() {
     this.isLoadingAuth.set(true);
     try {
-      const res = await fetch(this.getApiUrl('/api/auth/login'), {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1589,10 +1378,10 @@ export class App implements OnInit {
           password: 'seeded_password_hash_for_demo'
         })
       });
-      const data = await res.json() as any;
+      const data = await res.json() as AuthResponse;
       if (res.ok) {
-        this.user.set({ id: data.user.id, email: data.user.email });
-        this.token.set(data.access_token);
+        this.user.set({ id: data.id, email: data.email });
+        this.token.set(data.token);
         this.loadTransactions();
       } else {
         this.authError.set(data.error || 'Autologin failed');
@@ -1614,7 +1403,7 @@ export class App implements OnInit {
     this.isLoadingAuth.set(true);
     this.authError.set('');
     try {
-      const res = await fetch(this.getApiUrl('/api/auth/login'), {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1622,10 +1411,10 @@ export class App implements OnInit {
           password: this.passwordInput()
         })
       });
-      const data = await res.json() as any;
+      const data = await res.json() as AuthResponse;
       if (res.ok) {
-        this.user.set({ id: data.user.id, email: data.user.email });
-        this.token.set(data.access_token);
+        this.user.set({ id: data.id, email: data.email });
+        this.token.set(data.token);
         this.loadTransactions();
       } else {
         this.authError.set(data.error || 'Authentication failed');
@@ -1647,7 +1436,7 @@ export class App implements OnInit {
     this.isLoadingAuth.set(true);
     this.authError.set('');
     try {
-      const res = await fetch(this.getApiUrl('/api/auth/register'), {
+      const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1672,7 +1461,7 @@ export class App implements OnInit {
   // Handle Logout
   async handleLogout() {
     try {
-      await fetch(this.getApiUrl('/api/auth/logout'), { method: 'POST' });
+      await fetch('/api/auth/logout', { method: 'POST' });
     } catch (e) {
       console.error('Logout error on backend:', e);
     }
@@ -1696,7 +1485,7 @@ export class App implements OnInit {
     if (!userToken) return;
     this.isLoadingTransactions.set(true);
     try {
-      const res = await fetch(this.getApiUrl('/api/transactions'), {
+      const res = await fetch('/api/transactions', {
         headers: { 'Authorization': `Bearer ${userToken}` }
       });
       if (res.ok) {
@@ -1718,7 +1507,7 @@ export class App implements OnInit {
     const userToken = this.token();
     if (!userToken) return;
     try {
-      const res = await fetch(this.getApiUrl('/api/user-profile'), {
+      const res = await fetch('/api/user-profile', {
         headers: { 'Authorization': `Bearer ${userToken}` }
       });
       if (res.ok) {
@@ -1726,13 +1515,7 @@ export class App implements OnInit {
         this.profileName.set(data.name || '');
         this.profileAge.set(data.age || null);
         this.profileIncome.set(data.income || null);
-        this.walletBalance.set(Number(data.wallet_balance) || 0);
-        
-        const tier = data.subscriptionTier || (data.isPremium ? 'Pro' : 'Free');
-        this.subscriptionTier.set(tier);
-        if (data.currentTheme) this.currentTheme.set(data.currentTheme);
-        if (data.layoutDensity) this.layoutDensity.set(data.layoutDensity);
-        if (data.currentLanguage) this.currentLanguage.set(data.currentLanguage);
+        this.isPremium.set(data.isPremium || false);
         
         // If profile has goals, load them to milestones signal
         if (data.goals && Array.isArray(data.goals) && data.goals.length > 0) {
@@ -1770,7 +1553,7 @@ export class App implements OnInit {
     this.isSavingProfile.set(true);
     this.saveProfileStatus.set('');
     try {
-      const res = await fetch(this.getApiUrl('/api/user-profile'), {
+      const res = await fetch('/api/user-profile', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -1784,11 +1567,7 @@ export class App implements OnInit {
           categoryBudgets: this.categoryBudgets(),
           startingBalances: this.startingBalances(),
           accounts: this.accounts(),
-          subscriptionTier: this.subscriptionTier(),
-          isPremium: this.subscriptionTier() !== 'Free',
-          currentTheme: this.currentTheme(),
-          layoutDensity: this.layoutDensity(),
-          currentLanguage: this.currentLanguage()
+          isPremium: this.isPremium()
         })
       });
       if (res.ok) {
@@ -1810,7 +1589,7 @@ export class App implements OnInit {
     const userToken = this.token();
     if (!userToken) return;
     try {
-      const res = await fetch(this.getApiUrl('/api/categorization-rules'), {
+      const res = await fetch('/api/categorization-rules', {
         headers: { 'Authorization': `Bearer ${userToken}` }
       });
       if (res.ok) {
@@ -1831,7 +1610,7 @@ export class App implements OnInit {
     if (!kw || !cat) return;
     this.isSavingRule.set(true);
     try {
-      const res = await fetch(this.getApiUrl('/api/categorization-rules'), {
+      const res = await fetch('/api/categorization-rules', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1855,7 +1634,7 @@ export class App implements OnInit {
     const userToken = this.token();
     if (!userToken) return;
     try {
-      const res = await fetch(this.getApiUrl(`/api/categorization-rules/${id}`), {
+      const res = await fetch(`/api/categorization-rules/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${userToken}` }
       });
@@ -1883,7 +1662,7 @@ export class App implements OnInit {
       const subcategoryVal = isTransfer ? `Transfer to ${this.txTransferTo()}` : (this.txSubcategory() || 'General');
       const noteVal = this.txNote() || (isTransfer ? `Transferred ₹${amount} from ${this.txAccount()} to ${this.txTransferTo()}` : `${categoryVal} transaction`);
 
-      const res = await fetch(this.getApiUrl('/api/transactions'), {
+      const res = await fetch('/api/transactions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1936,7 +1715,7 @@ export class App implements OnInit {
     const userToken = this.token();
     if (!userToken) return;
     try {
-      const res = await fetch(this.getApiUrl(`/api/transactions/${id}`), {
+      const res = await fetch(`/api/transactions/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${userToken}` }
       });
@@ -1945,53 +1724,6 @@ export class App implements OnInit {
       }
     } catch (e) {
       console.error('Failed to delete', e);
-    }
-  }
-
-  // Administrative seed tool
-  async seedSampleData() {
-    const userToken = this.token();
-    if (!userToken) return;
-    try {
-      // Seed several mock transactions dynamically
-      const samples = [
-        { note: 'Dividend payout Reliance', amount: 4500, flowDirection: 'Income', category: '💼 Income', accountSource: 'Savings Account', period: '2026-06-12T09:00:00Z' },
-        { note: 'Zomato food order delivery', amount: 620, flowDirection: 'Exp.', category: '🍜 Food', accountSource: 'HDFC Credit Card', period: '2026-06-18T20:30:00Z' },
-        { note: 'Monthly Gym Membership', amount: 1500, flowDirection: 'Exp.', category: '🧘🏼 Health', accountSource: 'Cash Account', period: '2026-06-01T08:00:00Z' },
-        { note: 'Office Transport Uber Auto', amount: 280, flowDirection: 'Exp.', category: '🚗 Transport', accountSource: 'Cash Account', period: '2026-06-25T11:15:00Z' },
-        { note: 'Stock Investment SIP mutual fund', amount: 10000, flowDirection: 'Exp.', category: '📈 Investment', accountSource: 'Savings Account', period: '2026-06-10T10:00:00Z' }
-      ];
-      for (const sample of samples) {
-        await fetch(this.getApiUrl('/api/transactions'), {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${userToken}`
-          },
-          body: JSON.stringify(sample)
-        });
-      }
-      this.loadTransactions();
-    } catch (e) {
-      console.error('Failed to seed sample data', e);
-    }
-  }
-
-  // Administrative clear tool
-  async resetDatabase() {
-    const userToken = this.token();
-    if (!userToken) return;
-    try {
-      // Delete all user transactions
-      for (const tx of this.transactions()) {
-        await fetch(this.getApiUrl(`/api/transactions/${tx.id}`), {
-          method: 'DELETE',
-          headers: { 'Authorization': `Bearer ${userToken}` }
-        });
-      }
-      this.loadTransactions();
-    } catch (e) {
-      console.error('Failed to reset user database', e);
     }
   }
 
@@ -2005,7 +1737,7 @@ export class App implements OnInit {
     this.isParsingSMS.set(true);
     this.smsError.set('');
     try {
-      const res = await fetch(this.getApiUrl('/api/transactions/parse-sms'), {
+      const res = await fetch('/api/transactions/parse-sms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: sms })
@@ -2124,7 +1856,7 @@ export class App implements OnInit {
     };
 
     try {
-      const res = await fetch(this.getApiUrl('/api/advisor/diagnostic'), {
+      const res = await fetch('/api/advisor/diagnostic', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -2229,71 +1961,6 @@ export class App implements OnInit {
     this.saveUserProfile();
   }
 
-
-  toggleInlineBudgetEdit(category: string, currentLimit: number) {
-    this.editingBudgetCategory.set(category);
-    this.editingBudgetAmount.set(currentLimit);
-  }
-
-  openEditBudget(category: string, limit: number) {
-    this.newBudgetCategory.set(category);
-    this.newBudgetLimit.set(limit);
-    this.showAddBudgetModal.set(true);
-  }
-
-  saveInlineBudget(category: string) {
-    const amt = this.editingBudgetAmount();
-    if (amt !== null && amt >= 0) {
-      this.categoryBudgets.update(b => ({ ...b, [category]: amt }));
-      this.saveUserProfile();
-    }
-    this.editingBudgetCategory.set(null);
-    this.editingBudgetAmount.set(null);
-  }
-
-  async sendChatbotMessage() {
-    const query = this.chatbotQuery();
-    if (!query || typeof query !== 'string' || !query.trim()) return;
-    
-    // Add user message
-    const cleanQuery = query.trim();
-    this.chatbotMessages.update(msgs => [...msgs, { sender: 'user', text: cleanQuery }]);
-    this.chatbotQuery.set('');
-    this.chatbotLoading.set(true);
-
-    try {
-      const userToken = this.token();
-      const res = await fetch(this.getApiUrl('/api/advisor/chat'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': userToken ? `Bearer ${userToken}` : ''
-        },
-        body: JSON.stringify({ message: cleanQuery })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        this.chatbotMessages.update(msgs => [...msgs, { sender: 'bot', text: data.response }]);
-      } else {
-        this.chatbotMessages.update(msgs => [...msgs, { sender: 'bot', text: data.detail || 'Failed to fetch AI response.' }]);
-      }
-    } catch (e) {
-      console.error(e);
-      this.chatbotMessages.update(msgs => [...msgs, { sender: 'bot', text: 'Network error connecting to PocketFi AI.' }]);
-    } finally {
-      this.chatbotLoading.set(false);
-    }
-  }
-
-  suspendAccount() {
-    alert('Account suspension request submitted to the Fiduciary administrator.');
-  }
-
-  deleteAccount() {
-    if (confirm('Are you sure you want to permanently delete your Fiduciary Ledger account? This action is irreversible.')) {
-      alert('Account deletion initiated.');
-    }
-  }
 
   exportFilteredToCSV() {
     const list = this.filteredTransactions();
