@@ -45,7 +45,8 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
-.angular/cache
+.angular/
+frontend/.angular/
 frontend/dist/
 
 # Python
