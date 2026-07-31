@@ -61,8 +61,9 @@ app.use('/api', async (req: Request, res: Response): Promise<void> => {
   const targetUrl = `${backendUrl}/api${req.url}`;
   
   const headers: Record<string, string> = {};
+  const hopByHopHeaders = ['host', 'connection', 'keep-alive', 'upgrade', 'proxy-connection', 'transfer-encoding', 'content-length'];
   for (const [key, value] of Object.entries(req.headers)) {
-    if (value !== undefined && key.toLowerCase() !== 'host') {
+    if (value !== undefined && !hopByHopHeaders.includes(key.toLowerCase())) {
       headers[key] = Array.isArray(value) ? value.join(', ') : value;
     }
   }
