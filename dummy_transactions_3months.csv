@@ -1,0 +1,23 @@
+Date/Period,Account/Source,Category,Subcategory,Note,Amount,Flow/Direction,Type
+2026-05-01T09:00:00,ICICI Savings,💼 Salary,Salary,PocketFi Salary Credit,180000,Income,Income
+2026-05-02T10:00:00,ICICI Savings,🪑 Household,Rent,Monthly apartment rent,25000,Exp.,Bills
+2026-05-03T11:00:00,ICICI Savings,🪑 Household,EMI,SBI Home Loan Payment,18000,Exp.,Debt Payoff
+2026-05-05T10:00:00,ICICI Savings,📈 Investments,Mutual Funds,HDFC Equity SIP,20000,Exp.,Investments
+2026-05-10T19:00:00,HDFC Credit Card,⚡ Bills,Utility,WiFi & Mobile bills,1850,Exp.,Bills
+2026-05-12T20:30:00,HDFC Credit Card,🍜 Food,Dining,Zomato Delivery,480,Exp.,Expenses
+2026-05-15T08:30:00,HDFC Credit Card,🚗 Transport,Cab,Uber commute,320,Exp.,Expenses
+2026-05-20T20:30:00,Cash,🍜 Food,Dining,Chai Kings Tea,250,Exp.,Expenses
+2026-06-01T09:00:00,ICICI Savings,💼 Salary,Salary,PocketFi Salary Credit,180000,Income,Income
+2026-06-02T10:00:00,ICICI Savings,🪑 Household,Rent,Monthly apartment rent,25000,Exp.,Bills
+2026-06-03T11:00:00,ICICI Savings,🪑 Household,EMI,SBI Home Loan Payment,18000,Exp.,Debt Payoff
+2026-06-05T10:00:00,ICICI Savings,📈 Investments,Mutual Funds,HDFC Equity SIP,20000,Exp.,Investments
+2026-06-14T19:00:00,HDFC Credit Card,⚡ Bills,Utility,WiFi & Mobile bills,2200,Exp.,Bills
+2026-06-18T20:30:00,HDFC Credit Card,🍜 Food,Dining,Swiggy Order,850,Exp.,Expenses
+2026-06-22T08:30:00,Cash,🚗 Transport,Cab,Uber commute,150,Exp.,Expenses
+2026-07-01T09:00:00,ICICI Savings,💼 Salary,Salary,PocketFi Salary Credit,180000,Income,Income
+2026-07-02T10:00:00,ICICI Savings,🪑 Household,Rent,Monthly apartment rent,25000,Exp.,Bills
+2026-07-03T11:00:00,ICICI Savings,🪑 Household,EMI,SBI Home Loan Payment,18000,Exp.,Debt Payoff
+2026-07-05T10:00:00,ICICI Savings,📈 Investments,Mutual Funds,HDFC Equity SIP,20000,Exp.,Investments
+2026-07-12T19:00:00,HDFC Credit Card,⚡ Bills,Utility,WiFi & Mobile bills,1500,Exp.,Bills
+2026-07-15T20:30:00,HDFC Credit Card,🍜 Food,Dining,Zomato Delivery,1200,Exp.,Expenses
+2026-07-20T08:30:00,HDFC Credit Card,🚗 Transport,Cab,Uber commute,450,Exp.,Expenses
