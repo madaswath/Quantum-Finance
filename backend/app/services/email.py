@@ -39,9 +39,10 @@ def send_email(to_email: str, subject: str, body_text: str, body_html: str = Non
             server = smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT)
         else:
             server = smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT)
-            server.ehlo()
-            server.starttls()
-            server.ehlo()
+            if settings.SMTP_PORT == 587:
+                server.ehlo()
+                server.starttls()
+                server.ehlo()
 
         server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
         server.sendmail(settings.SMTP_FROM_EMAIL, to_email, msg.as_string())
