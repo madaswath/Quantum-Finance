@@ -1,4 +1,4 @@
-<div [class]="'min-h-screen text-slate-100 font-sans antialiased relative theme-' + currentTheme() + ' density-' + layoutDensity()">
+<div [class]="'min-h-screen text-slate-100 font-sans antialiased relative theme-' + (currentTheme() === 'dark' ? 'cyberpunk-slate' : 'nordic-light') + ' density-' + layoutDensity()">
   <div class="mesh-gradient"></div>
   <div class="mesh-gradient-2"></div>
   
@@ -90,21 +90,15 @@
 
           <!-- Social Sign On Buttons -->
           @if (authMode() !== 'otp_verify') {
-            <div class="grid grid-cols-2 gap-3 pt-2">
-              <button (click)="autoSignInDemo()" class="flex items-center justify-center gap-2 bg-white/5 border border-white/10 hover:border-white/20 text-white rounded-xl py-2.5 text-xs transition-all cursor-pointer hover:bg-white/10">
+            <div class="pt-2">
+              <button (click)="triggerGoogleLogin()" class="w-full flex items-center justify-center gap-2 bg-white/5 border border-white/10 hover:border-white/20 text-white rounded-xl py-2.5 text-xs transition-all cursor-pointer hover:bg-white/10">
                 <svg class="w-4 h-4" viewBox="0 0 24 24">
                   <path fill="#EA4335" d="M12 5.04c1.66 0 3.2.57 4.38 1.69l3.27-3.27C17.67 1.54 14.98 1 12 1 7.35 1 3.4 3.65 1.5 7.5l3.86 3C6.27 7.77 8.9 5.04 12 5.04z"/>
                   <path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.59-.2-2.27H12v4.51h6.46c-.29 1.48-1.14 2.73-2.4 3.58l3.73 2.89c2.18-2 3.7-4.96 3.7-8.71z"/>
                   <path fill="#FBBC05" d="M5.36 14.5c-.24-.72-.38-1.49-.38-2.5s.14-1.78.38-2.5L1.5 6.5C.54 8.42 0 10.42 0 12s.54 3.58 1.5 5.5l3.86-3z"/>
                   <path fill="#34A853" d="M12 23c3.24 0 5.97-1.07 7.96-2.91l-3.73-2.89c-1.03.69-2.35 1.1-4.23 1.1-3.1 0-5.73-2.73-6.64-5.46l-3.86 3C3.4 20.35 7.35 23 12 23z"/>
                 </svg>
-                Google
-              </button>
-              <button (click)="autoSignInDemo()" class="flex items-center justify-center gap-2 bg-white/5 border border-white/10 hover:border-white/20 text-white rounded-xl py-2.5 text-xs transition-all cursor-pointer hover:bg-white/10">
-                <svg class="w-4 h-4 fill-white" viewBox="0 0 24 24">
-                  <path d="M17.05 20.28c-.98.95-2.05 1.88-3.08 1.88-1.06 0-1.4-.65-2.61-.65-1.22 0-1.6.63-2.61.65-1.04.02-2.24-1-3.23-1.92-2.02-1.9-3.56-5.36-3.56-8.32 0-4.69 3.03-7.16 6-7.16 1.05 0 2.03.65 2.68.65.65 0 1.83-.78 3.12-.78 1.35 0 2.58.55 3.32 1.48-2.75 1.62-2.29 5.37.49 6.51-1.09 2.76-2.52 5.53-3.52 6.66zm-3.18-15.53c.85-1.02 1.41-2.45 1.25-3.86-1.21.05-2.67.81-3.54 1.83-.77.88-1.45 2.33-1.27 3.72 1.35.1 2.71-.67 3.56-1.69z"/>
-                </svg>
-                Apple
+                Sign in with Google
               </button>
             </div>
 
@@ -275,6 +269,11 @@
                 <mat-icon class="scale-90">settings</mat-icon>
                 <span>Profile & Settings</span>
               </button>
+              <button (click)="selectTab('feedback')"
+                      [class]="'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ' + (activeTab() === 'feedback' ? 'bg-emerald-500/10 text-emerald-400 border-l-4 border-emerald-500 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5')">
+                <mat-icon class="scale-90">contact_support</mat-icon>
+                <span>Support & Feedback</span>
+              </button>
               @if (user()?.email?.toLowerCase() === 'madaswath@gmail.com' || user()?.email?.toLowerCase() === 'aswathramana@gmail.com' || user()?.email?.toLowerCase()?.includes('admin')) {
                 <button (click)="selectTab('admin_console')"
                         [class]="'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ' + (activeTab() === 'admin_console' ? 'bg-emerald-500/10 text-emerald-400 border-l-4 border-emerald-500 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5')">
@@ -311,7 +310,7 @@
           <header class="flex flex-row items-center justify-between gap-4 border-b border-white/[0.06] bg-[#0c1017]/95 backdrop-blur-md px-6 py-4 shadow-lg z-45 shrink-0">
             <div class="flex items-center gap-3">
               <h1 class="text-lg font-bold font-display text-white">PocketFi</h1>
-              <span class="text-xs text-slate-400">/ {{ activeTab() === 'cashflow' ? 'Overview & Cashflow' : activeTab() === 'private_ledger' ? 'Private Ledger' : activeTab() === 'ledger' ? 'Ledger Book' : activeTab() === 'goals' ? 'Future Planner' : activeTab() === 'settings' ? 'Profile & Settings' : 'Admin Console' }}</span>
+              <span class="text-xs text-slate-400">/ {{ activeTab() === 'cashflow' ? 'Overview & Cashflow' : activeTab() === 'private_ledger' ? 'Private Ledger' : activeTab() === 'ledger' ? 'Ledger Book' : activeTab() === 'goals' ? 'Future Planner' : activeTab() === 'settings' ? 'Profile & Settings' : activeTab() === 'feedback' ? 'Support & Feedback' : 'Admin Console' }}</span>
             </div>
             <div class="flex items-center gap-4">
               <!-- Wallet Button -->
@@ -2503,73 +2502,27 @@
                 <mat-icon class="text-cyan-400">palette</mat-icon>
                 Appearance & Color Themes
               </h3>
-              <p class="text-xs text-slate-400 font-sans">Personalize your fiduciary console color scheme and background meshes</p>
+              <p class="text-xs text-slate-400 font-sans">Toggle between console theme settings</p>
             </div>
 
-            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
-              <!-- Cyberpunk Slate -->
-              <button (click)="setTheme('cyberpunk-slate')" 
-                      [class]="'text-left p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between h-20 ' + (currentTheme() === 'cyberpunk-slate' ? 'border-cyan-400 bg-cyan-950/20' : 'border-white/5 bg-white/5 hover:border-white/20')">
-                <span class="text-xs font-bold text-white font-mono uppercase">Cyberpunk Slate</span>
+            <div class="grid grid-cols-2 gap-4">
+              <!-- Dark Mode -->
+              <button (click)="setTheme('dark')" 
+                      [class]="'text-left p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between h-20 ' + (currentTheme() === 'dark' ? 'border-cyan-400 bg-cyan-950/20' : 'border-white/5 bg-white/5 hover:border-white/20')">
+                <span class="text-xs font-bold text-white font-mono uppercase">Dark Mode</span>
                 <div class="flex gap-1">
                   <span class="w-3.5 h-3.5 rounded-full bg-cyan-400 inline-block border border-black/20"></span>
                   <span class="w-3.5 h-3.5 rounded-full bg-violet-400 inline-block border border-black/20"></span>
-                  <span class="w-3.5 h-3.5 rounded-full bg-[#080b11] inline-block border border-black/20"></span>
                 </div>
               </button>
 
-              <!-- Fiduciary Emerald -->
-              <button (click)="setTheme('fiduciary-emerald')" 
-                      [class]="'text-left p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between h-20 ' + (currentTheme() === 'fiduciary-emerald' ? 'border-emerald-500 bg-emerald-950/20' : 'border-white/5 bg-white/5 hover:border-white/20')">
-                <span class="text-xs font-bold text-white font-mono uppercase">Fiduciary Emerald</span>
-                <div class="flex gap-1">
-                  <span class="w-3.5 h-3.5 rounded-full bg-emerald-500 inline-block border border-black/20"></span>
-                  <span class="w-3.5 h-3.5 rounded-full bg-teal-500 inline-block border border-black/20"></span>
-                  <span class="w-3.5 h-3.5 rounded-full bg-emerald-950 inline-block border border-black/20"></span>
-                </div>
-              </button>
-
-              <!-- Aurora Purple -->
-              <button (click)="setTheme('aurora-purple')" 
-                      [class]="'text-left p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between h-20 ' + (currentTheme() === 'aurora-purple' ? 'border-fuchsia-500 bg-fuchsia-950/20' : 'border-white/5 bg-white/5 hover:border-white/20')">
-                <span class="text-xs font-bold text-white font-mono uppercase">Aurora Purple</span>
-                <div class="flex gap-1">
-                  <span class="w-3.5 h-3.5 rounded-full bg-fuchsia-500 inline-block border border-black/20"></span>
-                  <span class="w-3.5 h-3.5 rounded-full bg-indigo-500 inline-block border border-black/20"></span>
-                  <span class="w-3.5 h-3.5 rounded-full bg-purple-950 inline-block border border-black/20"></span>
-                </div>
-              </button>
-
-              <!-- Nordic Light -->
-              <button (click)="setTheme('nordic-light')" 
-                      [class]="'text-left p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between h-20 ' + (currentTheme() === 'nordic-light' ? 'border-blue-600 bg-blue-50/20' : 'border-white/5 bg-white/5 hover:border-white/20')">
-                <span class="text-xs font-bold text-white font-mono uppercase">Nordic Light</span>
+              <!-- Light Mode -->
+              <button (click)="setTheme('light')" 
+                      [class]="'text-left p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between h-20 ' + (currentTheme() === 'light' ? 'border-blue-600 bg-blue-50/20' : 'border-white/5 bg-white/5 hover:border-white/20')">
+                <span class="text-xs font-bold text-white font-mono uppercase">Light Mode</span>
                 <div class="flex gap-1">
                   <span class="w-3.5 h-3.5 rounded-full bg-blue-600 inline-block border border-black/10"></span>
                   <span class="w-3.5 h-3.5 rounded-full bg-indigo-600 inline-block border border-black/10"></span>
-                  <span class="w-3.5 h-3.5 rounded-full bg-slate-100 inline-block border border-black/10"></span>
-                </div>
-              </button>
-
-              <!-- Crimson Rust -->
-              <button (click)="setTheme('crimson-rust')" 
-                      [class]="'text-left p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between h-20 ' + (currentTheme() === 'crimson-rust' ? 'border-rose-600 bg-rose-950/20' : 'border-white/5 bg-white/5 hover:border-white/20')">
-                <span class="text-xs font-bold text-white font-mono uppercase">Crimson Rust</span>
-                <div class="flex gap-1">
-                  <span class="w-3.5 h-3.5 rounded-full bg-rose-600 inline-block border border-black/20"></span>
-                  <span class="w-3.5 h-3.5 rounded-full bg-amber-600 inline-block border border-black/20"></span>
-                  <span class="w-3.5 h-3.5 rounded-full bg-rose-950 inline-block border border-black/20"></span>
-                </div>
-              </button>
-
-              <!-- Midnight Amber -->
-              <button (click)="setTheme('midnight-amber')" 
-                      [class]="'text-left p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between h-20 ' + (currentTheme() === 'midnight-amber' ? 'border-amber-500 bg-amber-950/20' : 'border-white/5 bg-white/5 hover:border-white/20')">
-                <span class="text-xs font-bold text-white font-mono uppercase">Midnight Amber</span>
-                <div class="flex gap-1">
-                  <span class="w-3.5 h-3.5 rounded-full bg-amber-500 inline-block border border-black/20"></span>
-                  <span class="w-3.5 h-3.5 rounded-full bg-orange-600 inline-block border border-black/20"></span>
-                  <span class="w-3.5 h-3.5 rounded-full bg-amber-950 inline-block border border-black/20"></span>
                 </div>
               </button>
             </div>
@@ -2823,6 +2776,87 @@
 
 
           </section>
+        </div>
+      } @else if (activeTab() === 'feedback') {
+        <!-- Support & Feedback Tickets -->
+        <div class="max-w-4xl mx-auto space-y-6 relative z-10 animate-fade-in pb-12 px-6 pt-6">
+          
+          <div class="glass-card rounded-2xl p-6 border border-white/[0.05] bg-[#121620] relative overflow-hidden shadow-2xl">
+            <!-- Background glow -->
+            <div class="absolute -right-20 -top-20 w-60 h-60 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            
+            <div class="flex items-start justify-between relative border-b border-white/5 pb-4 mb-6">
+              <div>
+                <h3 class="text-lg font-bold text-white flex items-center gap-2 font-display">
+                  <mat-icon class="text-emerald-400 font-bold">contact_support</mat-icon>
+                  Support Desk & Feedback Tab
+                </h3>
+                <p class="text-xs text-slate-400 font-sans mt-1">Submit support tickets, report bugs, ask billing questions, or suggest new features.</p>
+              </div>
+              <span class="text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full">
+                support@pocketfi.in
+              </span>
+            </div>
+
+            <!-- Feedback Form -->
+            <div class="space-y-4">
+              <!-- Success / Error Alert Messages -->
+              @if (feedbackSubmitSuccess()) {
+                <div class="flex items-center gap-3 p-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl text-xs font-mono transition-all animate-fade-in">
+                  <mat-icon>check_circle</mat-icon>
+                  <span>{{ feedbackSubmitSuccess() }}</span>
+                </div>
+              }
+              @if (feedbackSubmitError()) {
+                <div class="flex items-center gap-3 p-4 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-xl text-xs font-mono transition-all animate-fade-in">
+                  <mat-icon>error</mat-icon>
+                  <span>{{ feedbackSubmitError() }}</span>
+                </div>
+              }
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                  <label class="text-slate-400 text-[10px] uppercase font-mono tracking-wider block">Ticket Category</label>
+                  <select [value]="feedbackCategory()" (change)="feedbackCategory.set($any($event.target).value)" class="w-full glass-input rounded-xl px-4 py-2.5 text-white text-xs focus:outline-none border border-white/10 bg-slate-900 focus:border-emerald-500/40 transition-all h-11">
+                    <option value="Billing">Billing & Subscription</option>
+                    <option value="Bug Report">Bug Report</option>
+                    <option value="Feature Request">Feature Request</option>
+                    <option value="General Feedback">General Feedback</option>
+                  </select>
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="text-slate-400 text-[10px] uppercase font-mono tracking-wider block">Ticket Subject</label>
+                  <input type="text" placeholder="Brief summary of your request" [value]="feedbackSubject()" (input)="feedbackSubject.set($any($event.target).value)" class="w-full glass-input rounded-xl px-4 py-2.5 text-white text-xs bg-slate-900 border border-white/10 focus:outline-none focus:border-emerald-500/40 transition-all h-11" />
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="text-slate-400 text-[10px] uppercase font-mono tracking-wider block">Detailed Message</label>
+                <textarea rows="6" placeholder="Provide as much context as possible so we can assist you quickly..." [value]="feedbackMessage()" (input)="feedbackMessage.set($any($event.target).value)" class="w-full glass-input rounded-xl px-4 py-3 text-white text-xs bg-slate-900 border border-white/10 focus:outline-none focus:border-emerald-500/40 transition-all font-sans resize-y"></textarea>
+              </div>
+
+              <div class="flex justify-end pt-2">
+                <button (click)="submitFeedback()" [disabled]="isSubmittingFeedback() || !feedbackSubject().trim() || !feedbackMessage().trim()" class="bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-emerald-500/10">
+                  <mat-icon class="scale-90" [class.animate-spin]="isSubmittingFeedback()">{{ isSubmittingFeedback() ? 'sync' : 'send' }}</mat-icon>
+                  {{ isSubmittingFeedback() ? 'Raising Ticket...' : 'Submit Support Ticket' }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- FAQ Information Card -->
+          <div class="glass-card rounded-2xl p-6 border border-white/[0.05] bg-[#121620] space-y-4">
+            <h4 class="text-sm font-bold text-white flex items-center gap-2 font-display">
+              <mat-icon class="text-emerald-400">info</mat-icon>
+              Billing & Communications Notice
+            </h4>
+            <div class="text-xs text-slate-300 space-y-2.5 font-sans leading-relaxed">
+              <p>All communication related to billing, invoices, ticket updates, and account status will be sent from <strong class="text-white font-mono">support@pocketfi.in</strong>.</p>
+              <p>Please add this email to your safe senders list to ensure notifications don't go to spam.</p>
+            </div>
+          </div>
+
         </div>
       }
       </div> <!-- Closing Scrollable Workspace Body -->

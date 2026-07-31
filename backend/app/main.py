@@ -46,7 +46,7 @@ async def startup_event():
 
 
 # Mount Routes
-from app.routes import auth, transactions, advisor, categorization_rules, user_profiles, wallet, admin
+from app.routes import auth, transactions, advisor, categorization_rules, user_profiles, wallet, admin, feedback
 
 app.include_router(auth.router, prefix="/api")
 app.include_router(transactions.router, prefix="/api")
@@ -55,6 +55,7 @@ app.include_router(categorization_rules.router, prefix="/api")
 app.include_router(user_profiles.router, prefix="/api")
 app.include_router(wallet.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
+app.include_router(feedback.router, prefix="/api")
 
 @app.get("/")
 def read_root():

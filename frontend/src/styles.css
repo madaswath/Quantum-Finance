@@ -292,10 +292,28 @@ body {
   border-color: rgba(var(--secondary-rgb), 0.2) !important;
 }
 
-/* General Layout tweaks for light theme */
 .theme-nordic-light header {
   background-color: rgba(241, 245, 249, 0.8) !important;
   border-color: rgba(15, 23, 42, 0.1) !important;
+}
+.theme-nordic-light header button,
+.theme-nordic-light header .bg-\[\#12161f\] {
+  background-color: rgba(15, 23, 42, 0.05) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+  color: #0f172a !important;
+}
+.theme-nordic-light header button:hover {
+  background-color: rgba(15, 23, 42, 0.08) !important;
+}
+.theme-nordic-light header span.font-mono {
+  color: #0f172a !important;
+}
+.theme-nordic-light header button.bg-cyan-400 {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+}
+.theme-nordic-light header button.bg-cyan-400:hover {
+  background-color: #1d4ed8 !important;
 }
 .theme-nordic-light .text-white, .theme-nordic-light h1, .theme-nordic-light h2, .theme-nordic-light h3, .theme-nordic-light h4 {
   color: #0f172a !important;

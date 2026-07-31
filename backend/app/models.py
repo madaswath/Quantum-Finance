@@ -26,6 +26,7 @@ class User(Base):
     subscription_payments = relationship("SubscriptionPayment", back_populates="user", cascade="all, delete-orphan")
     wallet_transactions = relationship("WalletTransaction", back_populates="user", cascade="all, delete-orphan")
     llm_usages = relationship("LLMUsage", back_populates="user", cascade="all, delete-orphan")
+    support_tickets = relationship("SupportTicket", back_populates="user", cascade="all, delete-orphan")
 
 
 
@@ -165,4 +166,19 @@ class LLMUsage(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     user = relationship("User", back_populates="llm_usages")
+
+
+class SupportTicket(Base):
+    __tablename__ = "support_tickets"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    subject = Column(String(255), nullable=False)
+    category = Column(String(100), nullable=False) # e.g. "Billing", "Bug Report", "Feature Request", "General Feedback"
+    message = Column(Text, nullable=False)
+    status = Column(String(50), default="open", nullable=False) # e.g. "open", "resolved", "closed"
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    user = relationship("User", back_populates="support_tickets")
+
 

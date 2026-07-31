@@ -250,7 +250,7 @@ export class App implements OnInit {
 
   subscriptionTier = signal<'Free' | 'Plus' | 'Pro'>('Free');
   isPremium = computed(() => this.subscriptionTier() !== 'Free');
-  currentTheme = signal<'cyberpunk-slate' | 'fiduciary-emerald' | 'aurora-purple' | 'nordic-light' | 'crimson-rust' | 'midnight-amber'>('cyberpunk-slate');
+  currentTheme = signal<'dark' | 'light'>('dark');
   layoutDensity = signal<'cozy' | 'compact'>('cozy');
   currentLanguage = signal<'en' | 'hi' | 'es' | 'de'>('en');
   showCheckoutModal = signal<boolean>(false);
@@ -309,7 +309,16 @@ export class App implements OnInit {
   };
 
   // Active View Tab
-  activeTab = signal<'ledger' | 'cashflow' | 'goals' | 'diagnostics' | 'preferences' | 'settings' | 'subscriptions' | 'admin_console' | 'private_ledger'>('cashflow');
+  activeTab = signal<'ledger' | 'cashflow' | 'goals' | 'diagnostics' | 'preferences' | 'settings' | 'subscriptions' | 'admin_console' | 'private_ledger' | 'feedback'>('cashflow');
+  
+  // Feedback Form State
+  feedbackSubject = signal<string>('');
+  feedbackCategory = signal<string>('Billing');
+  feedbackMessage = signal<string>('');
+  feedbackSubmitSuccess = signal<string>('');
+  feedbackSubmitError = signal<string>('');
+  isSubmittingFeedback = signal<boolean>(false);
+
   activePrivateLedgerTab = signal<'assets' | 'liabilities' | 'networth' | 'allocation'>('assets');
 
   // Account options dropdown in sidebar
@@ -1016,7 +1025,7 @@ export class App implements OnInit {
     }
   }
 
-  setTheme(theme: 'cyberpunk-slate' | 'fiduciary-emerald' | 'aurora-purple' | 'nordic-light' | 'crimson-rust' | 'midnight-amber') {
+  setTheme(theme: 'dark' | 'light') {
     this.currentTheme.set(theme);
     this.saveUserProfile();
   }
@@ -1435,10 +1444,55 @@ export class App implements OnInit {
     }
   }
 
-  selectTab(tab: 'ledger' | 'cashflow' | 'goals' | 'diagnostics' | 'preferences' | 'settings' | 'subscriptions' | 'admin_console' | 'private_ledger') {
+  selectTab(tab: 'ledger' | 'cashflow' | 'goals' | 'diagnostics' | 'preferences' | 'settings' | 'subscriptions' | 'admin_console' | 'private_ledger' | 'feedback') {
     this.activeTab.set(tab);
     if (tab === 'settings' || tab === 'admin_console') {
       this.loadAdminFinanceReport();
+    }
+  }
+
+  async submitFeedback() {
+    const subject = this.feedbackSubject().trim();
+    const category = this.feedbackCategory();
+    const message = this.feedbackMessage().trim();
+
+    if (!subject || !message) {
+      this.feedbackSubmitError.set('Please fill out all fields.');
+      return;
+    }
+
+    this.isSubmittingFeedback.set(true);
+    this.feedbackSubmitError.set('');
+    this.feedbackSubmitSuccess.set('');
+
+    try {
+      const res = await fetch(this.getApiUrl('/api/feedback'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${this.token()}`
+        },
+        body: JSON.stringify({
+          subject,
+          category,
+          message
+        })
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        this.feedbackSubmitSuccess.set(`Ticket raised successfully! Ticket ID: ${data.ticket_id}`);
+        this.feedbackSubject.set('');
+        this.feedbackMessage.set('');
+      } else {
+        this.feedbackSubmitError.set(data.detail || 'Failed to submit support ticket.');
+      }
+    } catch (e) {
+      console.error(e);
+      this.feedbackSubmitError.set('Network error submitting feedback.');
+    } finally {
+      this.isSubmittingFeedback.set(false);
     }
   }
 
@@ -1520,7 +1574,58 @@ export class App implements OnInit {
   }
 
   ngOnInit() {
-    this.autoSignInDemo();
+    this.initializeGoogleSignIn();
+  }
+
+  initializeGoogleSignIn() {
+    if (typeof window !== 'undefined') {
+      if (typeof (window as any).google !== 'undefined') {
+        (window as any).google.accounts.id.initialize({
+          client_id: '421248192779-gq6553grpvj7tn6qkgc3eb1pl9qipqu9.apps.googleusercontent.com',
+          callback: (response: any) => this.handleGoogleCredential(response)
+        });
+      } else {
+        setTimeout(() => this.initializeGoogleSignIn(), 500);
+      }
+    }
+  }
+
+  triggerGoogleLogin() {
+    if (typeof window !== 'undefined') {
+      if (typeof (window as any).google !== 'undefined') {
+        (window as any).google.accounts.id.prompt();
+      } else {
+        alert('Google authentication library is still loading. Please try again in a moment.');
+      }
+    }
+  }
+
+  async handleGoogleCredential(response: any) {
+    this.isLoadingAuth.set(true);
+    this.authError.set('');
+    
+    const idToken = response.credential;
+    
+    try {
+      const res = await fetch(this.getApiUrl('/api/auth/google'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_token: idToken })
+      });
+      const data = await res.json() as any;
+      if (res.ok) {
+        this.user.set({ id: data.user.id, email: data.user.email });
+        this.token.set(data.access_token);
+        this.loadTransactions();
+      } else {
+        this.authError.set(data.detail || 'Social sign-in failed');
+      }
+    } catch (err) {
+      console.error(err);
+      this.authError.set('Network error during social sign-in.');
+    } finally {
+      this.isLoadingAuth.set(false);
+    }
   }
 
   // Handle Automatic Login for demo purposes
@@ -1717,7 +1822,10 @@ export class App implements OnInit {
         
         const tier = data.subscriptionTier || (data.isPremium ? 'Pro' : 'Free');
         this.subscriptionTier.set(tier);
-        if (data.currentTheme) this.currentTheme.set(data.currentTheme);
+        if (data.currentTheme) {
+          const loadedTheme = data.currentTheme;
+          this.currentTheme.set(loadedTheme === 'light' || loadedTheme === 'nordic-light' ? 'light' : 'dark');
+        }
         if (data.layoutDensity) this.layoutDensity.set(data.layoutDensity);
         if (data.currentLanguage) this.currentLanguage.set(data.currentLanguage);
         
