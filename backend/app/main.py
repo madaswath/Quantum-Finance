@@ -29,37 +29,37 @@ async def startup_event():
     from app.models import Base
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # Dynamically execute raw SQL migration to add column in local setups safely
-        from sqlalchemy import text
+        
+    from sqlalchemy import text
+    # Run user column migrations in separate transactions
+    for query in [
+        "ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT TRUE",
+        "ALTER TABLE users ADD COLUMN otp_code VARCHAR(10) NULL",
+        "ALTER TABLE users ADD COLUMN otp_expires_at TIMESTAMP WITH TIME ZONE NULL"
+    ]:
         try:
-            await conn.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT TRUE"))
-        except Exception:
-            pass
-        try:
-            await conn.execute(text("ALTER TABLE users ADD COLUMN otp_code VARCHAR(10) NULL"))
-        except Exception:
-            pass
-        try:
-            await conn.execute(text("ALTER TABLE users ADD COLUMN otp_expires_at TIMESTAMP WITH TIME ZONE NULL"))
+            async with engine.begin() as conn:
+                await conn.execute(text(query))
         except Exception:
             pass
 
-        # Safely migrate user_profiles table for new columns
-        columns_to_add = [
-            ("subscription_tier", "VARCHAR(50) DEFAULT 'Free'"),
-            ("wallet_balance", "NUMERIC(12, 2) DEFAULT 0.00"),
-            ("current_theme", "VARCHAR(50) DEFAULT 'cyberpunk-slate'"),
-            ("layout_density", "VARCHAR(20) DEFAULT 'cozy'"),
-            ("current_language", "VARCHAR(10) DEFAULT 'en'"),
-            ("category_budgets", "JSON NULL"),
-            ("starting_balances", "JSON NULL"),
-            ("accounts", "JSON NULL")
-        ]
-        for col, col_type in columns_to_add:
-            try:
+    # Run user_profiles column migrations in separate transactions
+    columns_to_add = [
+        ("subscription_tier", "VARCHAR(50) DEFAULT 'Free'"),
+        ("wallet_balance", "NUMERIC(12, 2) DEFAULT 0.00"),
+        ("current_theme", "VARCHAR(50) DEFAULT 'cyberpunk-slate'"),
+        ("layout_density", "VARCHAR(20) DEFAULT 'cozy'"),
+        ("current_language", "VARCHAR(10) DEFAULT 'en'"),
+        ("category_budgets", "JSON NULL"),
+        ("starting_balances", "JSON NULL"),
+        ("accounts", "JSON NULL")
+    ]
+    for col, col_type in columns_to_add:
+        try:
+            async with engine.begin() as conn:
                 await conn.execute(text(f"ALTER TABLE user_profiles ADD COLUMN {col} {col_type}"))
-            except Exception:
-                pass
+        except Exception:
+            pass
 
 
 # Mount Routes

@@ -1584,8 +1584,23 @@ export class App implements OnInit {
           client_id: '421248192779-gq6553grpvj7tn6qkgc3eb1pl9qipqu9.apps.googleusercontent.com',
           callback: (response: any) => this.handleGoogleCredential(response)
         });
+        this.renderGoogleButton();
       } else {
         setTimeout(() => this.initializeGoogleSignIn(), 500);
+      }
+    }
+  }
+
+  renderGoogleButton() {
+    if (typeof window !== 'undefined' && typeof (window as any).google !== 'undefined') {
+      const btnContainer = document.getElementById('google-btn');
+      if (btnContainer) {
+        (window as any).google.accounts.id.renderButton(
+          btnContainer,
+          { theme: 'outline', size: 'large', type: 'standard', text: 'signin_with', shape: 'pill', width: 280 }
+        );
+      } else {
+        setTimeout(() => this.renderGoogleButton(), 300);
       }
     }
   }
