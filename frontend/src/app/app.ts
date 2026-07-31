@@ -309,7 +309,7 @@ export class App implements OnInit {
   };
 
   // Active View Tab
-  activeTab = signal<'ledger' | 'cashflow' | 'goals' | 'diagnostics' | 'preferences' | 'settings' | 'subscriptions' | 'admin_console' | 'private_ledger' | 'feedback'>('cashflow');
+  activeTab = signal<'ledger' | 'cashflow' | 'goals' | 'diagnostics' | 'preferences' | 'settings' | 'subscriptions' | 'admin_console' | 'private_ledger' | 'feedback' | 'budgets'>('cashflow');
   
   // Feedback Form State
   feedbackSubject = signal<string>('');
@@ -1444,7 +1444,7 @@ export class App implements OnInit {
     }
   }
 
-  selectTab(tab: 'ledger' | 'cashflow' | 'goals' | 'diagnostics' | 'preferences' | 'settings' | 'subscriptions' | 'admin_console' | 'private_ledger' | 'feedback') {
+  selectTab(tab: 'ledger' | 'cashflow' | 'goals' | 'diagnostics' | 'preferences' | 'settings' | 'subscriptions' | 'admin_console' | 'private_ledger' | 'feedback' | 'budgets') {
     this.activeTab.set(tab);
     if (tab === 'settings' || tab === 'admin_console') {
       this.loadAdminFinanceReport();

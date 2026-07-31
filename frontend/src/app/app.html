@@ -264,6 +264,11 @@
                 <mat-icon class="scale-90">track_changes</mat-icon>
                 <span>Future Planner</span>
               </button>
+              <button (click)="selectTab('budgets')"
+                      [class]="'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ' + (activeTab() === 'budgets' ? 'bg-emerald-500/10 text-emerald-400 border-l-4 border-emerald-500 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5')">
+                <mat-icon class="scale-90">pie_chart</mat-icon>
+                <span>Budgets</span>
+              </button>
               <button (click)="selectTab('settings')"
                       [class]="'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ' + (activeTab() === 'settings' ? 'bg-emerald-500/10 text-emerald-400 border-l-4 border-emerald-500 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5')">
                 <mat-icon class="scale-90">settings</mat-icon>
@@ -310,7 +315,7 @@
           <header class="flex flex-row items-center justify-between gap-4 border-b border-white/[0.06] bg-[#0c1017]/95 backdrop-blur-md px-6 py-4 shadow-lg z-45 shrink-0">
             <div class="flex items-center gap-3">
               <h1 class="text-lg font-bold font-display text-white">PocketFi</h1>
-              <span class="text-xs text-slate-400">/ {{ activeTab() === 'cashflow' ? 'Overview & Cashflow' : activeTab() === 'private_ledger' ? 'Private Ledger' : activeTab() === 'ledger' ? 'Ledger Book' : activeTab() === 'goals' ? 'Future Planner' : activeTab() === 'settings' ? 'Profile & Settings' : activeTab() === 'feedback' ? 'Support & Feedback' : 'Admin Console' }}</span>
+              <span class="text-xs text-slate-400">/ {{ activeTab() === 'cashflow' ? 'Overview & Cashflow' : activeTab() === 'private_ledger' ? 'Private Ledger' : activeTab() === 'ledger' ? 'Ledger Book' : activeTab() === 'goals' ? 'Future Planner' : activeTab() === 'budgets' ? 'Budgets' : activeTab() === 'settings' ? 'Profile & Settings' : activeTab() === 'feedback' ? 'Support & Feedback' : 'Admin Console' }}</span>
             </div>
             <div class="flex items-center gap-4">
               <!-- Wallet Button -->
@@ -1565,7 +1570,7 @@
             </div>
           }
         </div>
-      } @else if (activeTab() === 'goals') {
+      } @else if (activeTab() === 'budgets') {
         <!-- Budgets View -->
         <div class="space-y-6 relative z-10 animate-fade-in">
           <div class="flex items-center justify-between">
@@ -1673,7 +1678,7 @@
             }
           </div>
         </div>
-      } @else if (activeTab() === 'subscriptions') {
+      } @else if (activeTab() === 'goals') {
         <!-- FIRE Planner View -->
         <div class="space-y-6 relative z-10 animate-fade-in">
           <div class="flex items-center justify-between">
