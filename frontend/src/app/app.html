@@ -224,8 +224,12 @@
     <!-- Main Workspace (Authenticated View) -->
     @if (user()) {
       <div class="flex min-h-screen bg-[#080b11] text-slate-100 font-sans antialiased relative w-full">
-        <!-- Sidebar Navigation -->
-        <aside class="w-64 border-r border-white/[0.06] bg-[#0c1017] flex flex-col justify-between h-screen sticky top-0 shrink-0 z-40">
+        <!-- Mobile Sidebar Backdrop Overlay -->
+        @if (isMobileSidebarOpen()) {
+          <div (click)="toggleMobileSidebar()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-45 md:hidden transition-all duration-300"></div>
+        }
+
+        <aside [class]="'fixed md:sticky top-0 left-0 h-screen w-64 border-r border-white/[0.06] bg-[#0c1017] flex flex-col justify-between shrink-0 z-50 transition-transform duration-300 ' + (isMobileSidebarOpen() ? 'translate-x-0' : '-translate-x-full md:translate-x-0')">
           <div class="flex flex-col h-full">
             <!-- Brand Header -->
             <div class="p-6 flex items-center gap-3 border-b border-white/[0.05] bg-[#12161f]/10">
@@ -306,8 +310,11 @@
           <!-- Fixed Header Across Tabs -->
           <header class="flex flex-row items-center justify-between gap-4 border-b border-white/[0.06] bg-[#0c1017]/95 backdrop-blur-md px-6 py-4 shadow-lg z-45 shrink-0">
             <div class="flex items-center gap-3">
+              <button (click)="toggleMobileSidebar()" class="md:hidden text-slate-400 hover:text-white flex items-center justify-center p-1.5 hover:bg-white/5 rounded-xl cursor-pointer transition-all">
+                <mat-icon class="scale-90">menu</mat-icon>
+              </button>
               <h1 class="text-lg font-bold font-display text-white">PocketFi</h1>
-              <span class="text-xs text-slate-400">/ {{ activeTab() === 'cashflow' ? 'Overview & Cashflow' : activeTab() === 'private_ledger' ? 'Private Ledger' : activeTab() === 'ledger' ? 'Ledger Book' : activeTab() === 'goals' ? 'Future Planner' : activeTab() === 'budgets' ? 'Budgets' : activeTab() === 'settings' ? 'Profile & Settings' : activeTab() === 'feedback' ? 'Support & Feedback' : 'Admin Console' }}</span>
+              <span class="text-xs text-slate-400 hidden sm:inline">/ {{ activeTab() === 'cashflow' ? 'Overview & Cashflow' : activeTab() === 'private_ledger' ? 'Private Ledger' : activeTab() === 'ledger' ? 'Ledger Book' : activeTab() === 'goals' ? 'Future Planner' : activeTab() === 'budgets' ? 'Budgets' : activeTab() === 'settings' ? 'Profile & Settings' : activeTab() === 'feedback' ? 'Support & Feedback' : 'Admin Console' }}</span>
             </div>
             <div class="flex items-center gap-4">
               <!-- Wallet Button -->

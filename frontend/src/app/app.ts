@@ -310,6 +310,10 @@ export class App implements OnInit {
 
   // Active View Tab
   activeTab = signal<'ledger' | 'cashflow' | 'goals' | 'diagnostics' | 'preferences' | 'settings' | 'subscriptions' | 'admin_console' | 'private_ledger' | 'feedback' | 'budgets'>('cashflow');
+  isMobileSidebarOpen = signal<boolean>(false);
+  toggleMobileSidebar() {
+    this.isMobileSidebarOpen.update(v => !v);
+  }
   
   // Feedback Form State
   feedbackSubject = signal<string>('');
@@ -1446,6 +1450,7 @@ export class App implements OnInit {
 
   selectTab(tab: 'ledger' | 'cashflow' | 'goals' | 'diagnostics' | 'preferences' | 'settings' | 'subscriptions' | 'admin_console' | 'private_ledger' | 'feedback' | 'budgets') {
     this.activeTab.set(tab);
+    this.isMobileSidebarOpen.set(false);
     if (tab === 'settings' || tab === 'admin_console') {
       this.loadAdminFinanceReport();
     }
