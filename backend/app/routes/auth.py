@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 from app.database import get_db
@@ -22,7 +22,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 def create_jwt_token(data: dict, expires_delta: timedelta) -> str:
     to_encode = data.copy()
-    expire = datetime.utcnow() + expires_delta
+    expire = datetime.now(timezone.utc) + expires_delta
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
@@ -47,7 +47,7 @@ async def register_user(user_data: UserCreate, db: AsyncSession = Depends(get_db
     
     hashed_pw = get_password_hash(user_data.password)
     otp = f"{random.randint(100000, 999999)}"
-    expires_at = datetime.utcnow() + timedelta(minutes=15)
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=15)
     
     new_user = User(
         email=user_data.email.lower(),
@@ -114,8 +114,13 @@ async def verify_otp(payload: VerifyOTPRequest, response: Response, db: AsyncSes
     if not user.otp_code or user.otp_code != payload.otp:
         raise HTTPException(status_code=400, detail="Invalid OTP code")
         
-    if user.otp_expires_at and user.otp_expires_at.replace(tzinfo=None) < datetime.utcnow():
-        raise HTTPException(status_code=400, detail="OTP code has expired")
+    if user.otp_expires_at:
+        db_time = user.otp_expires_at
+        if db_time.tzinfo is None:
+            db_time = db_time.replace(tzinfo=timezone.utc)
+        current_time = datetime.now(timezone.utc)
+        if db_time < current_time:
+            raise HTTPException(status_code=400, detail="OTP code has expired")
         
     # Activate user
     user.is_active = True
