@@ -248,28 +248,27 @@
               </div>
               <span class="text-base font-bold tracking-tight text-white font-display">PocketFi</span>
             </div>
-
             <!-- Nav Links -->
             <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto custom-scrollbar">
               <button (click)="selectTab('cashflow')"
                       [class]="'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ' + (activeTab() === 'cashflow' ? 'bg-emerald-500/10 text-emerald-400 border-l-4 border-emerald-500 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5')">
                 <mat-icon class="scale-90">dashboard</mat-icon>
-                <span>Overview</span>
+                <span>Overview & Cashflow</span>
+              </button>
+              <button (click)="selectTab('private_ledger')"
+                      [class]="'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ' + (activeTab() === 'private_ledger' ? 'bg-emerald-500/10 text-emerald-400 border-l-4 border-emerald-500 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5')">
+                <mat-icon class="scale-90">account_balance</mat-icon>
+                <span>Private Ledger</span>
               </button>
               <button (click)="selectTab('ledger')"
                       [class]="'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ' + (activeTab() === 'ledger' ? 'bg-emerald-500/10 text-emerald-400 border-l-4 border-emerald-500 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5')">
                 <mat-icon class="scale-90">swap_horiz</mat-icon>
-                <span>Transactions</span>
+                <span>Ledger Book</span>
               </button>
               <button (click)="selectTab('goals')"
                       [class]="'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ' + (activeTab() === 'goals' ? 'bg-emerald-500/10 text-emerald-400 border-l-4 border-emerald-500 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5')">
                 <mat-icon class="scale-90">track_changes</mat-icon>
-                <span>Budgets</span>
-              </button>
-              <button (click)="selectTab('subscriptions')"
-                      [class]="'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ' + (activeTab() === 'subscriptions' ? 'bg-emerald-500/10 text-emerald-400 border-l-4 border-emerald-500 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5')">
-                <mat-icon class="scale-90">auto_graph</mat-icon>
-                <span>FIRE Planner</span>
+                <span>Future Planner</span>
               </button>
               <button (click)="selectTab('preferences')"
                       [class]="'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ' + (activeTab() === 'preferences' ? 'bg-emerald-500/10 text-emerald-400 border-l-4 border-emerald-500 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5')">
@@ -279,7 +278,7 @@
               <button (click)="selectTab('settings')"
                       [class]="'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ' + (activeTab() === 'settings' ? 'bg-emerald-500/10 text-emerald-400 border-l-4 border-emerald-500 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5')">
                 <mat-icon class="scale-90">settings</mat-icon>
-                <span>Settings</span>
+                <span>System Settings</span>
               </button>
               @if (user()?.email?.toLowerCase() === 'madaswath@gmail.com' || user()?.email?.toLowerCase() === 'aswathramana@gmail.com' || user()?.email?.toLowerCase()?.includes('admin')) {
                 <button (click)="selectTab('admin_console')"
@@ -809,6 +808,111 @@
         </div>
       </div>
     } @else if (activeTab() === 'cashflow') {
+      @if (accounts().length === 0 && transactions().length === 0) {
+        <!-- Setup Wizard Empty State -->
+        <div class="space-y-8 relative z-10 animate-fade-in max-w-4xl mx-auto py-8">
+          <!-- Welcome header with gradient text and subtle glow -->
+          <div class="text-center space-y-3 relative">
+            <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl -z-10"></div>
+            <span class="text-[10px] font-mono tracking-widest text-cyan-400 uppercase font-bold bg-cyan-400/10 px-3 py-1 rounded-full border border-cyan-400/20">WELCOME TO POCKETFI</span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white font-display">
+              Know your <span class="bg-gradient-to-r from-cyan-400 via-emerald-400 to-teal-400 bg-clip-text text-transparent">net worth</span>, then watch it grow.
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto font-sans leading-relaxed">
+              Three quick steps to set up your personal fiduciary dashboard. Follow the guide below to establish your secure wealth ledger.
+            </p>
+          </div>
+
+          <!-- 3-Step Wizard Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
+            
+            <!-- Step 1 Card -->
+            <div class="glass-card rounded-2xl p-6 border border-white/5 bg-[#121620]/80 relative overflow-hidden group hover:border-cyan-500/30 transition-all duration-300 flex flex-col justify-between h-full">
+              <!-- Step indicator badge -->
+              <div class="absolute top-4 right-4 h-7 w-7 rounded-full bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-xs font-mono font-bold text-cyan-400">1</div>
+              <div class="space-y-4">
+                <div class="h-12 w-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition-transform duration-300">
+                  <mat-icon class="scale-110">account_balance</mat-icon>
+                </div>
+                <div class="space-y-1.5">
+                  <h3 class="text-sm font-bold text-white">Add what you own or owe</h3>
+                  <p class="text-[11px] text-slate-400 leading-relaxed font-sans">
+                    Accounts, investments, fixed deposits, property, loans, and credit card balances.
+                  </p>
+                </div>
+              </div>
+              <div class="pt-6 space-y-2">
+                <button (click)="selectTab('private_ledger'); activePrivateLedgerTab.set('assets')" class="w-full bg-white/5 hover:bg-cyan-500/10 hover:text-cyan-300 border border-white/10 hover:border-cyan-500/30 rounded-xl py-2 text-xs font-semibold text-slate-200 transition-all cursor-pointer flex items-center justify-center gap-1">
+                  <mat-icon class="scale-75">add_circle_outline</mat-icon>
+                  Asset Registry
+                </button>
+                <button (click)="selectTab('private_ledger'); activePrivateLedgerTab.set('liabilities')" class="w-full bg-white/5 hover:bg-rose-500/10 hover:text-rose-300 border border-white/10 hover:border-rose-500/30 rounded-xl py-2 text-xs font-semibold text-slate-200 transition-all cursor-pointer flex items-center justify-center gap-1">
+                  <mat-icon class="scale-75">remove_circle_outline</mat-icon>
+                  Liabilities & Cards
+                </button>
+              </div>
+            </div>
+
+            <!-- Step 2 Card -->
+            <div class="glass-card rounded-2xl p-6 border border-white/5 bg-[#121620]/80 relative overflow-hidden group hover:border-emerald-500/30 transition-all duration-300 flex flex-col justify-between h-full">
+              <div class="absolute top-4 right-4 h-7 w-7 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-xs font-mono font-bold text-emerald-400">2</div>
+              <div class="space-y-4">
+                <div class="h-12 w-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform duration-300">
+                  <mat-icon class="scale-110">camera</mat-icon>
+                </div>
+                <div class="space-y-1.5">
+                  <h3 class="text-sm font-bold text-white">Take your first snapshot</h3>
+                  <p class="text-[11px] text-slate-400 leading-relaxed font-sans">
+                    Anchors today's net worth values so PocketFi can track progress and draw comparison history.
+                  </p>
+                </div>
+              </div>
+              <div class="pt-6">
+                <button (click)="selectTab('private_ledger'); activePrivateLedgerTab.set('networth')" class="w-full bg-white/5 hover:bg-emerald-500/10 hover:text-emerald-300 border border-white/10 hover:border-emerald-500/30 rounded-xl py-2.5 text-xs font-bold text-slate-200 transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                  <mat-icon class="scale-90">check_circle</mat-icon>
+                  Take Snapshot
+                </button>
+              </div>
+            </div>
+
+            <!-- Step 3 Card -->
+            <div class="glass-card rounded-2xl p-6 border border-white/5 bg-[#121620]/80 relative overflow-hidden group hover:border-violet-500/30 transition-all duration-300 flex flex-col justify-between h-full">
+              <div class="absolute top-4 right-4 h-7 w-7 rounded-full bg-violet-500/10 border border-violet-500/20 flex items-center justify-center text-xs font-mono font-bold text-violet-400">3</div>
+              <div class="space-y-4">
+                <div class="h-12 w-12 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center text-violet-400 group-hover:scale-110 transition-transform duration-300">
+                  <mat-icon class="scale-110">receipt_long</mat-icon>
+                </div>
+                <div class="space-y-1.5">
+                  <h3 class="text-sm font-bold text-white">Track money in / out</h3>
+                  <p class="text-[11px] text-slate-400 leading-relaxed font-sans font-mono uppercase tracking-wider text-violet-300/80">OPTIONAL</p>
+                  <p class="text-[11px] text-slate-400 leading-relaxed font-sans">
+                    Monitor incomes and expenses. Skip this for now if you only want to track static net worth.
+                  </p>
+                </div>
+              </div>
+              <div class="pt-6 space-y-2">
+                <button (click)="selectTab('ledger')" class="w-full bg-white/5 hover:bg-violet-500/10 hover:text-violet-300 border border-white/10 hover:border-violet-500/30 rounded-xl py-2 text-xs font-semibold text-slate-200 transition-all cursor-pointer flex items-center justify-center gap-1">
+                  <mat-icon class="scale-75">arrow_upward</mat-icon>
+                  Record Income
+                </button>
+                <button (click)="selectTab('ledger')" class="w-full bg-white/5 hover:bg-pink-500/10 hover:text-pink-300 border border-white/10 hover:border-pink-500/30 rounded-xl py-2 text-xs font-semibold text-slate-200 transition-all cursor-pointer flex items-center justify-center gap-1">
+                  <mat-icon class="scale-75">arrow_downward</mat-icon>
+                  Record Expense
+                </button>
+              </div>
+            </div>
+            
+          </div>
+
+          <!-- Bottom CSV Link -->
+          <div class="text-center pt-4">
+            <button (click)="selectTab('preferences')" class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-cyan-400 transition-colors bg-white/5 px-4 py-2 rounded-xl border border-white/5 hover:border-cyan-500/20 cursor-pointer">
+              <mat-icon class="scale-75">upload_file</mat-icon>
+              Already have data elsewhere? Import accounts in Profile & Accounts
+            </button>
+          </div>
+        </div>
+      } @else {
         <!-- Financial Overview Dashboard -->
         <div class="space-y-6 relative z-10">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1114,6 +1218,358 @@
               <mat-icon class="scale-110">add</mat-icon>
             </button>
           </div>
+        </div>
+      }
+      } @else if (activeTab() === 'private_ledger') {
+        <!-- Private Ledger View -->
+        <div class="space-y-6 relative z-10 animate-fade-in">
+          <!-- Header and Sub-tabs -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-4">
+            <div>
+              <p class="text-xs text-slate-400">Track and manage your asset registry, credit liabilities, and allocations</p>
+              <h2 class="text-2xl font-bold font-display text-white">Private Ledger</h2>
+            </div>
+            
+            <!-- Sub-tab Navigation Selector -->
+            <div class="flex items-center bg-white/5 border border-white/5 rounded-xl p-1 gap-1 self-start sm:self-center">
+              <button (click)="activePrivateLedgerTab.set('assets')" 
+                      [class]="'px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ' + (activePrivateLedgerTab() === 'assets' ? 'bg-cyan-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white')">
+                Asset Registry
+              </button>
+              <button (click)="activePrivateLedgerTab.set('liabilities')" 
+                      [class]="'px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ' + (activePrivateLedgerTab() === 'liabilities' ? 'bg-cyan-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white')">
+                Liabilities & Cards
+              </button>
+              <button (click)="activePrivateLedgerTab.set('networth')" 
+                      [class]="'px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ' + (activePrivateLedgerTab() === 'networth' ? 'bg-cyan-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white')">
+                Net Worth Snapshot
+              </button>
+              <button (click)="activePrivateLedgerTab.set('allocation')" 
+                      [class]="'px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ' + (activePrivateLedgerTab() === 'allocation' ? 'bg-cyan-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white')">
+                Asset Allocations
+              </button>
+            </div>
+          </div>
+
+          <!-- SUB-TAB: ASSET REGISTRY -->
+          @if (activePrivateLedgerTab() === 'assets') {
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              
+              <!-- Assets List (Left 2/3) -->
+              <div class="lg:col-span-2 space-y-4">
+                <!-- Search and Filters Bar -->
+                <div class="flex flex-col sm:flex-row gap-3 items-center bg-[#121620]/60 border border-white/5 rounded-2xl p-4">
+                  <div class="relative w-full">
+                    <input type="text" [value]="searchQuery()" (input)="searchQuery.set($any($event.target).value)" placeholder="Search assets by name or product type..." class="w-full glass-input rounded-xl pl-10 pr-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400 transition-all font-sans bg-white/5 border border-white/10" />
+                    <span class="absolute left-3.5 top-3 text-slate-500 flex items-center justify-center">
+                      <mat-icon class="scale-75 text-sm">search</mat-icon>
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Assets List -->
+                <div class="space-y-3">
+                  @for (acc of accountBalances(); track acc.id) {
+                    @if ((acc.category === 'Savings' || acc.category === 'Cash' || acc.category === 'Investments') && (!searchQuery().trim() || acc.name.toLowerCase().includes(searchQuery().toLowerCase()) || acc.type.toLowerCase().includes(searchQuery().toLowerCase()))) {
+                      <div class="glass-card rounded-2xl p-5 border border-white/[0.05] bg-[#121620]/40 flex items-center justify-between hover:border-cyan-500/20 transition-all duration-300">
+                        <div class="flex items-center gap-4">
+                          <div class="h-10 w-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+                            <mat-icon>{{ acc.category === 'Investments' ? 'trending_up' : acc.category === 'Cash' ? 'monetization_on' : 'account_balance' }}</mat-icon>
+                          </div>
+                          <div>
+                            <div class="font-bold text-sm text-white">{{ acc.name }}</div>
+                            <div class="text-[10px] text-slate-400 font-mono uppercase tracking-wider">{{ acc.category }} • {{ acc.type }}</div>
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                          <div class="text-right">
+                            <div class="font-bold text-emerald-400 font-mono text-sm">₹{{ acc.currentBalance | number:'1.0-2' }}</div>
+                            <div class="text-[9px] text-slate-500 font-mono">Current Balance</div>
+                          </div>
+                          <button (click)="removeAccount(acc.id)" class="text-slate-500 hover:text-rose-400 p-1.5 transition-colors cursor-pointer">
+                            <mat-icon class="scale-75">delete</mat-icon>
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  } @empty {
+                    <!-- Asset Empty State -->
+                    <div class="glass-card rounded-3xl p-12 border border-white/5 bg-[#121620]/30 text-center space-y-4">
+                      <div class="h-20 w-20 rounded-full bg-cyan-500/5 border border-cyan-500/10 flex items-center justify-center mx-auto text-cyan-400/40 relative">
+                        <div class="absolute inset-0 rounded-full bg-cyan-500/5 animate-pulse"></div>
+                        <mat-icon class="scale-150">savings</mat-icon>
+                      </div>
+                      <div class="max-w-xs mx-auto space-y-2">
+                        <h3 class="text-sm font-bold text-white">No assets registered yet</h3>
+                        <p class="text-xs text-slate-400 font-sans leading-relaxed">
+                          Build your wealth core. Add your active savings accounts, fixed deposits, demat portfolios, or physical cash below.
+                        </p>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <!-- Add Asset Inline Panel (Right 1/3) -->
+              <div class="space-y-4">
+                <div class="glass-card rounded-2xl p-5 border border-white/5 bg-[#121620] space-y-4">
+                  <div class="border-b border-white/5 pb-2">
+                    <h3 class="text-xs font-bold text-slate-200 font-mono uppercase tracking-wider flex items-center gap-2">
+                      <mat-icon class="text-cyan-400 scale-75">add_circle</mat-icon>
+                      Register New Asset
+                    </h3>
+                  </div>
+                  
+                  <div class="space-y-3 text-xs font-mono">
+                    <div class="space-y-1">
+                      <label class="text-[9px] uppercase tracking-wider text-slate-400">Asset Name</label>
+                      <input type="text" [value]="newAccountName()" (input)="newAccountName.set($any($event.target).value)" placeholder="e.g. HDFC Savings, Zerodha Demat" class="w-full glass-input rounded-lg p-2.5 text-white bg-slate-900 border border-white/10" />
+                    </div>
+
+                    <div class="space-y-1">
+                      <label class="text-[9px] uppercase tracking-wider text-slate-400">Asset Class</label>
+                      <select [value]="newAccountCategory()" (change)="newAccountCategory.set($any($event.target).value)" class="w-full glass-input rounded-lg p-2.5 text-white bg-slate-900 border border-white/10">
+                        <option value="Savings">Savings</option>
+                        <option value="Cash">Cash</option>
+                        <option value="Investments">Investments</option>
+                      </select>
+                    </div>
+
+                    <div class="space-y-1">
+                      <label class="text-[9px] uppercase tracking-wider text-slate-400">Product Type</label>
+                      <select [value]="newAccountType()" (change)="newAccountType.set($any($event.target).value)" class="w-full glass-input rounded-lg p-2.5 text-white bg-slate-900 border border-white/10">
+                        <option value="Savings">Savings Account</option>
+                        <option value="FD">Fixed Deposit (FD)</option>
+                        <option value="RD">Recurring Deposit (RD)</option>
+                        <option value="MutualFund">Mutual Fund</option>
+                        <option value="Stocks">Stocks / Demat</option>
+                        <option value="Retirement">PF / PPF / EPF</option>
+                        <option value="Wallet">Digital Wallet</option>
+                        <option value="Cash">Physical Cash</option>
+                      </select>
+                    </div>
+
+                    <div class="space-y-1">
+                      <label class="text-[9px] uppercase tracking-wider text-slate-400">Starting Balance (₹)</label>
+                      <input type="number" [value]="newAccountBalance()" (input)="newAccountBalance.set(+$any($event.target).value)" placeholder="e.g. 50000" class="w-full glass-input rounded-lg p-2.5 text-white bg-slate-900 border border-white/10" />
+                    </div>
+
+                    <button (click)="addAccount(); saveUserProfile();" [disabled]="!newAccountName().trim()" class="w-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-md shadow-cyan-400/10 disabled:opacity-30 transition-all font-sans">
+                      <mat-icon class="scale-75">add</mat-icon> Add to Asset Registry
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          }
+
+          <!-- SUB-TAB: LIABILITIES & CARDS -->
+          @if (activePrivateLedgerTab() === 'liabilities') {
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              
+              <!-- Liabilities List (Left 2/3) -->
+              <div class="lg:col-span-2 space-y-4">
+                <div class="space-y-3">
+                  @for (acc of accountBalances(); track acc.id) {
+                    @if (acc.category === 'Card' || acc.category === 'Liabilities') {
+                      <div class="glass-card rounded-2xl p-5 border border-white/[0.05] bg-[#121620]/40 flex items-center justify-between hover:border-rose-500/20 transition-all duration-300">
+                        <div class="flex items-center gap-4">
+                          <div class="h-10 w-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
+                            <mat-icon>{{ acc.category === 'Card' ? 'credit_card' : 'money_off' }}</mat-icon>
+                          </div>
+                          <div>
+                            <div class="font-bold text-sm text-white">{{ acc.name }}</div>
+                            <div class="text-[10px] text-slate-400 font-mono uppercase tracking-wider">{{ acc.category }} • {{ acc.type }}</div>
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                          <div class="text-right">
+                            <div class="font-bold text-rose-400 font-mono text-sm">₹{{ (acc.currentBalance < 0 ? -acc.currentBalance : acc.currentBalance) | number:'1.0-2' }}</div>
+                            <div class="text-[9px] text-slate-500 font-mono">Outstanding Balance</div>
+                          </div>
+                          <button (click)="removeAccount(acc.id)" class="text-slate-500 hover:text-rose-400 p-1.5 transition-colors cursor-pointer">
+                            <mat-icon class="scale-75">delete</mat-icon>
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  } @empty {
+                    <!-- Liabilities Empty State -->
+                    <div class="glass-card rounded-3xl p-12 border border-white/5 bg-[#121620]/30 text-center space-y-4">
+                      <div class="h-20 w-20 rounded-full bg-emerald-500/5 border border-emerald-500/10 flex items-center justify-center mx-auto text-emerald-400 relative">
+                        <mat-icon class="scale-150">check_circle</mat-icon>
+                      </div>
+                      <div class="max-w-xs mx-auto space-y-2">
+                        <h3 class="text-sm font-bold text-white">No liabilities registered</h3>
+                        <p class="text-xs text-slate-400 font-sans leading-relaxed">
+                          Debt-free is a great place to be! Add loans or credit card balances here if you have any.
+                        </p>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <!-- Add Liability Panel (Right 1/3) -->
+              <div class="space-y-4">
+                <div class="glass-card rounded-2xl p-5 border border-white/5 bg-[#121620] space-y-4">
+                  <div class="border-b border-white/5 pb-2">
+                    <h3 class="text-xs font-bold text-slate-200 font-mono uppercase tracking-wider flex items-center gap-2">
+                      <mat-icon class="text-rose-400 scale-75">add_circle</mat-icon>
+                      Register New Liability
+                    </h3>
+                  </div>
+                  
+                  <div class="space-y-3 text-xs font-mono">
+                    <div class="space-y-1">
+                      <label class="text-[9px] uppercase tracking-wider text-slate-400">Liability Name</label>
+                      <input type="text" [value]="newAccountName()" (input)="newAccountName.set($any($event.target).value)" placeholder="e.g. SBI Home Loan, ICICI Card" class="w-full glass-input rounded-lg p-2.5 text-white bg-slate-900 border border-white/10" />
+                    </div>
+
+                    <div class="space-y-1">
+                      <label class="text-[9px] uppercase tracking-wider text-slate-400">Liability Class</label>
+                      <select [value]="newAccountCategory()" (change)="newAccountCategory.set($any($event.target).value)" class="w-full glass-input rounded-lg p-2.5 text-white bg-slate-900 border border-white/10">
+                        <option value="Card">Card</option>
+                        <option value="Liabilities">Liabilities</option>
+                      </select>
+                    </div>
+
+                    <div class="space-y-1">
+                      <label class="text-[9px] uppercase tracking-wider text-slate-400">Product Type</label>
+                      <select [value]="newAccountType()" (change)="newAccountType.set($any($event.target).value)" class="w-full glass-input rounded-lg p-2.5 text-white bg-slate-900 border border-white/10">
+                        <option value="Credit">Credit Card</option>
+                        <option value="Loan">Loan EMI</option>
+                      </select>
+                    </div>
+
+                    <div class="space-y-1">
+                      <label class="text-[9px] uppercase tracking-wider text-slate-400">Current Debt Amount (₹)</label>
+                      <input type="number" [value]="newAccountBalance()" (input)="newAccountBalance.set(+$any($event.target).value)" placeholder="e.g. 150000" class="w-full glass-input rounded-lg p-2.5 text-white bg-slate-900 border border-white/10" />
+                    </div>
+
+                    <button (click)="addAccount(); saveUserProfile();" [disabled]="!newAccountName().trim()" class="w-full bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-md disabled:opacity-30 transition-all font-sans">
+                      <mat-icon class="scale-75">add</mat-icon> Add to Liabilities
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          }
+
+          <!-- SUB-TAB: NET WORTH SNAPSHOT -->
+          @if (activePrivateLedgerTab() === 'networth') {
+            <div class="space-y-6">
+              <!-- Net Worth Summary Metrics -->
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="glass-card rounded-2xl p-6 border border-white/5 bg-[#121620]/60 flex items-center justify-between">
+                  <div class="space-y-1">
+                    <span class="text-[10px] text-slate-400 font-mono uppercase">Net Assets</span>
+                    <div class="text-xl font-bold font-mono text-emerald-400">₹{{ calculatedSavingsPool() | number:'1.0-2' }}</div>
+                  </div>
+                  <mat-icon class="text-slate-500">account_balance_wallet</mat-icon>
+                </div>
+
+                <div class="glass-card rounded-2xl p-6 border border-white/5 bg-[#121620]/60 flex items-center justify-between">
+                  <div class="space-y-1">
+                    <span class="text-[10px] text-slate-400 font-mono uppercase">Net Liabilities</span>
+                    <div class="text-xl font-bold font-mono text-rose-400">₹{{ calculatedLiabilityPool() | number:'1.0-2' }}</div>
+                  </div>
+                  <mat-icon class="text-slate-500">trending_down</mat-icon>
+                </div>
+
+                <div class="glass-card rounded-2xl p-6 border border-cyan-500/10 bg-cyan-950/5 flex items-center justify-between">
+                  <div class="space-y-1">
+                    <span class="text-[10px] text-slate-400 font-mono uppercase">Calculated Net Worth</span>
+                    <div class="text-xl font-bold font-mono text-cyan-400">₹{{ calculatedNetWorth() | number:'1.0-2' }}</div>
+                  </div>
+                  <mat-icon class="text-cyan-400/80">verified_user</mat-icon>
+                </div>
+              </div>
+
+              <!-- Graphic snapshot trigger card -->
+              <div class="glass-card rounded-3xl p-8 border border-white/[0.05] bg-[#121620]/80 relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-6">
+                <div class="absolute -right-20 -bottom-20 w-60 h-60 bg-cyan-500/10 rounded-full blur-3xl -z-10"></div>
+                <div class="space-y-3 max-w-lg">
+                  <h3 class="text-lg font-bold text-white">Record Wealth Progress</h3>
+                  <p class="text-xs text-slate-400 leading-relaxed font-sans">
+                    Take a historical snapshot of your net worth status. PocketFi saves these data-points to provide advanced net worth projection charts and timeline simulations.
+                  </p>
+                </div>
+                <button (click)="saveUserProfile();" class="bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold px-6 py-3 rounded-2xl text-xs cursor-pointer transition-all shadow-lg shadow-cyan-400/10 flex items-center gap-2 whitespace-nowrap">
+                  <mat-icon class="scale-90 font-bold">add_a_photo</mat-icon>
+                  Take New Snapshot
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- SUB-TAB: ASSET ALLOCATIONS -->
+          @if (activePrivateLedgerTab() === 'allocation') {
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              
+              <!-- Allocation Bar (Left 2/3) -->
+              <div class="lg:col-span-2 space-y-6">
+                <div class="glass-card rounded-3xl p-6 border border-white/5 bg-[#121620]/60 space-y-6">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <h3 class="text-sm font-bold text-white">Target Allocation</h3>
+                      <p class="text-[10px] text-slate-400 font-mono">Current portfolio target allocation parameters</p>
+                    </div>
+                    <span class="text-[10px] font-mono px-2 py-0.5 bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 rounded">DEFAULT</span>
+                  </div>
+
+                  <!-- Allocation custom graphic/bar -->
+                  <div class="space-y-2 font-mono text-[10px]">
+                    <div class="h-6 w-full rounded-xl overflow-hidden flex border border-white/10">
+                      <div class="h-full bg-cyan-500 flex items-center justify-center text-slate-950 font-bold" style="width: 55%">Equity 55%</div>
+                      <div class="h-full bg-emerald-500 flex items-center justify-center text-slate-950 font-bold" style="width: 20%">Debt 20%</div>
+                      <div class="h-full bg-amber-500 flex items-center justify-center text-slate-950 font-bold" style="width: 15%">Gold 15%</div>
+                      <div class="h-full bg-slate-700 flex items-center justify-center text-white font-bold" style="width: 10%">Cash 10%</div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between text-slate-400 pt-1">
+                      <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-cyan-500"></span> Equity</span>
+                      <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-500"></span> Debt</span>
+                      <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-amber-500"></span> Gold</span>
+                      <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-slate-500"></span> Cash</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Monthly SIP Planner (Right 1/3) -->
+              <div class="space-y-4">
+                <div class="glass-card rounded-3xl p-6 border border-white/5 bg-[#121620] space-y-4">
+                  <div class="border-b border-white/5 pb-2">
+                    <h3 class="text-xs font-bold text-slate-200 font-mono uppercase tracking-wider flex items-center gap-2">
+                      <mat-icon class="text-cyan-400 scale-75">savings</mat-icon>
+                      Monthly SIP Plan
+                    </h3>
+                  </div>
+                  <p class="text-xs text-slate-400 leading-relaxed font-sans">
+                    Plan your monthly investments to balance allocation targets and secure milestones.
+                  </p>
+                  
+                  <div class="space-y-3 font-mono text-xs">
+                    <div class="p-3 bg-white/5 rounded-xl border border-white/5 flex items-center justify-between">
+                      <span class="text-slate-400">Equity SIP</span>
+                      <span class="font-bold text-white">₹25,000 / mo</span>
+                    </div>
+                    <div class="p-3 bg-white/5 rounded-xl border border-white/5 flex items-center justify-between">
+                      <span class="text-slate-400">Debt SIP</span>
+                      <span class="font-bold text-white">₹10,000 / mo</span>
+                    </div>
+                    <div class="p-3 bg-white/5 rounded-xl border border-white/5 flex items-center justify-between">
+                      <span class="text-slate-400">Gold SIP</span>
+                      <span class="font-bold text-white">₹5,000 / mo</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          }
         </div>
       } @else if (activeTab() === 'goals') {
         <!-- Budgets View -->
