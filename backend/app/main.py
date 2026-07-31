@@ -44,6 +44,23 @@ async def startup_event():
         except Exception:
             pass
 
+        # Safely migrate user_profiles table for new columns
+        columns_to_add = [
+            ("subscription_tier", "VARCHAR(50) DEFAULT 'Free'"),
+            ("wallet_balance", "NUMERIC(12, 2) DEFAULT 0.00"),
+            ("current_theme", "VARCHAR(50) DEFAULT 'cyberpunk-slate'"),
+            ("layout_density", "VARCHAR(20) DEFAULT 'cozy'"),
+            ("current_language", "VARCHAR(10) DEFAULT 'en'"),
+            ("category_budgets", "JSON NULL"),
+            ("starting_balances", "JSON NULL"),
+            ("accounts", "JSON NULL")
+        ]
+        for col, col_type in columns_to_add:
+            try:
+                await conn.execute(text(f"ALTER TABLE user_profiles ADD COLUMN {col} {col_type}"))
+            except Exception:
+                pass
+
 
 # Mount Routes
 from app.routes import auth, transactions, advisor, categorization_rules, user_profiles, wallet, admin, feedback
