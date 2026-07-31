@@ -81,37 +81,39 @@
         <div class="w-full max-w-sm space-y-6 relative z-10">
           <div class="space-y-2">
             <h2 class="text-2xl font-bold font-display text-white">
-              {{ authMode() === 'login' ? 'Sign In' : 'Create Account' }}
+              {{ authMode() === 'login' ? 'Sign In' : authMode() === 'register' ? 'Create Account' : 'Verify Account' }}
             </h2>
             <p class="text-xs text-slate-400 font-sans">
-              {{ authMode() === 'login' ? 'Load your secure ledger workspace to continue.' : 'Create a profile to begin tracking your net worth.' }}
+              {{ authMode() === 'login' ? 'Load your secure ledger workspace to continue.' : authMode() === 'register' ? 'Create a profile to begin tracking your net worth.' : 'Enter the OTP sent to your email to activate.' }}
             </p>
           </div>
 
           <!-- Social Sign On Buttons -->
-          <div class="grid grid-cols-2 gap-3 pt-2">
-            <button (click)="autoSignInDemo()" class="flex items-center justify-center gap-2 bg-white/5 border border-white/10 hover:border-white/20 text-white rounded-xl py-2.5 text-xs transition-all cursor-pointer hover:bg-white/10">
-              <svg class="w-4 h-4" viewBox="0 0 24 24">
-                <path fill="#EA4335" d="M12 5.04c1.66 0 3.2.57 4.38 1.69l3.27-3.27C17.67 1.54 14.98 1 12 1 7.35 1 3.4 3.65 1.5 7.5l3.86 3C6.27 7.77 8.9 5.04 12 5.04z"/>
-                <path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.59-.2-2.27H12v4.51h6.46c-.29 1.48-1.14 2.73-2.4 3.58l3.73 2.89c2.18-2 3.7-4.96 3.7-8.71z"/>
-                <path fill="#FBBC05" d="M5.36 14.5c-.24-.72-.38-1.49-.38-2.5s.14-1.78.38-2.5L1.5 6.5C.54 8.42 0 10.42 0 12s.54 3.58 1.5 5.5l3.86-3z"/>
-                <path fill="#34A853" d="M12 23c3.24 0 5.97-1.07 7.96-2.91l-3.73-2.89c-1.03.69-2.35 1.1-4.23 1.1-3.1 0-5.73-2.73-6.64-5.46l-3.86 3C3.4 20.35 7.35 23 12 23z"/>
-              </svg>
-              Google
-            </button>
-            <button (click)="autoSignInDemo()" class="flex items-center justify-center gap-2 bg-white/5 border border-white/10 hover:border-white/20 text-white rounded-xl py-2.5 text-xs transition-all cursor-pointer hover:bg-white/10">
-              <svg class="w-4 h-4 fill-white" viewBox="0 0 24 24">
-                <path d="M17.05 20.28c-.98.95-2.05 1.88-3.08 1.88-1.06 0-1.4-.65-2.61-.65-1.22 0-1.6.63-2.61.65-1.04.02-2.24-1-3.23-1.92-2.02-1.9-3.56-5.36-3.56-8.32 0-4.69 3.03-7.16 6-7.16 1.05 0 2.03.65 2.68.65.65 0 1.83-.78 3.12-.78 1.35 0 2.58.55 3.32 1.48-2.75 1.62-2.29 5.37.49 6.51-1.09 2.76-2.52 5.53-3.52 6.66zm-3.18-15.53c.85-1.02 1.41-2.45 1.25-3.86-1.21.05-2.67.81-3.54 1.83-.77.88-1.45 2.33-1.27 3.72 1.35.1 2.71-.67 3.56-1.69z"/>
-              </svg>
-              Apple
-            </button>
-          </div>
+          @if (authMode() !== 'otp_verify') {
+            <div class="grid grid-cols-2 gap-3 pt-2">
+              <button (click)="autoSignInDemo()" class="flex items-center justify-center gap-2 bg-white/5 border border-white/10 hover:border-white/20 text-white rounded-xl py-2.5 text-xs transition-all cursor-pointer hover:bg-white/10">
+                <svg class="w-4 h-4" viewBox="0 0 24 24">
+                  <path fill="#EA4335" d="M12 5.04c1.66 0 3.2.57 4.38 1.69l3.27-3.27C17.67 1.54 14.98 1 12 1 7.35 1 3.4 3.65 1.5 7.5l3.86 3C6.27 7.77 8.9 5.04 12 5.04z"/>
+                  <path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.59-.2-2.27H12v4.51h6.46c-.29 1.48-1.14 2.73-2.4 3.58l3.73 2.89c2.18-2 3.7-4.96 3.7-8.71z"/>
+                  <path fill="#FBBC05" d="M5.36 14.5c-.24-.72-.38-1.49-.38-2.5s.14-1.78.38-2.5L1.5 6.5C.54 8.42 0 10.42 0 12s.54 3.58 1.5 5.5l3.86-3z"/>
+                  <path fill="#34A853" d="M12 23c3.24 0 5.97-1.07 7.96-2.91l-3.73-2.89c-1.03.69-2.35 1.1-4.23 1.1-3.1 0-5.73-2.73-6.64-5.46l-3.86 3C3.4 20.35 7.35 23 12 23z"/>
+                </svg>
+                Google
+              </button>
+              <button (click)="autoSignInDemo()" class="flex items-center justify-center gap-2 bg-white/5 border border-white/10 hover:border-white/20 text-white rounded-xl py-2.5 text-xs transition-all cursor-pointer hover:bg-white/10">
+                <svg class="w-4 h-4 fill-white" viewBox="0 0 24 24">
+                  <path d="M17.05 20.28c-.98.95-2.05 1.88-3.08 1.88-1.06 0-1.4-.65-2.61-.65-1.22 0-1.6.63-2.61.65-1.04.02-2.24-1-3.23-1.92-2.02-1.9-3.56-5.36-3.56-8.32 0-4.69 3.03-7.16 6-7.16 1.05 0 2.03.65 2.68.65.65 0 1.83-.78 3.12-.78 1.35 0 2.58.55 3.32 1.48-2.75 1.62-2.29 5.37.49 6.51-1.09 2.76-2.52 5.53-3.52 6.66zm-3.18-15.53c.85-1.02 1.41-2.45 1.25-3.86-1.21.05-2.67.81-3.54 1.83-.77.88-1.45 2.33-1.27 3.72 1.35.1 2.71-.67 3.56-1.69z"/>
+                </svg>
+                Apple
+              </button>
+            </div>
 
-          <!-- Divider -->
-          <div class="relative py-2">
-            <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-white/5"></div></div>
-            <div class="relative flex justify-center text-[9px] uppercase"><span class="bg-[#080b11] px-2 text-slate-500 font-mono">Or continue with email</span></div>
-          </div>
+            <!-- Divider -->
+            <div class="relative py-2">
+              <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-white/5"></div></div>
+              <div class="relative flex justify-center text-[9px] uppercase"><span class="bg-[#080b11] px-2 text-slate-500 font-mono">Or continue with email</span></div>
+            </div>
+          }
 
           <!-- Error Alert -->
           @if (authError()) {
@@ -122,72 +124,111 @@
           }
 
           <div class="space-y-4">
-            <!-- Email Input -->
-            <div class="space-y-1.5">
-              <label for="email" class="text-[10px] text-slate-400 uppercase tracking-wider font-mono font-bold">Email Address</label>
-              <div class="relative">
-                <input id="email" type="email" [(ngModel)]="emailInput" placeholder="you@domain.com" class="w-full glass-input rounded-xl pl-4 pr-10 py-3 text-sm text-white focus:outline-none focus:border-cyan-400 transition-all font-sans bg-white/5 border border-white/10" />
-                <span class="absolute right-3.5 top-3.5 text-slate-500 flex items-center justify-center">
-                  <mat-icon class="scale-75 text-sm">mail_outline</mat-icon>
-                </span>
+            @if (authMode() !== 'otp_verify') {
+              <!-- Email Input -->
+              <div class="space-y-1.5">
+                <label for="email" class="text-[10px] text-slate-400 uppercase tracking-wider font-mono font-bold">Email Address</label>
+                <div class="relative">
+                  <input id="email" type="email" [(ngModel)]="emailInput" placeholder="you@domain.com" class="w-full glass-input rounded-xl pl-4 pr-10 py-3 text-sm text-white focus:outline-none focus:border-cyan-400 transition-all font-sans bg-white/5 border border-white/10" />
+                  <span class="absolute right-3.5 top-3.5 text-slate-500 flex items-center justify-center">
+                    <mat-icon class="scale-75 text-sm">mail_outline</mat-icon>
+                  </span>
+                </div>
               </div>
-            </div>
 
-            <!-- Password Input -->
-            <div class="space-y-1.5">
-              <label for="password" class="text-[10px] text-slate-400 uppercase tracking-wider font-mono font-bold">Security Password</label>
-              <div class="relative">
-                <input id="password" type="password" [(ngModel)]="passwordInput" placeholder="••••••••" class="w-full glass-input rounded-xl pl-4 pr-10 py-3 text-sm text-white focus:outline-none focus:border-cyan-400 transition-all font-sans bg-white/5 border border-white/10" />
-                <span class="absolute right-3.5 top-3.5 text-slate-500 flex items-center justify-center">
-                  <mat-icon class="scale-75 text-sm">lock_open</mat-icon>
-                </span>
+              <!-- Password Input -->
+              <div class="space-y-1.5">
+                <label for="password" class="text-[10px] text-slate-400 uppercase tracking-wider font-mono font-bold">Security Password</label>
+                <div class="relative">
+                  <input id="password" type="password" [(ngModel)]="passwordInput" placeholder="••••••••" class="w-full glass-input rounded-xl pl-4 pr-10 py-3 text-sm text-white focus:outline-none focus:border-cyan-400 transition-all font-sans bg-white/5 border border-white/10" />
+                  <span class="absolute right-3.5 top-3.5 text-slate-500 flex items-center justify-center">
+                    <mat-icon class="scale-75 text-sm">lock_open</mat-icon>
+                  </span>
+                </div>
               </div>
-            </div>
 
-            <!-- Submit Button -->
-            <div class="pt-3">
-              @if (authMode() === 'login') {
-                <button (click)="handleLogin()" [disabled]="isLoadingAuth()" class="w-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl py-3 text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-cyan-400/15 disabled:opacity-50">
-                  @if (isLoadingAuth()) {
-                    <span class="animate-spin border-2 border-slate-950 border-t-transparent rounded-full h-4 w-4"></span>
-                    Authenticating...
-                  } @else {
-                    <mat-icon class="text-sm">login</mat-icon>
-                    Access Workspace
-                  }
-                </button>
-              } @else {
-                <button (click)="handleRegister()" [disabled]="isLoadingAuth()" class="w-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl py-3 text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-cyan-400/15 disabled:opacity-50">
-                  @if (isLoadingAuth()) {
-                    <span class="animate-spin border-2 border-slate-950 border-t-transparent rounded-full h-4 w-4"></span>
-                    Creating Account...
-                  } @else {
-                    <mat-icon class="text-sm">person_add</mat-icon>
-                    Create Secure Account
-                  }
-                </button>
+              @if (authMode() === 'register') {
+                <!-- Re-enter Password Input -->
+                <div class="space-y-1.5 animate-fade-in">
+                  <label for="reenter-password" class="text-[10px] text-slate-400 uppercase tracking-wider font-mono font-bold">Re-enter Password</label>
+                  <div class="relative">
+                    <input id="reenter-password" type="password" [(ngModel)]="reenterPasswordInput" placeholder="••••••••" class="w-full glass-input rounded-xl pl-4 pr-10 py-3 text-sm text-white focus:outline-none focus:border-cyan-400 transition-all font-sans bg-white/5 border border-white/10" />
+                    <span class="absolute right-3.5 top-3.5 text-slate-500 flex items-center justify-center">
+                      <mat-icon class="scale-75 text-sm">lock_open</mat-icon>
+                    </span>
+                  </div>
+                </div>
               }
-            </div>
+
+              <!-- Submit Button -->
+              <div class="pt-3">
+                @if (authMode() === 'login') {
+                  <button (click)="handleLogin()" [disabled]="isLoadingAuth()" class="w-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl py-3 text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-cyan-400/15 disabled:opacity-50">
+                    @if (isLoadingAuth()) {
+                      <span class="animate-spin border-2 border-slate-950 border-t-transparent rounded-full h-4 w-4"></span>
+                      Authenticating...
+                    } @else {
+                      <mat-icon class="text-sm">login</mat-icon>
+                      Access Workspace
+                    }
+                  </button>
+                } @else {
+                  <button (click)="handleRegister()" [disabled]="isLoadingAuth()" class="w-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl py-3 text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-cyan-400/15 disabled:opacity-50">
+                    @if (isLoadingAuth()) {
+                      <span class="animate-spin border-2 border-slate-950 border-t-transparent rounded-full h-4 w-4"></span>
+                      Creating Account...
+                    } @else {
+                      <mat-icon class="text-sm">person_add</mat-icon>
+                      Create Secure Account
+                    }
+                  </button>
+                }
+              </div>
+            } @else {
+              <!-- OTP Verification View -->
+              <div class="space-y-4 animate-fade-in">
+                <div class="text-xs text-slate-300 font-sans leading-relaxed">
+                  We've generated a 6-digit verification code for <strong class="text-white">{{ emailInput() }}</strong>. Please check your terminal/console output (printed clearly in the python server logs) and enter it below to activate.
+                </div>
+
+                <div class="space-y-1.5">
+                  <label for="otp" class="text-[10px] text-slate-400 uppercase tracking-wider font-mono font-bold">Verification OTP</label>
+                  <div class="relative">
+                    <input id="otp" type="text" [(ngModel)]="otpInput" placeholder="123456" maxlength="6" class="w-full glass-input rounded-xl pl-4 pr-10 py-3 text-sm text-white tracking-widest text-center focus:outline-none focus:border-cyan-400 transition-all font-mono bg-white/5 border border-white/10" />
+                    <span class="absolute right-3.5 top-3.5 text-slate-500 flex items-center justify-center">
+                      <mat-icon class="scale-75 text-sm">vpn_key</mat-icon>
+                    </span>
+                  </div>
+                </div>
+
+                <button (click)="handleVerifyOTP()" [disabled]="isLoadingAuth() || otpInput().length < 6" class="w-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl py-3 text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-cyan-400/15 disabled:opacity-50">
+                  @if (isLoadingAuth()) {
+                    <span class="animate-spin border-2 border-slate-950 border-t-transparent rounded-full h-4 w-4"></span>
+                    Verifying OTP...
+                  } @else {
+                    <mat-icon class="text-sm">verified_user</mat-icon>
+                    Verify & Activate
+                  }
+                </button>
+
+                <div class="text-center pt-2">
+                  <button (click)="authMode.set('register')" class="text-xs text-slate-400 hover:text-cyan-400 transition-colors">
+                    Back to registration
+                  </button>
+                </div>
+              </div>
+            }
           </div>
 
           <!-- Switch Mode -->
-          <div class="text-center pt-2">
-            <button (click)="toggleAuthMode()" class="text-xs text-slate-400 hover:text-cyan-400 transition-colors">
-              {{ authMode() === 'login' ? "Don't have an account? Sign Up" : "Already registered? Sign In" }}
-            </button>
-          </div>
+          @if (authMode() !== 'otp_verify') {
+            <div class="text-center pt-2">
+              <button (click)="toggleAuthMode()" class="text-xs text-slate-400 hover:text-cyan-400 transition-colors">
+                {{ authMode() === 'login' ? "Don't have an account? Sign Up" : "Already registered? Sign In" }}
+              </button>
+            </div>
+          }
 
-          <div class="relative py-4">
-            <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-white/5"></div></div>
-            <div class="relative flex justify-center text-[10px] uppercase"><span class="bg-[#080b11] px-2 text-slate-500 font-mono">Demo Entry</span></div>
-          </div>
-
-          <!-- Quick Launch Demo -->
-          <div class="text-center">
-            <button (click)="autoSignInDemo()" class="w-full text-xs bg-white/5 border border-white/10 rounded-xl py-3 px-4 hover:border-cyan-400/40 text-cyan-400 font-semibold transition-all backdrop-blur-md cursor-pointer hover:bg-cyan-400/5">
-              ⚡ Quick-Launch Demo Profile (Seeded Ledger)
-            </button>
-          </div>
         </div>
       </div>
     </div>
@@ -1933,6 +1974,12 @@
                     <option value="RD">Recurring Deposit (RD)</option>
                     <option value="Credit">Credit Card</option>
                     <option value="Loan">Loan EMI</option>
+                    <option value="MutualFund">Mutual Fund</option>
+                    <option value="Stocks">Stocks / Demat</option>
+                    <option value="Retirement">PF / PPF / EPF</option>
+                    <option value="Wallet">Digital Wallet</option>
+                    <option value="Crypto">Crypto Wallet</option>
+                    <option value="Cash">Physical Cash</option>
                   </select>
                   <input type="number" [value]="newAccountBalance()" (input)="newAccountBalance.set(+$any($event.target).value)" placeholder="Starting Balance" class="glass-input rounded-lg p-2 text-white bg-slate-900 border border-white/10" />
                 </div>
@@ -2273,51 +2320,7 @@
               </div>
             </div>
 
-            <!-- Table Record Browser -->
-            <div class="space-y-3 font-sans">
-              <div class="text-xs font-bold uppercase font-mono tracking-wider text-cyan-400">Live Transaction Table Explorer</div>
-              
-              <div class="overflow-x-auto border border-white/5 rounded-xl bg-black/20 font-mono">
-                <table class="w-full text-left text-xs font-mono">
-                  <thead>
-                    <tr class="border-b border-white/10 bg-white/5 text-slate-400 text-[10px] uppercase tracking-wider">
-                      <th class="py-2.5 px-3">Transaction ID</th>
-                      <th class="py-2.5">Date</th>
-                      <th class="py-2.5">Description</th>
-                      <th class="py-2.5">Category</th>
-                      <th class="py-2.5">Account</th>
-                      <th class="py-2.5 text-right font-bold">Amount</th>
-                      <th class="py-2.5 text-center">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (tx of transactions(); track tx.id) {
-                      <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
-                        <td class="py-2.5 px-3 text-slate-500 text-[10px] truncate max-w-[80px]">{{ tx.id }}</td>
-                        <td class="py-2.5 text-slate-400">{{ tx.period | slice:0:10 }}</td>
-                        <td class="py-2.5 text-white font-sans font-medium">{{ tx.note }}</td>
-                        <td class="py-2.5">
-                          <span class="text-[9px] px-2 py-0.5 rounded bg-white/5 text-slate-300 font-sans">{{ tx.category }}</span>
-                        </td>
-                        <td class="py-2.5 text-slate-400 font-sans text-[11px]">{{ tx.accountSource }}</td>
-                        <td class="py-2.5 text-right font-bold" [class.text-emerald-400]="tx.flowDirection === 'Income'" [class.text-rose-400]="tx.flowDirection === 'Exp.'">
-                          ₹{{ tx.amount | number }}
-                        </td>
-                        <td class="py-2.5 text-center font-sans">
-                          <button (click)="deleteTransaction(tx.id)" class="text-slate-500 hover:text-rose-400 cursor-pointer p-1 rounded hover:bg-rose-500/10">
-                            <mat-icon class="scale-75 text-sm">delete</mat-icon>
-                          </button>
-                        </td>
-                      </tr>
-                    } @empty {
-                      <tr>
-                        <td colspan="7" class="py-6 text-center text-slate-500 font-sans">No records found. Click Seed DB to create sample records.</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            </div>
+
           </section>
         </div>
       }

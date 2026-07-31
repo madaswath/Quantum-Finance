@@ -27,6 +27,13 @@ def create_jwt_token(data: dict, expires_delta: timedelta) -> str:
     return jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 
+import random
+from pydantic import BaseModel
+
+class VerifyOTPRequest(BaseModel):
+    email: str
+    otp: str
+
 # Traditional Registration
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def register_user(user_data: UserCreate, db: AsyncSession = Depends(get_db)):
@@ -39,12 +46,23 @@ async def register_user(user_data: UserCreate, db: AsyncSession = Depends(get_db
         )
     
     hashed_pw = get_password_hash(user_data.password)
+    otp = f"{random.randint(100000, 999999)}"
+    expires_at = datetime.utcnow() + timedelta(minutes=15)
+    
     new_user = User(
         email=user_data.email.lower(),
-        hashed_password=hashed_pw
+        hashed_password=hashed_pw,
+        is_active=False,
+        otp_code=otp,
+        otp_expires_at=expires_at
     )
     db.add(new_user)
     await db.flush() # ensure new_user.id is populated
+    
+    # Print the OTP in a highly visible box in terminal
+    print("\n" + "="*80)
+    print(f" OTP VERIFICATION CODE FOR {new_user.email} => [ {otp} ] (Expires in 15m)")
+    print("="*80 + "\n")
     
     default_profile = UserProfile(
         user_id=new_user.id,
@@ -57,6 +75,64 @@ async def register_user(user_data: UserCreate, db: AsyncSession = Depends(get_db
     await db.commit()
     await db.refresh(new_user)
     return new_user
+
+
+# Verify OTP and activate account, logging the user in automatically
+@router.post("/verify-otp", response_model=TokenResponse)
+async def verify_otp(payload: VerifyOTPRequest, response: Response, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).filter(User.email == payload.email.lower()))
+    user = result.scalars().first()
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    if user.is_active:
+        raise HTTPException(status_code=400, detail="Account is already active")
+        
+    if not user.otp_code or user.otp_code != payload.otp:
+        raise HTTPException(status_code=400, detail="Invalid OTP code")
+        
+    if user.otp_expires_at and user.otp_expires_at.replace(tzinfo=None) < datetime.utcnow():
+        raise HTTPException(status_code=400, detail="OTP code has expired")
+        
+    # Activate user
+    user.is_active = True
+    user.otp_code = None
+    user.otp_expires_at = None
+    
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    
+    # Auto login user - Generate tokens
+    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    refresh_token_expires = timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    
+    access_token = create_jwt_token({"sub": str(user.id), "type": "access"}, access_token_expires)
+    refresh_token = create_jwt_token({"sub": str(user.id), "type": "refresh"}, refresh_token_expires)
+    
+    response.set_cookie(
+        key="refresh_token",
+        value=refresh_token,
+        httponly=True,
+        secure=True,
+        samesite="strict",
+        max_age=int(refresh_token_expires.total_seconds())
+    )
+    response.set_cookie(
+        key="access_token",
+        value=access_token,
+        httponly=True,
+        secure=True,
+        samesite="strict",
+        max_age=int(access_token_expires.total_seconds())
+    )
+    
+    return TokenResponse(
+        access_token=access_token,
+        refresh_token=refresh_token,
+        user=user
+    )
 
 
 # Traditional Login

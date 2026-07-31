@@ -105,9 +105,11 @@ export class App implements OnInit {
   // Session State
   user = signal<{ id: string; email: string } | null>(null);
   token = signal<string | null>(null);
-  authMode = signal<'login' | 'register'>('login');
+  authMode = signal<'login' | 'register' | 'otp_verify'>('login');
   emailInput = signal<string>('');
   passwordInput = signal<string>('');
+  reenterPasswordInput = signal<string>('');
+  otpInput = signal<string>('');
   authError = signal<string>('');
   isLoadingAuth = signal<boolean>(false);
 
@@ -553,8 +555,8 @@ export class App implements OnInit {
   analysisResult = signal<DiagnosticResponse | null>(null);
 
   // Prepopulated starting assets/liabilities to create a beautiful advisor output
-  startingSavingsPool = signal<number>(6500000);
-  startingLiabilityPool = signal<number>(350000);
+  startingSavingsPool = signal<number>(0);
+  startingLiabilityPool = signal<number>(0);
 
   // Computed Financial Metrics
   categorySpent = computed(() => {
@@ -1540,8 +1542,12 @@ export class App implements OnInit {
 
   // Handle Manual Traditional Registration
   async handleRegister() {
-    if (!this.emailInput() || !this.passwordInput()) {
+    if (!this.emailInput() || !this.passwordInput() || !this.reenterPasswordInput()) {
       this.authError.set('Please fill out all credentials.');
+      return;
+    }
+    if (this.passwordInput() !== this.reenterPasswordInput()) {
+      this.authError.set('Passwords do not match.');
       return;
     }
     this.isLoadingAuth.set(true);
@@ -1555,16 +1561,51 @@ export class App implements OnInit {
           password: this.passwordInput()
         })
       });
-      const data = await res.json() as AuthResponse;
+      const data = await res.json() as any;
       if (res.ok) {
-        this.handleLogin();
+        // Go to OTP verification step
+        this.authMode.set('otp_verify');
+        this.authError.set('');
       } else {
-        this.authError.set(data.error || 'Registration failed');
-        this.isLoadingAuth.set(false);
+        this.authError.set(data.detail || data.error || 'Registration failed');
       }
     } catch (e: unknown) {
       const err = e as Error;
       this.authError.set(err.message || 'Server connection error');
+    } finally {
+      this.isLoadingAuth.set(false);
+    }
+  }
+
+  // Handle OTP Verification
+  async handleVerifyOTP() {
+    if (!this.otpInput().trim()) {
+      this.authError.set('Please enter the OTP code.');
+      return;
+    }
+    this.isLoadingAuth.set(true);
+    this.authError.set('');
+    try {
+      const res = await fetch(this.getApiUrl('/api/auth/verify-otp'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: this.emailInput(),
+          otp: this.otpInput().trim()
+        })
+      });
+      const data = await res.json() as any;
+      if (res.ok) {
+        this.user.set({ id: data.user.id, email: data.user.email });
+        this.token.set(data.access_token);
+        this.loadTransactions();
+      } else {
+        this.authError.set(data.detail || data.error || 'Verification failed');
+      }
+    } catch (e: unknown) {
+      const err = e as Error;
+      this.authError.set(err.message || 'Server connection error');
+    } finally {
       this.isLoadingAuth.set(false);
     }
   }
@@ -1588,6 +1629,8 @@ export class App implements OnInit {
   toggleAuthMode() {
     this.authMode.set(this.authMode() === 'login' ? 'register' : 'login');
     this.authError.set('');
+    this.reenterPasswordInput.set('');
+    this.otpInput.set('');
   }
 
   // Load Transactions
@@ -1635,7 +1678,7 @@ export class App implements OnInit {
         if (data.currentLanguage) this.currentLanguage.set(data.currentLanguage);
         
         // If profile has goals, load them to milestones signal
-        if (data.goals && Array.isArray(data.goals) && data.goals.length > 0) {
+        if (data.goals && Array.isArray(data.goals)) {
           this.milestones.set(data.goals);
         }
         if (data.categoryBudgets) {
