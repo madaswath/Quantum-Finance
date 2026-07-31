@@ -64,6 +64,28 @@ async def register_user(user_data: UserCreate, db: AsyncSession = Depends(get_db
     print(f" OTP VERIFICATION CODE FOR {new_user.email} => [ {otp} ] (Expires in 15m)")
     print("="*80 + "\n")
     
+    # Send OTP Email
+    from app.services.email import send_email
+    try:
+        otp_subject = "Your PocketFi Verification Code"
+        otp_body = f"Hello,\n\nYour PocketFi verification OTP is: {otp}\n\nThis OTP will expire in 15 minutes.\n\nBest regards,\nPocketFi Support Team"
+        otp_html = f"""
+        <html>
+          <body style="font-family: sans-serif; padding: 20px; color: #333;">
+            <h2>PocketFi Verification Code</h2>
+            <p>Hello,</p>
+            <p>Your PocketFi verification OTP is:</p>
+            <div style="font-size: 24px; font-weight: bold; background: #f3f4f6; padding: 10px 20px; display: inline-block; border-radius: 8px; margin: 10px 0;">{otp}</div>
+            <p>This code will expire in 15 minutes.</p>
+            <br>
+            <p>Best regards,<br>PocketFi Support Team</p>
+          </body>
+        </html>
+        """
+        send_email(new_user.email, otp_subject, otp_body, otp_html)
+    except Exception as e:
+        print(f"Failed to send registration OTP email: {e}")
+    
     default_profile = UserProfile(
         user_id=new_user.id,
         name="",
@@ -103,6 +125,27 @@ async def verify_otp(payload: VerifyOTPRequest, response: Response, db: AsyncSes
     db.add(user)
     await db.commit()
     await db.refresh(user)
+
+    # Send Welcome Email
+    from app.services.email import send_email
+    try:
+        welcome_subject = "Welcome to PocketFi!"
+        welcome_body = f"Hello,\n\nWelcome to PocketFi! Your private ledger and AI diagnostic account is now active.\n\nBest regards,\nPocketFi Support Team"
+        welcome_html = f"""
+        <html>
+          <body style="font-family: sans-serif; padding: 20px; color: #333;">
+            <h2>Welcome to PocketFi!</h2>
+            <p>Hello,</p>
+            <p>Your private ledger and AI diagnostic account is now active.</p>
+            <p>Log in to your workspace at <a href="https://pocketfi.in">https://pocketfi.in</a> to begin tracking your net worth.</p>
+            <br>
+            <p>Best regards,<br>PocketFi Support Team</p>
+          </body>
+        </html>
+        """
+        send_email(user.email, welcome_subject, welcome_body, welcome_html)
+    except Exception as e:
+        print(f"Failed to send welcome email: {e}")
     
     # Auto login user - Generate tokens
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
