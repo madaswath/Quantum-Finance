@@ -270,15 +270,10 @@
                 <mat-icon class="scale-90">track_changes</mat-icon>
                 <span>Future Planner</span>
               </button>
-              <button (click)="selectTab('preferences')"
-                      [class]="'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ' + (activeTab() === 'preferences' ? 'bg-emerald-500/10 text-emerald-400 border-l-4 border-emerald-500 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5')">
-                <mat-icon class="scale-90">person_outline</mat-icon>
-                <span>Profile & Accounts</span>
-              </button>
               <button (click)="selectTab('settings')"
                       [class]="'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ' + (activeTab() === 'settings' ? 'bg-emerald-500/10 text-emerald-400 border-l-4 border-emerald-500 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5')">
                 <mat-icon class="scale-90">settings</mat-icon>
-                <span>System Settings</span>
+                <span>Profile & Settings</span>
               </button>
               @if (user()?.email?.toLowerCase() === 'madaswath@gmail.com' || user()?.email?.toLowerCase() === 'aswathramana@gmail.com' || user()?.email?.toLowerCase()?.includes('admin')) {
                 <button (click)="selectTab('admin_console')"
@@ -316,7 +311,7 @@
           <header class="flex flex-row items-center justify-between gap-4 border-b border-white/[0.06] bg-[#0c1017]/95 backdrop-blur-md px-6 py-4 shadow-lg z-45 shrink-0">
             <div class="flex items-center gap-3">
               <h1 class="text-lg font-bold font-display text-white">PocketFi</h1>
-              <span class="text-xs text-slate-400">/ {{ activeTab() === 'cashflow' ? 'Overview' : activeTab() === 'ledger' ? 'Transactions' : activeTab() === 'goals' ? 'Budgets' : activeTab() === 'subscriptions' ? 'FIRE Planner' : activeTab() === 'preferences' ? 'Profile & Accounts' : activeTab() === 'settings' ? 'Settings' : 'Admin Console' }}</span>
+              <span class="text-xs text-slate-400">/ {{ activeTab() === 'cashflow' ? 'Overview & Cashflow' : activeTab() === 'private_ledger' ? 'Private Ledger' : activeTab() === 'ledger' ? 'Ledger Book' : activeTab() === 'goals' ? 'Future Planner' : activeTab() === 'settings' ? 'Profile & Settings' : 'Admin Console' }}</span>
             </div>
             <div class="flex items-center gap-4">
               <!-- Wallet Button -->
@@ -2451,6 +2446,56 @@
         <!-- Settings Layout Grid (1 Column) -->
         <div class="max-w-2xl mx-auto w-full space-y-6 relative z-10 animate-fade-in">
           
+          <!-- User Profile demographic section -->
+          <section class="glass-card rounded-2xl p-6 space-y-6 bg-[#121620]">
+            <div class="space-y-1">
+              <h3 class="text-base font-bold font-display text-white flex items-center gap-2">
+                <mat-icon class="text-cyan-400">person</mat-icon>
+                User Profile Settings
+              </h3>
+              <p class="text-xs text-slate-400 font-sans">Manage demographic data and monthly income profile</p>
+            </div>
+
+            <!-- Profile Details Summary -->
+            <div class="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3 text-xs font-mono">
+              <div class="flex items-center justify-between border-b border-white/5 pb-2">
+                <span class="text-slate-400">FULL NAME</span>
+                <span class="text-white font-sans font-bold">{{ profileName() || 'Not Configured' }}</span>
+              </div>
+              <div class="flex items-center justify-between border-b border-white/5 pb-2">
+                <span class="text-slate-400">AGE</span>
+                <span class="text-white font-bold font-mono">{{ profileAge() ? profileAge() + ' Years' : 'Not Configured' }}</span>
+              </div>
+              <div class="flex items-center justify-between font-mono">
+                <span class="text-slate-400">ESTIMATED INCOME</span>
+                <span class="text-emerald-400 font-bold">₹{{ profileIncome() ? (profileIncome() | number) + ' / mo' : 'Not Configured' }}</span>
+              </div>
+            </div>
+
+            <!-- Edit demographic form -->
+            <div class="space-y-4 text-xs border-t border-white/5 pt-4">
+              <div class="space-y-1.5">
+                <label class="text-slate-400 text-[10px] uppercase font-mono block">Full Name</label>
+                <input type="text" [value]="profileName()" (input)="profileName.set($any($event.target).value)" placeholder="Enter your name" class="w-full glass-input rounded-xl p-2.5 text-white bg-slate-900 border border-white/10 focus:outline-none" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                  <label class="text-slate-400 text-[10px] uppercase font-mono block">Age (Years)</label>
+                  <input type="number" [value]="profileAge() || ''" (input)="profileAge.set($any($event.target).value ? +$any($event.target).value : null)" placeholder="e.g. 32" class="w-full glass-input rounded-xl p-2.5 text-white bg-slate-900 border border-white/10 focus:outline-none font-mono" />
+                </div>
+                <div class="space-y-1.5">
+                  <label class="text-slate-400 text-[10px] uppercase font-mono block">Monthly Income (₹)</label>
+                  <input type="number" [value]="profileIncome() || ''" (input)="profileIncome.set($any($event.target).value ? +$any($event.target).value : null)" placeholder="e.g. 180000" class="w-full glass-input rounded-xl p-2.5 text-white bg-slate-900 border border-white/10 focus:outline-none font-mono text-cyan-400 font-bold" />
+                </div>
+              </div>
+
+              <button (click)="saveUserProfile()" class="w-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-md shadow-cyan-400/10">
+                <mat-icon class="scale-75 text-sm">save</mat-icon> Save Profile Changes
+              </button>
+            </div>
+          </section>
+
           <!-- Appearance & Theme Selector -->
           <section class="glass-card rounded-2xl p-6 space-y-6 bg-[#121620]">
             <div class="space-y-1">

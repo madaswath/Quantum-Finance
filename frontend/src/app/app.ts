@@ -1074,6 +1074,49 @@ export class App implements OnInit {
         });
         
         if (res.ok) {
+          // Check and add missing accounts matching transaction sources
+          const existingAccountNames = new Set(this.accounts().map(a => a.name.toLowerCase()));
+          const newAccountsAdded: any[] = [];
+          
+          parsedTransactions.forEach(tx => {
+            const sourceName = tx.accountSource;
+            if (sourceName && !existingAccountNames.has(sourceName.toLowerCase())) {
+              let category = 'Savings';
+              let type = 'Savings';
+              const nameLower = sourceName.toLowerCase();
+              
+              if (nameLower.includes('card') || nameLower.includes('credit')) {
+                category = 'Card';
+                type = 'Credit';
+              } else if (nameLower.includes('loan') || nameLower.includes('debt') || nameLower.includes('emi')) {
+                category = 'Liabilities';
+                type = 'Loan';
+              } else if (nameLower.includes('cash')) {
+                category = 'Cash';
+                type = 'Cash';
+              } else if (nameLower.includes('fund') || nameLower.includes('stock') || nameLower.includes('demat') || nameLower.includes('invest')) {
+                category = 'Investments';
+                type = nameLower.includes('stock') ? 'Stocks' : nameLower.includes('fund') ? 'MutualFund' : 'FD';
+              }
+              
+              const newAcc: Account = {
+                id: Math.random().toString(36).substring(2, 9),
+                name: sourceName,
+                category: category as AccountCategory,
+                type: type,
+                startingBalance: 0
+              };
+              
+              this.accounts.update(list => [...list, newAcc]);
+              existingAccountNames.add(sourceName.toLowerCase());
+              newAccountsAdded.push(newAcc);
+            }
+          });
+          
+          if (newAccountsAdded.length > 0) {
+            await this.saveUserProfile();
+          }
+
           alert(`Successfully imported ${parsedTransactions.length} transactions!`);
           this.loadTransactions();
         } else {
