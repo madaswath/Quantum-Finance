@@ -23,7 +23,8 @@ services:
     ports:
       - "4000:4000"
     environment:
-      - BACKEND_URL=http://localhost:8000
+      - BACKEND_URL=http://backend-api:8000
+      - NG_ALLOWED_HOSTS=*
     depends_on:
       - backend-api
 
