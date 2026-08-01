@@ -343,6 +343,9 @@
           <!-- Fixed Header Across Tabs -->
           <header class="flex flex-row items-center justify-between gap-4 border-b border-white/[0.06] bg-[#0c1017]/95 backdrop-blur-md px-6 py-4 shadow-lg z-45 shrink-0">
             <div class="flex items-center gap-3">
+              <button (click)="toggleMobileSidebar()" class="md:hidden text-slate-400 hover:text-white flex items-center justify-center p-1.5 hover:bg-white/5 rounded-xl cursor-pointer transition-all">
+                <mat-icon class="scale-90">menu</mat-icon>
+              </button>
               <h1 class="text-lg font-bold font-display text-white">PocketFi</h1>
               <span class="text-xs text-slate-400 hidden sm:inline">/ {{ activeTab() === 'cashflow' ? 'Overview & Cashflow' : activeTab() === 'private_ledger' ? 'Private Ledger' : activeTab() === 'ledger' ? 'Ledger Book' : activeTab() === 'goals' ? 'Future Planner' : activeTab() === 'budgets' ? 'Budgets' : activeTab() === 'settings' ? 'Profile & Settings' : activeTab() === 'feedback' ? 'Support & Feedback' : 'Admin Console' }}</span>
             </div>
@@ -3726,7 +3729,7 @@
         </div>
       </div>
       <!-- Bottom Navigation Bar (Mobile Only) -->
-      <nav class="md:hidden bg-[#0c1017]/90 backdrop-blur-lg border-t border-white/[0.06] py-3 px-4 flex justify-around items-center z-45 shadow-2xl shrink-0">
+      <nav class="md:hidden fixed bottom-0 left-0 right-0 w-full z-50 bg-[#0c1017]/95 backdrop-blur-lg border-t border-white/[0.06] py-3 px-4 flex justify-around items-center shadow-2xl">
         <button (click)="selectTab('cashflow')" 
                 [class]="'flex flex-col items-center gap-1 cursor-pointer transition-all ' + (activeTab() === 'cashflow' ? 'text-emerald-400 font-semibold' : 'text-slate-400 hover:text-white')">
           <mat-icon class="scale-90">dashboard</mat-icon>
