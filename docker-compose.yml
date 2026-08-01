@@ -8,7 +8,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=postgresql+asyncpg://postgres:app_production_pass@fintech-db:5432/quantum_wealth
+      - DATABASE_URL=${DATABASE_URL}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-super_quantum_secure_secret_key_2026}
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
