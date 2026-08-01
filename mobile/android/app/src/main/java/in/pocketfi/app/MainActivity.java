@@ -1,4 +1,4 @@
-package com.fiduciary.quantumwealth;
+package in.pocketfi.app;
 
 import com.getcapacitor.BridgeActivity;
 

@@ -6,7 +6,7 @@
   @if (!user()) {
     <div class="min-h-screen w-full flex flex-col lg:flex-row relative z-10 bg-[#080b11]">
       <!-- Left Panel: Brand & Feature Highlights -->
-      <div class="lg:w-7/12 flex flex-col justify-between p-8 lg:p-16 relative overflow-hidden bg-gradient-to-br from-[#0c1017] via-[#080b11] to-[#040609] border-r border-white/5">
+      <div class="hidden lg:flex order-2 lg:order-1 lg:w-7/12 flex-col justify-between p-8 lg:p-16 relative overflow-hidden bg-gradient-to-br from-[#0c1017] via-[#080b11] to-[#040609] border-r border-white/5">
         <!-- Glowing background circles -->
         <div class="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none animate-pulse"></div>
         <div class="absolute bottom-1/4 right-1/4 w-96 h-96 rounded-full bg-violet-500/10 blur-3xl pointer-events-none animate-pulse" style="animation-delay: 2s;"></div>
@@ -74,11 +74,22 @@
       </div>
 
       <!-- Right Panel: Auth Form -->
-      <div class="lg:w-5/12 flex items-center justify-center p-8 lg:p-16 bg-[#080b11] relative overflow-hidden">
+      <div class="order-1 lg:order-2 lg:w-5/12 flex items-center justify-center p-8 lg:p-16 bg-[#080b11] relative overflow-hidden">
         <!-- Glowing background decoration -->
         <div class="absolute bottom-0 right-0 w-80 h-80 rounded-full bg-violet-500/5 blur-3xl pointer-events-none"></div>
 
         <div class="w-full max-w-sm space-y-6 relative z-10">
+          <!-- Mobile logo header -->
+          <div class="flex items-center gap-3 relative z-10 lg:hidden mb-4">
+            <div class="h-9 w-9 rounded-xl bg-gradient-to-tr from-cyan-400 to-violet-500 flex items-center justify-center shadow-md shadow-cyan-500/20">
+              <mat-icon class="text-slate-950 font-bold text-sm">query_stats</mat-icon>
+            </div>
+            <div>
+              <h1 class="text-lg font-bold font-display tracking-tight bg-gradient-to-r from-white via-slate-100 to-cyan-400 bg-clip-text text-transparent">POCKETFI</h1>
+              <p class="text-[10px] text-slate-400">Private Ledger & AI Fiduciary Wealth Workspace</p>
+            </div>
+          </div>
+
           <div class="space-y-2">
             <h2 class="text-2xl font-bold font-display text-white">
               {{ authMode() === 'login' ? 'Sign In' : authMode() === 'register' ? 'Create Account' : 'Verify Account' }}
@@ -91,7 +102,19 @@
           <!-- Social Sign On Buttons -->
           @if (authMode() !== 'otp_verify') {
             <div class="pt-2 flex justify-center w-full">
-              <div id="google-btn" class="w-full"></div>
+              @if (isNative) {
+                <button (click)="triggerGoogleLogin()" class="w-full py-3 px-4 bg-white hover:bg-slate-100 text-slate-900 rounded-xl font-medium text-sm flex items-center justify-center gap-3 transition-all border border-slate-200 cursor-pointer">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M21.35,11.1H12v2.7h5.38c-0.24,1.28 -0.96,2.37 -2.04,3.1v2.6h3.28c1.92,-1.78 3.02,-4.4 3.02,-7.4C21.64,11.9 21.54,11.5 21.35,11.1z" fill="#4285F4" />
+                    <path d="M12,20.6c2.6,0 4.78,-0.86 6.38,-2.3l-3.1,-2.4c-0.86,0.58 -1.97,0.92 -3.28,0.92 -2.53,0 -4.68,-1.71 -5.44,-4.0H3.1v2.5C4.78,18.7 8.15,20.6 12,20.6z" fill="#34A853" />
+                    <path d="M6.56,12.8c-0.2,-0.58 -0.31,-1.21 -0.31,-1.8s0.11,-1.22 0.31,-1.8V6.7H3.1c-0.7,1.4 -1.1,3.0 -1.1,4.7s0.4,3.3 1.1,4.7L6.56,12.8z" fill="#FBBC05" />
+                    <path d="M12,5.2c1.4,0 2.68,0.48 3.68,1.4l2.7,-2.7C16.78,2.4 14.6,1.4 12,1.4c-3.85,0 -7.22,1.9 -8.9,5.3l3.46,2.7C7.32,6.9 9.47,5.2 12,5.2z" fill="#EA4335" />
+                  </svg>
+                  Sign in with Google
+                </button>
+              } @else {
+                <div id="google-btn" class="w-full"></div>
+              }
             </div>
 
             <!-- Divider -->
@@ -215,6 +238,16 @@
             </div>
           }
 
+          <!-- APK Download Link (Web only) -->
+          @if (!isNative) {
+            <div class="text-center pt-6 border-t border-white/5 mt-4">
+              <a href="https://pocketfi.in/pocketfi.apk" download class="inline-flex items-center gap-2 text-xs text-cyan-400 hover:text-cyan-300 font-medium transition-all cursor-pointer">
+                <mat-icon class="scale-75">phone_android</mat-icon>
+                <span>Download PocketFi Android App (APK)</span>
+              </a>
+            </div>
+          }
+
         </div>
       </div>
     </div>
@@ -316,15 +349,15 @@
               <h1 class="text-lg font-bold font-display text-white">PocketFi</h1>
               <span class="text-xs text-slate-400 hidden sm:inline">/ {{ activeTab() === 'cashflow' ? 'Overview & Cashflow' : activeTab() === 'private_ledger' ? 'Private Ledger' : activeTab() === 'ledger' ? 'Ledger Book' : activeTab() === 'goals' ? 'Future Planner' : activeTab() === 'budgets' ? 'Budgets' : activeTab() === 'settings' ? 'Profile & Settings' : activeTab() === 'feedback' ? 'Support & Feedback' : 'Admin Console' }}</span>
             </div>
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2 md:gap-4">
               <!-- Wallet Button -->
               <!-- Wallet System Widget -->
-              <button (click)="showWalletModal.set(true)" class="flex items-center gap-2 bg-[#12161f] hover:bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white cursor-pointer transition-all">
+              <button (click)="showWalletModal.set(true)" class="hidden md:flex items-center gap-2 bg-[#12161f] hover:bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white cursor-pointer transition-all">
                 <mat-icon class="scale-75 text-amber-400">account_balance_wallet</mat-icon>
                 <span class="font-mono">₹{{ walletBalance() | number:'1.2-2' }}</span>
               </button>
               <!-- Subscription Tier Widget -->
-              <div class="flex items-center gap-2 bg-[#12161f] border border-white/10 rounded-xl px-3 py-1.5 text-xs">
+              <div class="hidden md:flex items-center gap-2 bg-[#12161f] border border-white/10 rounded-xl px-3 py-1.5 text-xs">
                 <span class="text-[10px] text-slate-400 uppercase font-mono">Plan:</span>
                 <span [class]="'font-bold ' + (subscriptionTier() === 'Pro' ? 'text-cyan-400' : subscriptionTier() === 'Plus' ? 'text-violet-400' : 'text-slate-400')">
                    {{ subscriptionTier() }}
@@ -333,6 +366,48 @@
                   <button (click)="showPlansModal.set(true)" class="bg-cyan-400 hover:bg-cyan-300 text-slate-950 px-2 py-0.5 rounded text-[10px] font-bold ml-1 cursor-pointer font-sans transition-all shadow-sm">
                     Upgrade
                   </button>
+                }
+              </div>
+
+              <!-- User Profile Dropdown Menu Widget -->
+              <div class="relative">
+                <button (click)="showProfileDropdown.set(!showProfileDropdown())" class="h-9 w-9 rounded-full bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-semibold cursor-pointer transition-all hover:bg-emerald-500/30">
+                  {{ (profileName() ? profileName()[0] : 'U') | uppercase }}
+                </button>
+                
+                @if (showProfileDropdown()) {
+                  <div class="absolute right-0 mt-2 w-56 rounded-xl bg-[#0c1017] border border-white/10 p-2 shadow-2xl z-50 animate-fade-in">
+                    <div class="px-3 py-2 border-b border-white/5">
+                      <div class="text-xs font-bold text-slate-200 truncate">{{ profileName() || 'User Profile' }}</div>
+                      <div class="text-[10px] text-slate-400 truncate">{{ user()?.email }}</div>
+                    </div>
+                    
+                    <!-- Wallet (Mobile only) -->
+                    <button (click)="showWalletModal.set(true); showProfileDropdown.set(false)" class="w-full md:hidden flex items-center justify-between px-3 py-2 text-xs text-slate-300 hover:text-white hover:bg-white/5 rounded-lg transition-all cursor-pointer">
+                      <span class="flex items-center gap-2"><mat-icon class="scale-75 text-amber-400">account_balance_wallet</mat-icon> Wallet</span>
+                      <span class="font-mono text-[10px] text-slate-400">₹{{ walletBalance() | number:'1.2-2' }}</span>
+                    </button>
+                    
+                    <!-- Subscription Status -->
+                    <div class="px-3 py-2 flex items-center justify-between text-xs text-slate-300">
+                      <span class="flex items-center gap-2"><mat-icon class="scale-75 text-cyan-400">stars</mat-icon> Plan</span>
+                      <span [class]="'font-bold ' + (subscriptionTier() === 'Pro' ? 'text-cyan-400' : subscriptionTier() === 'Plus' ? 'text-violet-400' : 'text-slate-400')">
+                        {{ subscriptionTier() }}
+                      </span>
+                    </div>
+                    
+                    @if (subscriptionTier() !== 'Pro') {
+                      <button (click)="showPlansModal.set(true); showProfileDropdown.set(false)" class="w-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 py-1.5 px-3 rounded-lg text-xs font-bold text-center transition-all cursor-pointer shadow-sm block my-1">
+                        Upgrade Plan
+                      </button>
+                    }
+                    
+                    <!-- Sign Out -->
+                    <button (click)="handleLogout(); showProfileDropdown.set(false)" class="w-full flex items-center gap-2 px-3 py-2 text-xs text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all cursor-pointer mt-1 border-t border-white/5 pt-2">
+                      <mat-icon class="scale-75">logout</mat-icon>
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
                 }
               </div>
             </div>

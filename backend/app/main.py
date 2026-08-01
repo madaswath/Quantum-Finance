@@ -11,9 +11,13 @@ app = FastAPI(
 
 # CORS configuration for seamless client integrations
 frontend_url = os.getenv("FRONTEND_URL", "http://localhost:3000")
-allowed_origins = [frontend_url]
-if os.getenv("ENVIRONMENT") == "development":
-    allowed_origins.append("http://localhost:4200") # Angular default
+allowed_origins = [
+    frontend_url,
+    "http://localhost",
+    "capacitor://localhost",
+    "http://localhost:4200", # Angular default dev port
+    "http://localhost:3000"
+]
 
 app.add_middleware(
     CORSMiddleware,

@@ -4,6 +4,7 @@ import {FormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
 import {DonutChartComponent} from './donut-chart';
 import {Capacitor} from '@capacitor/core';
+import {GoogleAuth} from '@codetrix-studio/capacitor-google-auth';
 
 export type AccountCategory = 'Savings' | 'Cash' | 'Card' | 'Investments' | 'Liabilities';
 
@@ -99,12 +100,17 @@ export interface ParsedSMSTransaction {
 })
 export class App implements OnInit {
   getApiUrl(path: string): string {
-    const base = Capacitor.isNativePlatform() ? 'http://10.0.2.2:8000' : '';
+    let base = '';
+    if (Capacitor.isNativePlatform()) {
+      base = 'https://api.pocketfi.in';
+    }
     return `${base}${path}`;
   }
+  isNative = Capacitor.isNativePlatform();
   // Session State
   user = signal<{ id: string; email: string } | null>(null);
   token = signal<string | null>(null);
+  showProfileDropdown = signal<boolean>(false);
   authMode = signal<'login' | 'register' | 'otp_verify'>('login');
   emailInput = signal<string>('');
   passwordInput = signal<string>('');
@@ -1579,6 +1585,16 @@ export class App implements OnInit {
   }
 
   ngOnInit() {
+    if (Capacitor.isNativePlatform()) {
+      try {
+        GoogleAuth.initialize({
+          clientId: '421248192779-gq6553grpvj7tn6qkgc3eb1pl9qipqu9.apps.googleusercontent.com',
+          scopes: ['profile', 'email'],
+        });
+      } catch (e) {
+        console.error('Error initializing native GoogleAuth:', e);
+      }
+    }
     this.initializeGoogleSignIn();
   }
 
@@ -1610,12 +1626,26 @@ export class App implements OnInit {
     }
   }
 
-  triggerGoogleLogin() {
-    if (typeof window !== 'undefined') {
-      if (typeof (window as any).google !== 'undefined') {
-        (window as any).google.accounts.id.prompt();
-      } else {
-        alert('Google authentication library is still loading. Please try again in a moment.');
+  async triggerGoogleLogin() {
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const googleUser = await GoogleAuth.signIn();
+        if (googleUser && googleUser.authentication && googleUser.authentication.idToken) {
+          await this.handleGoogleCredential({ credential: googleUser.authentication.idToken });
+        } else {
+          this.authError.set('Google authentication returned invalid user data.');
+        }
+      } catch (error: any) {
+        console.error('Google Native Sign-In Error:', error);
+        this.authError.set('Google Sign-In failed or was cancelled.');
+      }
+    } else {
+      if (typeof window !== 'undefined') {
+        if (typeof (window as any).google !== 'undefined') {
+          (window as any).google.accounts.id.prompt();
+        } else {
+          alert('Google authentication library is still loading. Please try again in a moment.');
+        }
       }
     }
   }

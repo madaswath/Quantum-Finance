@@ -1,7 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Quantum Wealth</string>
-    <string name="title_activity_main">Quantum Wealth</string>
-    <string name="package_name">com.fiduciary.quantumwealth</string>
-    <string name="custom_url_scheme">com.fiduciary.quantumwealth</string>
+    <string name="app_name">PocketFi</string>
+    <string name="title_activity_main">PocketFi</string>
+    <string name="package_name">in.pocketfi.app</string>
+    <string name="custom_url_scheme">in.pocketfi.app</string>
+    <string name="server_client_id">421248192779-gq6553grpvj7tn6qkgc3eb1pl9qipqu9.apps.googleusercontent.com</string>
 </resources>
