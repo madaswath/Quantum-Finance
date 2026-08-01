@@ -343,9 +343,6 @@
           <!-- Fixed Header Across Tabs -->
           <header class="flex flex-row items-center justify-between gap-4 border-b border-white/[0.06] bg-[#0c1017]/95 backdrop-blur-md px-6 py-4 shadow-lg z-45 shrink-0">
             <div class="flex items-center gap-3">
-              <button (click)="toggleMobileSidebar()" class="md:hidden text-slate-400 hover:text-white flex items-center justify-center p-1.5 hover:bg-white/5 rounded-xl cursor-pointer transition-all">
-                <mat-icon class="scale-90">menu</mat-icon>
-              </button>
               <h1 class="text-lg font-bold font-display text-white">PocketFi</h1>
               <span class="text-xs text-slate-400 hidden sm:inline">/ {{ activeTab() === 'cashflow' ? 'Overview & Cashflow' : activeTab() === 'private_ledger' ? 'Private Ledger' : activeTab() === 'ledger' ? 'Ledger Book' : activeTab() === 'goals' ? 'Future Planner' : activeTab() === 'budgets' ? 'Budgets' : activeTab() === 'settings' ? 'Profile & Settings' : activeTab() === 'feedback' ? 'Support & Feedback' : 'Admin Console' }}</span>
             </div>
@@ -414,7 +411,7 @@
           </header>
 
           <!-- Scrollable Workspace Body -->
-          <div class="flex-1 overflow-y-auto p-6 lg:p-8 space-y-8 relative">
+          <div class="flex-1 overflow-y-auto p-6 pb-24 md:pb-8 lg:p-8 space-y-8 relative">
       @if (activeTab() === 'ledger') {
         <!-- Transactions Tab Header & Top Layer Metrics -->
         <div class="space-y-6 relative z-10 animate-fade-in">
@@ -3728,6 +3725,38 @@
           }
         </div>
       </div>
+      <!-- Bottom Navigation Bar (Mobile Only) -->
+      <nav class="md:hidden bg-[#0c1017]/90 backdrop-blur-lg border-t border-white/[0.06] py-3 px-4 flex justify-around items-center z-45 shadow-2xl shrink-0">
+        <button (click)="selectTab('cashflow')" 
+                [class]="'flex flex-col items-center gap-1 cursor-pointer transition-all ' + (activeTab() === 'cashflow' ? 'text-emerald-400 font-semibold' : 'text-slate-400 hover:text-white')">
+          <mat-icon class="scale-90">dashboard</mat-icon>
+          <span class="text-[9px] tracking-wider uppercase font-mono">Overview</span>
+        </button>
+        
+        <button (click)="selectTab('private_ledger')" 
+                [class]="'flex flex-col items-center gap-1 cursor-pointer transition-all ' + (activeTab() === 'private_ledger' ? 'text-emerald-400 font-semibold' : 'text-slate-400 hover:text-white')">
+          <mat-icon class="scale-90">account_balance</mat-icon>
+          <span class="text-[9px] tracking-wider uppercase font-mono">Assets</span>
+        </button>
+        
+        <button (click)="selectTab('ledger')" 
+                [class]="'flex flex-col items-center gap-1 cursor-pointer transition-all ' + (activeTab() === 'ledger' ? 'text-emerald-400 font-semibold' : 'text-slate-400 hover:text-white')">
+          <mat-icon class="scale-90">swap_horiz</mat-icon>
+          <span class="text-[9px] tracking-wider uppercase font-mono">Ledger</span>
+        </button>
+        
+        <button (click)="selectTab('goals')" 
+                [class]="'flex flex-col items-center gap-1 cursor-pointer transition-all ' + (activeTab() === 'goals' ? 'text-emerald-400 font-semibold' : 'text-slate-400 hover:text-white')">
+          <mat-icon class="scale-90">track_changes</mat-icon>
+          <span class="text-[9px] tracking-wider uppercase font-mono">Future</span>
+        </button>
+        
+        <button (click)="selectTab('budgets')" 
+                [class]="'flex flex-col items-center gap-1 cursor-pointer transition-all ' + (activeTab() === 'budgets' ? 'text-emerald-400 font-semibold' : 'text-slate-400 hover:text-white')">
+          <mat-icon class="scale-90">pie_chart</mat-icon>
+          <span class="text-[9px] tracking-wider uppercase font-mono">Budgets</span>
+        </button>
+      </nav>
     </div>
   }
 </div>
