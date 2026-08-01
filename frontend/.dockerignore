@@ -1,0 +1,9 @@
+node_modules/
+.angular/
+dist/
+*.tsbuildinfo
+.env
+.env.*
+quantum_wealth_db.json
+.git
+.gitignore
