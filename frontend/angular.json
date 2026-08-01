@@ -35,7 +35,8 @@
             "outputMode": "server",
             "ssr": {
               "entry": "src/server.ts"
-            }
+            },
+            "serviceWorker": "src/ngsw-config.json"
           },
           "configurations": {
             "production": {
