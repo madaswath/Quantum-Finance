@@ -36,11 +36,11 @@ async def startup_event():
         await conn.run_sync(Base.metadata.create_all)
         
     from sqlalchemy import text
-    # Run user column migrations in separate transactions
     for query in [
         "ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT TRUE",
         "ALTER TABLE users ADD COLUMN otp_code VARCHAR(10) NULL",
-        "ALTER TABLE users ADD COLUMN otp_expires_at TIMESTAMP WITH TIME ZONE NULL"
+        "ALTER TABLE users ADD COLUMN otp_expires_at TIMESTAMP WITH TIME ZONE NULL",
+        "ALTER TABLE users ADD COLUMN is_admin BOOLEAN DEFAULT FALSE"
     ]:
         try:
             async with engine.begin() as conn:
