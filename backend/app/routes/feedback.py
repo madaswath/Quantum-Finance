@@ -72,3 +72,28 @@ async def submit_feedback(
         "message": "Feedback submitted successfully.",
         "ticket_id": str(ticket.id)
     }
+
+from sqlalchemy.future import select
+
+@router.get("/tickets")
+async def list_tickets(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    result = await db.execute(
+        select(SupportTicket)
+        .filter(SupportTicket.user_id == current_user.id)
+        .order_by(SupportTicket.created_at.desc())
+    )
+    tickets = result.scalars().all()
+    return [
+        {
+            "id": str(t.id),
+            "subject": t.subject,
+            "category": t.category,
+            "message": t.message,
+            "status": t.status,
+            "created_at": t.created_at.isoformat() if t.created_at else None
+        }
+        for t in tickets
+    ]

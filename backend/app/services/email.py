@@ -36,9 +36,9 @@ def send_email(to_email: str, subject: str, body_text: str, body_html: str = Non
             msg.attach(part2)
 
         if settings.SMTP_PORT == 465:
-            server = smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT)
+            server = smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=3.0)
         else:
-            server = smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT)
+            server = smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=3.0)
             if settings.SMTP_PORT == 587:
                 server.ehlo()
                 server.starttls()

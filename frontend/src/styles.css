@@ -99,19 +99,19 @@ body {
 
 /* Themes Definition */
 .theme-cyberpunk-slate {
-  --bg-app: #020617;
+  --bg-app: #07090e;
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
-  --accent: #22d3ee; /* cyan-400 */
-  --accent-hover: #67e8f9; /* cyan-300 */
-  --accent-rgb: 34, 211, 238;
-  --secondary: #c084fc; /* purple-400 */
-  --secondary-rgb: 192, 132, 252;
-  --card-bg: rgba(255, 255, 255, 0.04);
-  --card-border: rgba(255, 255, 255, 0.08);
+  --accent: #8b5cf6; /* quantum-violet */
+  --accent-hover: #a78bfa; /* light-violet */
+  --accent-rgb: 139, 92, 246;
+  --secondary: #06b6d4; /* neon-mint-cyan */
+  --secondary-rgb: 6, 182, 212;
+  --card-bg: rgba(255, 255, 255, 0.03);
+  --card-border: rgba(255, 255, 255, 0.07);
   --card-text: #f8fafc;
-  --mesh-1: radial-gradient(circle at 10% 20%, rgba(34, 211, 238, 0.06) 0%, transparent 60%);
-  --mesh-2: radial-gradient(circle at 90% 80%, rgba(192, 132, 252, 0.06) 0%, transparent 60%);
+  --mesh-1: radial-gradient(circle at 10% 20%, rgba(139, 92, 246, 0.08) 0%, transparent 65%);
+  --mesh-2: radial-gradient(circle at 90% 80%, rgba(6, 182, 212, 0.08) 0%, transparent 65%);
 }
 
 .theme-fiduciary-emerald {
@@ -145,19 +145,19 @@ body {
   --mesh-2: radial-gradient(circle at 90% 80%, rgba(99, 102, 241, 0.08) 0%, transparent 60%);
 }
 .theme-nordic-light {
-  --bg-app: #f8fafc;
-  --text-main: #0f172a;
-  --text-muted: #475569;
-  --accent: #2563eb; /* blue-600 */
-  --accent-hover: #1d4ed8; /* blue-700 */
-  --accent-rgb: 37, 99, 235;
-  --secondary: #4f46e5; /* indigo-600 */
-  --secondary-rgb: 79, 70, 229;
-  --card-bg: rgba(15, 23, 42, 0.04);
-  --card-border: rgba(15, 23, 42, 0.08);
-  --card-text: #0f172a;
-  --mesh-1: radial-gradient(circle at 10% 20%, rgba(37, 99, 235, 0.04) 0%, transparent 60%);
-  --mesh-2: radial-gradient(circle at 90% 80%, rgba(79, 70, 229, 0.04) 0%, transparent 60%);
+  --bg-app: #f4f6fa;
+  --text-main: #0f121d;
+  --text-muted: #64748b;
+  --accent: #6366f1; /* Royal Indigo */
+  --accent-hover: #4f46e5;
+  --accent-rgb: 99, 102, 241;
+  --secondary: #10b981; /* Warm Mint */
+  --secondary-rgb: 16, 185, 129;
+  --card-bg: rgba(255, 255, 255, 0.7);
+  --card-border: rgba(15, 18, 29, 0.08);
+  --card-text: #0f121d;
+  --mesh-1: radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.05) 0%, transparent 60%);
+  --mesh-2: radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.05) 0%, transparent 60%);
 }
 
 .theme-crimson-rust {

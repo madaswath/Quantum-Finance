@@ -147,6 +147,7 @@ class UserProfileUpdate(BaseModel):
     income: Optional[Decimal] = None
     goals: Optional[List[MilestoneSchema]] = None
     is_premium: Optional[bool] = None
+    is_onboarded: Optional[bool] = None
     subscription_tier: Optional[str] = None
     wallet_balance: Optional[Decimal] = None
     current_theme: Optional[str] = None
@@ -155,6 +156,7 @@ class UserProfileUpdate(BaseModel):
     category_budgets: Optional[dict] = None
     starting_balances: Optional[dict] = None
     accounts: Optional[List[dict]] = None
+    custom_categories: Optional[dict] = None
 
 class UserProfileResponse(BaseModel):
     id: UUID
@@ -164,6 +166,7 @@ class UserProfileResponse(BaseModel):
     income: Optional[Decimal] = None
     goals: Optional[List[MilestoneSchema]] = None
     is_premium: bool = False
+    is_onboarded: bool = False
     subscription_tier: str = "Free"
     wallet_balance: Decimal = Decimal("0.00")
     current_theme: str = "cyberpunk-slate"
@@ -172,6 +175,7 @@ class UserProfileResponse(BaseModel):
     category_budgets: Optional[dict] = None
     starting_balances: Optional[dict] = None
     accounts: Optional[List[dict]] = None
+    custom_categories: Optional[dict] = None
     created_at: datetime
 
     class Config:

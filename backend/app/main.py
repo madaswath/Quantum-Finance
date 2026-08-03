@@ -22,6 +22,7 @@ allowed_origins = [
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
+    allow_origin_regex="https?://.*",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -75,7 +76,7 @@ app.include_router(advisor.router, prefix="/api")
 app.include_router(categorization_rules.router, prefix="/api")
 app.include_router(user_profiles.router, prefix="/api")
 app.include_router(wallet.router, prefix="/api")
-app.include_router(admin.router, prefix="/api")
+app.include_router(admin.router, prefix="/api/admin")
 app.include_router(feedback.router, prefix="/api")
 
 @app.get("/")

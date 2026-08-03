@@ -19,6 +19,7 @@ class User(Base):
     is_active = Column(Boolean, default=True, server_default="true", nullable=False)
     otp_code = Column(String(10), nullable=True)
     otp_expires_at = Column(DateTime(timezone=True), nullable=True)
+    is_admin = Column(Boolean, default=False, server_default="false", nullable=False)
 
     transactions = relationship("Transaction", back_populates="user", cascade="all, delete-orphan")
     categorization_rules = relationship("CategorizationRule", back_populates="user", cascade="all, delete-orphan")
@@ -83,6 +84,7 @@ class UserProfile(Base):
     is_deleted = Column(Boolean, default=False, nullable=False)
     deleted_at = Column(DateTime(timezone=True), nullable=True)
     is_premium = Column(Boolean, default=False, nullable=False)
+    is_onboarded = Column(Boolean, default=False, nullable=False)
 
     # Enterprise fields
     subscription_tier = Column(String(50), default="Free", nullable=False)
@@ -93,6 +95,7 @@ class UserProfile(Base):
     category_budgets = Column(JSON, default=dict, nullable=True)
     starting_balances = Column(JSON, default=dict, nullable=True)
     accounts = Column(JSON, default=list, nullable=True)
+    custom_categories = Column(JSON, default=dict, nullable=True)
 
     user = relationship("User", back_populates="profile")
 

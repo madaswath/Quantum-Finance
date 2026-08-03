@@ -242,10 +242,21 @@ async def google_login(payload: dict, response: Response, db: AsyncSession = Dep
         
     try:
         from google.oauth2 import id_token
-        from google.auth.transport import requests
+        from google.auth.transport import requests as google_requests
+        import requests
+        
+        session = requests.Session()
+        # Custom request wrapper to enforce a 3 second timeout
+        original_request = session.request
+        def request_with_timeout(*args, **kwargs):
+            kwargs.setdefault('timeout', 3.0)
+            return original_request(*args, **kwargs)
+        session.request = request_with_timeout
+        
+        transport = google_requests.Request(session=session)
         
         if settings.GOOGLE_CLIENT_ID:
-            idinfo = id_token.verify_oauth2_token(id_token_str, requests.Request(), settings.GOOGLE_CLIENT_ID)
+            idinfo = id_token.verify_oauth2_token(id_token_str, transport, settings.GOOGLE_CLIENT_ID)
             email = idinfo['email']
         else:
             email = payload.get("email") or "google_user@gmail.com"

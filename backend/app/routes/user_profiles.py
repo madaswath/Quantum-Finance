@@ -66,6 +66,8 @@ async def update_profile(
         profile.goals = [json.loads(goal.model_dump_json()) for goal in profile_data.goals]
     if profile_data.is_premium is not None:
         profile.is_premium = profile_data.is_premium
+    if profile_data.is_onboarded is not None:
+        profile.is_onboarded = profile_data.is_onboarded
     if profile_data.subscription_tier is not None:
         profile.subscription_tier = profile_data.subscription_tier
     if profile_data.wallet_balance is not None:
@@ -82,6 +84,8 @@ async def update_profile(
         profile.starting_balances = profile_data.starting_balances
     if profile_data.accounts is not None:
         profile.accounts = profile_data.accounts
+    if profile_data.custom_categories is not None:
+        profile.custom_categories = profile_data.custom_categories
         
     await db.commit()
     await db.refresh(profile)

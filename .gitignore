@@ -59,3 +59,10 @@ Thumbs.db
 # Keystores and Native Build Release Artifacts
 *.jks
 **/release/
+
+# Finboom Scraping
+finboom_scraping/
+
+# Pocketfi Scraping
+pocketfi_scraping/
+

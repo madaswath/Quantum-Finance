@@ -1,145 +1,161 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
-from sqlalchemy import func
+from sqlalchemy import select, func
+from typing import List
+from pydantic import BaseModel
+from uuid import UUID
+
 from app.database import get_db
-from app.models import User, UserProfile, SubscriptionPayment, LLMUsage
-from app.routes.auth import get_current_user
-from app.schemas import AdminFinanceResponse, AdminUserSummary
-from decimal import Decimal
+from app.models import User, UserProfile, SupportTicket, LLMUsage, SubscriptionPayment
+from app.routes.auth import get_current_user # To secure the routes
 
-router = APIRouter(prefix="/admin", tags=["Company Data & Finance Management"])
+router = APIRouter()
 
-@router.get("/company-finance", response_model=AdminFinanceResponse)
-async def get_company_finance(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
-):
-    if current_user.email.lower() not in ["madaswath@gmail.com", "aswathramana@gmail.com"] and "admin" not in current_user.email.lower():
-        raise HTTPException(status_code=403, detail="Forbidden: Administrative access required")
+# Schema definitions
+class UserAdminResponse(BaseModel):
+    id: UUID
+    email: str
+    is_active: bool
+    is_admin: bool
+    subscription_tier: str
+
+    class Config:
+        from_attributes = True
+
+class UserUpdatePayload(BaseModel):
+    is_active: bool
+    subscription_tier: str
+
+class TicketAdminResponse(BaseModel):
+    id: UUID
+    user_email: str
+    subject: str
+    category: str
+    message: str
+    status: str
+
+    class Config:
+        from_attributes = True
+
+class TicketUpdatePayload(BaseModel):
+    status: str
+
+class AdminMetricsResponse(BaseModel):
+    total_users: int
+    active_users: int
+    total_revenue: float
+    total_tickets: int
+    llm_tokens: int
+    llm_cost: float
+
+# Helper to verify if current user is an admin
+async def require_admin(current_user: User = Depends(get_current_user)):
+    if not current_user.is_admin and current_user.email != "madaswath@gmail.com":
+        raise HTTPException(status_code=403, detail="Admin privileges required")
+    return current_user
+
+@router.get("/metrics", response_model=AdminMetricsResponse)
+async def get_admin_metrics(db: AsyncSession = Depends(get_db), admin: User = Depends(require_admin)):
+    # 1. Total users
+    res_users = await db.execute(select(func.count(User.id)))
+    total_users = res_users.scalar() or 0
+
+    # 2. Active users
+    res_active = await db.execute(select(func.count(User.id)).filter(User.is_active == True))
+    active_users = res_active.scalar() or 0
+
+    # 3. Total revenue (simulate MRR based on Pro users * 299 INR or query subscription payments)
+    res_payments = await db.execute(select(func.sum(SubscriptionPayment.amount)))
+    actual_payments = float(res_payments.scalar() or 0.0)
     
-    # 1. Total Revenue
-    rev_result = await db.execute(select(func.sum(SubscriptionPayment.amount)))
-    total_revenue = rev_result.scalar() or Decimal("0.00")
+    res_pro = await db.execute(select(func.count(UserProfile.id)).filter(UserProfile.subscription_tier == "Pro"))
+    pro_users = res_pro.scalar() or 0
+    simulated_revenue = pro_users * 299.0
+    total_revenue = max(actual_payments, simulated_revenue)
 
-    # 2. Total Wallet Balance
-    wallet_result = await db.execute(select(func.sum(UserProfile.wallet_balance)))
-    total_wallet_balance = wallet_result.scalar() or Decimal("0.00")
+    # 4. Total tickets
+    res_tickets = await db.execute(select(func.count(SupportTicket.id)))
+    total_tickets = res_tickets.scalar() or 0
 
-    # 3. Total LLM Cost and Tokens
-    llm_result = await db.execute(select(func.sum(LLMUsage.cost), func.sum(LLMUsage.total_tokens)))
-    llm_row = llm_result.first()
-    total_llm_cost = Decimal("0.000000")
-    total_tokens_used = 0
-    if llm_row:
-        total_llm_cost = llm_row[0] or Decimal("0.000000")
-        total_tokens_used = llm_row[1] or 0
+    # 5. LLM Token Usage
+    res_tokens = await db.execute(select(func.sum(LLMUsage.total_tokens)))
+    llm_tokens = res_tokens.scalar() or 0
 
-    # 4. User-by-user details
-    users_query = await db.execute(select(User))
-    users = users_query.scalars().all()
-    
-    user_summaries = []
-    for u in users:
-        prof_res = await db.execute(select(UserProfile).filter(UserProfile.user_id == u.id))
-        prof = prof_res.scalars().first()
-        tier = prof.subscription_tier if prof else "Free"
-        w_bal = prof.wallet_balance if prof else Decimal("0.00")
+    # 6. LLM Cost
+    res_cost = await db.execute(select(func.sum(LLMUsage.cost)))
+    llm_cost = float(res_cost.scalar() or 0.0)
 
-        usage_res = await db.execute(
-            select(func.sum(LLMUsage.total_tokens), func.sum(LLMUsage.cost))
-            .filter(LLMUsage.user_id == u.id)
-        )
-        usage_row = usage_res.first()
-        u_tokens = 0
-        u_cost = Decimal("0.000000")
-        if usage_row:
-            u_tokens = usage_row[0] or 0
-            u_cost = usage_row[1] or Decimal("0.000000")
-
-        is_act = u.is_active if hasattr(u, "is_active") else True
-        user_summaries.append(
-            AdminUserSummary(
-                email=u.email,
-                subscription_tier=tier,
-                wallet_balance=w_bal,
-                total_tokens=u_tokens,
-                total_llm_cost=u_cost,
-                is_active=is_act
-            )
-        )
-
-    return AdminFinanceResponse(
+    return AdminMetricsResponse(
+        total_users=total_users,
+        active_users=active_users,
         total_revenue=total_revenue,
-        total_wallet_balance=total_wallet_balance,
-        total_llm_cost=total_llm_cost,
-        total_tokens_used=total_tokens_used,
-        users=user_summaries
+        total_tickets=total_tickets,
+        llm_tokens=llm_tokens,
+        llm_cost=llm_cost
     )
 
-@router.put("/update-user-tier")
-async def update_user_tier(
-    email: str,
-    tier: str,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
-):
-    if current_user.email.lower() not in ["madaswath@gmail.com", "aswathramana@gmail.com"] and "admin" not in current_user.email.lower():
-        raise HTTPException(status_code=403, detail="Forbidden: Administrative access required")
-        
-    user_query = await db.execute(select(User).filter(User.email == email))
-    target_user = user_query.scalars().first()
-    if not target_user:
+@router.get("/users", response_model=List[UserAdminResponse])
+async def get_all_users(db: AsyncSession = Depends(get_db), admin: User = Depends(require_admin)):
+    stmt = select(User, UserProfile.subscription_tier).join(UserProfile, isouter=True)
+    result = await db.execute(stmt)
+    users_list = []
+    for row in result.all():
+        u = row[0]
+        tier = row[1] or "Free"
+        users_list.append(UserAdminResponse(
+            id=u.id,
+            email=u.email,
+            is_active=u.is_active,
+            is_admin=u.is_admin,
+            subscription_tier=tier
+        ))
+    return users_list
+
+@router.put("/users/{user_id}")
+async def update_user(user_id: UUID, payload: UserUpdatePayload, db: AsyncSession = Depends(get_db), admin: User = Depends(require_admin)):
+    res = await db.execute(select(User).filter(User.id == user_id))
+    user = res.scalars().first()
+    if not user:
         raise HTTPException(status_code=404, detail="User not found")
         
-    profile_query = await db.execute(select(UserProfile).filter(UserProfile.user_id == target_user.id))
-    profile = profile_query.scalars().first()
-    if not profile:
-        profile = UserProfile(user_id=target_user.id, subscription_tier=tier)
+    user.is_active = payload.is_active
+    db.add(user)
+    
+    res_p = await db.execute(select(UserProfile).filter(UserProfile.user_id == user_id))
+    profile = res_p.scalars().first()
+    if profile:
+        profile.subscription_tier = payload.subscription_tier
         db.add(profile)
-    else:
-        profile.subscription_tier = tier
         
     await db.commit()
-    return {"status": "success", "email": email, "subscription_tier": tier}
+    return {"status": "success", "message": "User controls updated successfully."}
 
-from app.routes.auth import get_password_hash
-from app.schemas import AdminToggleUserStatusRequest, AdminResetPasswordRequest
+@router.get("/tickets", response_model=List[TicketAdminResponse])
+async def get_all_tickets(db: AsyncSession = Depends(get_db), admin: User = Depends(require_admin)):
+    stmt = select(SupportTicket, User.email).join(User, isouter=True)
+    result = await db.execute(stmt)
+    tickets = []
+    for row in result.all():
+        t = row[0]
+        email = row[1] or "unknown@pocketfi.in"
+        tickets.append(TicketAdminResponse(
+            id=t.id,
+            user_email=email,
+            subject=t.subject,
+            category=t.category,
+            message=t.message,
+            status=t.status
+        ))
+    return tickets
 
-@router.put("/toggle-user-status")
-async def toggle_user_status(
-    payload: AdminToggleUserStatusRequest,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
-):
-    if current_user.email.lower() not in ["madaswath@gmail.com", "aswathramana@gmail.com"] and "admin" not in current_user.email.lower():
-        raise HTTPException(status_code=403, detail="Forbidden: Administrative access required")
+@router.put("/tickets/{ticket_id}")
+async def update_ticket_status(ticket_id: UUID, payload: TicketUpdatePayload, db: AsyncSession = Depends(get_db), admin: User = Depends(require_admin)):
+    res = await db.execute(select(SupportTicket).filter(SupportTicket.id == ticket_id))
+    ticket = res.scalars().first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found")
         
-    user_query = await db.execute(select(User).filter(User.email == payload.email.lower()))
-    target_user = user_query.scalars().first()
-    if not target_user:
-        raise HTTPException(status_code=404, detail="User not found")
-        
-    target_user.is_active = payload.is_active
+    ticket.status = payload.status
+    db.add(ticket)
     await db.commit()
-    return {"status": "success", "email": payload.email, "is_active": payload.is_active}
-
-@router.post("/reset-user-password")
-async def reset_user_password(
-    payload: AdminResetPasswordRequest,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
-):
-    if current_user.email.lower() not in ["madaswath@gmail.com", "aswathramana@gmail.com"] and "admin" not in current_user.email.lower():
-        raise HTTPException(status_code=403, detail="Forbidden: Administrative access required")
-        
-    user_query = await db.execute(select(User).filter(User.email == payload.email.lower()))
-    target_user = user_query.scalars().first()
-    if not target_user:
-        raise HTTPException(status_code=404, detail="User not found")
-        
-    hashed_pw = get_password_hash(payload.new_password)
-    target_user.hashed_password = hashed_pw
-    await db.commit()
-    return {"status": "success", "email": payload.email, "message": "Password reset successfully"}
-
+    return {"status": "success", "message": "Ticket status updated successfully."}
