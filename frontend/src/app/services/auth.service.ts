@@ -21,12 +21,18 @@ export class AuthService {
   otpInput = signal<string>('');
 
   getApiUrl(path: string): string {
+    // Native app: allow local dev override via capacitor.config server or localStorage
     if (this.isNative) {
+      if (typeof localStorage !== 'undefined') {
+        const devApi = localStorage.getItem('POCKETFI_DEV_API');
+        if (devApi) return `${devApi.replace(/\/$/, '')}${path}`;
+      }
       return `https://api.pocketfi.in${path}`;
     }
     if (typeof window !== 'undefined') {
       const host = window.location.hostname;
       if (host !== 'pocketfi.in' && host !== 'api.pocketfi.in' && !host.endsWith('.pocketfi.in')) {
+        // Same host as frontend — works for LAN IP on phone browser (e.g. http://192.168.1.5:3000)
         return `http://${host}:8000${path}`;
       }
     }

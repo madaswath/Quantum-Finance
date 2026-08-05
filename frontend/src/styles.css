@@ -408,4 +408,71 @@ body {
   color: #0f172a !important;
 }
 
+/* ── Phase 2: Premium dashboard ── */
+.premium-card {
+  background: rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: border-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.premium-card:hover {
+  border-color: rgba(34, 211, 238, 0.15);
+}
+
+.premium-card-accent {
+  border-color: rgba(34, 211, 238, 0.12);
+  box-shadow: 0 8px 40px rgba(34, 211, 238, 0.06), 0 4px 24px rgba(0, 0, 0, 0.3);
+}
+
+.skeleton {
+  background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.count-animate {
+  animation: count-in 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes count-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.safe-area-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+/* AMOLED-friendly dark: true black base when cyberpunk theme */
+.theme-cyberpunk-slate {
+  --bg-app: #000000;
+}
+
+.theme-cyberpunk-slate body,
+.theme-cyberpunk-slate .mesh-gradient {
+  background-color: #000000;
+}
+
+.theme-transition,
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease !important;
+}
 

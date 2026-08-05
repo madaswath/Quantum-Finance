@@ -10,5 +10,6 @@ export const routes: Routes = [
   { path: 'settings', loadComponent: () => import('./components/settings/settings').then(m => m.SettingsComponent) },
   { path: 'feedback', loadComponent: () => import('./components/feedback/feedback').then(m => m.FeedbackComponent) },
   { path: 'admin', loadComponent: () => import('./components/admin-console/admin-console').then(m => m.AdminConsoleComponent) },
+  { path: 'review', loadComponent: () => import('./components/monthly-review/monthly-review').then(m => m.MonthlyReviewComponent) },
 ];
 

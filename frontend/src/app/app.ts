@@ -1,4 +1,4 @@
-import {Component, OnInit, inject, signal, NgZone} from '@angular/core';
+import {Component, OnInit, inject, signal, NgZone, effect} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
@@ -216,6 +216,15 @@ export class App implements OnInit {
 
   zone = inject(NgZone);
 
+  constructor() {
+    effect(() => {
+      this.aiService.chatOpenRequest();
+      if (this.aiService.chatOpenRequest() > 0) {
+        this.isChatOpen.set(true);
+      }
+    });
+  }
+
   ngOnInit() {
     const success = this.authService.tryAutoLogin();
     if (success) {
@@ -278,7 +287,9 @@ export class App implements OnInit {
   }
 
   toggleTheme() {
+    document.documentElement.classList.add('theme-transition');
     this.currentTheme.update(t => t === 'dark' ? 'light' : 'dark');
+    setTimeout(() => document.documentElement.classList.remove('theme-transition'), 400);
   }
 
   toggleDensity() {
