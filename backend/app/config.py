@@ -3,9 +3,11 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     DATABASE_URL: str = os.getenv(
-        "DATABASE_URL", 
-        "postgresql+asyncpg://postgres:app_production_pass@localhost:5432/quantum_wealth"
+        "DATABASE_URL",
+        "postgresql+asyncpg://postgres:app_production_pass@localhost:5432/quantum_wealth",
     )
+    # Optional direct connection for Alembic (Supabase :5432). Falls back to DATABASE_URL.
+    DATABASE_URL_DIRECT: str = os.getenv("DATABASE_URL_DIRECT", "")
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
     JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "super_quantum_secure_secret_key_2026")
@@ -27,3 +29,11 @@ class Settings(BaseSettings):
         extra = "ignore"
 
 settings = Settings()
+
+
+def get_migration_database_url() -> str:
+    """URL for Alembic. Uses pooler DATABASE_URL; set DATABASE_URL_DIRECT only if needed."""
+    direct = (settings.DATABASE_URL_DIRECT or "").strip()
+    if direct:
+        return direct
+    return settings.DATABASE_URL
