@@ -303,4 +303,88 @@ export class DashboardService {
     if (value >= 1000) return `₹${(value / 1000).toFixed(1)}K`;
     return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
   }
+
+  /** Previous calendar month summary for Monthly Review page */
+  monthlyReview = computed(() => {
+    const now = new Date();
+    const month = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const monthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+    const label = month.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+    const txs = this.ledger.transactions().filter(t => {
+      const d = new Date(t.period || t.createdAt);
+      return d >= month && d <= monthEnd;
+    });
+
+    const income = txs.filter(t => t.flowDirection === 'Income').reduce((s, t) => s + t.amount, 0);
+    const expenses = txs.filter(t => t.flowDirection === 'Exp.').reduce((s, t) => s + t.amount, 0);
+    const savings = income - expenses;
+
+    const expByCat: Record<string, number> = {};
+    for (const t of txs.filter(t => t.flowDirection === 'Exp.')) {
+      expByCat[t.category] = (expByCat[t.category] || 0) + t.amount;
+    }
+    const topExpense = Object.entries(expByCat).sort((a, b) => b[1] - a[1])[0];
+
+    const invCats = ['Invest', 'SIP', 'invest'];
+    const bestCategory = Object.entries(expByCat)
+      .filter(([c]) => invCats.some(i => c.toLowerCase().includes(i.toLowerCase())))
+      .sort((a, b) => b[1] - a[1])[0]?.[0]
+      || Object.entries(expByCat).sort((a, b) => a[1] - b[1])[0]?.[0]
+      || '—';
+
+    const prevMonth = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+    const prevEnd = new Date(now.getFullYear(), now.getMonth() - 1, 0);
+    const prevTxs = this.ledger.transactions().filter(t => {
+      const d = new Date(t.period || t.createdAt);
+      return d >= prevMonth && d <= prevEnd && t.flowDirection === 'Exp.';
+    });
+    const prevExp = prevTxs.reduce((s, t) => s + t.amount, 0);
+    const prevInc = this.ledger.transactions().filter(t => {
+      const d = new Date(t.period || t.createdAt);
+      return d >= prevMonth && d <= prevEnd && t.flowDirection === 'Income';
+    }).reduce((s, t) => s + t.amount, 0);
+    const prevRate = prevInc > 0 ? ((prevInc - prevExp) / prevInc) * 100 : 0;
+    const currRate = income > 0 ? (savings / income) * 100 : 0;
+    const rateDelta = currRate - prevRate;
+
+    let aiSummary = 'Keep logging transactions to unlock your monthly AI summary.';
+    if (txs.length > 0) {
+      if (rateDelta >= 3) {
+        aiSummary = `You improved your savings rate by ${rateDelta.toFixed(0)}%. Strong month — consider directing extra savings toward your top goal.`;
+      } else if (rateDelta <= -3) {
+        aiSummary = `Spending rose vs last month. Review ${topExpense?.[0] || 'discretionary'} categories to recover your savings rhythm.`;
+      } else {
+        aiSummary = `Steady month. You saved ${this.formatCompactINR(Math.max(0, savings))} with a ${currRate.toFixed(0)}% savings rate.`;
+      }
+    }
+
+    return {
+      label,
+      income,
+      expenses,
+      savings,
+      netWorthDelta: savings,
+      bestCategory,
+      highestExpense: topExpense ? { category: topExpense[0], amount: topExpense[1] } : null,
+      savingsRate: currRate,
+      aiSummary,
+      transactionCount: txs.length,
+    };
+  });
+
+  topBudgetGauges = computed(() => {
+    const budgets = this.ledger.categoryBudgets();
+    const txs = this.ledger.transactions().filter(t => t.flowDirection === 'Exp.');
+    const now = new Date();
+    const monthTxs = txs.filter(t => {
+      const d = new Date(t.period || t.createdAt);
+      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+    });
+    return Object.entries(budgets).slice(0, 4).map(([category, limit]) => {
+      const major = category.split(' - ')[0];
+      const spent = monthTxs.filter(t => t.category.toLowerCase().includes(major.toLowerCase())).reduce((s, t) => s + t.amount, 0);
+      return { category: major, limit, spent };
+    });
+  });
 }

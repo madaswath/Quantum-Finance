@@ -9,13 +9,15 @@ import {AIService} from '../../services/ai.service';
 import {DonutChartComponent} from '../../donut-chart';
 import {LineChartComponent} from '../charts/line-chart';
 import {AreaChartComponent} from '../charts/area-chart';
+import {RadialGaugeComponent} from '../charts/radial-gauge';
+import {AnimatedNumberDirective} from '../../directives/animated-number.directive';
 
 @Component({
   selector: 'app-overview',
   standalone: true,
   imports: [
     CommonModule, RouterModule, MatIconModule,
-    DonutChartComponent, LineChartComponent, AreaChartComponent
+    DonutChartComponent, LineChartComponent, AreaChartComponent, RadialGaugeComponent, AnimatedNumberDirective
   ],
   template: `
     @if (ledgerService.isLoadingTransactions() && !dashboard.hasData()) {
@@ -58,7 +60,7 @@ import {AreaChartComponent} from '../charts/area-chart';
                 <div>
                   <p class="text-[10px] uppercase tracking-widest text-slate-500 font-mono font-bold mb-1">Net Worth</p>
                   <h1 class="text-4xl md:text-5xl font-bold font-display text-white count-animate">
-                    ₹{{ wealthService.netWorthValue().toLocaleString('en-IN') }}
+                    <span [appAnimatedNumber]="wealthService.netWorthValue()" animatedNumberPrefix="₹"></span>
                   </h1>
                   @if (dashboard.netWorthDeltaThisMonth() !== 0) {
                     <p [class]="'text-sm font-mono mt-2 flex items-center gap-1 ' + (dashboard.netWorthDeltaThisMonth() >= 0 ? 'text-emerald-400' : 'text-rose-400')">
@@ -103,7 +105,29 @@ import {AreaChartComponent} from '../charts/area-chart';
                 <span class="text-xs font-semibold text-white whitespace-nowrap">{{ action.label }}</span>
               </button>
             }
+            <a routerLink="/review" class="snap-start shrink-0 flex items-center gap-2 px-4 py-3 rounded-2xl premium-card border-violet-500/20 hover:border-violet-400/40 transition-all min-w-[120px]">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center bg-violet-500/15 text-violet-400">
+                <mat-icon class="scale-75">calendar_month</mat-icon>
+              </div>
+              <span class="text-xs font-semibold text-white whitespace-nowrap">Review</span>
+            </a>
           </div>
+
+          @if (dashboard.topBudgetGauges().length > 0) {
+            <div class="premium-card rounded-2xl p-5">
+              <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono mb-4">Budget Usage</h3>
+              <div class="flex flex-wrap justify-around gap-4">
+                @for (g of dashboard.topBudgetGauges(); track g.category) {
+                  <app-radial-gauge
+                    [label]="g.category"
+                    [subLabel]="'₹' + g.spent.toLocaleString('en-IN') + ' / ₹' + g.limit.toLocaleString('en-IN')"
+                    [spent]="g.spent"
+                    [limit]="g.limit"
+                    [gaugeColor]="g.spent > g.limit ? '#f43f5e' : g.spent / g.limit > 0.85 ? '#fbbf24' : '#22d3ee'" />
+                }
+              </div>
+            </div>
+          }
 
           <!-- KPI mini cards -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -123,12 +147,17 @@ import {AreaChartComponent} from '../charts/area-chart';
 
           <!-- Charts row 1 -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            @defer (on viewport) {
             <div class="premium-card rounded-2xl p-5">
               <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono mb-4 flex items-center gap-2">
                 <mat-icon class="scale-75 text-cyan-400">show_chart</mat-icon> Net Worth Trend
               </h3>
               <app-line-chart [data]="dashboard.netWorthTrend()" color="#22d3ee"></app-line-chart>
             </div>
+            } @placeholder {
+              <div class="premium-card rounded-2xl p-5 h-56 skeleton"></div>
+            }
+            @defer (on viewport) {
             <div class="premium-card rounded-2xl p-5">
               <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono mb-4 flex items-center gap-2">
                 <mat-icon class="scale-75 text-emerald-400">stacked_line_chart</mat-icon> Income vs Expenses
@@ -139,6 +168,9 @@ import {AreaChartComponent} from '../charts/area-chart';
                 <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-rose-500"></span> Expense</span>
               </div>
             </div>
+            } @placeholder {
+              <div class="premium-card rounded-2xl p-5 h-56 skeleton"></div>
+            }
           </div>
 
           <!-- Charts row 2 -->

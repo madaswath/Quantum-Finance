@@ -287,7 +287,9 @@ export class App implements OnInit {
   }
 
   toggleTheme() {
+    document.documentElement.classList.add('theme-transition');
     this.currentTheme.update(t => t === 'dark' ? 'light' : 'dark');
+    setTimeout(() => document.documentElement.classList.remove('theme-transition'), 400);
   }
 
   toggleDensity() {
