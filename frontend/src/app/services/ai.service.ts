@@ -19,6 +19,7 @@ export interface ChatMessage {
 })
 export class AIService {
   private authService = inject(AuthService);
+  isChatOpen = signal<boolean>(false);
 
   pendingRecommendation = signal<{
     type: 'income' | 'age' | 'name' | 'budget' | 'goal';

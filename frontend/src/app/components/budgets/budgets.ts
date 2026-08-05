@@ -174,7 +174,7 @@ export class BudgetsComponent {
       if (!rollups[major]) {
         rollups[major] = { limit: 0, spent: 0 };
       }
-      rollups[major].limit += limit;
+      rollups[major].limit += Number(limit);
     }
 
     // sum up spent amounts by major category
@@ -182,7 +182,7 @@ export class BudgetsComponent {
       const spent = txs.filter(t => {
         const txCat = t.category.toLowerCase();
         return txCat === major.toLowerCase();
-      }).reduce((sum, t) => sum + t.amount, 0);
+      }).reduce((sum, t) => sum + Number(t.amount), 0);
 
       rollups[major].spent = spent;
     }

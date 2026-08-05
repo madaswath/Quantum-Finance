@@ -54,7 +54,16 @@ export interface SupportTicket {
 
             <div class="space-y-1">
               <label class="text-[10px] text-slate-400 uppercase tracking-wider font-mono font-bold">Detailed Description</label>
-              <textarea rows="5" [(ngModel)]="message" placeholder="Please describe your query or report details..." class="w-full glass-input rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-400 bg-white/5 border border-white/10 resize-none"></textarea>
+              <textarea rows="4" [(ngModel)]="message" placeholder="Please describe your query or report details..." class="w-full glass-input rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-400 bg-white/5 border border-white/10 resize-none"></textarea>
+            </div>
+
+            <!-- System Info Toggle -->
+            <div class="flex items-center justify-between p-3 bg-white/[0.02] border border-white/5 rounded-xl text-slate-300">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-bold">Attach System Info</span>
+                <span class="text-[9px] text-slate-500 font-mono">App version, browser, device type, screen size</span>
+              </div>
+              <input type="checkbox" [(ngModel)]="includeSystemInfo" class="rounded border-white/10 bg-slate-900 text-cyan-400 focus:ring-0 cursor-pointer scale-110" />
             </div>
 
             <button (click)="onSubmit()" [disabled]="isSubmitting()" class="w-full py-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl transition-all cursor-pointer font-mono shadow-md shadow-cyan-400/10 disabled:opacity-50">
@@ -124,11 +133,20 @@ export class FeedbackComponent implements OnInit {
   category = 'General Inquiry';
   subject = '';
   message = '';
+  includeSystemInfo = true;
   tickets = signal<SupportTicket[]>([]);
 
   isLoading = signal<boolean>(false);
   isSubmitting = signal<boolean>(false);
   errorMessage = signal<string>('');
+  selectedScreenshotName = signal<string>('');
+
+  onScreenshotSelected(event: any) {
+    const file = event.target.files?.[0];
+    if (file) {
+      this.selectedScreenshotName.set(file.name);
+    }
+  }
 
   ngOnInit() {
     this.loadTickets();
@@ -160,6 +178,13 @@ export class FeedbackComponent implements OnInit {
     }
     this.isSubmitting.set(true);
     this.errorMessage.set('');
+    let finalMessage = this.message;
+    if (this.includeSystemInfo) {
+      const browser = navigator.userAgent;
+      const platform = navigator.platform;
+      const screenSize = `${window.screen.width}x${window.screen.height}`;
+      finalMessage += `\n\n--- System Diagnostics ---\nApp Version: 1.2.0-cyberpunk\nBrowser: ${browser}\nDevice: ${platform}\nScreen Size: ${screenSize}`;
+    }
     const token = this.authService.token();
     try {
       const res = await fetch(this.authService.getApiUrl('/api/feedback'), {
@@ -171,7 +196,7 @@ export class FeedbackComponent implements OnInit {
         body: JSON.stringify({
           category: this.category,
           subject: this.subject,
-          message: this.message
+          message: finalMessage
         })
       });
       if (res.ok) {

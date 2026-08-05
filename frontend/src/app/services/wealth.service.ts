@@ -159,11 +159,11 @@ export class WealthService {
   liabilitiesList = computed(() => this.accounts().filter(a => a.category === 'Liabilities'));
 
   totalAssetsValue = computed(() => {
-    return this.assetsList().reduce((sum, a) => sum + Math.max(0, a.startingBalance), 0);
+    return this.assetsList().reduce((sum, a) => sum + Math.max(0, Number(a.startingBalance)), 0);
   });
 
   totalLiabilitiesValue = computed(() => {
-    return this.liabilitiesList().reduce((sum, a) => sum + Math.abs(a.startingBalance), 0);
+    return this.liabilitiesList().reduce((sum, a) => sum + Math.abs(Number(a.startingBalance)), 0);
   });
 
   netWorthValue = computed(() => {

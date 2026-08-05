@@ -103,8 +103,15 @@ export class App implements OnInit {
   router = inject(Router);
 
   // AI Chat Assistant
-  isChatOpen = signal<boolean>(false);
+  isChatOpen = this.aiService.isChatOpen;
   chatInput = '';
+  isQuickActionsOpen = signal<boolean>(false);
+  showMobileProfileSheet = signal<boolean>(false);
+
+  triggerQuickAction(action: string) {
+    this.isQuickActionsOpen.set(false);
+    this.router.navigate(['/finances'], { queryParams: { quick_action: action } });
+  }
 
   onSendChatMessage() {
     if (!this.chatInput.trim()) return;
@@ -328,10 +335,8 @@ export class App implements OnInit {
     reader.onload = (e) => {
       const text = e.target?.result as string;
       if (text) {
-        const parsed = this.importService.parseCSV(text, 'Broker', 'Append');
-        if (parsed.length > 0) {
-          this.nextOnboardingStep();
-        }
+        this.importService.pendingCSVText.set(text);
+        this.router.navigate(['/ledger']);
       }
     };
     reader.readAsText(file);

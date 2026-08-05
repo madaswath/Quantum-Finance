@@ -105,15 +105,7 @@ import {AIService} from '../../services/ai.service';
               </span>
             </div>
 
-            <div class="flex justify-between items-center p-3 rounded-xl bg-white/[0.02] border border-white/5">
-              <div>
-                <h4 class="font-bold text-white">Reset Workspace</h4>
-                <p class="text-[10px] text-slate-400 mt-0.5">Wipe all transactions, accounts, and budgets from ledger.</p>
-              </div>
-              <button (click)="resetLedger()" class="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-lg font-bold border border-rose-500/25 transition-all cursor-pointer">
-                Reset
-              </button>
-            </div>
+
 
             <div class="flex justify-between items-center p-3 rounded-xl bg-white/[0.02] border border-white/5">
               <div>
@@ -221,55 +213,65 @@ import {AIService} from '../../services/ai.service';
       <div class="glass-card rounded-2xl p-6 border border-white/10 bg-[#121620] space-y-6">
         <div class="border-b border-white/5 pb-4">
           <h3 class="text-sm font-bold text-white uppercase tracking-wider font-mono">Subscription Plans</h3>
-          <p class="text-xs text-slate-400 font-sans mt-0.5">Current subscription tier: <strong>{{ wealthService.subscriptionTier() | uppercase }}</strong></p>
+          <p class="text-xs text-slate-400 font-sans mt-0.5">Manage your service levels and options</p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <!-- Free Plan -->
-          <div class="p-5 rounded-2xl bg-white/[0.02] border border-white/5 flex flex-col justify-between space-y-4">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-bold text-white">Basic Starter Plan</span>
-                <span class="text-[10px] font-mono bg-white/5 text-slate-400 px-2 py-0.5 rounded border border-white/10">FREE</span>
-              </div>
-              <p class="text-[10px] text-slate-400 font-sans leading-relaxed">Essential cashflow overview and tracking utilities for entry level personal finance tracking.</p>
-              <ul class="text-[10px] text-slate-300 font-sans space-y-1.5 list-disc pl-4 pt-2">
-                <li>Cap at maximum of 15 accounts</li>
-                <li>Basic transaction feeds and manual input</li>
-                <li>Standard category budget mappings</li>
-              </ul>
+        <div class="p-6 rounded-2xl bg-cyan-400/5 border border-cyan-400/25 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div class="space-y-2">
+            <div class="flex items-center gap-3">
+              <span class="text-base font-bold text-white">Current Plan:</span>
+              <span class="text-xs font-mono font-bold px-2.5 py-1 rounded bg-cyan-400/20 text-cyan-400 border border-cyan-400/30">
+                {{ wealthService.subscriptionTier() === 'Pro' ? 'PRO SUITE' : 'FREE STARTER' }}
+              </span>
             </div>
-            
-            <button (click)="changeTier('Free')" 
-                    [disabled]="wealthService.subscriptionTier() === 'Free'"
-                    class="w-full py-2 border font-mono font-bold rounded-xl text-xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-default"
-                    [class]="wealthService.subscriptionTier() === 'Free' ? 'border-cyan-400 text-cyan-400 bg-cyan-400/5' : 'border-white/15 text-white hover:bg-white/5'">
-              {{ wealthService.subscriptionTier() === 'Free' ? 'Current Tier' : 'Downgrade to Free' }}
-            </button>
+            <p class="text-xs text-slate-400 max-w-md leading-relaxed font-sans">
+              {{ wealthService.subscriptionTier() === 'Pro' ? 'You have unlocked unlimited accounts, FIRE portfolio tracker, advanced projections, and bulk CSV ingestions.' : 'Upgrade to unlock unlimited accounts, FIRE portfolio projections, bulk CSV wizard, and smart AI advisors.' }}
+            </p>
           </div>
 
-          <!-- Pro Plan -->
-          <div class="p-5 rounded-2xl bg-cyan-400/5 border border-cyan-400/20 flex flex-col justify-between space-y-4">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-bold text-white">Advanced Pro Suite</span>
-                <span class="text-[10px] font-mono bg-cyan-400/20 text-cyan-400 px-2 py-0.5 rounded border border-cyan-400/30">PRO</span>
-              </div>
-              <p class="text-[10px] text-slate-400 font-sans leading-relaxed">Unlimited scalability, custom imports matching, and full retirement matrix projections for wealth builders.</p>
-              <ul class="text-[10px] text-slate-300 font-sans space-y-1.5 list-disc pl-4 pt-2">
-                <li>Unlimited accounts creation</li>
-                <li>Live **FIRE Portfolio Tracker** integration</li>
-                <li>Bulk universal CSV imports with dynamic filters</li>
-                <li>Advisory asset allocations projections</li>
-              </ul>
-            </div>
-            
-            <button (click)="changeTier('Pro')" 
-                    [disabled]="wealthService.subscriptionTier() === 'Pro'"
-                    class="w-full py-2 border font-mono font-bold rounded-xl text-xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-default shadow-md"
-                    [class]="wealthService.subscriptionTier() === 'Pro' ? 'border-cyan-400 text-cyan-400 bg-cyan-400/5' : 'border-cyan-400 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold border-none shadow-cyan-400/10'">
-              {{ wealthService.subscriptionTier() === 'Pro' ? 'Current Tier' : 'Upgrade to Pro' }}
+          @if (wealthService.subscriptionTier() === 'Free') {
+            <button (click)="changeTier('Pro')" class="px-6 py-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl text-xs font-mono transition-all cursor-pointer shadow-lg shadow-cyan-400/15 border-none">
+              Upgrade to Pro
             </button>
+          } @else {
+            <div class="flex items-center gap-1.5 text-emerald-400 font-mono text-xs font-bold">
+              <mat-icon class="scale-75">verified</mat-icon> Premium Active
+            </div>
+          }
+          <!-- Collapsible Danger Zone -->
+          <div class="mt-8 border border-rose-500/20 rounded-2xl bg-rose-500/5 p-4 space-y-4">
+            <button (click)="showDangerZone.set(!showDangerZone())" class="w-full flex items-center justify-between text-rose-400 font-bold font-sans text-xs border-none bg-transparent cursor-pointer">
+              <span>Danger Zone</span>
+              <mat-icon class="scale-95 transition-transform" [style.transform]="showDangerZone() ? 'rotate(180deg)' : 'rotate(0deg)'">keyboard_arrow_down</mat-icon>
+            </button>
+
+            @if (showDangerZone()) {
+              <div class="space-y-4 pt-2 text-xs font-sans border-t border-rose-500/10">
+                <div class="flex justify-between items-center">
+                  <div>
+                    <h4 class="font-bold text-white">Reset Database</h4>
+                    <p class="text-[10px] text-slate-400 mt-0.5 font-sans">Wipe all transactions, accounts, and budgets from ledger.</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    @if (!confirmReset()) {
+                      <button (click)="confirmReset.set(true)" class="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-lg font-bold border border-rose-500/25 transition-all cursor-pointer">
+                        Reset Database
+                      </button>
+                    } @else {
+                      <div class="flex items-center gap-2 animate-pulse">
+                        <span class="text-[10px] text-rose-400 font-bold font-mono">Double confirm?</span>
+                        <button (click)="resetLedger()" class="px-3 py-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-lg font-bold transition-all cursor-pointer border-none">
+                          Yes, Reset All
+                        </button>
+                        <button (click)="confirmReset.set(false)" class="px-2 py-1.5 bg-white/5 text-slate-400 rounded-lg hover:text-white transition-all cursor-pointer border-none">
+                          Cancel
+                        </button>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
           </div>
         </div>
       </div>
@@ -280,6 +282,9 @@ export class SettingsComponent {
   wealthService = inject(WealthService);
   authService = inject(AuthService);
   aiService = inject(AIService);
+
+  showDangerZone = signal<boolean>(false);
+  confirmReset = signal<boolean>(false);
 
   applyRecommendation(rec: any) {
     if (rec.field === 'income') {
@@ -388,11 +393,11 @@ export class SettingsComponent {
   }
 
   resetLedger() {
-    if (confirm('Are you sure you want to completely wipe all transaction books, budget categories, and accounts? This cannot be undone.')) {
-      this.wealthService.accounts.set([]);
-      this.wealthService.saveUserProfile();
-      alert('Ledger books cleared successfully.');
-    }
+    this.wealthService.accounts.set([]);
+    this.wealthService.saveUserProfile();
+    this.confirmReset.set(false);
+    this.showDangerZone.set(false);
+    alert('Ledger books cleared successfully.');
   }
 
   logout() {

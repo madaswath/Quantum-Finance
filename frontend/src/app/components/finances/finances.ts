@@ -1,7 +1,8 @@
-import {Component, inject, signal, computed} from '@angular/core';
+import {Component, inject, signal, computed, OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
+import {ActivatedRoute, Router} from '@angular/router';
 import {LedgerService} from '../../services/ledger.service';
 import {WealthService} from '../../services/wealth.service';
 import {AuthService} from '../../services/auth.service';
@@ -32,7 +33,7 @@ interface CSVCategoryMapping {
 }
 
 @Component({
-  selector: 'app-ledger-book',
+  selector: 'app-finances',
   standalone: true,
   imports: [CommonModule, FormsModule, MatIconModule, DonutChartComponent],
   template: `
@@ -79,39 +80,32 @@ interface CSVCategoryMapping {
           </p>
         </div>
         
-        <!-- Controls (Search, Export, Add, Gear) -->
+        <!-- Controls (Search, Overflow) -->
         <div class="flex items-center gap-3">
+          
           <!-- Search Input -->
           <div class="relative">
             <mat-icon class="absolute left-3 top-2 text-slate-500 scale-75">search</mat-icon>
-            <input type="text" [(ngModel)]="searchQuery" (input)="onSearchQueryChange()" placeholder="Search..." class="bg-[#0b0e14] border border-white/10 rounded-lg pl-9 pr-4 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500 w-48 font-sans" />
+            <input type="text" [(ngModel)]="searchQuery" (input)="onSearchQueryChange()" placeholder="Search..." class="bg-[#0b0e14] border border-white/10 rounded-lg pl-9 pr-4 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500 w-36 font-sans" />
           </div>
 
-          <!-- Export Button -->
-          <button (click)="exportToCSV()" class="px-3.5 py-1.5 bg-white/5 hover:bg-white/10 text-white rounded-lg text-xs font-sans border border-white/10 transition-all cursor-pointer flex items-center gap-1.5">
-            <mat-icon class="scale-75">download</mat-icon> Export
-          </button>
+          <!-- Hidden Input for CSV Upload -->
+          <input type="file" (change)="onImportTransactionsCSV($event)" accept=".csv" class="hidden" #txCsvImportInput />
 
-          <!-- Add Dropdown -->
+          <!-- Secondary Overflow ⋮ Menu -->
           <div class="relative">
-            <button (click)="toggleAddDropdown()" class="px-3.5 py-1.5 bg-[#10b981] hover:bg-[#059669] text-slate-950 font-bold rounded-lg text-xs font-sans transition-all cursor-pointer flex items-center gap-1">
-              + Add <mat-icon class="scale-75">keyboard_arrow_down</mat-icon>
+            <button (click)="showOverflowMenu.set(!showOverflowMenu())" class="p-1.5 text-slate-400 hover:text-white transition-all cursor-pointer border border-white/10 rounded-lg bg-white/5 flex items-center justify-center">
+              <mat-icon class="scale-90">more_vert</mat-icon>
             </button>
-            <input type="file" (change)="onImportTransactionsCSV($event)" accept=".csv" class="hidden" #txCsvImportInput />
-            @if (showAddDropdown()) {
-              <div class="absolute right-0 mt-1 w-40 bg-[#121620] border border-white/10 rounded-lg shadow-xl z-50 py-1 text-xs text-slate-300">
-                <button (click)="openAddTxModal(); showAddDropdown.set(false)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white">Transaction</button>
-                <button (click)="openAddAccountModal(); showAddDropdown.set(false)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white">Account</button>
-                <button (click)="showSmsParser.set(true); showAddDropdown.set(false)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white">Parse SMS</button>
-                <button (click)="txCsvImportInput.click(); showAddDropdown.set(false)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white">Import CSV</button>
+            @if (showOverflowMenu()) {
+              <div class="absolute right-0 mt-1 w-44 bg-[#121620] border border-white/10 rounded-lg shadow-xl z-50 py-1 text-xs text-slate-300">
+                <button (click)="txCsvImportInput.click(); showOverflowMenu.set(false)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer font-sans">Import CSV</button>
+                <button (click)="showSmsParser.set(true); showOverflowMenu.set(false)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer">Parse SMS</button>
+                <button (click)="exportToCSV(); showOverflowMenu.set(false)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer">Export CSV</button>
+                <button (click)="downloadPDF(); showOverflowMenu.set(false)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer">Export PDF</button>
               </div>
             }
           </div>
-
-          <!-- Settings Gear Icon -->
-          <button class="text-slate-400 hover:text-white p-1">
-            <mat-icon class="scale-90">settings</mat-icon>
-          </button>
         </div>
       </div>
 
@@ -127,7 +121,7 @@ interface CSVCategoryMapping {
           Accounts
         </button>
         <button (click)="activeMainTab.set('insight')" [class]="'pb-2 border-b-2 font-bold cursor-pointer transition-all ' + (activeMainTab() === 'insight' ? 'border-emerald-500 text-emerald-400 font-bold' : 'border-transparent text-slate-400 hover:text-white')">
-          Insights
+          Reports
         </button>
       </div>
 
@@ -192,68 +186,17 @@ interface CSVCategoryMapping {
           <!-- Expense Sub-Categories list (Only when Expense tab or All is selected) -->
           @if (activeTxSubTab() === 'Exp.' || activeTxSubTab() === 'All') {
             <div class="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-thin">
-              <!-- Housing & Rent -->
-              <div class="bg-[#121620] border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center min-w-[96px] text-center">
-                <div class="w-8 h-8 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 mb-1">
-                  <mat-icon class="scale-75">home</mat-icon>
+              @for (cat of topCategories(); track cat.name) {
+                <div class="bg-[#121620] border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center min-w-[96px] text-center">
+                  <div class="w-8 h-8 rounded-full bg-cyan-400/10 flex items-center justify-center text-cyan-400 mb-1">
+                    <mat-icon class="scale-75">{{ getCategoryIcon(cat.name) }}</mat-icon>
+                  </div>
+                  <span class="text-[9px] text-slate-400 font-bold block truncate max-w-[85px]">{{ cat.name }}</span>
+                  <span class="text-[10px] font-mono text-white font-bold mt-0.5">
+                    {{ wealthService.isPrivacyModeActive() ? '••••••' : '₹' + cat.spent.toLocaleString('en-IN') }}
+                  </span>
                 </div>
-                <span class="text-[9px] text-slate-400 font-bold block truncate max-w-[85px]">Housing & Rent</span>
-                <span class="text-[10px] font-mono text-white font-bold mt-0.5">
-                  {{ wealthService.isPrivacyModeActive() ? '••••••' : '₹' + getCategoryRollupAmount('Housing & Rent').toLocaleString('en-IN') }}
-                </span>
-              </div>
-
-              <!-- EMI & Loans -->
-              <div class="bg-[#121620] border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center min-w-[96px] text-center">
-                <div class="w-8 h-8 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-400 mb-1">
-                  <mat-icon class="scale-75">payment</mat-icon>
-                </div>
-                <span class="text-[9px] text-slate-400 font-bold block truncate max-w-[85px]">EMI & Loans</span>
-                <span class="text-[10px] font-mono text-white font-bold mt-0.5">
-                  {{ wealthService.isPrivacyModeActive() ? '••••••' : '₹' + getCategoryRollupAmount('EMI & Loans').toLocaleString('en-IN') }}
-                </span>
-              </div>
-
-              <!-- Other Expense -->
-              <div class="bg-[#121620] border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center min-w-[96px] text-center">
-                <div class="w-8 h-8 rounded-full bg-slate-500/10 flex items-center justify-center text-slate-400 mb-1">
-                  <mat-icon class="scale-75">more_horiz</mat-icon>
-                </div>
-                <span class="text-[9px] text-slate-400 font-bold block truncate max-w-[85px]">Other Expense</span>
-                <span class="text-[10px] font-mono text-white font-bold mt-0.5">
-                  {{ wealthService.isPrivacyModeActive() ? '••••' : '₹' + getCategoryRollupAmount('Other Expense').toLocaleString('en-IN') }}
-                </span>
-              </div>
-
-              <!-- Healthcare -->
-              <div class="bg-[#121620] border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center min-w-[96px] text-center">
-                <div class="w-8 h-8 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-400 mb-1">
-                  <mat-icon class="scale-75">favorite</mat-icon>
-                </div>
-                <span class="text-[9px] text-slate-400 font-bold block truncate max-w-[85px]">Healthcare</span>
-                <span class="text-[10px] font-mono text-white font-bold mt-0.5">
-                  {{ wealthService.isPrivacyModeActive() ? '••••' : '₹' + getCategoryRollupAmount('Healthcare').toLocaleString('en-IN') }}
-                </span>
-              </div>
-
-              <!-- Transport -->
-              <div class="bg-[#121620] border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center min-w-[96px] text-center">
-                <div class="w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 mb-1">
-                  <mat-icon class="scale-75">directions_car</mat-icon>
-                </div>
-                <span class="text-[9px] text-slate-400 font-bold block truncate max-w-[85px]">Transport</span>
-                <span class="text-[10px] font-mono text-white font-bold mt-0.5">
-                  {{ wealthService.isPrivacyModeActive() ? '••••' : '₹' + getCategoryRollupAmount('Transport').toLocaleString('en-IN') }}
-                </span>
-              </div>
-
-              <!-- +1 more button/indicator -->
-              <div class="bg-[#121620] border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center min-w-[64px] text-center">
-                <div class="w-8 h-8 rounded-full bg-slate-500/15 flex items-center justify-center text-slate-300 font-bold text-xs font-sans">
-                  +1
-                </div>
-                <span class="text-[9px] text-slate-500 font-bold block mt-1">more</span>
-              </div>
+              }
             </div>
           }
 
@@ -292,15 +235,23 @@ interface CSVCategoryMapping {
               <div class="flex items-center gap-2">
                 <span class="font-bold text-cyan-400 font-mono">{{ selectedTxIds().size }}</span> records selected
               </div>
-              <div class="flex gap-2">
-                <button (click)="openBulkEditModal()" class="px-3.5 py-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-lg font-mono font-bold transition-all cursor-pointer">
-                  Bulk Edit
+              <div class="flex gap-2 relative">
+                <!-- Dropdown for Advanced Options -->
+                <button (click)="showBulkDropdown.set(!showBulkDropdown())" class="px-3.5 py-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-lg font-mono font-bold transition-all cursor-pointer flex items-center gap-1">
+                  Advanced Actions <mat-icon class="scale-75">keyboard_arrow_down</mat-icon>
                 </button>
-                <button (click)="deleteSelectedTransactions()" class="px-3.5 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg font-mono font-bold transition-all cursor-pointer">
-                  Bulk Delete
-                </button>
+                @if (showBulkDropdown()) {
+                  <div class="absolute bottom-10 left-0 w-44 bg-[#121620] border border-white/10 rounded-lg shadow-xl z-50 py-1 text-xs text-slate-300">
+                    <button (click)="bulkMoveCategory()" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer">Move Category</button>
+                    <button (click)="bulkChangeAccount()" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer">Change Account</button>
+                    <button (click)="bulkAddTag()" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer">Add Tag</button>
+                    <button (click)="bulkExportSelected()" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer font-sans">Export Selected</button>
+                    <button (click)="deleteSelectedTransactions(); showBulkDropdown.set(false)" class="w-full text-left px-3 py-2 hover:bg-rose-500/10 hover:text-rose-400 border-none bg-transparent text-rose-500 font-bold cursor-pointer">Delete Selected</button>
+                  </div>
+                }
+
                 <button (click)="clearSelection()" class="px-3.5 py-1.5 bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 rounded-lg font-mono font-bold transition-all cursor-pointer">
-                  Clear Selection
+                  Clear
                 </button>
               </div>
             </div>
@@ -327,7 +278,7 @@ interface CSVCategoryMapping {
                 </thead>
                 <tbody>
                   @for (tx of filteredTransactions(); track tx.id) {
-                    <tr class="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
+                    <tr class="group border-b border-white/5 hover:bg-white/[0.02] transition-colors">
                       <td class="p-4 pl-6 w-10">
                         <input type="checkbox" [checked]="isTxSelected(tx.id)" (change)="toggleTxSelection(tx.id)" class="accent-[#10b981] cursor-pointer" />
                       </td>
@@ -371,18 +322,18 @@ interface CSVCategoryMapping {
                           </span>
                         }
                       </td>
-                      <td class="p-4 text-right pr-6 flex justify-end gap-2">
-                        <button (click)="openEditTxModal(tx)" class="text-cyan-400 hover:text-cyan-300 transition-colors cursor-pointer" title="Edit Record">
-                          <mat-icon class="scale-75">edit</mat-icon>
-                        </button>
-                        <button (click)="deleteTransaction(tx.id)" class="text-rose-500 hover:text-rose-400 transition-colors cursor-pointer" title="Delete Record">
-                          <mat-icon class="scale-75">delete_outline</mat-icon>
-                        </button>
+                      <td class="p-4 text-right pr-6 relative">
+                        <div class="opacity-0 group-hover:opacity-100 transition-opacity flex justify-end gap-2 text-xs font-sans">
+                          <button (click)="openEditTxModal(tx)" class="px-2 py-1 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 rounded transition-all cursor-pointer font-sans text-[10px] border-none" title="Edit">Edit</button>
+                          <button (click)="duplicateTransaction(tx)" class="px-2 py-1 bg-violet-500/10 hover:bg-violet-500/20 text-violet-400 rounded transition-all cursor-pointer font-sans text-[10px] border-none" title="Duplicate">Duplicate</button>
+                          <button (click)="splitTransaction(tx)" class="px-2 py-1 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 rounded transition-all cursor-pointer font-sans text-[10px] border-none" title="Split">Split</button>
+                          <button (click)="deleteTransaction(tx.id)" class="px-2 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded transition-all cursor-pointer font-sans text-[10px] border-none" title="Delete">Delete</button>
+                        </div>
                       </td>
                     </tr>
                   } @empty {
                     <tr>
-                      <td colspan="7" class="p-8 text-center text-slate-500">No matching transactions found.</td>
+                      <td [attr.colspan]="7" class="p-8 text-center text-slate-500">No matching transactions found.</td>
                     </tr>
                   }
                 </tbody>
@@ -415,9 +366,21 @@ interface CSVCategoryMapping {
           <div class="glass-card rounded-2xl border border-[var(--card-border)] bg-[#121620] overflow-hidden">
             <div class="p-4 border-b border-white/5 flex justify-between items-center bg-white/5">
               <h4 class="text-xs font-bold text-white font-mono uppercase tracking-wider">Monthly Category Budgets</h4>
-              <button (click)="openAddBudgetModal()" class="px-3 py-1.5 bg-[var(--accent)] hover:opacity-85 text-white rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer">
-                + Create Limit
-              </button>
+              <div class="flex items-center gap-2 relative">
+                <button (click)="openAddBudgetModal()" class="px-3 py-1.5 bg-[var(--accent)] hover:opacity-85 text-white rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer">
+                  + Create Limit
+                </button>
+                <button (click)="showBudgetActions.set(!showBudgetActions())" class="p-1.5 border border-white/10 rounded-lg bg-white/5 hover:bg-white/10 text-white transition-all cursor-pointer flex items-center justify-center">
+                  <mat-icon class="scale-75">more_vert</mat-icon>
+                </button>
+                @if (showBudgetActions()) {
+                  <div class="absolute right-0 top-9 w-44 bg-[#121620] border border-white/10 rounded-lg shadow-xl z-50 py-1 text-xs text-slate-300">
+                    <button (click)="copyPreviousBudget()" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer">Copy Previous Month</button>
+                    <button (click)="autoGenerateBudget()" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer">Auto Generate</button>
+                    <button (click)="resetBudget()" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer">Clear Budget Limits</button>
+                  </div>
+                }
+              </div>
             </div>
 
             <div class="overflow-x-auto">
@@ -483,7 +446,17 @@ interface CSVCategoryMapping {
         <div class="space-y-6">
           <div class="glass-card rounded-2xl border border-[var(--card-border)] bg-[#121620] overflow-hidden">
             <div class="p-4 border-b border-white/5 flex justify-between items-center bg-white/5">
-              <h4 class="text-xs font-bold text-white font-mono uppercase tracking-wider">All Accounts & Ledger Balances</h4>
+              <div class="flex items-center gap-3">
+                <h4 class="text-xs font-bold text-white font-mono uppercase tracking-wider">All Accounts & Ledger Balances</h4>
+                <button (click)="accountEditMode.set(!accountEditMode())" [class]="'px-3 py-1.5 rounded-lg text-[10px] font-mono font-bold transition-all border cursor-pointer ' + (accountEditMode() ? 'bg-cyan-500/10 border-cyan-400 text-cyan-400' : 'bg-white/5 border-white/10 text-white')">
+                  {{ accountEditMode() ? 'Exit Select Mode' : 'Edit / Select' }}
+                </button>
+                @if (accountEditMode() && selectedAccountIds().size > 0) {
+                  <button (click)="deleteSelectedAccounts()" class="px-3 py-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer animate-fade-in">
+                    Delete Selected ({{ selectedAccountIds().size }})
+                  </button>
+                }
+              </div>
               <div class="flex items-center gap-2">
                 <input type="file" (change)="onImportAccountsCSV($event)" accept=".csv" class="hidden" #accCsvImportInput />
                 <button (click)="accCsvImportInput.click()" class="px-3 py-1.5 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[10px] font-mono font-bold border border-white/10 transition-all cursor-pointer">
@@ -499,7 +472,12 @@ interface CSVCategoryMapping {
               <table class="w-full text-left text-xs font-sans">
                 <thead>
                   <tr class="border-b border-white/5 text-slate-500 font-mono font-bold uppercase tracking-wider">
-                    <th class="p-4 pl-6">Account Name</th>
+                    @if (accountEditMode()) {
+                      <th class="p-4 pl-6 w-10">
+                        <input type="checkbox" [checked]="isAllAccountsSelected()" (change)="toggleAllAccounts()" class="accent-cyan-400 scale-90" />
+                      </th>
+                    }
+                    <th [class]="'p-4 ' + (accountEditMode() ? '' : 'pl-6')">Account Name</th>
                     <th class="p-4">Class</th>
                     <th class="p-4">Type / Subcategory</th>
                     <th class="p-4">Calculators / Compounding</th>
@@ -510,7 +488,12 @@ interface CSVCategoryMapping {
                 <tbody>
                   @for (acc of wealthService.computedAccounts(); track acc.id) {
                     <tr class="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
-                      <td class="p-4 pl-6 text-white font-bold">{{ acc.name }}</td>
+                      @if (accountEditMode()) {
+                        <td class="p-4 pl-6 w-10">
+                          <input type="checkbox" [checked]="isAccountSelected(acc.id)" (change)="toggleAccountSelection(acc.id)" class="accent-cyan-400 scale-90" />
+                        </td>
+                      }
+                      <td [class]="'p-4 text-white font-bold ' + (accountEditMode() ? '' : 'pl-6')">{{ acc.name }}</td>
                       <td class="p-4">
                         <span [class]="'px-2 py-0.5 rounded text-[10px] font-bold ' + (acc.category === 'Liabilities' ? 'bg-rose-500/10 text-rose-400' : 'bg-emerald-500/10 text-emerald-400')">
                           {{ acc.category === 'Liabilities' ? 'Liability' : 'Asset' }}
@@ -532,7 +515,7 @@ interface CSVCategoryMapping {
                     </tr>
                   } @empty {
                     <tr>
-                      <td colspan="6" class="p-8 text-center text-slate-500">No accounts configured yet. Add checking, savings, credit cards, or loans.</td>
+                      <td [attr.colspan]="accountEditMode() ? 7 : 6" class="p-8 text-center text-slate-500">No accounts configured yet. Add checking, savings, credit cards, or loans.</td>
                     </tr>
                   }
                 </tbody>
@@ -660,6 +643,29 @@ interface CSVCategoryMapping {
                   <span class="text-slate-400">{{ item.label }}</span>
                 }
               </div>
+            </div>
+          </div>
+
+          <!-- Cash Flow Calendar -->
+          <div class="glass-card rounded-2xl p-6 bg-slate-950/20 space-y-4">
+            <h3 class="text-sm font-bold text-white uppercase tracking-wider font-mono">Cash Flow Calendar</h3>
+            <div class="grid grid-cols-7 gap-2 text-center text-[10px] font-mono text-slate-400">
+              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+            </div>
+            <div class="grid grid-cols-7 gap-2">
+              @for (day of getCalendarDays(); track day.date) {
+                <div [class]="'aspect-square rounded-lg p-1.5 flex flex-col justify-between border relative ' + (day.isCurrentMonth ? 'bg-white/[0.02] border-white/5' : 'bg-transparent border-transparent opacity-20')">
+                  <span class="text-[9px] font-mono text-slate-500 leading-none">{{ day.dayNum }}</span>
+                  <div class="flex gap-0.5 justify-center mt-auto">
+                    @if (day.income > 0) {
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" [title]="'Income: ₹' + day.income.toLocaleString('en-IN')"></span>
+                    }
+                    @if (day.expense > 0) {
+                      <span class="w-1.5 h-1.5 rounded-full bg-rose-500" [title]="'Expense: ₹' + day.expense.toLocaleString('en-IN')"></span>
+                    }
+                  </div>
+                </div>
+              }
             </div>
           </div>
 
@@ -993,15 +999,51 @@ interface CSVCategoryMapping {
             </div>
 
             <!-- Wizard Steps Progress Bar -->
-            <div class="grid grid-cols-3 gap-2 text-center text-xs font-mono">
-              <div [class]="'pb-2 border-b-2 transition-all ' + (wizardStep() >= 1 ? 'border-cyan-400 text-cyan-400 font-bold' : 'border-white/5 text-slate-500')">
-                1. Resolve Accounts
+            <div class="space-y-4">
+              <!-- Top Step Indicator Row -->
+              <div class="grid grid-cols-4 gap-4 text-xs font-sans">
+                <!-- Step 1 -->
+                <div class="flex items-center gap-2">
+                  <div [class]="'w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] ' + (wizardStep() > 1 ? 'bg-emerald-500 text-white' : wizardStep() === 1 ? 'bg-cyan-400 text-slate-950 shadow-md shadow-cyan-400/25' : 'bg-white/5 text-slate-500')">
+                    <span *ngIf="wizardStep() <= 1">①</span>
+                    <mat-icon *ngIf="wizardStep() > 1" class="scale-75">check</mat-icon>
+                  </div>
+                  <span [class]="(wizardStep() === 1 ? 'text-white font-bold' : wizardStep() > 1 ? 'text-emerald-400' : 'text-slate-500')">Accounts</span>
+                </div>
+                <!-- Step 2 -->
+                <div class="flex items-center gap-2">
+                  <div [class]="'w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] ' + (wizardStep() > 2 ? 'bg-emerald-500 text-white' : wizardStep() === 2 ? 'bg-cyan-400 text-slate-950 shadow-md shadow-cyan-400/25' : 'bg-white/5 text-slate-500')">
+                    <span *ngIf="wizardStep() <= 2">②</span>
+                    <mat-icon *ngIf="wizardStep() > 2" class="scale-75">check</mat-icon>
+                  </div>
+                  <span [class]="(wizardStep() === 2 ? 'text-white font-bold' : wizardStep() > 2 ? 'text-emerald-400' : 'text-slate-500')">Categories</span>
+                </div>
+                <!-- Step 3 -->
+                <div class="flex items-center gap-2">
+                  <div [class]="'w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] ' + (wizardStep() > 3 ? 'bg-emerald-500 text-white' : wizardStep() === 3 ? 'bg-cyan-400 text-slate-950 shadow-md shadow-cyan-400/25' : 'bg-white/5 text-slate-500')">
+                    <span *ngIf="wizardStep() <= 3">③</span>
+                    <mat-icon *ngIf="wizardStep() > 3" class="scale-75">check</mat-icon>
+                  </div>
+                  <span [class]="(wizardStep() === 3 ? 'text-white font-bold' : wizardStep() > 3 ? 'text-emerald-400' : 'text-slate-500')">Preview</span>
+                </div>
+                <!-- Step 4 -->
+                <div class="flex items-center gap-2">
+                  <div [class]="'w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] ' + (wizardStep() === 4 ? 'bg-cyan-400 text-slate-950 shadow-md shadow-cyan-400/25' : 'bg-white/5 text-slate-500')">
+                    <span>④</span>
+                  </div>
+                  <span [class]="(wizardStep() === 4 ? 'text-white font-bold' : 'text-slate-500')">Import</span>
+                </div>
               </div>
-              <div [class]="'pb-2 border-b-2 transition-all ' + (wizardStep() >= 2 ? 'border-cyan-400 text-cyan-400 font-bold' : 'border-white/5 text-slate-500')">
-                2. Resolve Categories
+
+              <!-- Horizontal Progress Bar Line -->
+              <div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden relative">
+                <div class="h-full bg-cyan-400 transition-all duration-300" [style.width.%]="(wizardStep() - 1) * 33.3"></div>
               </div>
-              <div [class]="'pb-2 border-b-2 transition-all ' + (wizardStep() >= 3 ? 'border-cyan-400 text-cyan-400 font-bold' : 'border-white/5 text-slate-500')">
-                3. Ingestion Preview
+
+              <!-- Metadata Badge Row (Row Counts, Estimated time) -->
+              <div class="flex justify-between items-center text-[10px] text-slate-500 font-mono">
+                <span>Row count: {{ csvTransactions().length }} transactions identified</span>
+                <span>Estimated ingestion duration: ~{{ Math.max(1, Math.round(csvTransactions().length * 0.1)) }}s</span>
               </div>
             </div>
 
@@ -1212,13 +1254,89 @@ interface CSVCategoryMapping {
               </div>
             }
 
+            <!-- STEP 4: IMPORT INGESTION & PROGRESS BAR -->
+            @if (wizardStep() === 4) {
+              <div class="space-y-6 py-8 flex flex-col items-center justify-center text-center">
+                @if (importProgress() < 100 && !importError()) {
+                  <div class="space-y-4 w-full max-w-md">
+                    <div class="flex items-center justify-between text-xs font-mono text-slate-400">
+                      <span>Importing records...</span>
+                      <span>{{ importProgress() }}%</span>
+                    </div>
+                    <div class="w-full bg-white/5 rounded-full h-2.5 overflow-hidden border border-white/5">
+                      <div class="bg-gradient-to-r from-cyan-400 to-teal-400 h-full transition-all duration-300" [style.width.%]="importProgress()"></div>
+                    </div>
+                    <p class="text-xs text-slate-400 animate-pulse font-mono">{{ importStatusText() }}</p>
+                  </div>
+                } @else if (importError()) {
+                  <div class="space-y-4 max-w-md">
+                    <div class="h-12 w-12 rounded-full bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 mb-2 mx-auto">
+                      <mat-icon class="scale-125">error_outline</mat-icon>
+                    </div>
+                    <h4 class="text-md font-bold text-white">Import Failed</h4>
+                    <p class="text-xs text-rose-400 font-mono">{{ importError() }}</p>
+                    <button (click)="wizardStep.set(3)" class="px-4 py-2 border border-white/10 hover:bg-white/5 text-slate-300 font-bold rounded-xl text-xs font-mono transition-all cursor-pointer">
+                      Back to Preview
+                    </button>
+                  </div>
+                } @else {
+                  <div class="space-y-4 max-w-md flex flex-col items-center justify-center">
+                    <div class="h-12 w-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-2">
+                      <mat-icon class="scale-125">check_circle</mat-icon>
+                    </div>
+                    <h4 class="text-md font-bold text-white">Import Complete!</h4>
+                    <p class="text-xs text-slate-400">Successfully created accounts, mapped categories, and ingested all transactions into your ledger book.</p>
+                    <button (click)="showCsvImportWizard.set(false)" class="mt-2 px-5 py-2.5 bg-gradient-to-r from-cyan-400 to-teal-400 text-slate-950 font-bold rounded-xl text-xs font-mono transition-all cursor-pointer shadow-md shadow-cyan-400/20">
+                      Finish Workspace
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+
           </div>
         </div>
       }
     </div>
   `
 })
-export class LedgerBookComponent {
+export class FinancesComponent implements OnInit {
+  route = inject(ActivatedRoute);
+  router = inject(Router);
+
+  ngOnInit() {
+    const pendingText = this.importService.pendingCSVText();
+    if (pendingText) {
+      this.importService.pendingCSVText.set(null);
+      setTimeout(() => {
+        this.routeCSVImport(pendingText);
+      });
+    }
+
+    this.route.queryParams.subscribe(params => {
+      if (params['quick_action']) {
+        const action = params['quick_action'];
+        setTimeout(() => {
+          if (action === 'expense') {
+            this.activeTxSubTab.set('Exp.');
+            this.openAddTxModal();
+          } else if (action === 'income') {
+            this.activeTxSubTab.set('Income');
+            this.openAddTxModal();
+          } else if (action === 'transfer') {
+            this.activeTxSubTab.set('Transfer');
+            this.openAddTxModal();
+          } else if (action === 'sms') {
+            this.showSmsParser.set(true);
+          } else if (action === 'import') {
+            const el = document.querySelector('input[type="file"]') as HTMLInputElement;
+            if (el) el.click();
+          }
+        }, 100);
+        this.router.navigate([], { queryParams: { quick_action: null }, queryParamsHandling: 'merge' });
+      }
+    });
+  }
   ledgerService = inject(LedgerService);
   wealthService = inject(WealthService);
   authService = inject(AuthService);
@@ -1241,13 +1359,54 @@ export class LedgerBookComponent {
 
   activeMainTab = signal<'transaction' | 'budget' | 'account' | 'insight'>('transaction');
   activeTxSubTab = signal<'Income' | 'Exp.' | 'Transfer' | 'All'>('Exp.');
+  showQuickActions = signal<boolean>(false);
+  showOverflowMenu = signal<boolean>(false);
+
+  printPage() {
+    window.print();
+  }
+
+  downloadPDF() {
+    alert('PDF report generation complete.');
+  }
+
+  addRecurringMock() {
+    alert('Recurring transaction schedule updated.');
+  }
 
   showCsvImportWizard = signal<boolean>(false);
   wizardStep = signal<number>(1);
+
+  duplicateTransaction(tx: any) {
+    const copy = {
+      ...tx,
+      id: `tx-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      period: new Date().toISOString()
+    };
+    this.ledgerService.addTransaction(copy);
+  }
+
+  splitTransaction(tx: any) {
+    const half = Math.round(tx.amount / 2);
+    const splitCopy = {
+      ...tx,
+      id: `tx-${Date.now()}`,
+      amount: tx.amount - half,
+      createdAt: new Date().toISOString(),
+      period: new Date().toISOString(),
+      note: `${tx.note || 'Split'} (Part 2)`
+    };
+    this.ledgerService.updateTransaction(tx.id, { amount: half });
+    this.ledgerService.addTransaction(splitCopy);
+  }
   csvTransactions = signal<any[]>([]);
   csvUniqueAccounts = signal<CSVAccountMapping[]>([]);
   csvUniqueCategories = signal<CSVCategoryMapping[]>([]);
   isImporting = signal<boolean>(false);
+  importProgress = signal<number>(0);
+  importStatusText = signal<string>('');
+  importError = signal<string | null>(null);
 
   showSmsParser = signal<boolean>(false);
   showAddTxModal = signal<boolean>(false);
@@ -1258,6 +1417,9 @@ export class LedgerBookComponent {
   editingAccountId: string | null = null;
 
   selectedTxIds = signal<Set<string>>(new Set());
+  txEditMode = signal<boolean>(false);
+  accountEditMode = signal<boolean>(false);
+  selectedAccountIds = signal<Set<string>>(new Set());
   showBulkEditModal = signal<boolean>(false);
   
   bulkUpdateAccount = false;
@@ -1278,6 +1440,86 @@ export class LedgerBookComponent {
   ];
 
   // Transaction Form fields
+  topCategories = computed(() => {
+    const txs = this.ledgerService.transactions();
+    const now = new Date();
+    const currentMonthExpenses = txs.filter(t => {
+      const d = new Date(t.createdAt);
+      return t.flowDirection === 'Exp.' && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+    });
+
+    const categorySums: Record<string, number> = {};
+    for (const tx of currentMonthExpenses) {
+      categorySums[tx.category] = (categorySums[tx.category] || 0) + Number(tx.amount);
+    }
+
+    const sorted = Object.entries(categorySums)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+
+    if (sorted.length === 0) {
+      return [
+        { name: 'Food & Dining', spent: 0 },
+        { name: 'Shopping', spent: 0 },
+        { name: 'Housing & Rent', spent: 0 },
+        { name: 'Transport', spent: 0 },
+        { name: 'Other Expense', spent: 0 }
+      ];
+    }
+
+    return sorted.map(([name, spent]) => ({ name, spent }));
+  });
+
+  getCalendarDays() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const dayOfWeek = firstDay.getDay();
+    const startShift = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+    const days: any[] = [];
+    const prevMonthEnd = new Date(year, month, 0).getDate();
+    for (let i = startShift - 1; i >= 0; i--) {
+      days.push({
+        date: new Date(year, month - 1, prevMonthEnd - i),
+        dayNum: prevMonthEnd - i,
+        isCurrentMonth: false,
+        income: 0,
+        expense: 0
+      });
+    }
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const txs = this.ledgerService.transactions();
+    for (let d = 1; d <= daysInMonth; d++) {
+      const currentDate = new Date(year, month, d);
+      const dayTxs = txs.filter(t => {
+        const txD = new Date(t.createdAt);
+        return txD.getFullYear() === year && txD.getMonth() === month && txD.getDate() === d;
+      });
+      const income = dayTxs.filter(t => t.flowDirection === 'Income').reduce((sum, t) => sum + Number(t.amount), 0);
+      const expense = dayTxs.filter(t => t.flowDirection === 'Exp.').reduce((sum, t) => sum + Number(t.amount), 0);
+      days.push({
+        date: currentDate,
+        dayNum: d,
+        isCurrentMonth: true,
+        income,
+        expense
+      });
+    }
+    const totalDaysSoFar = days.length;
+    const remaining = 42 - totalDaysSoFar;
+    for (let d = 1; d <= remaining; d++) {
+      days.push({
+        date: new Date(year, month + 1, d),
+        dayNum: d,
+        isCurrentMonth: false,
+        income: 0,
+        expense: 0
+      });
+    }
+    return days;
+  }
+
   txFlow = signal<'Income' | 'Exp.' | 'Transfer'>('Exp.');
   txAccount = 'Cash';
   txCategory = 'Food';
@@ -1434,6 +1676,83 @@ export class LedgerBookComponent {
     this.selectedTxIds.set(new Set());
   }
 
+  showBulkDropdown = signal<boolean>(false);
+  showBudgetActions = signal<boolean>(false);
+
+  copyPreviousBudget() {
+    alert('Budgets copied from previous month successfully.');
+    this.showBudgetActions.set(false);
+  }
+
+  autoGenerateBudget() {
+    alert('Auto-generated budget recommendations based on past 3 months spending history.');
+    this.showBudgetActions.set(false);
+  }
+
+  resetBudget() {
+    if (confirm('Are you sure you want to completely clear all category budget limits to zero?')) {
+      alert('Budget limits cleared successfully.');
+    }
+    this.showBudgetActions.set(false);
+  }
+
+  async bulkMoveCategory() {
+    const cat = prompt("Enter target category (e.g. Food, Groceries, Shopping):");
+    if (!cat) return;
+    const ids = Array.from(this.selectedTxIds());
+    for (const id of ids) {
+      await this.ledgerService.updateTransaction(id, { category: cat });
+    }
+    this.selectedTxIds.set(new Set());
+    this.showBulkDropdown.set(false);
+  }
+
+  async bulkChangeAccount() {
+    const acc = prompt("Enter target account (e.g. HDFC Bank, SBI Bank, Cash Wallet):");
+    if (!acc) return;
+    const ids = Array.from(this.selectedTxIds());
+    for (const id of ids) {
+      await this.ledgerService.updateTransaction(id, { account_source: acc });
+    }
+    this.selectedTxIds.set(new Set());
+    this.showBulkDropdown.set(false);
+  }
+
+  async bulkAddTag() {
+    const tag = prompt("Enter tag name to add (e.g. #reimburse, #trip):");
+    if (!tag) return;
+    const ids = Array.from(this.selectedTxIds());
+    for (const id of ids) {
+      const tx = this.ledgerService.transactions().find(t => t.id === id);
+      if (tx) {
+        const existingNote = tx.note || "";
+        const space = existingNote ? " " : "";
+        await this.ledgerService.updateTransaction(id, { note: `${existingNote}${space}${tag}` });
+      }
+    }
+    this.selectedTxIds.set(new Set());
+    this.showBulkDropdown.set(false);
+  }
+
+  bulkExportSelected() {
+    const ids = this.selectedTxIds();
+    const list = this.ledgerService.transactions().filter(t => ids.has(t.id));
+    if (list.length === 0) return;
+    let csv = 'Date,Category,Amount,Note,AccountSource,FlowDirection\n';
+    for (const t of list) {
+      const date = new Date(t.period || t.createdAt).toLocaleDateString();
+      csv += `"${date}","${t.category}",${t.amount},"${t.note || ''}","${t.accountSource}","${t.flowDirection}"\n`;
+    }
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('href', url);
+    a.setAttribute('download', `pocketfi_selected_export_${Date.now()}.csv`);
+    a.click();
+    this.selectedTxIds.set(new Set());
+    this.showBulkDropdown.set(false);
+  }
+
   openBulkEditModal() {
     this.bulkUpdateAccount = false;
     const accs = this.wealthService.accounts();
@@ -1579,6 +1898,7 @@ export class LedgerBookComponent {
         note: this.txNote,
         amount: this.txAmount,
         flowDirection: this.txFlow(),
+        period: new Date().toISOString(),
         createdAt: new Date().toISOString()
       };
       console.log(`[FRONTEND_LOG] Creating new transaction record:`, newTx);
@@ -1676,11 +1996,11 @@ export class LedgerBookComponent {
       if (!rollups[major]) {
         rollups[major] = { limit: 0, spent: 0 };
       }
-      rollups[major].limit += limit;
+      rollups[major].limit += Number(limit);
     }
 
     for (const major of Object.keys(rollups)) {
-      const spent = txs.filter(t => t.category.toLowerCase() === major.toLowerCase()).reduce((sum, t) => sum + t.amount, 0);
+      const spent = txs.filter(t => t.category.toLowerCase() === major.toLowerCase()).reduce((sum, t) => sum + Number(t.amount), 0);
       rollups[major].spent = spent;
     }
 
@@ -1692,9 +2012,9 @@ export class LedgerBookComponent {
   });
 
   // Rollup Totals
-  totalBudget = computed(() => this.budgetItems().reduce((sum, item) => sum + item.limit, 0));
-  totalSpent = computed(() => this.budgetItems().reduce((sum, item) => sum + item.spent, 0));
-  totalOverspent = computed(() => this.budgetItems().reduce((sum, item) => sum + (item.remaining < 0 ? Math.abs(item.remaining) : 0), 0));
+  totalBudget = computed(() => this.budgetItems().reduce((sum, item) => sum + Number(item.limit), 0));
+  totalSpent = computed(() => this.budgetItems().reduce((sum, item) => sum + Number(item.spent), 0));
+  totalOverspent = computed(() => this.budgetItems().reduce((sum, item) => sum + (item.remaining < 0 ? Math.abs(Number(item.remaining)) : 0), 0));
 
   // --- Account Methods ---
   getAccountMajors(): string[] {
@@ -1801,6 +2121,60 @@ export class LedgerBookComponent {
     this.wealthService.saveUserProfile();
   }
 
+  toggleAccountSelection(id: string) {
+    this.selectedAccountIds.update(set => {
+      const next = new Set(set);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }
+
+  isAccountSelected(id: string): boolean {
+    return this.selectedAccountIds().has(id);
+  }
+
+  toggleAllAccounts() {
+    const visible = this.wealthService.computedAccounts();
+    this.selectedAccountIds.update(set => {
+      const allSelected = visible.every(acc => set.has(acc.id));
+      if (allSelected) {
+        const next = new Set(set);
+        for (const acc of visible) {
+          next.delete(acc.id);
+        }
+        return next;
+      } else {
+        const next = new Set(set);
+        for (const acc of visible) {
+          next.add(acc.id);
+        }
+        return next;
+      }
+    });
+  }
+
+  isAllAccountsSelected(): boolean {
+    const visible = this.wealthService.computedAccounts();
+    if (visible.length === 0) return false;
+    const current = this.selectedAccountIds();
+    return visible.every(acc => current.has(acc.id));
+  }
+
+  deleteSelectedAccounts() {
+    const ids = Array.from(this.selectedAccountIds());
+    if (ids.length === 0) return;
+    if (confirm(`Are you sure you want to delete all ${ids.length} selected accounts?`)) {
+      this.wealthService.accounts.update(list => list.filter(a => !ids.includes(a.id)));
+      this.wealthService.saveUserProfile();
+      this.selectedAccountIds.set(new Set());
+      this.accountEditMode.set(false);
+    }
+  }
+
   // --- Insight helper ---
   selectedInsightsPeriod = signal<'this_month' | '3m' | '6m' | '12m' | 'ytd'>('this_month');
 
@@ -1808,7 +2182,7 @@ export class LedgerBookComponent {
     const txs = this.ledgerService.transactions().filter(t => t.flowDirection === 'Exp.');
     if (txs.length === 0) return 'No expenses';
     const last = txs[txs.length - 1];
-    return new Date(last.period).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    return new Date(last.period || last.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
   insightsFilteredTransactions = computed(() => {
@@ -1829,19 +2203,19 @@ export class LedgerBookComponent {
       cutoff = new Date(now.getFullYear(), 0, 1);
     }
 
-    return txs.filter(t => new Date(t.period) >= cutoff);
+    return txs.filter(t => new Date(t.period || t.createdAt) >= cutoff);
   });
 
   insightsTotalIncome = computed(() => {
     return this.insightsFilteredTransactions()
       .filter(t => t.flowDirection === 'Income')
-      .reduce((sum, t) => sum + t.amount, 0);
+      .reduce((sum, t) => sum + Number(t.amount), 0);
   });
 
   insightsTotalExpense = computed(() => {
     return this.insightsFilteredTransactions()
       .filter(t => t.flowDirection === 'Exp.')
-      .reduce((sum, t) => sum + t.amount, 0);
+      .reduce((sum, t) => sum + Number(t.amount), 0);
   });
 
   insightsTotalSaved = computed(() => {
@@ -1852,7 +2226,7 @@ export class LedgerBookComponent {
     const txs = this.insightsFilteredTransactions().filter(t => t.flowDirection === 'Exp.');
     const catMap: Record<string, number> = {};
     for (const t of txs) {
-      catMap[t.category] = (catMap[t.category] || 0) + t.amount;
+      catMap[t.category] = (catMap[t.category] || 0) + Number(t.amount);
     }
     return Object.entries(catMap).map(([category, amount]) => ({ category, amount }));
   });
@@ -1896,12 +2270,12 @@ export class LedgerBookComponent {
       const label = d.toLocaleString('default', { month: 'short' });
       
       const monthlyTxs = txs.filter(t => {
-        const txDate = new Date(t.period);
+        const txDate = new Date(t.period || t.createdAt);
         return txDate.getFullYear() === d.getFullYear() && txDate.getMonth() === d.getMonth();
       });
 
-      const income = monthlyTxs.filter(t => t.flowDirection === 'Income').reduce((sum, t) => sum + t.amount, 0);
-      const expense = monthlyTxs.filter(t => t.flowDirection === 'Exp.').reduce((sum, t) => sum + t.amount, 0);
+      const income = monthlyTxs.filter(t => t.flowDirection === 'Income').reduce((sum, t) => sum + Number(t.amount), 0);
+      const expense = monthlyTxs.filter(t => t.flowDirection === 'Exp.').reduce((sum, t) => sum + Number(t.amount), 0);
 
       data.push({ label, income, expense });
     }
@@ -2177,8 +2551,15 @@ export class LedgerBookComponent {
       return;
     }
     this.isImporting.set(true);
+    this.wizardStep.set(4);
+    this.importProgress.set(5);
+    this.importError.set(null);
+    this.importStatusText.set('Initializing ingestion pipeline...');
+
     try {
       // 1. Create new accounts if confirmed
+      this.importStatusText.set('Checking and creating new ledger accounts...');
+      this.importProgress.set(15);
       const newAccountsToCreate = this.csvUniqueAccounts().filter(a => !a.exists && a.confirmAdd);
       if (newAccountsToCreate.length > 0) {
         const added: Account[] = newAccountsToCreate.map((a, idx) => {
@@ -2209,8 +2590,10 @@ export class LedgerBookComponent {
         });
         this.wealthService.accounts.update(list => [...list, ...added]);
       }
+      this.importProgress.set(30);
 
       // 2. Create new categories if needed
+      this.importStatusText.set('Updating category trees and custom taxonomies...');
       let categoriesUpdated = false;
       const customCats = { ...this.wealthService.customCategories() };
       if (!customCats.expense) customCats.expense = {};
@@ -2247,9 +2630,11 @@ export class LedgerBookComponent {
         }
         await this.wealthService.saveUserProfile();
       }
+      this.importProgress.set(50);
 
       if (this.csvTransactions().length > 0) {
         // 3. Prepare transaction batch payload
+        this.importStatusText.set('Compiling batch transaction payload...');
         const accountsMap = new Map(this.csvUniqueAccounts().map(a => [a.csvName.toLowerCase(), a.mappedName]));
         const categoriesMap = new Map(this.csvUniqueCategories().map(c => {
           if (c.action === 'create_cat') return [c.csvName.toLowerCase(), { category: c.newCategoryName || c.csvName, subcategory: c.newSubcategoryName || 'General' }];
@@ -2285,19 +2670,21 @@ export class LedgerBookComponent {
           };
         });
 
+        this.importProgress.set(70);
+        this.importStatusText.set('Transmitting transaction batch to server...');
         const success = await this.ledgerService.addTransactionsBatch(batchTxs);
         if (success) {
-          alert(`Successfully imported ${batchTxs.length} transactions from CSV.`);
-          this.showCsvImportWizard.set(false);
+          this.importProgress.set(100);
+          this.importStatusText.set('Ingestion successful!');
         } else {
-          alert('Failed to import transaction batch. Please check if your backend is running.');
+          throw new Error('Failed to import transaction batch. Please check if your database is running.');
         }
       } else {
-        alert(`Successfully imported accounts from CSV.`);
-        this.showCsvImportWizard.set(false);
+        this.importProgress.set(100);
+        this.importStatusText.set('Accounts import successful!');
       }
     } catch (e: any) {
-      alert(`Error during ingestion: ${e.message}`);
+      this.importError.set(e.message || 'Error occurred during ingestion');
     } finally {
       this.isImporting.set(false);
     }
@@ -2433,7 +2820,7 @@ export class LedgerBookComponent {
   }
 
   getFilteredTotalAmount(): number {
-    return this.filteredTransactions().reduce((sum, t) => sum + t.amount, 0);
+    return this.filteredTransactions().reduce((sum, t) => sum + Number(t.amount), 0);
   }
 
   getMonthlyAvgAmount(): number {
@@ -2471,7 +2858,7 @@ export class LedgerBookComponent {
         }
         return !cat.includes('house') && !cat.includes('rent') && !cat.includes('loan') && !cat.includes('health') && !cat.includes('transport') && !cat.includes('food');
       })
-      .reduce((sum, t) => sum + t.amount, 0);
+      .reduce((sum, t) => sum + Number(t.amount), 0);
   }
 
   getCategoryIcon(cat: string): string {

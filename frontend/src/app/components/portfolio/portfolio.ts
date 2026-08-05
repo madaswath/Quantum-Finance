@@ -2,11 +2,13 @@ import {Component, inject, signal, computed} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
+import {Router} from '@angular/router';
 import {WealthService} from '../../services/wealth.service';
+import {ImportService} from '../../services/import.service';
 import {Account, AccountCategory} from '../../app';
 
 @Component({
-  selector: 'app-private-ledger',
+  selector: 'app-portfolio',
   standalone: true,
   imports: [CommonModule, FormsModule, MatIconModule],
   template: `
@@ -14,32 +16,34 @@ import {Account, AccountCategory} from '../../app';
       <!-- Title -->
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-2xl font-bold font-display text-white">Private Ledger</h2>
-          <p class="text-xs text-slate-400 font-sans">Manage assets, liabilities & allocations</p>
+          <h2 class="text-2xl font-bold font-display text-white">Portfolio</h2>
+          <p class="text-xs text-slate-400 font-sans">Track your assets, liabilities, allocations, and performance</p>
         </div>
         <div class="flex gap-2">
-          <!-- Bulk Edit / Multi-Select Controls -->
-          @if (activeSubTab() !== 'networth') {
-            <button (click)="toggleEditMode()" [class]="'px-4 py-2 rounded-xl text-xs font-bold font-mono transition-all border cursor-pointer ' + (editMode() ? 'bg-cyan-500/10 border-cyan-400 text-cyan-400' : 'bg-white/5 border-white/10 text-white')">
-              {{ editMode() ? 'Exit Select Mode' : 'Edit / Select' }}
+          @if (activeSubTab() !== 'performance' && selectedAccountIds.size > 0) {
+            <button (click)="deleteSelected()" class="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-bold font-mono transition-all cursor-pointer animate-fade-in border-none">
+              Delete Selected ({{ selectedAccountIds.size }})
             </button>
-            @if (editMode() && selectedAccountIds.size > 0) {
-              <button (click)="deleteSelected()" class="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-bold font-mono transition-all cursor-pointer animate-fade-in">
-                Delete Selected ({{ selectedAccountIds.size }})
-              </button>
-            }
           }
 
-          <button (click)="exportToCSV()" class="px-4 py-2 bg-white/5 hover:bg-white/10 text-white rounded-xl text-xs font-bold font-mono border border-white/10 transition-all cursor-pointer">
-            Export to CSV
-          </button>
           <input type="file" (change)="onImportCSV($event)" accept=".csv" class="hidden" #csvImportInput />
-          <button (click)="csvImportInput.click()" class="px-4 py-2 bg-white/5 hover:bg-white/10 text-white rounded-xl text-xs font-bold font-mono border border-white/10 transition-all cursor-pointer">
-            Import CSV
-          </button>
-          <button (click)="openAddModal()" class="px-4 py-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded-xl text-xs font-bold font-mono transition-all cursor-pointer shadow-md shadow-cyan-400/10">
+          <button (click)="openAddModal()" class="px-4 py-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded-xl text-xs font-bold font-mono transition-all cursor-pointer shadow-md shadow-cyan-400/10 border-none">
             + Add Account
           </button>
+
+          <!-- Secondary Actions Overflow ⋮ Menu -->
+          <div class="relative flex items-center">
+            <button (click)="showAccountsMenu.set(!showAccountsMenu())" class="p-2 border border-white/10 rounded-xl bg-white/5 hover:bg-white/10 text-white transition-all cursor-pointer flex items-center justify-center">
+              <mat-icon class="scale-90">more_vert</mat-icon>
+            </button>
+            @if (showAccountsMenu()) {
+              <div class="absolute right-0 top-10 w-40 bg-[#121620] border border-white/10 rounded-lg shadow-xl z-50 py-1 text-xs text-slate-300">
+                <button (click)="csvImportInput.click(); showAccountsMenu.set(false)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer font-sans">Import CSV</button>
+                <button (click)="exportToCSV(); showAccountsMenu.set(false)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer">Export CSV</button>
+                <button (click)="mergeAccounts(); showAccountsMenu.set(false)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer font-sans">Merge Accounts</button>
+              </div>
+            }
+          </div>
         </div>
       </div>
 
@@ -53,39 +57,16 @@ import {Account, AccountCategory} from '../../app';
                 [class]="'px-4 py-2 rounded-lg text-xs font-bold font-mono transition-all cursor-pointer ' + (activeSubTab() === 'liabilities' ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-slate-200')">
           Liabilities
         </button>
-        <button (click)="onSubTabChange('networth')" 
-                [class]="'px-4 py-2 rounded-lg text-xs font-bold font-mono transition-all cursor-pointer ' + (activeSubTab() === 'networth' ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-slate-200')">
-          Networth & Matrix
+        <button (click)="activeSubTab.set('performance')" [class]="'px-4 py-2 rounded-xl text-xs font-bold font-mono transition-all border cursor-pointer ' + (activeSubTab() === 'performance' ? 'bg-cyan-400 text-slate-950 border-cyan-400' : 'bg-white/5 border-white/10 text-white')">
+          Scenario Analysis
         </button>
       </div>
 
-      <!-- Networth & Asset Allocation Matrix View -->
-      @if (activeSubTab() === 'networth') {
+      <!-- Embedded Matrix & List for Assets -->
+      @if (activeSubTab() === 'assets') {
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <!-- Summaries Panel (Sized 5/12) -->
+          <!-- Left Column: Asset Allocation Matrix (5/12) -->
           <div class="lg:col-span-5 space-y-6">
-            <div class="glass-card rounded-2xl p-6 border border-white/10 bg-[#121620] space-y-6">
-              <h3 class="text-sm font-bold text-white uppercase tracking-wider font-mono border-b border-white/5 pb-3">Net Worth Summary</h3>
-              
-              <div class="space-y-4">
-                <div class="flex justify-between items-center text-xs">
-                  <span class="text-slate-400 font-sans">Total Assets</span>
-                  <span class="text-sm font-bold font-mono text-cyan-400">₹{{ wealthService.totalAssetsValue().toLocaleString('en-IN') }}</span>
-                </div>
-                <div class="flex justify-between items-center text-xs">
-                  <span class="text-slate-400 font-sans">Total Liabilities</span>
-                  <span class="text-sm font-bold font-mono text-rose-400">₹{{ wealthService.totalLiabilitiesValue().toLocaleString('en-IN') }}</span>
-                </div>
-                <div class="border-t border-white/5 pt-4 flex justify-between items-center">
-                  <span class="text-xs text-white font-bold font-sans">Net Worth Balance</span>
-                  <span class="text-xl font-black font-mono text-emerald-400">₹{{ wealthService.netWorthValue().toLocaleString('en-IN') }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Asset Allocation Matrix (Sized 7/12) -->
-          <div class="lg:col-span-7 space-y-6">
             <div class="glass-card rounded-2xl p-6 border border-white/10 bg-[#121620] space-y-4">
               <div class="space-y-1 border-b border-white/5 pb-3">
                 <h3 class="text-sm font-bold text-white flex items-center gap-2">
@@ -128,29 +109,18 @@ import {Account, AccountCategory} from '../../app';
                     <span class="font-mono font-bold text-slate-400">₹{{ matrix.usEquity.toLocaleString('en-IN') }} ({{ Math.round((matrix.usEquity / total) * 100) }}%)</span>
                   </div>
                   <div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
-                    <div class="h-full bg-indigo-400 rounded-full" [style.width.%]="(matrix.usEquity / total) * 100"></div>
+                    <div class="h-full bg-blue-400 rounded-full" [style.width.%]="(matrix.usEquity / total) * 100"></div>
                   </div>
                 </div>
 
-                <!-- Debt & Cash equivalents -->
+                <!-- Debt / Cash -->
                 <div class="space-y-1 text-xs">
                   <div class="flex justify-between text-slate-300">
-                    <span class="font-bold">Debt & Cash Equivalents</span>
+                    <span class="font-bold">Debt & Cash</span>
                     <span class="font-mono font-bold text-slate-400">₹{{ matrix.debt.toLocaleString('en-IN') }} ({{ Math.round((matrix.debt / total) * 100) }}%)</span>
                   </div>
                   <div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
                     <div class="h-full bg-amber-400 rounded-full" [style.width.%]="(matrix.debt / total) * 100"></div>
-                  </div>
-                </div>
-
-                <!-- Gold & Commodities -->
-                <div class="space-y-1 text-xs">
-                  <div class="flex justify-between text-slate-300">
-                    <span class="font-bold">Gold & Commodities</span>
-                    <span class="font-mono font-bold text-slate-400">₹{{ matrix.gold.toLocaleString('en-IN') }} ({{ Math.round((matrix.gold / total) * 100) }}%)</span>
-                  </div>
-                  <div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
-                    <div class="h-full bg-yellow-500 rounded-full" [style.width.%]="(matrix.gold / total) * 100"></div>
                   </div>
                 </div>
 
@@ -167,23 +137,31 @@ import {Account, AccountCategory} from '../../app';
               </div>
             </div>
           </div>
+
+          <!-- Right Column: Table List (7/12) -->
+          <div class="lg:col-span-7">
+            <ng-container *ngTemplateOutlet="accountsTableTemplate"></ng-container>
+          </div>
         </div>
-      } @else {
-        <!-- Assets or Liabilities list -->
+      }
+
+      @if (activeSubTab() === 'liabilities') {
+        <div class="w-full">
+          <ng-container *ngTemplateOutlet="accountsTableTemplate"></ng-container>
+        </div>
+      }
+
+      <!-- Reusable Table Template -->
+      <ng-template #accountsTableTemplate>
         <div class="glass-card rounded-2xl overflow-hidden border border-white/10 bg-[#121620]">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs font-sans">
               <thead>
                 <tr class="border-b border-white/5 text-slate-500 font-mono font-bold uppercase tracking-wider">
-                  @if (editMode()) {
-                    <th class="p-4 pl-6 w-12">
-                      <input type="checkbox" 
-                             [checked]="isAllSelected()" 
-                             (change)="toggleSelectAll()" 
-                             class="rounded border-white/10 bg-slate-900 text-cyan-400 focus:ring-0 cursor-pointer" />
-                    </th>
-                  }
-                  <th [class]="'p-4 ' + (editMode() ? '' : 'pl-6')">Name</th>
+                  <th class="p-4 pl-6 w-10">
+                    <input type="checkbox" [checked]="isAllSelected()" (change)="toggleSelectAll()" class="rounded border-white/10 bg-slate-900 text-cyan-400 focus:ring-0 cursor-pointer" />
+                  </th>
+                  <th class="p-4">Name</th>
                   <th class="p-4">Type</th>
                   <th class="p-4">Category</th>
                   <th class="p-4 text-right pr-6">Calculated Balance</th>
@@ -193,25 +171,14 @@ import {Account, AccountCategory} from '../../app';
               <tbody>
                 @for (account of filteredAccounts(); track account.id) {
                   <tr class="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
-                    @if (editMode()) {
-                      <td class="p-4 pl-6">
-                        <input type="checkbox" 
-                               [checked]="selectedAccountIds.has(account.id)" 
-                               (change)="toggleAccountSelection(account.id)" 
-                               class="rounded border-white/10 bg-slate-900 text-cyan-400 focus:ring-0 cursor-pointer" />
-                      </td>
-                    }
-                    <td [class]="'p-4 font-medium text-white ' + (editMode() ? '' : 'pl-6')">
+                    <td class="p-4 pl-6 w-10">
+                      <input type="checkbox" [checked]="selectedAccountIds.has(account.id)" (change)="toggleAccountSelection(account.id)" class="rounded border-white/10 bg-slate-900 text-cyan-400 focus:ring-0 cursor-pointer" />
+                    </td>
+                    <td class="p-4 font-medium text-white">
                       <div>{{ account.name }}</div>
                       @if (account.investmentType && account.investmentType !== 'general') {
                         <div class="text-[9px] text-slate-500 font-mono mt-0.5">
-                          @if (account.investmentType === 'stocks' || account.investmentType === 'mutualfund') {
-                            <span>Units: {{ account.units }} @ ₹{{ account.currentPrice ?? account.purchasePrice }} (Valuation: {{ account.investmentType | uppercase }})</span>
-                          } @else if (account.investmentType === 'ulip' || account.investmentType === 'chit') {
-                            <span>Rate: {{ account.interestRate }}% | Start: {{ account.startDate | date:'yyyy-MM' }}</span>
-                          } @else if (account.investmentType === 'loan') {
-                            <span>Rate: {{ account.interestRate }}% | Tenure: {{ account.tenureMonths }}m | Start: {{ account.startDate | date:'yyyy-MM' }}</span>
-                          }
+                          Rate: {{ account.interestRate }}% | Tenure: {{ account.tenureMonths }}m | Start: {{ account.startDate | date:'yyyy-MM' }}
                         </div>
                       }
                     </td>
@@ -241,11 +208,66 @@ import {Account, AccountCategory} from '../../app';
                   </tr>
                 } @empty {
                   <tr>
-                    <td [attr.colspan]="editMode() ? 6 : 5" class="p-8 text-center text-slate-500">No accounts matching current view.</td>
+                     <td [attr.colspan]="6" class="p-8 text-center text-slate-500">No accounts matching current view.</td>
                   </tr>
                 }
               </tbody>
             </table>
+          </div>
+        </div>
+      </ng-template>
+
+      @if (activeSubTab() === 'performance') {
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="glass-card rounded-2xl p-6 border border-white/10 bg-[#121620] space-y-4">
+            <h3 class="text-sm font-bold text-white uppercase tracking-wider font-mono border-b border-white/5 pb-3">Scenario Analysis</h3>
+            <div class="space-y-3">
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="space-y-1">
+                  <label class="text-[10px] text-slate-500 font-mono font-bold uppercase">Expected Annual Return (%)</label>
+                  <input type="number" [(ngModel)]="expectedReturnRate" class="w-full bg-[#080b11] border border-white/10 rounded-lg p-2 text-white" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-[10px] text-slate-500 font-mono font-bold uppercase">Inflation Rate (%)</label>
+                  <input type="number" [(ngModel)]="scenarioInflation" class="w-full bg-[#080b11] border border-white/10 rounded-lg p-2 text-white" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-[10px] text-slate-500 font-mono font-bold uppercase">Monthly Contribution (₹)</label>
+                  <input type="number" [(ngModel)]="scenarioContribution" class="w-full bg-[#080b11] border border-white/10 rounded-lg p-2 text-white" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-[10px] text-slate-500 font-mono font-bold uppercase">Projected Years</label>
+                  <input type="number" [(ngModel)]="projectedYears" class="w-full bg-[#080b11] border border-white/10 rounded-lg p-2 text-white" />
+                </div>
+              </div>
+
+              <div class="bg-cyan-500/5 border border-cyan-500/10 rounded-xl p-3 text-xs text-cyan-400">
+                Projected future value in today's purchasing power (compounding at {{ expectedReturnRate }}% return, adjusted for {{ scenarioInflation }}% inflation, with ₹{{ scenarioContribution }}/month savings):
+                <div class="text-xl font-bold font-mono text-emerald-400 mt-2">
+                  ₹{{ getScenarioFutureValue().toLocaleString('en-IN') }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-6 border border-white/10 bg-[#121620] space-y-4">
+            <h3 class="text-sm font-bold text-white uppercase tracking-wider font-mono border-b border-white/5 pb-3">Fiduciary Recommendations</h3>
+            <div class="space-y-3 text-xs text-slate-300">
+              <div class="flex items-start gap-2.5 p-2.5 bg-white/5 rounded-xl">
+                <mat-icon class="text-amber-400 text-sm h-4 w-4">lightbulb</mat-icon>
+                <div>
+                  <span class="font-bold text-white block">Diversify Equities</span>
+                  Ensure at least 15% is allocated to global/US indices to mitigate domestic currency risks.
+                </div>
+              </div>
+              <div class="flex items-start gap-2.5 p-2.5 bg-white/5 rounded-xl">
+                <mat-icon class="text-cyan-400 text-sm h-4 w-4">shield</mat-icon>
+                <div>
+                  <span class="font-bold text-white block">Emergency Reserves</span>
+                  Increase liquid Cash/Bank accounts to cover 6 months of average expenses.
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       }
@@ -368,12 +390,50 @@ import {Account, AccountCategory} from '../../app';
     </div>
   `
 })
-export class PrivateLedgerComponent {
+export class PortfolioComponent {
   wealthService = inject(WealthService);
+  router = inject(Router);
+  importService = inject(ImportService);
   Math = Math;
 
-  activeSubTab = signal<'assets' | 'liabilities' | 'networth'>('assets');
+  activeSubTab = signal<'assets' | 'liabilities' | 'performance'>('assets');
+  expectedReturnRate = 12;
+  projectedYears = 10;
+  scenarioContribution = 10000;
+  scenarioInflation = 6;
+
+  getScenarioFutureValue() {
+    const rate = (Number(this.expectedReturnRate) || 0) / 100;
+    const inflation = (Number(this.scenarioInflation) || 0) / 100;
+    const years = Number(this.projectedYears) || 0;
+    const monthlyContribution = Number(this.scenarioContribution) || 0;
+    
+    const realRate = (1 + rate) / (1 + inflation) - 1;
+    const monthlyRate = realRate / 12;
+    const totalMonths = years * 12;
+    
+    const initialCompounded = this.wealthService.netWorthValue() * Math.pow(1 + realRate, years);
+    
+    let contributionsCompounded = 0;
+    if (monthlyRate === 0) {
+      contributionsCompounded = monthlyContribution * totalMonths;
+    } else {
+      contributionsCompounded = monthlyContribution * ((Math.pow(1 + monthlyRate, totalMonths) - 1) / monthlyRate);
+    }
+    
+    return Math.round(initialCompounded + contributionsCompounded);
+  }
+  getCompoundedNetWorth() {
+    const rate = Number(this.expectedReturnRate) || 0;
+    const years = Number(this.projectedYears) || 0;
+    return Math.round(this.wealthService.netWorthValue() * Math.pow(1 + rate / 100, years));
+  }
   showAddAccountModal = signal<boolean>(false);
+  showAccountsMenu = signal<boolean>(false);
+
+  mergeAccounts() {
+    alert('Select duplicate accounts and merge balance histories.');
+  }
 
   // Bulk Edit Mode and selection states
   editMode = signal<boolean>(false);
@@ -442,7 +502,7 @@ export class PrivateLedgerComponent {
     this.showAddAccountModal.set(true);
   }
 
-  onSubTabChange(tab: 'assets' | 'liabilities' | 'networth') {
+  onSubTabChange(tab: 'assets' | 'liabilities' | 'performance') {
     this.activeSubTab.set(tab);
     // Reset selection state when switching subtabs
     this.editMode.set(false);
@@ -595,33 +655,8 @@ export class PrivateLedgerComponent {
     reader.onload = (e) => {
       const text = e.target?.result as string;
       if (text) {
-        const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-        const accountsList: Account[] = [];
-        const startIdx = lines[0].toLowerCase().includes('name') ? 1 : 0;
-        for (let i = startIdx; i < lines.length; i++) {
-          const parts = lines[i].split(',').map(p => p.replace(/^["']|["']$/g, '').trim());
-          if (parts.length >= 5) {
-            const name = parts[1];
-            const category = parts[2] as AccountCategory;
-            const type = parts[3];
-            const balance = parseFloat(parts[4]) || 0;
-            accountsList.push({
-              id: `acc-imported-${Date.now()}-${i}`,
-              name,
-              category,
-              type,
-              startingBalance: balance,
-              investmentType: 'general'
-            });
-          }
-        }
-        if (accountsList.length > 0) {
-          this.wealthService.accounts.update(list => [...list, ...accountsList]);
-          this.wealthService.saveUserProfile();
-          alert(`Successfully imported ${accountsList.length} accounts from CSV.`);
-        } else {
-          alert('No accounts found or invalid CSV format.');
-        }
+        this.importService.pendingCSVText.set(text);
+        this.router.navigate(['/ledger']);
       }
     };
     reader.readAsText(file);

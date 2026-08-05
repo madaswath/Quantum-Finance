@@ -1,4 +1,4 @@
-import {Injectable, inject} from '@angular/core';
+import {Injectable, inject, signal} from '@angular/core';
 import {WealthService} from './wealth.service';
 import {LedgerService} from './ledger.service';
 import {Account, AccountCategory, Transaction} from '../app';
@@ -9,6 +9,8 @@ import {Account, AccountCategory, Transaction} from '../app';
 export class ImportService {
   private wealthService = inject(WealthService);
   private ledgerService = inject(LedgerService);
+
+  pendingCSVText = signal<string | null>(null);
 
   // Parse standard holdings statements (Zerodha/Groww)
   // Parse standard holdings statements (Zerodha/Groww)
