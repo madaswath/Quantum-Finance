@@ -119,7 +119,30 @@ export class App implements OnInit {
 
   onActionClick(action: any) {
     if (action.route) {
-      this.router.navigate([action.route]);
+      const parts = action.route.split('?');
+      const routePath = parts[0];
+      
+      if (parts[1]) {
+        const queryParams: Record<string, string> = {};
+        parts[1].split('&').forEach((p: string) => {
+          const [k, v] = p.split('=');
+          if (k && v) {
+            queryParams[k] = decodeURIComponent(v);
+          }
+        });
+        
+        if (queryParams['field']) {
+          this.aiService.pendingRecommendation.set({
+            type: queryParams['field'] as any,
+            field: queryParams['field'],
+            category: queryParams['category'],
+            value: queryParams['value'],
+            label: action.label
+          });
+        }
+      }
+      
+      this.router.navigate([routePath]);
       this.isChatOpen.set(false);
     } else if (action.query) {
       this.aiService.sendMessage(action.query);

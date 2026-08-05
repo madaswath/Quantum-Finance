@@ -1,13 +1,15 @@
 from datetime import datetime
+import logging
+logger = logging.getLogger("app.transactions")
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func
+from sqlalchemy import func, update
 from typing import List
 from app.database import get_db
 from app.models import Transaction, User, CategorizationRule
 from app.routes.auth import get_current_user
-from app.schemas import TransactionCreate, TransactionResponse, BatchTransactionRequest, SMSParseRequest
+from app.schemas import TransactionCreate, TransactionResponse, BatchTransactionRequest, SMSParseRequest, BatchDeleteRequest, BatchUpdateRequest
 from app.services.parser import parse_banking_sms
 
 router = APIRouter(prefix="/transactions", tags=["Transactions Ledger"])
@@ -49,6 +51,35 @@ async def create_transaction(
     return new_tx
 
 
+# Update Transaction
+@router.put("/{tx_id}", response_model=TransactionResponse)
+async def update_transaction(
+    tx_id: str,
+    tx_data: TransactionCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    stmt = select(Transaction).where(Transaction.id == tx_id, Transaction.user_id == current_user.id, Transaction.is_deleted == False)
+    result = await db.execute(stmt)
+    tx = result.scalar_one_or_none()
+    if not tx:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+        
+    tx.period = tx_data.period
+    tx.account_source = tx_data.account_source
+    tx.category = tx_data.category
+    tx.subcategory = tx_data.subcategory
+    tx.note = tx_data.note
+    tx.amount = tx_data.amount
+    tx.flow_direction = tx_data.flow_direction
+    
+    await db.commit()
+    await db.refresh(tx)
+    logger.info(f"[BACKEND_LOG] Transaction {tx_id} updated successfully for user {current_user.email}")
+    print(f"[BACKEND_LOG] Transaction {tx_id} updated successfully for user {current_user.email}")
+    return tx
+
+
 # Delete Transaction
 @router.delete("/{tx_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_transaction(
@@ -70,6 +101,8 @@ async def delete_transaction(
     tx.is_deleted = True
     tx.deleted_at = datetime.utcnow()
     await db.commit()
+    logger.info(f"[BACKEND_LOG] Transaction {tx_id} deleted successfully for user {current_user.email}")
+    print(f"[BACKEND_LOG] Transaction {tx_id} deleted successfully for user {current_user.email}")
     return
 
 
@@ -144,3 +177,53 @@ async def get_burn_rates(
     
     rows = result.all()
     return [{"category": row[0], "amount": float(row[1])} for row in rows]
+
+
+# Bulk Batch Delete Route
+@router.post("/batch-delete", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_batch_ledger(
+    payload: BatchDeleteRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    stmt = update(Transaction).where(
+        Transaction.id.in_(payload.ids),
+        Transaction.user_id == current_user.id
+    ).values(is_deleted=True, deleted_at=datetime.utcnow())
+    await db.execute(stmt)
+    await db.commit()
+    logger.info(f"[BACKEND_LOG] Batch delete successful for user {current_user.email}, ids: {payload.ids}")
+    print(f"[BACKEND_LOG] Batch delete successful for user {current_user.email}, ids: {payload.ids}")
+    return
+
+
+# Bulk Batch Update Route
+@router.post("/batch-update", status_code=status.HTTP_204_NO_CONTENT)
+async def update_batch_ledger(
+    payload: BatchUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    update_data = {}
+    if payload.account_source is not None:
+        update_data[Transaction.account_source] = payload.account_source
+    if payload.category is not None:
+        update_data[Transaction.category] = payload.category
+    if payload.subcategory is not None:
+        update_data[Transaction.subcategory] = payload.subcategory
+    if payload.flow_direction is not None:
+        update_data[Transaction.flow_direction] = payload.flow_direction
+
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No fields provided to update")
+
+    stmt = update(Transaction).where(
+        Transaction.id.in_(payload.ids),
+        Transaction.user_id == current_user.id,
+        Transaction.is_deleted == False
+    ).values(**update_data)
+    await db.execute(stmt)
+    await db.commit()
+    logger.info(f"[BACKEND_LOG] Batch update successful for user {current_user.email}, ids: {payload.ids}, updates: {update_data}")
+    print(f"[BACKEND_LOG] Batch update successful for user {current_user.email}, ids: {payload.ids}, updates: {update_data}")
+    return

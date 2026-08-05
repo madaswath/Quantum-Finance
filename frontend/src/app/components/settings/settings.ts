@@ -4,6 +4,7 @@ import {FormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
 import {WealthService, DEFAULT_CATEGORIES} from '../../services/wealth.service';
 import {AuthService} from '../../services/auth.service';
+import {AIService} from '../../services/ai.service';
 
 @Component({
   selector: 'app-settings',
@@ -11,6 +12,45 @@ import {AuthService} from '../../services/auth.service';
   imports: [CommonModule, FormsModule, MatIconModule],
   template: `
     <div class="space-y-6 animate-fade-in">
+      <!-- Arthur Recommendation Banner -->
+      @if (aiService.pendingRecommendation(); as rec) {
+        @if (rec.field === 'income' || rec.field === 'age' || rec.field === 'name') {
+          <div class="glass-card rounded-2xl p-5 border border-cyan-400/30 bg-[#0e1726] flex flex-col md:flex-row md:items-center justify-between gap-4 animate-fade-in">
+            <div class="flex items-start gap-3">
+              <mat-icon class="text-cyan-400 mt-0.5">smart_toy</mat-icon>
+              <div>
+                <h4 class="text-xs font-bold text-white font-mono uppercase tracking-wider">Arthur Fiduciary Recommendation</h4>
+                <p class="text-[11px] text-slate-400 mt-0.5">Arthur suggested changing your 
+                  <span class="font-bold text-cyan-400">
+                    {{ rec.field === 'income' ? 'Annual Income' : rec.field === 'age' ? 'Age' : 'Profile Name' }}
+                  </span> to the value below. You can edit it before confirming.</p>
+                
+                <!-- Editing Field -->
+                <div class="mt-2.5 flex items-center gap-2">
+                  @if (rec.field === 'income') {
+                    <span class="text-xs text-slate-400 font-mono">₹</span>
+                    <input type="number" [(ngModel)]="rec.value" class="px-2 py-1 bg-white/5 border border-white/10 rounded text-xs text-white focus:outline-none focus:border-cyan-400 w-36 bg-[#080b11]" />
+                  } @else if (rec.field === 'age') {
+                    <input type="number" [(ngModel)]="rec.value" class="px-2 py-1 bg-white/5 border border-white/10 rounded text-xs text-white focus:outline-none focus:border-cyan-400 w-20 bg-[#080b11]" />
+                  } @else {
+                    <input type="text" [(ngModel)]="rec.value" class="px-2 py-1 bg-white/5 border border-white/10 rounded text-xs text-white focus:outline-none focus:border-cyan-400 w-44 bg-[#080b11]" />
+                  }
+                </div>
+              </div>
+            </div>
+            
+            <div class="flex gap-2 self-end md:self-center">
+              <button (click)="applyRecommendation(rec)" class="px-4 py-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl text-xs font-mono transition-all cursor-pointer shadow-md shadow-cyan-400/10">
+                Confirm & Save Changes
+              </button>
+              <button (click)="aiService.pendingRecommendation.set(null)" class="px-4 py-2 border border-white/10 hover:bg-white/5 text-slate-300 rounded-xl text-xs font-mono transition-all cursor-pointer">
+                Dismiss
+              </button>
+            </div>
+          </div>
+        }
+      }
+
       <!-- Title -->
       <div>
         <h2 class="text-2xl font-bold font-display text-white">Profile & Settings</h2>
@@ -239,6 +279,19 @@ import {AuthService} from '../../services/auth.service';
 export class SettingsComponent {
   wealthService = inject(WealthService);
   authService = inject(AuthService);
+  aiService = inject(AIService);
+
+  applyRecommendation(rec: any) {
+    if (rec.field === 'income') {
+      this.wealthService.profileIncome.set(Number(rec.value));
+    } else if (rec.field === 'age') {
+      this.wealthService.profileAge.set(Number(rec.value));
+    } else if (rec.field === 'name') {
+      this.wealthService.profileName.set(rec.value);
+    }
+    this.wealthService.saveUserProfile();
+    this.aiService.pendingRecommendation.set(null);
+  }
 
   isInstalledApp = false;
 

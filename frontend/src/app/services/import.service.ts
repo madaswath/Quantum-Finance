@@ -11,12 +11,32 @@ export class ImportService {
   private ledgerService = inject(LedgerService);
 
   // Parse standard holdings statements (Zerodha/Groww)
+  // Parse standard holdings statements (Zerodha/Groww)
+  parseCSVLine(line: string): string[] {
+    const result: string[] = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      if (char === '"') {
+        inQuotes = !inQuotes;
+      } else if (char === ',' && !inQuotes) {
+        result.push(current.trim());
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+    result.push(current.trim());
+    return result;
+  }
+
   parseCSV(csvText: string, broker: string, mergeMode: 'Append' | 'UpdateByName'): Account[] {
     const lines = csvText.split('\n').map(line => line.trim()).filter(line => line.length > 0);
     if (lines.length < 2) return [];
 
     let headerLineIndex = 0;
-    let headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+    let headers = this.parseCSVLine(lines[0]).map(h => h.trim().toLowerCase());
 
     const isHeader = headers.some(h => 
       h.includes('symbol') || 
@@ -29,7 +49,7 @@ export class ImportService {
 
     if (!isHeader && lines.length > 2) {
       headerLineIndex = 1;
-      headers = lines[1].split(',').map(h => h.trim().toLowerCase());
+      headers = this.parseCSVLine(lines[1]).map(h => h.trim().toLowerCase());
     }
 
     let nameIdx = -1;
@@ -55,7 +75,7 @@ export class ImportService {
     const startIndex = headerLineIndex + 1;
 
     for (let i = startIndex; i < lines.length; i++) {
-      const row = lines[i].split(',').map(item => item.trim());
+      const row = this.parseCSVLine(lines[i]);
       if (row.length <= Math.max(nameIdx, qtyIdx, priceIdx)) continue;
 
       const rawName = row[nameIdx].replace(/^["']|["']$/g, '');
@@ -80,11 +100,69 @@ export class ImportService {
   }
 
   // Parse User's transactions CSV format: date,description,amount,currency,type,category,from_account,to_account,notes
+  parseTransactionCSV(csvText: string) {
+    const cleanText = csvText.replace(/^\uFEFF/, '');
+    const lines = cleanText.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+    if (lines.length < 2) return null;
+
+    const headers = this.parseCSVLine(lines[0]).map(h => h.trim().toLowerCase());
+    const dateIdx = headers.indexOf('date');
+    const descIdx = headers.indexOf('description');
+    const amtIdx = headers.indexOf('amount');
+    const currencyIdx = headers.indexOf('currency');
+    const typeIdx = headers.indexOf('type');
+    const catIdx = headers.indexOf('category');
+    const fromAccIdx = headers.indexOf('from_account');
+    const toAccIdx = headers.indexOf('to_account');
+    const notesIdx = headers.indexOf('notes');
+
+    const transactions: any[] = [];
+    const uniqueAccounts = new Set<string>();
+    const uniqueCategories = new Set<string>();
+
+    for (let i = 1; i < lines.length; i++) {
+      const row = this.parseCSVLine(lines[i]);
+      if (row.length < Math.max(dateIdx, amtIdx, typeIdx)) continue;
+
+      const date = dateIdx !== -1 ? row[dateIdx] : new Date().toISOString().split('T')[0];
+      const description = descIdx !== -1 ? row[descIdx] : '';
+      const amount = parseFloat(amtIdx !== -1 ? row[amtIdx] : '0') || 0;
+      const currency = currencyIdx !== -1 ? row[currencyIdx] : 'INR';
+      const type = typeIdx !== -1 ? row[typeIdx].toUpperCase() : 'OUT';
+      const category = catIdx !== -1 ? row[catIdx] : 'Other';
+      const fromAccount = fromAccIdx !== -1 ? row[fromAccIdx] : '';
+      const toAccount = toAccIdx !== -1 ? row[toAccIdx] : '';
+      const notes = notesIdx !== -1 ? row[notesIdx] : '';
+
+      transactions.push({
+        date,
+        description,
+        amount,
+        currency,
+        type,
+        category,
+        fromAccount,
+        toAccount,
+        notes
+      });
+
+      if (fromAccount) uniqueAccounts.add(fromAccount);
+      if (toAccount) uniqueAccounts.add(toAccount);
+      if (category) uniqueCategories.add(category);
+    }
+
+    return {
+      transactions,
+      uniqueAccounts: Array.from(uniqueAccounts),
+      uniqueCategories: Array.from(uniqueCategories)
+    };
+  }
+
   extractUniqueAccountsFromTransactionCSV(csvText: string): string[] {
     const lines = csvText.split('\n').map(line => line.trim()).filter(line => line.length > 0);
     if (lines.length < 2) return [];
 
-    const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+    const headers = this.parseCSVLine(lines[0]).map(h => h.trim().toLowerCase());
     const fromAccIdx = headers.indexOf('from_account');
     const toAccIdx = headers.indexOf('to_account');
 
@@ -94,7 +172,7 @@ export class ImportService {
     const existingNames = new Set(this.wealthService.accounts().map(a => a.name.toLowerCase()));
 
     for (let i = 1; i < lines.length; i++) {
-      const row = lines[i].split(',').map(item => item.trim());
+      const row = this.parseCSVLine(lines[i]);
       
       if (fromAccIdx !== -1 && row.length > fromAccIdx && row[fromAccIdx]) {
         const acc = row[fromAccIdx].replace(/^["']|["']$/g, '');

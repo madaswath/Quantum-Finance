@@ -136,6 +136,28 @@ export class LedgerService {
     return false;
   }
 
+  async addTransactionsBatch(txs: Partial<Transaction>[]) {
+    const token = this.authService.token();
+    if (!token) return false;
+    try {
+      const res = await fetch(this.authService.getApiUrl('/api/transactions/batch'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ transactions: txs })
+      });
+      if (res.ok) {
+        await this.loadTransactions();
+        return true;
+      }
+    } catch (e) {
+      console.error('Failed to batch add transactions', e);
+    }
+    return false;
+  }
+
   async deleteTransaction(id: string) {
     const token = this.authService.token();
     if (!token) return;
@@ -150,5 +172,71 @@ export class LedgerService {
     } catch (e) {
       console.error('Failed to delete transaction', e);
     }
+  }
+
+  async updateTransaction(id: string, tx: any) {
+    const token = this.authService.token();
+    if (!token) return false;
+    try {
+      const res = await fetch(this.authService.getApiUrl(`/api/transactions/${id}`), {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(tx)
+      });
+      if (res.ok) {
+        await this.loadTransactions();
+        return true;
+      }
+    } catch (e) {
+      console.error('Failed to update transaction', e);
+    }
+    return false;
+  }
+
+  async deleteTransactionsBatch(ids: string[]) {
+    const token = this.authService.token();
+    if (!token) return false;
+    try {
+      const res = await fetch(this.authService.getApiUrl('/api/transactions/batch-delete'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ ids })
+      });
+      if (res.ok) {
+        await this.loadTransactions();
+        return true;
+      }
+    } catch (e) {
+      console.error('Failed to batch delete transactions', e);
+    }
+    return false;
+  }
+
+  async updateTransactionsBatch(ids: string[], updates: any) {
+    const token = this.authService.token();
+    if (!token) return false;
+    try {
+      const res = await fetch(this.authService.getApiUrl('/api/transactions/batch-update'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ ids, ...updates })
+      });
+      if (res.ok) {
+        await this.loadTransactions();
+        return true;
+      }
+    } catch (e) {
+      console.error('Failed to batch update transactions', e);
+    }
+    return false;
   }
 }

@@ -39,7 +39,7 @@ class TransactionBase(BaseModel):
     subcategory: Optional[str] = None
     note: Optional[str] = None
     amount: Decimal = Field(..., max_digits=12, decimal_places=2)
-    flow_direction: Literal["Income", "Exp."]
+    flow_direction: Literal["Income", "Exp.", "Transfer"]
     transaction_type: Optional[str] = None
 
     model_config = {
@@ -66,7 +66,16 @@ class BatchTransactionRequest(BaseModel):
     transactions: List[TransactionCreate]
 
 
-# SMS Parse schemas
+class BatchDeleteRequest(BaseModel):
+    ids: List[str]
+
+class BatchUpdateRequest(BaseModel):
+    ids: List[str]
+    account_source: Optional[str] = None
+    category: Optional[str] = None
+    subcategory: Optional[str] = None
+    flow_direction: Optional[str] = None
+
 class SMSParseRequest(BaseModel):
     text: str
 

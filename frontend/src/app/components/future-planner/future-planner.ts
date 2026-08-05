@@ -5,6 +5,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {Router} from '@angular/router';
 import {WealthService} from '../../services/wealth.service';
 import {LedgerService} from '../../services/ledger.service';
+import {AIService} from '../../services/ai.service';
 import {Milestone, Account} from '../../app';
 
 @Component({
@@ -13,6 +14,39 @@ import {Milestone, Account} from '../../app';
   imports: [CommonModule, FormsModule, MatIconModule],
   template: `
     <div class="space-y-6 relative z-10 animate-fade-in">
+      <!-- Arthur Recommendation Banner for Goals -->
+      @if (aiService.pendingRecommendation(); as rec) {
+        @if (rec.field === 'goal') {
+          <div class="glass-card rounded-2xl p-5 border border-cyan-400/30 bg-[#0e1726] flex flex-col md:flex-row md:items-center justify-between gap-4 animate-fade-in">
+            <div class="flex items-start gap-3">
+              <mat-icon class="text-cyan-400 mt-0.5">smart_toy</mat-icon>
+              <div>
+                <h4 class="text-xs font-bold text-white font-mono uppercase tracking-wider">Arthur Fiduciary Recommendation</h4>
+                <p class="text-[11px] text-slate-400 mt-0.5">Arthur suggested changing the target for your goal 
+                  <span class="font-bold text-cyan-400">
+                    "{{ rec.category }}"
+                  </span> to the value below. You can edit it before confirming.</p>
+                
+                <!-- Editing Field -->
+                <div class="mt-2.5 flex items-center gap-2">
+                  <span class="text-xs text-slate-400 font-mono">₹</span>
+                  <input type="number" [(ngModel)]="rec.value" class="px-2 py-1 bg-white/5 border border-white/10 rounded text-xs text-white focus:outline-none focus:border-cyan-400 w-36 bg-[#080b11]" />
+                </div>
+              </div>
+            </div>
+            
+            <div class="flex gap-2 self-end md:self-center">
+              <button (click)="applyGoalRecommendation(rec)" class="px-4 py-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl text-xs font-mono transition-all cursor-pointer shadow-md shadow-cyan-400/10">
+                Confirm & Save Changes
+              </button>
+              <button (click)="aiService.pendingRecommendation.set(null)" class="px-4 py-2 border border-white/10 hover:bg-white/5 text-slate-300 rounded-xl text-xs font-mono transition-all cursor-pointer">
+                Dismiss
+              </button>
+            </div>
+          </div>
+        }
+      }
+
       <div class="flex items-center justify-between">
         <div>
           <p class="text-xs text-slate-400 font-sans">Model your wealth and simulate early retirement targets</p>
@@ -281,6 +315,22 @@ export class FuturePlannerComponent {
   wealthService = inject(WealthService);
   ledgerService = inject(LedgerService);
   router = inject(Router);
+  aiService = inject(AIService);
+
+  applyGoalRecommendation(rec: any) {
+    if (!rec.category) return;
+    this.wealthService.milestones.update(list => {
+      const updated = list.map(g => {
+        if (g.target.toLowerCase() === rec.category.toLowerCase()) {
+          return { ...g, amount: Number(rec.value) };
+        }
+        return g;
+      });
+      return updated;
+    });
+    this.wealthService.saveUserProfile();
+    this.aiService.pendingRecommendation.set(null);
+  }
 
   // Form states for creating goal
   newMilestoneTarget = '';

@@ -386,13 +386,31 @@
               <mat-icon>menu</mat-icon>
             </button>
             
-            <div class="flex items-center gap-4 ml-auto">
+            <div class="flex items-center gap-5 ml-auto">
+              <!-- Theme Toggle -->
+              <button (click)="toggleTheme()" class="text-slate-400 hover:text-white transition-colors cursor-pointer p-1" title="Toggle Theme">
+                <mat-icon class="scale-90">{{ currentTheme() === 'dark' ? 'sunny' : 'dark_mode' }}</mat-icon>
+              </button>
+
+              <!-- Privacy Toggle -->
+              <button (click)="wealthService.isPrivacyModeActive.set(!wealthService.isPrivacyModeActive())" class="text-slate-400 hover:text-white transition-colors cursor-pointer p-1" title="Toggle Privacy Mode">
+                <mat-icon class="scale-90">{{ wealthService.isPrivacyModeActive() ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+
+              <!-- Notifications -->
+              <div class="relative cursor-pointer p-1">
+                <mat-icon class="text-slate-400 scale-90">notifications</mat-icon>
+                <span class="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-rose-500 rounded-full text-[8px] flex items-center justify-center text-white font-bold font-mono">3</span>
+              </div>
+
+              <!-- Profile Dropdown Button -->
               <div class="relative">
-                <button (click)="showProfileDropdown.set(!showProfileDropdown())" class="text-xs font-mono font-bold text-[var(--accent)] hover:opacity-85 transition-colors flex items-center gap-2 cursor-pointer">
-                  <div class="w-8 h-8 rounded-full bg-[var(--accent)]/10 border border-[var(--accent)]/25 flex items-center justify-center text-xs font-mono font-bold text-[var(--accent)] uppercase">
+                <button (click)="showProfileDropdown.set(!showProfileDropdown())" class="text-xs font-sans font-bold text-slate-300 hover:text-white transition-colors flex items-center gap-2 cursor-pointer">
+                  <div class="w-7 h-7 rounded-full bg-cyan-400/20 border border-cyan-400/30 flex items-center justify-center text-[10px] font-mono font-bold text-cyan-400 uppercase">
                     {{ getUserInitials() }}
                   </div>
-                  <mat-icon class="scale-75">keyboard_arrow_down</mat-icon>
+                  <span class="hidden sm:inline font-sans text-xs text-slate-300">{{ wealthService.profileName() || 'Aswath Ramana' }}</span>
+                  <mat-icon class="scale-75 text-slate-400">keyboard_arrow_down</mat-icon>
                 </button>
 
                 @if (showProfileDropdown()) {

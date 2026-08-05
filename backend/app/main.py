@@ -57,7 +57,9 @@ async def startup_event():
         ("current_language", "VARCHAR(10) DEFAULT 'en'"),
         ("category_budgets", "JSON NULL"),
         ("starting_balances", "JSON NULL"),
-        ("accounts", "JSON NULL")
+        ("accounts", "JSON NULL"),
+        ("is_onboarded", "BOOLEAN DEFAULT FALSE"),
+        ("custom_categories", "JSON NULL")
     ]
     for col, col_type in columns_to_add:
         try:

@@ -20,6 +20,14 @@ export interface ChatMessage {
 export class AIService {
   private authService = inject(AuthService);
 
+  pendingRecommendation = signal<{
+    type: 'income' | 'age' | 'name' | 'budget' | 'goal';
+    field: string;
+    category?: string;
+    value: any;
+    label: string;
+  } | null>(null);
+
   messages = signal<ChatMessage[]>([
     {
       sender: 'assistant',

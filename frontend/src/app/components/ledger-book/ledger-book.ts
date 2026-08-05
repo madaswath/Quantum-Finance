@@ -6,8 +6,30 @@ import {LedgerService} from '../../services/ledger.service';
 import {WealthService} from '../../services/wealth.service';
 import {AuthService} from '../../services/auth.service';
 import {ImportService} from '../../services/import.service';
+import {AIService} from '../../services/ai.service';
 import {Transaction, Account, AccountCategory} from '../../app';
 import {DonutChartComponent} from '../../donut-chart';
+
+interface CSVAccountMapping {
+  csvName: string;
+  mappedName: string;
+  accountClass: 'assets' | 'liabilities';
+  majorCategory: string;
+  type: string;
+  startingBalance: number;
+  exists: boolean;
+  confirmAdd: boolean;
+}
+
+interface CSVCategoryMapping {
+  csvName: string;
+  action: 'map' | 'create_cat' | 'create_sub';
+  mappedCategory: string;
+  mappedSubcategory: string;
+  newCategoryName: string;
+  newSubcategoryName: string;
+  unresolved: boolean;
+}
 
 @Component({
   selector: 'app-ledger-book',
@@ -15,58 +37,225 @@ import {DonutChartComponent} from '../../donut-chart';
   imports: [CommonModule, FormsModule, MatIconModule, DonutChartComponent],
   template: `
     <div class="space-y-6 animate-fade-in">
+      <!-- Arthur Recommendation Banner for Budget -->
+      @if (aiService.pendingRecommendation(); as rec) {
+        @if (rec.field === 'budget') {
+          <div class="glass-card rounded-2xl p-5 border border-cyan-400/30 bg-[#0e1726] flex flex-col md:flex-row md:items-center justify-between gap-4 animate-fade-in">
+            <div class="flex items-start gap-3">
+              <mat-icon class="text-cyan-400 mt-0.5">smart_toy</mat-icon>
+              <div>
+                <h4 class="text-xs font-bold text-white font-mono uppercase tracking-wider">Arthur Fiduciary Recommendation</h4>
+                <p class="text-[11px] text-slate-400 mt-0.5">Arthur suggested changing your budget for 
+                  <span class="font-bold text-cyan-400">
+                    {{ rec.category }}
+                  </span> to the value below. You can edit it before confirming.</p>
+                
+                <!-- Editing Field -->
+                <div class="mt-2.5 flex items-center gap-2">
+                  <span class="text-xs text-slate-400 font-mono">₹</span>
+                  <input type="number" [(ngModel)]="rec.value" class="px-2 py-1 bg-white/5 border border-white/10 rounded text-xs text-white focus:outline-none focus:border-cyan-400 w-36 bg-[#080b11]" />
+                </div>
+              </div>
+            </div>
+            
+            <div class="flex gap-2 self-end md:self-center">
+              <button (click)="applyBudgetRecommendation(rec)" class="px-4 py-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl text-xs font-mono transition-all cursor-pointer shadow-md shadow-cyan-400/10">
+                Confirm & Save Changes
+              </button>
+              <button (click)="aiService.pendingRecommendation.set(null)" class="px-4 py-2 border border-white/10 hover:bg-white/5 text-slate-300 rounded-xl text-xs font-mono transition-all cursor-pointer">
+                Dismiss
+              </button>
+            </div>
+          </div>
+        }
+      }
+
       <!-- Header Row -->
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-2 border-b border-white/5">
         <div>
-          <h2 class="text-2xl font-bold font-display text-white">Money Workspace</h2>
-          <p class="text-xs text-slate-400 font-sans">Unified ledger, budgets, accounts, and financial insights</p>
+          <h2 class="text-2xl font-bold font-display text-white">Transactions</h2>
+          <p class="text-xs text-slate-400 font-sans mt-0.5">
+            {{ filteredTransactions().length }} {{ filteredTransactions().length === 1 ? 'entry' : 'entries' }}
+          </p>
         </div>
         
-        <!-- Main Navigation Tabs -->
-        <div class="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-xl p-1 text-xs font-mono">
-          <button (click)="activeMainTab.set('transaction')" [class]="'px-3 py-1.5 rounded-lg cursor-pointer transition-colors flex items-center gap-1.5 ' + (activeMainTab() === 'transaction' ? 'bg-[var(--accent)] text-white font-bold' : 'text-slate-400 hover:text-white')">
-            <mat-icon class="scale-75">swap_horiz</mat-icon> Transactions
+        <!-- Controls (Search, Export, Add, Gear) -->
+        <div class="flex items-center gap-3">
+          <!-- Search Input -->
+          <div class="relative">
+            <mat-icon class="absolute left-3 top-2 text-slate-500 scale-75">search</mat-icon>
+            <input type="text" [(ngModel)]="searchQuery" (input)="onSearchQueryChange()" placeholder="Search..." class="bg-[#0b0e14] border border-white/10 rounded-lg pl-9 pr-4 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500 w-48 font-sans" />
+          </div>
+
+          <!-- Export Button -->
+          <button (click)="exportToCSV()" class="px-3.5 py-1.5 bg-white/5 hover:bg-white/10 text-white rounded-lg text-xs font-sans border border-white/10 transition-all cursor-pointer flex items-center gap-1.5">
+            <mat-icon class="scale-75">download</mat-icon> Export
           </button>
-          <button (click)="activeMainTab.set('budget')" [class]="'px-3 py-1.5 rounded-lg cursor-pointer transition-colors flex items-center gap-1.5 ' + (activeMainTab() === 'budget' ? 'bg-[var(--accent)] text-white font-bold' : 'text-slate-400 hover:text-white')">
-            <mat-icon class="scale-75">pie_chart</mat-icon> Budgets
-          </button>
-          <button (click)="activeMainTab.set('account')" [class]="'px-3 py-1.5 rounded-lg cursor-pointer transition-colors flex items-center gap-1.5 ' + (activeMainTab() === 'account' ? 'bg-[var(--accent)] text-white font-bold' : 'text-slate-400 hover:text-white')">
-            <mat-icon class="scale-75">account_balance_wallet</mat-icon> Accounts
-          </button>
-          <button (click)="activeMainTab.set('insight')" [class]="'px-3 py-1.5 rounded-lg cursor-pointer transition-colors flex items-center gap-1.5 ' + (activeMainTab() === 'insight' ? 'bg-[var(--accent)] text-white font-bold' : 'text-slate-400 hover:text-white')">
-            <mat-icon class="scale-75">analytics</mat-icon> Insights
+
+          <!-- Add Dropdown -->
+          <div class="relative">
+            <button (click)="toggleAddDropdown()" class="px-3.5 py-1.5 bg-[#10b981] hover:bg-[#059669] text-slate-950 font-bold rounded-lg text-xs font-sans transition-all cursor-pointer flex items-center gap-1">
+              + Add <mat-icon class="scale-75">keyboard_arrow_down</mat-icon>
+            </button>
+            <input type="file" (change)="onImportTransactionsCSV($event)" accept=".csv" class="hidden" #txCsvImportInput />
+            @if (showAddDropdown()) {
+              <div class="absolute right-0 mt-1 w-40 bg-[#121620] border border-white/10 rounded-lg shadow-xl z-50 py-1 text-xs text-slate-300">
+                <button (click)="openAddTxModal(); showAddDropdown.set(false)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white">Transaction</button>
+                <button (click)="openAddAccountModal(); showAddDropdown.set(false)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white">Account</button>
+                <button (click)="showSmsParser.set(true); showAddDropdown.set(false)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white">Parse SMS</button>
+                <button (click)="txCsvImportInput.click(); showAddDropdown.set(false)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white">Import CSV</button>
+              </div>
+            }
+          </div>
+
+          <!-- Settings Gear Icon -->
+          <button class="text-slate-400 hover:text-white p-1">
+            <mat-icon class="scale-90">settings</mat-icon>
           </button>
         </div>
+      </div>
+
+      <!-- Main Navigation Tabs -->
+      <div class="flex items-center gap-6 border-b border-white/5 pb-2 text-xs font-sans">
+        <button (click)="activeMainTab.set('transaction')" [class]="'pb-2 border-b-2 font-bold cursor-pointer transition-all ' + (activeMainTab() === 'transaction' ? 'border-emerald-500 text-emerald-400 font-bold' : 'border-transparent text-slate-400 hover:text-white')">
+          Transactions
+        </button>
+        <button (click)="activeMainTab.set('budget')" [class]="'pb-2 border-b-2 font-bold cursor-pointer transition-all ' + (activeMainTab() === 'budget' ? 'border-emerald-500 text-emerald-400 font-bold' : 'border-transparent text-slate-400 hover:text-white')">
+          Budget
+        </button>
+        <button (click)="activeMainTab.set('account')" [class]="'pb-2 border-b-2 font-bold cursor-pointer transition-all ' + (activeMainTab() === 'account' ? 'border-emerald-500 text-emerald-400 font-bold' : 'border-transparent text-slate-400 hover:text-white')">
+          Accounts
+        </button>
+        <button (click)="activeMainTab.set('insight')" [class]="'pb-2 border-b-2 font-bold cursor-pointer transition-all ' + (activeMainTab() === 'insight' ? 'border-emerald-500 text-emerald-400 font-bold' : 'border-transparent text-slate-400 hover:text-white')">
+          Insights
+        </button>
       </div>
 
       <!-- TAB 1: TRANSACTIONS -->
       @if (activeMainTab() === 'transaction') {
         <div class="space-y-4">
+          <!-- Filters & Action Bar -->
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-            <!-- Transactions Sub-tabs -->
-            <div class="flex items-center gap-1 bg-white/5 border border-white/10 rounded-lg p-0.5 text-[10px] font-mono">
-              <button (click)="activeTxSubTab.set('Exp.')" [class]="'px-2.5 py-1 rounded cursor-pointer transition-colors ' + (activeTxSubTab() === 'Exp.' ? 'bg-rose-500/20 text-rose-400 font-bold border border-rose-500/20' : 'text-slate-400 hover:text-white')">Expenses</button>
-              <button (click)="activeTxSubTab.set('Income')" [class]="'px-2.5 py-1 rounded cursor-pointer transition-colors ' + (activeTxSubTab() === 'Income' ? 'bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/20' : 'text-slate-400 hover:text-white')">Income</button>
-              <button (click)="activeTxSubTab.set('Transfer')" [class]="'px-2.5 py-1 rounded cursor-pointer transition-colors ' + (activeTxSubTab() === 'Transfer' ? 'bg-blue-500/20 text-blue-400 font-bold border border-blue-500/20' : 'text-slate-400 hover:text-white')">Transfers</button>
+            <div class="flex items-center gap-1 bg-[#0b0e14] border border-white/10 rounded-lg p-0.5 text-xs font-sans">
+              <button (click)="activeTxSubTab.set('Exp.')" [class]="'px-3 py-1.5 rounded-md cursor-pointer transition-colors ' + (activeTxSubTab() === 'Exp.' ? 'bg-[#10b981]/15 text-[#34d399] font-bold' : 'text-slate-400 hover:text-white')">Expense</button>
+              <button (click)="activeTxSubTab.set('Income')" [class]="'px-3 py-1.5 rounded-md cursor-pointer transition-colors ' + (activeTxSubTab() === 'Income' ? 'bg-[#10b981]/15 text-[#34d399] font-bold' : 'text-slate-400 hover:text-white')">Income</button>
+              <button (click)="activeTxSubTab.set('Transfer')" [class]="'px-3 py-1.5 rounded-md cursor-pointer transition-colors ' + (activeTxSubTab() === 'Transfer' ? 'bg-[#10b981]/15 text-[#34d399] font-bold' : 'text-slate-400 hover:text-white')">Transfer</button>
+              <button (click)="activeTxSubTab.set('All')" [class]="'px-3 py-1.5 rounded-md cursor-pointer transition-colors ' + (activeTxSubTab() === 'All' ? 'bg-[#10b981]/15 text-[#34d399] font-bold' : 'text-slate-400 hover:text-white')">All</button>
             </div>
 
-            <!-- Action buttons -->
-            <div class="flex gap-2 w-full sm:w-auto">
-              <button (click)="exportToCSV()" class="flex-1 sm:flex-none px-3.5 py-2 bg-white/5 hover:bg-white/10 text-white rounded-xl text-xs font-bold font-mono border border-white/10 transition-all cursor-pointer">
-                Export CSV
-              </button>
-              <input type="file" (change)="onImportTransactionsCSV($event)" accept=".csv" class="hidden" #txCsvImportInput />
-              <button (click)="txCsvImportInput.click()" class="flex-1 sm:flex-none px-3.5 py-2 bg-white/5 hover:bg-white/10 text-white rounded-xl text-xs font-bold font-mono border border-white/10 transition-all cursor-pointer">
-                Import CSV
-              </button>
-              <button (click)="showSmsParser.set(true)" class="flex-1 sm:flex-none px-3.5 py-2 bg-amber-400/10 hover:bg-amber-400/20 text-amber-400 rounded-xl text-xs font-bold font-mono border border-amber-400/30 transition-all cursor-pointer">
-                📟 Parse SMS
-              </button>
-              <button (click)="openAddTxModal()" class="flex-1 sm:flex-none px-3.5 py-2 bg-[var(--accent)] hover:opacity-85 text-white rounded-xl text-xs font-bold font-mono transition-all cursor-pointer">
-                + New Record
-              </button>
+            <div class="flex items-center gap-2 text-xs text-slate-400 font-sans">
+              <!-- Accounts filter dropdown -->
+              <div class="relative">
+                <select [(ngModel)]="filterAccountName" (change)="onFilterChange()" class="bg-[#0b0e14] border border-white/10 rounded-lg pl-8 pr-4 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-emerald-500 cursor-pointer appearance-none">
+                  <option value="All">All accounts</option>
+                  @for (acc of wealthService.accounts(); track acc.id) {
+                    <option [value]="acc.name">{{ acc.name }}</option>
+                  }
+                </select>
+                <mat-icon class="absolute left-2.5 top-2 text-slate-500 scale-75 pointer-events-none">account_balance_wallet</mat-icon>
+              </div>
+
+              <!-- Timeframe filter dropdown -->
+              <div class="relative">
+                <select [(ngModel)]="filterTimeframe" (change)="onFilterChange()" class="bg-[#0b0e14] border border-white/10 rounded-lg pl-8 pr-4 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-emerald-500 cursor-pointer appearance-none">
+                  <option value="This Month">This Month</option>
+                  <option value="3 Months">3 Months</option>
+                  <option value="All">All Time</option>
+                </select>
+                <mat-icon class="absolute left-2.5 top-2 text-slate-500 scale-75 pointer-events-none">calendar_today</mat-icon>
+              </div>
+
+              <span class="text-[10px] text-slate-500 font-mono">Last entry 2d ago</span>
             </div>
           </div>
+
+          <!-- Summary Cards Row -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- TOTAL CARD -->
+            <div class="glass-card rounded-2xl p-4 border border-white/5 bg-[#121620]">
+              <span class="text-[9px] text-slate-500 uppercase tracking-wider font-mono font-bold">TOTAL</span>
+              <div class="text-base font-bold font-mono mt-1" [class]="activeTxSubTab() === 'Income' ? 'text-[#34d399]' : 'text-rose-500'">
+                {{ wealthService.isPrivacyModeActive() ? (activeTxSubTab() === 'Income' ? '+••••••' : '-••••••') : (activeTxSubTab() === 'Income' ? '+' : '-') + '₹' + getFilteredTotalAmount().toLocaleString('en-IN') }}
+              </div>
+            </div>
+
+            <!-- MONTHLY AVG CARD -->
+            <div class="glass-card rounded-2xl p-4 border border-white/5 bg-[#121620]">
+              <span class="text-[9px] text-slate-500 uppercase tracking-wider font-mono font-bold">MONTHLY AVG</span>
+              <div class="text-base font-bold font-mono mt-1" [class]="activeTxSubTab() === 'Income' ? 'text-[#34d399]' : 'text-rose-500'">
+                {{ wealthService.isPrivacyModeActive() ? (activeTxSubTab() === 'Income' ? '+••••••' : '-••••••') : (activeTxSubTab() === 'Income' ? '+' : '-') + '₹' + getMonthlyAvgAmount().toLocaleString('en-IN') }}
+              </div>
+              <span class="text-[9px] text-slate-500 block mt-1 font-mono">This Month</span>
+            </div>
+          </div>
+
+          <!-- Expense Sub-Categories list (Only when Expense tab or All is selected) -->
+          @if (activeTxSubTab() === 'Exp.' || activeTxSubTab() === 'All') {
+            <div class="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-thin">
+              <!-- Housing & Rent -->
+              <div class="bg-[#121620] border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center min-w-[96px] text-center">
+                <div class="w-8 h-8 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 mb-1">
+                  <mat-icon class="scale-75">home</mat-icon>
+                </div>
+                <span class="text-[9px] text-slate-400 font-bold block truncate max-w-[85px]">Housing & Rent</span>
+                <span class="text-[10px] font-mono text-white font-bold mt-0.5">
+                  {{ wealthService.isPrivacyModeActive() ? '••••••' : '₹' + getCategoryRollupAmount('Housing & Rent').toLocaleString('en-IN') }}
+                </span>
+              </div>
+
+              <!-- EMI & Loans -->
+              <div class="bg-[#121620] border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center min-w-[96px] text-center">
+                <div class="w-8 h-8 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-400 mb-1">
+                  <mat-icon class="scale-75">payment</mat-icon>
+                </div>
+                <span class="text-[9px] text-slate-400 font-bold block truncate max-w-[85px]">EMI & Loans</span>
+                <span class="text-[10px] font-mono text-white font-bold mt-0.5">
+                  {{ wealthService.isPrivacyModeActive() ? '••••••' : '₹' + getCategoryRollupAmount('EMI & Loans').toLocaleString('en-IN') }}
+                </span>
+              </div>
+
+              <!-- Other Expense -->
+              <div class="bg-[#121620] border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center min-w-[96px] text-center">
+                <div class="w-8 h-8 rounded-full bg-slate-500/10 flex items-center justify-center text-slate-400 mb-1">
+                  <mat-icon class="scale-75">more_horiz</mat-icon>
+                </div>
+                <span class="text-[9px] text-slate-400 font-bold block truncate max-w-[85px]">Other Expense</span>
+                <span class="text-[10px] font-mono text-white font-bold mt-0.5">
+                  {{ wealthService.isPrivacyModeActive() ? '••••' : '₹' + getCategoryRollupAmount('Other Expense').toLocaleString('en-IN') }}
+                </span>
+              </div>
+
+              <!-- Healthcare -->
+              <div class="bg-[#121620] border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center min-w-[96px] text-center">
+                <div class="w-8 h-8 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-400 mb-1">
+                  <mat-icon class="scale-75">favorite</mat-icon>
+                </div>
+                <span class="text-[9px] text-slate-400 font-bold block truncate max-w-[85px]">Healthcare</span>
+                <span class="text-[10px] font-mono text-white font-bold mt-0.5">
+                  {{ wealthService.isPrivacyModeActive() ? '••••' : '₹' + getCategoryRollupAmount('Healthcare').toLocaleString('en-IN') }}
+                </span>
+              </div>
+
+              <!-- Transport -->
+              <div class="bg-[#121620] border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center min-w-[96px] text-center">
+                <div class="w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 mb-1">
+                  <mat-icon class="scale-75">directions_car</mat-icon>
+                </div>
+                <span class="text-[9px] text-slate-400 font-bold block truncate max-w-[85px]">Transport</span>
+                <span class="text-[10px] font-mono text-white font-bold mt-0.5">
+                  {{ wealthService.isPrivacyModeActive() ? '••••' : '₹' + getCategoryRollupAmount('Transport').toLocaleString('en-IN') }}
+                </span>
+              </div>
+
+              <!-- +1 more button/indicator -->
+              <div class="bg-[#121620] border border-white/5 rounded-xl p-3 flex flex-col items-center justify-center min-w-[64px] text-center">
+                <div class="w-8 h-8 rounded-full bg-slate-500/15 flex items-center justify-center text-slate-300 font-bold text-xs font-sans">
+                  +1
+                </div>
+                <span class="text-[9px] text-slate-500 font-bold block mt-1">more</span>
+              </div>
+            </div>
+          }
 
           <!-- SMS Parser -->
           @if (showSmsParser()) {
@@ -97,35 +286,103 @@ import {DonutChartComponent} from '../../donut-chart';
             </div>
           }
 
+          <!-- Bulk Actions Bar -->
+          @if (selectedTxIds().size > 0) {
+            <div class="flex items-center justify-between px-6 py-3 bg-cyan-950/40 border border-cyan-500/20 rounded-xl mb-3 text-xs font-sans text-cyan-200">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-cyan-400 font-mono">{{ selectedTxIds().size }}</span> records selected
+              </div>
+              <div class="flex gap-2">
+                <button (click)="openBulkEditModal()" class="px-3.5 py-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-lg font-mono font-bold transition-all cursor-pointer">
+                  Bulk Edit
+                </button>
+                <button (click)="deleteSelectedTransactions()" class="px-3.5 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg font-mono font-bold transition-all cursor-pointer">
+                  Bulk Delete
+                </button>
+                <button (click)="clearSelection()" class="px-3.5 py-1.5 bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 rounded-lg font-mono font-bold transition-all cursor-pointer">
+                  Clear Selection
+                </button>
+              </div>
+            </div>
+          }
+
           <!-- Transactions list -->
           <div class="glass-card rounded-2xl overflow-hidden border border-[var(--card-border)] bg-[#121620]">
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs font-sans">
                 <thead>
                   <tr class="border-b border-white/5 text-slate-500 font-mono font-bold uppercase tracking-wider">
-                    <th class="p-4 pl-6">Date</th>
-                    <th class="p-4">Account</th>
-                    <th class="p-4">Category</th>
-                    <th class="p-4">Subcategory</th>
-                    <th class="p-4">Note</th>
-                    <th class="p-4 text-right pr-6">Amount</th>
+                    <th class="p-4 pl-6 w-10">
+                      <input type="checkbox" [checked]="areAllVisibleTxsSelected()" (change)="toggleAllVisibleTxs($event)" class="accent-[#10b981] cursor-pointer" />
+                    </th>
+                    <th class="p-4">
+                      DATE <mat-icon class="align-middle scale-75 text-[#10b981]">arrow_downward</mat-icon>
+                    </th>
+                    <th class="p-4">CATEGORY</th>
+                    <th class="p-4">AMOUNT</th>
+                    <th class="p-4">DESCRIPTION</th>
+                    <th class="p-4">ACCOUNT</th>
+                    <th class="p-4 text-right pr-6">ACTIONS</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (tx of filteredTransactions(); track tx.id) {
                     <tr class="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
-                      <td class="p-4 pl-6 text-slate-400 font-mono">{{ tx.createdAt.split('T')[0] }}</td>
-                      <td class="p-4 text-slate-300">{{ tx.accountSource }}</td>
-                      <td class="p-4 text-slate-300">{{ tx.category }}</td>
-                      <td class="p-4 text-slate-400 font-mono">{{ tx.subcategory || '-' }}</td>
-                      <td class="p-4 text-slate-400 italic max-w-xs truncate">{{ tx.note || 'No description' }}</td>
-                      <td [class]="'p-4 text-right pr-6 font-mono font-bold ' + (tx.flowDirection === 'Income' ? 'text-emerald-400' : tx.flowDirection === 'Transfer' ? 'text-blue-400' : 'text-rose-400')">
-                        {{ tx.flowDirection === 'Income' ? '+' : '-' }}₹{{ tx.amount.toLocaleString('en-IN') }}
+                      <td class="p-4 pl-6 w-10">
+                        <input type="checkbox" [checked]="isTxSelected(tx.id)" (change)="toggleTxSelection(tx.id)" class="accent-[#10b981] cursor-pointer" />
+                      </td>
+                      <td class="p-4 text-slate-300 font-mono">{{ tx.period ? (tx.period | date:'dd MMM yyyy') : (tx.createdAt | date:'dd MMM yyyy') }}</td>
+                      <td class="p-4">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider {{ getCategoryColorClass(tx.category) }}">
+                          <mat-icon class="scale-75 -ml-1">{{ getCategoryIcon(tx.category) }}</mat-icon>
+                          {{ tx.category }}
+                        </span>
+                      </td>
+                      <td [class]="'p-4 font-mono font-bold ' + (tx.flowDirection === 'Income' ? 'text-[#34d399]' : tx.flowDirection === 'Transfer' ? 'text-blue-400' : 'text-rose-500')">
+                        @if (wealthService.isPrivacyModeActive()) {
+                          {{ tx.flowDirection === 'Income' ? '+' : tx.flowDirection === 'Transfer' ? '' : '-' }}{{ getAmountMask(tx.amount) }}
+                        } @else {
+                          {{ tx.flowDirection === 'Income' ? '+' : tx.flowDirection === 'Transfer' ? '' : '-' }}₹{{ tx.amount.toLocaleString('en-IN') }}
+                        }
+                      </td>
+                      <td class="p-4">
+                        <div class="text-slate-300 font-bold font-sans">{{ tx.note }}</div>
+                        @if (tx.subcategory) {
+                          <div class="text-[10px] text-slate-500 font-mono mt-0.5">{{ tx.subcategory }}</div>
+                        }
+                      </td>
+                      <td class="p-4 text-slate-300">
+                        @if (tx.flowDirection === 'Transfer') {
+                          <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center gap-1 text-[11px] text-slate-400">
+                              <mat-icon class="scale-75 text-slate-500">{{ getAccountIcon(tx.accountSource) }}</mat-icon>
+                              {{ tx.accountSource }}
+                            </span>
+                            <mat-icon class="scale-75 text-slate-500">arrow_right_alt</mat-icon>
+                            <span class="inline-flex items-center gap-1 text-[11px] text-slate-400">
+                              <mat-icon class="scale-75 text-slate-500">{{ getAccountIcon(getDestinationAccount(tx)) }}</mat-icon>
+                              {{ getDestinationAccount(tx) }}
+                            </span>
+                          </div>
+                        } @else {
+                          <span class="inline-flex items-center gap-1 text-[11px]">
+                            <mat-icon class="scale-75 text-slate-500">{{ getAccountIcon(tx.accountSource) }}</mat-icon>
+                            {{ tx.accountSource }}
+                          </span>
+                        }
+                      </td>
+                      <td class="p-4 text-right pr-6 flex justify-end gap-2">
+                        <button (click)="openEditTxModal(tx)" class="text-cyan-400 hover:text-cyan-300 transition-colors cursor-pointer" title="Edit Record">
+                          <mat-icon class="scale-75">edit</mat-icon>
+                        </button>
+                        <button (click)="deleteTransaction(tx.id)" class="text-rose-500 hover:text-rose-400 transition-colors cursor-pointer" title="Delete Record">
+                          <mat-icon class="scale-75">delete_outline</mat-icon>
+                        </button>
                       </td>
                     </tr>
                   } @empty {
                     <tr>
-                      <td colspan="6" class="p-8 text-center text-slate-500">No matching transactions found.</td>
+                      <td colspan="7" class="p-8 text-center text-slate-500">No matching transactions found.</td>
                     </tr>
                   }
                 </tbody>
@@ -264,8 +521,11 @@ import {DonutChartComponent} from '../../donut-chart';
                       <td class="p-4 font-mono font-bold text-slate-200">
                         ₹{{ Math.abs(acc.startingBalance).toLocaleString('en-IN') }}
                       </td>
-                      <td class="p-4 text-right pr-6">
-                        <button (click)="deleteAccount(acc.id)" class="text-rose-500 hover:text-rose-400 transition-colors cursor-pointer">
+                      <td class="p-4 text-right pr-6 flex justify-end gap-2">
+                        <button (click)="openEditAccountModal(acc)" class="text-cyan-400 hover:text-cyan-300 transition-colors cursor-pointer" title="Edit Account">
+                          <mat-icon class="scale-75">edit</mat-icon>
+                        </button>
+                        <button (click)="deleteAccount(acc.id)" class="text-rose-500 hover:text-rose-400 transition-colors cursor-pointer" title="Delete Account">
                           <mat-icon class="scale-75">delete_outline</mat-icon>
                         </button>
                       </td>
@@ -457,7 +717,7 @@ import {DonutChartComponent} from '../../donut-chart';
         <div class="fixed inset-0 bg-[#080b11] z-50 flex items-center justify-center p-4">
           <div class="glass-card rounded-2xl max-w-md w-full p-6 space-y-4 border border-white/15 animate-fade-in bg-[#121620]">
             <div class="flex items-center justify-between border-b border-white/5 pb-2">
-              <h3 class="text-base font-bold text-white font-display">New Transaction Record</h3>
+              <h3 class="text-base font-bold text-white font-display">{{ editingTxId ? 'Edit Transaction Record' : 'New Transaction Record' }}</h3>
               <button (click)="showAddTxModal.set(false)" class="text-slate-400 hover:text-white transition-colors cursor-pointer">
                 <mat-icon class="scale-90">close</mat-icon>
               </button>
@@ -517,7 +777,7 @@ import {DonutChartComponent} from '../../donut-chart';
                 Cancel
               </button>
               <button (click)="createTransaction()" class="flex-1 py-2.5 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl transition-all cursor-pointer shadow-md shadow-cyan-400/10">
-                Save Record
+                {{ editingTxId ? 'Update Record' : 'Save Record' }}
               </button>
             </div>
           </div>
@@ -579,7 +839,7 @@ import {DonutChartComponent} from '../../donut-chart';
         <div class="fixed inset-0 bg-[#080b11] z-50 flex items-center justify-center p-4">
           <div class="glass-card rounded-2xl max-w-md w-full p-6 space-y-4 border border-white/15 animate-fade-in bg-[#121620] overflow-y-auto max-h-[90vh]">
             <div class="flex items-center justify-between border-b border-white/5 pb-2">
-              <h3 class="text-base font-bold text-white font-display">Add New Account</h3>
+              <h3 class="text-base font-bold text-white font-display">{{ editingAccountId ? 'Edit Account' : 'Add New Account' }}</h3>
               <button (click)="showAddAccountModal.set(false)" class="text-slate-400 hover:text-white transition-colors cursor-pointer">
                 <mat-icon class="scale-90">close</mat-icon>
               </button>
@@ -630,9 +890,328 @@ import {DonutChartComponent} from '../../donut-chart';
                 Cancel
               </button>
               <button (click)="saveNewAccount()" class="flex-1 py-2.5 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl transition-all cursor-pointer shadow-md shadow-cyan-400/10">
-                Save Account
+                {{ editingAccountId ? 'Update Account' : 'Save Account' }}
               </button>
             </div>
+          </div>
+        </div>
+      }
+
+      <!-- Bulk Edit Modal Overlay -->
+      @if (showBulkEditModal()) {
+        <div class="fixed inset-0 bg-[#080b11] z-50 flex items-center justify-center p-4">
+          <div class="glass-card rounded-2xl max-w-md w-full p-6 space-y-4 border border-white/15 animate-fade-in bg-[#121620]">
+            <div class="flex items-center justify-between border-b border-white/5 pb-2">
+              <h3 class="text-base font-bold text-white font-display">Bulk Edit Transactions</h3>
+              <button (click)="showBulkEditModal.set(false)" class="text-slate-400 hover:text-white transition-colors cursor-pointer">
+                <mat-icon class="scale-90">close</mat-icon>
+              </button>
+            </div>
+
+            <div class="space-y-4 text-xs font-sans">
+              <p class="text-slate-400 font-mono">Modifying <span class="text-cyan-400 font-bold">{{ selectedTxIds().size }}</span> selected transactions.</p>
+
+              <!-- Bulk Account -->
+              <div class="space-y-1.5 border-t border-white/5 pt-3">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" [(ngModel)]="bulkUpdateAccount" class="accent-cyan-400 scale-90" />
+                  <span class="text-[10px] text-slate-400 uppercase tracking-wider font-mono font-bold">Update Account</span>
+                </label>
+                @if (bulkUpdateAccount) {
+                  <select [(ngModel)]="bulkAccount" class="w-full glass-input rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-cyan-400 bg-[#080b11] border border-white/10 mt-1">
+                    @for (acc of wealthService.accounts(); track acc.id) {
+                      <option [value]="acc.name">{{ acc.name }}</option>
+                    }
+                  </select>
+                }
+              </div>
+
+              <!-- Bulk Flow Direction -->
+              <div class="space-y-1.5 border-t border-white/5 pt-3">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" [(ngModel)]="bulkUpdateFlow" class="accent-cyan-400 scale-90" />
+                  <span class="text-[10px] text-slate-400 uppercase tracking-wider font-mono font-bold">Update Direction</span>
+                </label>
+                @if (bulkUpdateFlow) {
+                  <select [(ngModel)]="bulkFlow" class="w-full glass-input rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-cyan-400 bg-[#080b11] border border-white/10 mt-1">
+                    <option value="Exp.">Expense</option>
+                    <option value="Income">Income</option>
+                    <option value="Transfer">Transfer</option>
+                  </select>
+                }
+              </div>
+
+              <!-- Bulk Category -->
+              <div class="space-y-1.5 border-t border-white/5 pt-3">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" [(ngModel)]="bulkUpdateCategory" class="accent-cyan-400 scale-90" />
+                  <span class="text-[10px] text-slate-400 uppercase tracking-wider font-mono font-bold">Update Category</span>
+                </label>
+                @if (bulkUpdateCategory) {
+                  <div class="grid grid-cols-2 gap-2 mt-1">
+                    <select [(ngModel)]="bulkCategory" (change)="onBulkCategoryChange()" class="w-full glass-input rounded-xl px-3 py-2 text-white focus:outline-none bg-[#080b11] border border-white/10">
+                      @for (cat of getBulkAvailableCategories(); track cat) {
+                        <option [value]="cat">{{ cat }}</option>
+                      }
+                    </select>
+                    <select [(ngModel)]="bulkSubcategory" class="w-full glass-input rounded-xl px-3 py-2 text-white focus:outline-none bg-[#080b11] border border-white/10">
+                      @for (sub of getBulkAvailableSubcategories(); track sub) {
+                        <option [value]="sub">{{ sub }}</option>
+                      }
+                    </select>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="pt-2 flex gap-3">
+              <button (click)="showBulkEditModal.set(false)" class="flex-1 py-2.5 rounded-xl border border-white/10 hover:bg-white/5 text-slate-300 font-bold transition-all cursor-pointer">
+                Cancel
+              </button>
+              <button (click)="executeBulkEdit()" class="flex-1 py-2.5 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl transition-all cursor-pointer shadow-md shadow-cyan-400/10">
+                Apply Changes
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- CSV IMPORT WIZARD MODAL -->
+      @if (showCsvImportWizard()) {
+        <div class="fixed inset-0 bg-[#080b11]/80 backdrop-blur-md flex items-center justify-center z-50 p-4 overflow-y-auto">
+          <div class="glass-card rounded-2xl w-full max-w-4xl border border-white/10 bg-[#0c1017]/95 p-6 md:p-8 space-y-6 shadow-2xl my-8">
+            
+            <!-- Wizard Header -->
+            <div class="flex items-center justify-between pb-4 border-b border-white/5">
+              <div>
+                <h3 class="text-lg font-bold text-white font-display">CSV Import Workspace</h3>
+                <p class="text-xs text-slate-400">Map and resolve accounts & categories before ledger ingestion</p>
+              </div>
+              <button (click)="showCsvImportWizard.set(false)" class="p-1.5 hover:bg-white/5 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+
+            <!-- Wizard Steps Progress Bar -->
+            <div class="grid grid-cols-3 gap-2 text-center text-xs font-mono">
+              <div [class]="'pb-2 border-b-2 transition-all ' + (wizardStep() >= 1 ? 'border-cyan-400 text-cyan-400 font-bold' : 'border-white/5 text-slate-500')">
+                1. Resolve Accounts
+              </div>
+              <div [class]="'pb-2 border-b-2 transition-all ' + (wizardStep() >= 2 ? 'border-cyan-400 text-cyan-400 font-bold' : 'border-white/5 text-slate-500')">
+                2. Resolve Categories
+              </div>
+              <div [class]="'pb-2 border-b-2 transition-all ' + (wizardStep() >= 3 ? 'border-cyan-400 text-cyan-400 font-bold' : 'border-white/5 text-slate-500')">
+                3. Ingestion Preview
+              </div>
+            </div>
+
+            <!-- STEP 1: RESOLVE ACCOUNTS -->
+            @if (wizardStep() === 1) {
+              <div class="space-y-4">
+                <div class="bg-cyan-500/5 border border-cyan-500/10 rounded-xl p-3 text-xs text-cyan-400 flex items-center gap-2">
+                  <mat-icon class="text-sm">info</mat-icon>
+                  <span>We found the following unique accounts in your CSV. Map them to existing ledger accounts or define new ones under Assets / Liabilities.</span>
+                </div>
+
+                <div class="overflow-x-auto max-h-96 border border-white/5 rounded-xl">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr class="bg-white/5 text-slate-400 uppercase font-mono tracking-wider border-b border-white/5">
+                        <th class="p-3">CSV Account Name</th>
+                        <th class="p-3">Confirm / Status</th>
+                        <th class="p-3">Mapped/New Name</th>
+                        <th class="p-3">Class</th>
+                        <th class="p-3">Asset/Liab Category</th>
+                        <th class="p-3">Type</th>
+                        <th class="p-3 text-right">Starting Bal (₹)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (acc of csvUniqueAccounts(); track acc.csvName) {
+                        <tr class="border-b border-white/5 hover:bg-white/[0.01]">
+                          <td class="p-3 font-mono text-slate-300 font-bold">{{ acc.csvName }}</td>
+                          <td class="p-3 font-sans">
+                            @if (acc.exists) {
+                              <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-semibold text-[10px]">Matches Existing</span>
+                            } @else {
+                              <label class="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" [(ngModel)]="acc.confirmAdd" class="accent-cyan-400 scale-90" />
+                                <span class="text-[11px] text-cyan-400 font-bold">Add Account</span>
+                              </label>
+                            }
+                          </td>
+                          <td class="p-3">
+                            <input type="text" [(ngModel)]="acc.mappedName" class="px-2 py-1 bg-white/5 border border-white/10 rounded text-xs text-white focus:outline-none focus:border-cyan-400 w-32 bg-[#080b11]" />
+                          </td>
+                          <td class="p-3">
+                            <select [(ngModel)]="acc.accountClass" [disabled]="acc.exists" (change)="onMappingClassChange(acc)" class="px-1.5 py-1 bg-[#080b11] border border-white/10 rounded text-xs text-white focus:outline-none focus:border-cyan-400">
+                              <option value="assets">Assets</option>
+                              <option value="liabilities">Liabilities</option>
+                            </select>
+                          </td>
+                          <td class="p-3">
+                            <select [(ngModel)]="acc.majorCategory" [disabled]="acc.exists" (change)="onMappingMajorChange(acc)" class="px-1.5 py-1 bg-[#080b11] border border-white/10 rounded text-xs text-white focus:outline-none focus:border-cyan-400 w-32">
+                              @for (major of getAccountMajorsForClass(acc.accountClass); track major) {
+                                <option [value]="major">{{ major }}</option>
+                              }
+                            </select>
+                          </td>
+                          <td class="p-3">
+                            <select [(ngModel)]="acc.type" [disabled]="acc.exists" class="px-1.5 py-1 bg-[#080b11] border border-white/10 rounded text-xs text-white focus:outline-none focus:border-cyan-400 w-32">
+                              @for (t of getAccountTypesForMajor(acc.accountClass, acc.majorCategory); track t) {
+                                <option [value]="t">{{ t }}</option>
+                              }
+                            </select>
+                          </td>
+                          <td class="p-3 text-right">
+                            <input type="number" [(ngModel)]="acc.startingBalance" [disabled]="acc.exists" class="px-2 py-1 bg-white/5 border border-white/10 rounded text-xs text-white text-right focus:outline-none w-16 bg-[#080b11]" />
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="flex justify-end pt-4">
+                  <button (click)="csvTransactions().length > 0 ? wizardStep.set(2) : wizardStep.set(3)" class="px-5 py-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl text-xs font-mono transition-all flex items-center gap-1.5 cursor-pointer">
+                    {{ csvTransactions().length > 0 ? 'Next: Resolve Categories' : 'Next: Preview Ingestion' }} <mat-icon class="scale-75">arrow_forward</mat-icon>
+                  </button>
+                </div>
+              </div>
+            }
+
+            <!-- STEP 2: RESOLVE CATEGORIES -->
+            @if (wizardStep() === 2) {
+              <div class="space-y-4">
+                <div class="bg-cyan-500/5 border border-cyan-500/10 rounded-xl p-3 text-xs text-cyan-400 flex items-center gap-2">
+                  <mat-icon class="text-sm">info</mat-icon>
+                  <span>Resolve categories found in the CSV. Map them to existing app categories/subcategories, or create new ones.</span>
+                </div>
+
+                <div class="overflow-x-auto max-h-96 border border-white/5 rounded-xl">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr class="bg-white/5 text-slate-400 uppercase font-mono tracking-wider border-b border-white/5">
+                        <th class="p-3">CSV Category</th>
+                        <th class="p-3">Action</th>
+                        <th class="p-3">App Category</th>
+                        <th class="p-3">App Subcategory / Name</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (cat of csvUniqueCategories(); track cat.csvName) {
+                        <tr [class]="'border-b border-white/5 hover:bg-white/[0.01] ' + (cat.unresolved ? 'bg-amber-400/[0.02]' : '')">
+                          <td class="p-3">
+                            <span class="font-mono text-slate-300 font-bold">{{ cat.csvName }}</span>
+                            @if (cat.unresolved) {
+                              <span class="text-[9px] text-amber-400 font-bold block mt-0.5">⚠️ Unresolved. Please select mapping.</span>
+                            }
+                          </td>
+                          <td class="p-3">
+                            <select [(ngModel)]="cat.action" (change)="cat.unresolved = false" class="px-2 py-1 bg-[#080b11] border border-white/10 rounded text-xs text-white focus:outline-none focus:border-cyan-400">
+                              <option value="map">Map to Existing</option>
+                              <option value="create_sub">Create as New Subcategory</option>
+                              <option value="create_cat">Create as New Category</option>
+                            </select>
+                          </td>
+                          <td class="p-3">
+                            @if (cat.action === 'create_cat') {
+                              <input type="text" [(ngModel)]="cat.newCategoryName" (ngModelChange)="cat.unresolved = false" placeholder="New Category Name" class="px-2 py-1 bg-[#080b11] border border-white/10 rounded text-xs text-white w-44" />
+                            } @else {
+                              <select [(ngModel)]="cat.mappedCategory" (change)="cat.unresolved = false" class="px-2 py-1 bg-[#080b11] border border-white/10 rounded text-xs text-white focus:outline-none focus:border-cyan-400 w-44">
+                                @for (appCat of getAppExpenseAndIncomeCategories(); track appCat) {
+                                  <option [value]="appCat">{{ appCat }}</option>
+                                }
+                              </select>
+                            }
+                          </td>
+                          <td class="p-3">
+                            @if (cat.action === 'map') {
+                              <select [(ngModel)]="cat.mappedSubcategory" (change)="cat.unresolved = false" class="px-2 py-1 bg-[#080b11] border border-white/10 rounded text-xs text-white focus:outline-none focus:border-cyan-400 w-44">
+                                @for (sub of getAppSubcategoriesForCategory(cat.mappedCategory); track sub) {
+                                  <option [value]="sub">{{ sub }}</option>
+                                }
+                              </select>
+                            } @else {
+                              <input type="text" [(ngModel)]="cat.newSubcategoryName" (ngModelChange)="cat.unresolved = false" placeholder="New Subcategory Name" class="px-2 py-1 bg-[#080b11] border border-white/10 rounded text-xs text-white w-44" />
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="flex justify-between pt-4">
+                  <button (click)="wizardStep.set(1)" class="px-4 py-2 border border-white/10 hover:bg-white/5 text-slate-300 font-bold rounded-xl text-xs font-mono transition-all flex items-center gap-1.5 cursor-pointer">
+                    <mat-icon class="scale-75">arrow_back</mat-icon> Back to Accounts
+                  </button>
+                  <button (click)="goToStep3()" class="px-5 py-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl text-xs font-mono transition-all flex items-center gap-1.5 cursor-pointer">
+                    Next: Preview Ingestion <mat-icon class="scale-75">arrow_forward</mat-icon>
+                  </button>
+                </div>
+              </div>
+            }
+
+            <!-- STEP 3: PREVIEW & INGEST -->
+            @if (wizardStep() === 3) {
+              <div class="space-y-4">
+                <div class="bg-cyan-500/5 border border-cyan-500/10 rounded-xl p-3 text-xs text-cyan-400">
+                  <span class="font-bold">Total ingestion queue:</span> {{ csvTransactions().length }} transactions ready for ledger mapping.
+                </div>
+
+                <div class="text-xs text-slate-400 font-mono">Transactions Preview (first 10 records):</div>
+                <div class="overflow-x-auto max-h-72 border border-white/5 rounded-xl">
+                  <table class="w-full text-left border-collapse text-xs font-mono">
+                    <thead>
+                      <tr class="bg-white/5 text-slate-400 uppercase tracking-wider border-b border-white/5">
+                        <th class="p-3">Date</th>
+                        <th class="p-3">Type</th>
+                        <th class="p-3">From Account</th>
+                        <th class="p-3">To Account</th>
+                        <th class="p-3">Category / Sub</th>
+                        <th class="p-3">Description</th>
+                        <th class="p-3 text-right">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (tx of getPreviewTransactions(); track tx.id) {
+                        <tr class="border-b border-white/5 hover:bg-white/[0.01]">
+                          <td class="p-3 text-slate-400">{{ tx.period.split('T')[0] }}</td>
+                          <td class="p-3">
+                            <span [class]="'px-1.5 py-0.5 rounded text-[10px] font-bold ' + 
+                              (tx.flowDirection === 'Income' ? 'bg-emerald-500/10 text-emerald-400' : 
+                               tx.flowDirection === 'Transfer' ? 'bg-blue-500/10 text-blue-400' : 'bg-rose-500/10 text-rose-400')">
+                              {{ tx.flowDirection }}
+                            </span>
+                          </td>
+                          <td class="p-3 text-slate-300">{{ tx.accountSource }}</td>
+                          <td class="p-3 text-slate-300">{{ tx.transferTo || '-' }}</td>
+                          <td class="p-3 text-slate-300">{{ tx.category }} <span class="text-slate-500">/ {{ tx.subcategory }}</span></td>
+                          <td class="p-3 text-slate-400 truncate max-w-xs">{{ tx.note }}</td>
+                          <td class="p-3 text-right text-slate-200 font-bold">₹{{ tx.amount.toLocaleString('en-IN') }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="flex justify-between pt-4">
+                  <button (click)="csvTransactions().length > 0 ? wizardStep.set(2) : wizardStep.set(1)" [disabled]="isImporting()" class="px-4 py-2 border border-white/10 hover:bg-white/5 text-slate-300 font-bold rounded-xl text-xs font-mono transition-all flex items-center gap-1.5 cursor-pointer">
+                    <mat-icon class="scale-75">arrow_back</mat-icon> {{ csvTransactions().length > 0 ? 'Back to Categories' : 'Back to Accounts' }}
+                  </button>
+                  <button (click)="executeFinalImport()" [disabled]="isImporting()" class="px-5 py-2.5 bg-gradient-to-r from-cyan-400 to-teal-400 hover:opacity-90 text-slate-950 font-bold rounded-xl text-xs font-mono transition-all flex items-center gap-1.5 cursor-pointer shadow-md shadow-cyan-400/20">
+                    @if (isImporting()) {
+                      <div class="h-3 w-3 border-2 border-slate-950 border-t-transparent rounded-full animate-spin mr-1"></div>
+                      Processing...
+                    } @else {
+                      <mat-icon class="scale-75">publish</mat-icon> Confirm & Import Ingestion
+                    }
+                  </button>
+                </div>
+              </div>
+            }
+
           </div>
         </div>
       }
@@ -644,15 +1223,50 @@ export class LedgerBookComponent {
   wealthService = inject(WealthService);
   authService = inject(AuthService);
   importService = inject(ImportService);
+  aiService = inject(AIService);
   Math = Math;
 
+  applyBudgetRecommendation(rec: any) {
+    if (!rec.category) return;
+    this.ledgerService.categoryBudgets.update(budgets => {
+      const updated = {
+        ...budgets,
+        [rec.category]: Number(rec.value)
+      };
+      this.wealthService.saveUserProfile({ categoryBudgets: updated });
+      return updated;
+    });
+    this.aiService.pendingRecommendation.set(null);
+  }
+
   activeMainTab = signal<'transaction' | 'budget' | 'account' | 'insight'>('transaction');
-  activeTxSubTab = signal<'Income' | 'Exp.' | 'Transfer'>('Exp.');
+  activeTxSubTab = signal<'Income' | 'Exp.' | 'Transfer' | 'All'>('Exp.');
+
+  showCsvImportWizard = signal<boolean>(false);
+  wizardStep = signal<number>(1);
+  csvTransactions = signal<any[]>([]);
+  csvUniqueAccounts = signal<CSVAccountMapping[]>([]);
+  csvUniqueCategories = signal<CSVCategoryMapping[]>([]);
+  isImporting = signal<boolean>(false);
 
   showSmsParser = signal<boolean>(false);
   showAddTxModal = signal<boolean>(false);
   showAddBudgetModal = signal<boolean>(false);
   showAddAccountModal = signal<boolean>(false);
+
+  editingTxId: string | null = null;
+  editingAccountId: string | null = null;
+
+  selectedTxIds = signal<Set<string>>(new Set());
+  showBulkEditModal = signal<boolean>(false);
+  
+  bulkUpdateAccount = false;
+  bulkAccount = 'Cash';
+  bulkUpdateFlow = false;
+  bulkFlow: 'Income' | 'Exp.' | 'Transfer' = 'Exp.';
+  bulkUpdateCategory = false;
+  bulkCategory = 'Food';
+  bulkSubcategory = 'General';
 
   // SMS Parser
   smsInputText = '';
@@ -680,16 +1294,58 @@ export class LedgerBookComponent {
 
   // Account Form fields
   newAccountName = '';
-  newAccountClass = 'assets';
+  newAccountClass: 'assets' | 'liabilities' = 'assets';
   newAccountMajor = '';
   newAccountType = '';
   newAccountBalance = 0;
 
   // Tab Filtering for transactions
   filteredTransactions = computed(() => {
-    const list = this.ledgerService.transactions();
+    let list = this.ledgerService.transactions();
     const flow = this.activeTxSubTab();
-    return list.filter(t => t.flowDirection === flow);
+
+    // Sort transactions by date descending by default
+    list = [...list].sort((a, b) => {
+      const dateA = new Date(a.period || a.createdAt).getTime();
+      const dateB = new Date(b.period || b.createdAt).getTime();
+      return dateB - dateA;
+    });
+
+    if (flow !== 'All') {
+      list = list.filter(t => t.flowDirection === flow);
+    }
+
+    const search = this.searchQuerySignal().toLowerCase().trim();
+    if (search) {
+      list = list.filter(t => 
+        (t.note && t.note.toLowerCase().includes(search)) ||
+        (t.category && t.category.toLowerCase().includes(search)) ||
+        (t.subcategory && t.subcategory.toLowerCase().includes(search)) ||
+        (t.accountSource && t.accountSource.toLowerCase().includes(search))
+      );
+    }
+
+    const accName = this.filterAccountNameSignal();
+    if (accName !== 'All') {
+      list = list.filter(t => t.accountSource === accName || (t.flowDirection === 'Transfer' && this.getDestinationAccount(t) === accName));
+    }
+
+    const timeframe = this.filterTimeframeSignal();
+    if (timeframe === 'This Month') {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth();
+      list = list.filter(t => {
+        const d = new Date(t.period || t.createdAt);
+        return d.getFullYear() === y && d.getMonth() === m;
+      });
+    } else if (timeframe === '3 Months') {
+      const limit = new Date();
+      limit.setMonth(limit.getMonth() - 3);
+      list = list.filter(t => new Date(t.period || t.createdAt) >= limit);
+    }
+
+    return list;
   });
 
   applySmsPreset(text: string) {
@@ -724,13 +1380,149 @@ export class LedgerBookComponent {
     this.onCategoryChange();
   }
 
+  toggleTxSelection(id: string) {
+    this.selectedTxIds.update(set => {
+      const newSet = new Set(set);
+      if (newSet.has(id)) newSet.delete(id);
+      else newSet.add(id);
+      return newSet;
+    });
+  }
+
+  isTxSelected(id: string): boolean {
+    return this.selectedTxIds().has(id);
+  }
+
+  toggleAllVisibleTxs(event: any) {
+    const checked = event.target.checked;
+    const visible = this.filteredTransactions();
+    this.selectedTxIds.update(set => {
+      const newSet = new Set(set);
+      for (const tx of visible) {
+        if (checked) newSet.add(tx.id);
+        else newSet.delete(tx.id);
+      }
+      return newSet;
+    });
+  }
+
+  areAllVisibleTxsSelected(): boolean {
+    const visible = this.filteredTransactions();
+    if (visible.length === 0) return false;
+    const current = this.selectedTxIds();
+    return visible.every(tx => current.has(tx.id));
+  }
+
+  async deleteSelectedTransactions() {
+    const ids = Array.from(this.selectedTxIds());
+    if (ids.length === 0) return;
+    if (confirm(`Are you sure you want to delete all ${ids.length} selected transactions?`)) {
+      this.isImporting.set(true);
+      console.log(`[FRONTEND_LOG] Batch deleting transactions:`, ids);
+      try {
+        await this.ledgerService.deleteTransactionsBatch(ids);
+        this.selectedTxIds.set(new Set());
+      } catch (e: any) {
+        alert(`Failed to delete transactions: ${e.message}`);
+      } finally {
+        this.isImporting.set(false);
+      }
+    }
+  }
+
+  clearSelection() {
+    this.selectedTxIds.set(new Set());
+  }
+
+  openBulkEditModal() {
+    this.bulkUpdateAccount = false;
+    const accs = this.wealthService.accounts();
+    this.bulkAccount = accs[0] ? accs[0].name : 'Cash';
+    this.bulkUpdateFlow = false;
+    this.bulkFlow = 'Exp.';
+    this.bulkUpdateCategory = false;
+    this.bulkCategory = 'Food';
+    this.onBulkCategoryChange();
+    this.showBulkEditModal.set(true);
+  }
+
+  getBulkAvailableCategories(): string[] {
+    const cats = this.wealthService.customCategories();
+    const tree = this.bulkFlow === 'Income' ? cats.income : cats.expense;
+    return Object.keys(tree || {});
+  }
+
+  getBulkAvailableSubcategories(): string[] {
+    const cats = this.wealthService.customCategories();
+    const tree = this.bulkFlow === 'Income' ? cats.income : cats.expense;
+    return (tree || {})[this.bulkCategory] || [];
+  }
+
+  onBulkCategoryChange() {
+    const subs = this.getBulkAvailableSubcategories();
+    this.bulkSubcategory = subs[0] || 'General';
+  }
+
+  async executeBulkEdit() {
+    const ids = Array.from(this.selectedTxIds());
+    if (ids.length === 0) return;
+
+    const updates: any = {};
+    if (this.bulkUpdateAccount) updates.account_source = this.bulkAccount;
+    if (this.bulkUpdateFlow) updates.flow_direction = this.bulkFlow;
+    if (this.bulkUpdateCategory) {
+      updates.category = this.bulkCategory;
+      updates.subcategory = this.bulkSubcategory;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      alert('Please check at least one field checkbox to update.');
+      return;
+    }
+
+    this.isImporting.set(true);
+    console.log(`[FRONTEND_LOG] Batch updating transactions:`, ids, `with updates:`, updates);
+    try {
+      const success = await this.ledgerService.updateTransactionsBatch(ids, updates);
+      if (success) {
+        this.selectedTxIds.set(new Set());
+        this.showBulkEditModal.set(false);
+      } else {
+        alert('Failed to update transactions.');
+      }
+    } catch (e: any) {
+      alert(`Error during bulk update: ${e.message}`);
+    } finally {
+      this.isImporting.set(false);
+    }
+  }
+
   openAddTxModal() {
+    this.editingTxId = null;
     const accs = this.wealthService.accounts();
     if (accs.length > 0) this.txAccount = accs[0].name;
     this.changeFlow('Exp.');
     this.txAmount = null;
     this.txNote = '';
     this.showAddTxModal.set(true);
+  }
+
+  openEditTxModal(tx: any) {
+    this.editingTxId = tx.id;
+    this.txAccount = tx.accountSource;
+    this.txFlow.set(tx.flowDirection);
+    this.txCategory = tx.category;
+    this.txSubcategory = tx.subcategory;
+    this.txNote = tx.note;
+    this.txAmount = tx.amount;
+    this.showAddTxModal.set(true);
+  }
+
+  async deleteTransaction(id: string) {
+    if (confirm('Are you sure you want to delete this transaction record?')) {
+      console.log(`[FRONTEND_LOG] Deleting transaction with ID: ${id}`);
+      await this.ledgerService.deleteTransaction(id);
+    }
   }
 
   async parseSMS() {
@@ -761,20 +1553,41 @@ export class LedgerBookComponent {
     this.showSmsParser.set(false);
   }
 
-  createTransaction() {
+  async createTransaction() {
     if (!this.txAmount || this.txAmount <= 0) return;
-    this.ledgerService.addTransaction({
-      id: `tx-${Date.now()}`,
-      accountSource: this.txAccount,
-      category: this.txCategory,
-      subcategory: this.txSubcategory || 'General',
-      note: this.txNote,
-      amount: this.txAmount,
-      flowDirection: this.txFlow(),
-      createdAt: new Date().toISOString()
-    });
+
+    if (this.editingTxId) {
+      const existing = this.ledgerService.transactions().find(t => t.id === this.editingTxId);
+      const period = existing ? existing.period : new Date().toISOString();
+      const payload = {
+        period,
+        account_source: this.txAccount,
+        category: this.txCategory,
+        subcategory: this.txSubcategory || 'General',
+        note: this.txNote,
+        amount: this.txAmount,
+        flow_direction: this.txFlow()
+      };
+      console.log(`[FRONTEND_LOG] Updating transaction ${this.editingTxId} with:`, payload);
+      await this.ledgerService.updateTransaction(this.editingTxId, payload);
+    } else {
+      const newTx = {
+        id: `tx-${Date.now()}`,
+        accountSource: this.txAccount,
+        category: this.txCategory,
+        subcategory: this.txSubcategory || 'General',
+        note: this.txNote,
+        amount: this.txAmount,
+        flowDirection: this.txFlow(),
+        createdAt: new Date().toISOString()
+      };
+      console.log(`[FRONTEND_LOG] Creating new transaction record:`, newTx);
+      await this.ledgerService.addTransaction(newTx);
+    }
+
     this.txAmount = null;
     this.txNote = '';
+    this.editingTxId = null;
     this.showAddTxModal.set(false);
   }
 
@@ -905,10 +1718,32 @@ export class LedgerBookComponent {
   }
 
   openAddAccountModal() {
+    this.editingAccountId = null;
     this.newAccountName = '';
     this.newAccountClass = 'assets';
     this.newAccountBalance = 0;
     this.onAccountClassChange();
+    this.showAddAccountModal.set(true);
+  }
+
+  openEditAccountModal(acc: Account) {
+    this.editingAccountId = acc.id;
+    this.newAccountName = acc.name;
+    this.newAccountClass = acc.category === 'Liabilities' ? 'liabilities' : 'assets';
+    this.newAccountBalance = Math.abs(acc.startingBalance);
+    
+    const tree = this.wealthService.customCategories();
+    const classTree = tree[this.newAccountClass] || {};
+    let foundMajor = '';
+    for (const major of Object.keys(classTree)) {
+      if (classTree[major].includes(acc.type)) {
+        foundMajor = major;
+        break;
+      }
+    }
+
+    this.newAccountMajor = foundMajor || Object.keys(classTree)[0] || '';
+    this.newAccountType = acc.type;
     this.showAddAccountModal.set(true);
   }
 
@@ -931,16 +1766,31 @@ export class LedgerBookComponent {
 
     const finalBalance = this.newAccountClass === 'liabilities' ? -Math.abs(this.newAccountBalance) : this.newAccountBalance;
 
-    const newAcc: Account = {
-      id: `acc-${Date.now()}`,
-      name: this.newAccountName,
-      category: mappedCategory,
-      type: this.newAccountType || 'Savings Account',
-      startingBalance: finalBalance,
-      investmentType: 'general'
-    };
+    if (this.editingAccountId) {
+      this.wealthService.accounts.update(list => list.map(a => {
+        if (a.id === this.editingAccountId) {
+          return {
+            ...a,
+            name: this.newAccountName,
+            category: mappedCategory,
+            type: this.newAccountType || 'Savings Account',
+            startingBalance: finalBalance
+          };
+        }
+        return a;
+      }));
+    } else {
+      const newAcc: Account = {
+        id: `acc-${Date.now()}`,
+        name: this.newAccountName,
+        category: mappedCategory,
+        type: this.newAccountType || 'Savings Account',
+        startingBalance: finalBalance,
+        investmentType: 'general'
+      };
+      this.wealthService.accounts.update(list => [...list, newAcc]);
+    }
 
-    this.wealthService.accounts.update(list => [...list, newAcc]);
     this.wealthService.saveUserProfile();
     this.showAddAccountModal.set(false);
   }
@@ -958,7 +1808,7 @@ export class LedgerBookComponent {
     const txs = this.ledgerService.transactions().filter(t => t.flowDirection === 'Exp.');
     if (txs.length === 0) return 'No expenses';
     const last = txs[txs.length - 1];
-    return new Date(last.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    return new Date(last.period).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
   insightsFilteredTransactions = computed(() => {
@@ -979,7 +1829,7 @@ export class LedgerBookComponent {
       cutoff = new Date(now.getFullYear(), 0, 1);
     }
 
-    return txs.filter(t => new Date(t.createdAt) >= cutoff);
+    return txs.filter(t => new Date(t.period) >= cutoff);
   });
 
   insightsTotalIncome = computed(() => {
@@ -1046,7 +1896,7 @@ export class LedgerBookComponent {
       const label = d.toLocaleString('default', { month: 'short' });
       
       const monthlyTxs = txs.filter(t => {
-        const txDate = new Date(t.createdAt);
+        const txDate = new Date(t.period);
         return txDate.getFullYear() === d.getFullYear() && txDate.getMonth() === d.getMonth();
       });
 
@@ -1096,13 +1946,361 @@ export class LedgerBookComponent {
     const reader = new FileReader();
     reader.onload = (e) => {
       const text = e.target?.result as string;
-      if (text) {
-        const count = this.importService.importTransactionsFromCSV(text);
-        this.ledgerService.loadTransactions();
-        alert(`Successfully imported ${count} transactions from CSV.`);
-      }
+      if (!text) return;
+      this.routeCSVImport(text);
+      event.target.value = '';
     };
     reader.readAsText(file);
+  }
+
+  routeCSVImport(text: string) {
+    const cleanText = text.replace(/^\uFEFF/, '');
+    const lines = cleanText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    if (lines.length === 0) return;
+    const firstLine = lines[0].toLowerCase();
+
+    if (firstLine.includes('from_account') || firstLine.includes('to_account') || firstLine.includes('description') || (firstLine.includes('date') && firstLine.includes('amount'))) {
+      console.log('[FRONTEND_LOG] Detected Transactions CSV. Routing to Transactions ingestion.');
+      this.processTransactionsCSV(cleanText);
+    } else {
+      console.log('[FRONTEND_LOG] Detected Accounts/Broker CSV. Routing to Accounts ingestion.');
+      this.processAccountsCSV(cleanText);
+    }
+  }
+
+  processTransactionsCSV(text: string) {
+    const data = this.importService.parseTransactionCSV(text);
+    if (!data) {
+      alert('Invalid CSV format. Header is expected to contain date,description,amount,currency,type,category,from_account,to_account,notes.');
+      return;
+    }
+
+    this.csvTransactions.set(data.transactions);
+
+    // 1. Resolve Accounts
+    const existingAccounts = this.wealthService.accounts();
+    const resolvedAccounts: CSVAccountMapping[] = data.uniqueAccounts.map(name => {
+      const match = existingAccounts.find(a => a.name.toLowerCase() === name.toLowerCase());
+      let accountClass: 'assets' | 'liabilities' = 'assets';
+      const nameLower = name.toLowerCase();
+
+      if (nameLower.includes('loan') || nameLower.includes('emi') || nameLower.includes('personal') || nameLower.includes('debt') || nameLower.includes('card') || nameLower.includes('cc')) {
+        accountClass = 'liabilities';
+      }
+
+      const majors = this.getAccountMajorsForClass(accountClass);
+      let majorCategory = majors[0] || '';
+      
+      if (accountClass === 'liabilities') {
+        if (nameLower.includes('card') || nameLower.includes('cc')) {
+          majorCategory = 'Credit Cards & Wallets';
+        } else {
+          majorCategory = 'Loans & Borrowings';
+        }
+      } else {
+        if (nameLower.includes('rd') || nameLower.includes('fd') || nameLower.includes('deposit') || nameLower.includes('post rd')) {
+          majorCategory = 'FD & RD';
+        } else if (nameLower.includes('chit')) {
+          majorCategory = 'Alternative Investments';
+        } else {
+          majorCategory = 'Cash & Bank';
+        }
+      }
+
+      const types = this.getAccountTypesForMajor(accountClass, majorCategory);
+      let type = types[0] || '';
+      if (nameLower.includes('rd') || nameLower.includes('post rd')) {
+        type = 'Recurring Deposit';
+      } else if (nameLower.includes('fd')) {
+        type = 'Fixed Deposit';
+      } else if (nameLower.includes('savings')) {
+        type = 'Savings Account';
+      } else if (nameLower.includes('cash')) {
+        type = 'Physical Cash';
+      } else if (nameLower.includes('chit')) {
+        type = 'Chit Funds';
+      } else if (nameLower.includes('card')) {
+        type = 'Credit Card';
+      } else if (nameLower.includes('loan')) {
+        if (nameLower.includes('car')) type = 'Auto Loan';
+        else if (nameLower.includes('home')) type = 'Home Loan';
+        else type = 'Personal Loan';
+      }
+
+      return {
+        csvName: name,
+        mappedName: match ? match.name : name,
+        accountClass: match ? (match.category === 'Liabilities' ? 'liabilities' : 'assets') : accountClass,
+        majorCategory,
+        type: match ? match.type : type,
+        startingBalance: match ? match.startingBalance : 0,
+        exists: !!match,
+        confirmAdd: !match
+      };
+    });
+    this.csvUniqueAccounts.set(resolvedAccounts);
+
+    // 2. Resolve Categories
+    const customCats = this.wealthService.customCategories();
+    const allAppCats: { [cat: string]: string[] } = {
+      ...customCats.expense,
+      ...customCats.income
+    };
+
+    const resolvedCategories: CSVCategoryMapping[] = data.uniqueCategories.map(name => {
+      let matchedCategory = '';
+      let matchedSubcategory = '';
+      let unresolved = true;
+
+      for (const catKey of Object.keys(allAppCats)) {
+        if (catKey.toLowerCase() === name.toLowerCase()) {
+          matchedCategory = catKey;
+          matchedSubcategory = allAppCats[catKey][0] || 'General';
+          unresolved = false;
+          break;
+        }
+        for (const sub of allAppCats[catKey]) {
+          if (sub.toLowerCase() === name.toLowerCase()) {
+            matchedCategory = catKey;
+            matchedSubcategory = sub;
+            unresolved = false;
+            break;
+          }
+        }
+        if (matchedCategory) break;
+      }
+
+      if (!matchedCategory) {
+        matchedCategory = Object.keys(allAppCats)[0] || 'Food';
+        matchedSubcategory = allAppCats[matchedCategory] ? (allAppCats[matchedCategory][0] || 'General') : 'General';
+        unresolved = true;
+      }
+
+      return {
+        csvName: name,
+        action: 'map',
+        mappedCategory: matchedCategory,
+        mappedSubcategory: matchedSubcategory,
+        newCategoryName: name,
+        newSubcategoryName: name,
+        unresolved
+      };
+    });
+    this.csvUniqueCategories.set(resolvedCategories);
+
+    this.wizardStep.set(1);
+    this.showCsvImportWizard.set(true);
+  }
+
+  getAccountMajorsForClass(accountClass: 'assets' | 'liabilities'): string[] {
+    const tree = this.wealthService.customCategories();
+    return Object.keys(tree[accountClass] || {});
+  }
+
+  getAccountTypesForMajor(accountClass: 'assets' | 'liabilities', major: string): string[] {
+    if (!major) return [];
+    const tree = this.wealthService.customCategories();
+    return (tree[accountClass] || {})[major] || [];
+  }
+
+  onMappingClassChange(acc: CSVAccountMapping) {
+    const majors = this.getAccountMajorsForClass(acc.accountClass);
+    acc.majorCategory = majors[0] || '';
+    this.onMappingMajorChange(acc);
+  }
+
+  onMappingMajorChange(acc: CSVAccountMapping) {
+    const types = this.getAccountTypesForMajor(acc.accountClass, acc.majorCategory);
+    acc.type = types[0] || '';
+  }
+
+  goToStep3() {
+    const unresolved = this.csvUniqueCategories().some(c => c.unresolved && c.action === 'map');
+    if (unresolved) {
+      alert('Please resolve all category selections by mapping them or creating new ones.');
+      return;
+    }
+    this.wizardStep.set(3);
+  }
+
+  getAppExpenseAndIncomeCategories(): string[] {
+    const cats = this.wealthService.customCategories();
+    return [
+      ...Object.keys(cats.expense || {}),
+      ...Object.keys(cats.income || {})
+    ];
+  }
+
+  getAppSubcategoriesForCategory(catName: string): string[] {
+    const cats = this.wealthService.customCategories();
+    const expenseSubs = (cats.expense || {})[catName] || [];
+    const incomeSubs = (cats.income || {})[catName] || [];
+    return [...expenseSubs, ...incomeSubs];
+  }
+
+  getPreviewTransactions() {
+    const rawList = this.csvTransactions().slice(0, 10);
+    const accountsMap = new Map(this.csvUniqueAccounts().map(a => [a.csvName.toLowerCase(), a.mappedName]));
+    const categoriesMap = new Map(this.csvUniqueCategories().map(c => {
+      if (c.action === 'create_cat') return [c.csvName.toLowerCase(), { category: c.newCategoryName || c.csvName, subcategory: c.newSubcategoryName || 'General' }];
+      if (c.action === 'create_sub') return [c.csvName.toLowerCase(), { category: c.mappedCategory, subcategory: c.newSubcategoryName || c.csvName }];
+      return [c.csvName.toLowerCase(), { category: c.mappedCategory, subcategory: c.mappedSubcategory }];
+    }));
+
+    return rawList.map((tx, i) => {
+      let flow: 'Income' | 'Exp.' | 'Transfer' = 'Exp.';
+      const typeStr = tx.type ? tx.type.toUpperCase() : 'OUT';
+      if (typeStr === 'IN') flow = 'Income';
+      else if (typeStr === 'TRANSFER') flow = 'Transfer';
+
+      const accountSource = flow === 'Income' ? (accountsMap.get(tx.toAccount.toLowerCase()) || tx.toAccount || 'Cash') : (accountsMap.get(tx.fromAccount.toLowerCase()) || tx.fromAccount || 'Cash');
+      const transferTo = flow === 'Transfer' ? (accountsMap.get(tx.toAccount.toLowerCase()) || tx.toAccount) : undefined;
+
+      const catInfo = categoriesMap.get(tx.category.toLowerCase()) || { category: tx.category, subcategory: tx.category };
+
+      return {
+        id: `preview-${i}`,
+        period: tx.date,
+        flowDirection: flow,
+        accountSource: accountSource || 'Cash',
+        transferTo,
+        category: catInfo.category,
+        subcategory: catInfo.subcategory,
+        note: tx.description + (tx.notes ? ` (${tx.notes})` : ''),
+        amount: tx.amount
+      };
+    });
+  }
+
+  async executeFinalImport() {
+    if (!confirm(`Are you sure you want to proceed and import all ${this.csvTransactions().length} transactions into your ledger?`)) {
+      return;
+    }
+    this.isImporting.set(true);
+    try {
+      // 1. Create new accounts if confirmed
+      const newAccountsToCreate = this.csvUniqueAccounts().filter(a => !a.exists && a.confirmAdd);
+      if (newAccountsToCreate.length > 0) {
+        const added: Account[] = newAccountsToCreate.map((a, idx) => {
+          let category: AccountCategory = 'Savings';
+          if (a.accountClass === 'liabilities') {
+            category = 'Liabilities';
+          } else {
+            const lowerMajor = a.majorCategory.toLowerCase();
+            if (lowerMajor.includes('fd') || lowerMajor.includes('rd') || lowerMajor.includes('invest') || lowerMajor.includes('alternative')) {
+              category = 'Investments';
+            } else if (lowerMajor.includes('card')) {
+              category = 'Card';
+            } else if (lowerMajor.includes('cash') || lowerMajor.includes('bank') || lowerMajor.includes('saving')) {
+              category = 'Savings';
+            }
+          }
+
+          const finalBalance = a.accountClass === 'liabilities' ? -Math.abs(a.startingBalance) : a.startingBalance;
+
+          return {
+            id: `acc-csv-${Date.now()}-${idx}`,
+            name: a.mappedName,
+            category,
+            type: a.type || 'Savings Account',
+            startingBalance: finalBalance,
+            investmentType: 'general'
+          };
+        });
+        this.wealthService.accounts.update(list => [...list, ...added]);
+      }
+
+      // 2. Create new categories if needed
+      let categoriesUpdated = false;
+      const customCats = { ...this.wealthService.customCategories() };
+      if (!customCats.expense) customCats.expense = {};
+      if (!customCats.income) customCats.income = {};
+
+      for (const cat of this.csvUniqueCategories()) {
+        if (cat.action === 'create_cat') {
+          const newCat = cat.newCategoryName || cat.csvName;
+          const newSub = cat.newSubcategoryName || 'General';
+          if (!customCats.expense[newCat]) {
+            customCats.expense[newCat] = [newSub];
+            categoriesUpdated = true;
+          }
+        } else if (cat.action === 'create_sub') {
+          const appCat = cat.mappedCategory;
+          const newSub = cat.newSubcategoryName || cat.csvName;
+          if (customCats.expense[appCat]) {
+            if (!customCats.expense[appCat].includes(newSub)) {
+              customCats.expense[appCat].push(newSub);
+              categoriesUpdated = true;
+            }
+          } else if (customCats.income[appCat]) {
+            if (!customCats.income[appCat].includes(newSub)) {
+              customCats.income[appCat].push(newSub);
+              categoriesUpdated = true;
+            }
+          }
+        }
+      }
+
+      if (newAccountsToCreate.length > 0 || categoriesUpdated) {
+        if (categoriesUpdated) {
+          this.wealthService.customCategories.set(customCats);
+        }
+        await this.wealthService.saveUserProfile();
+      }
+
+      if (this.csvTransactions().length > 0) {
+        // 3. Prepare transaction batch payload
+        const accountsMap = new Map(this.csvUniqueAccounts().map(a => [a.csvName.toLowerCase(), a.mappedName]));
+        const categoriesMap = new Map(this.csvUniqueCategories().map(c => {
+          if (c.action === 'create_cat') return [c.csvName.toLowerCase(), { category: c.newCategoryName || c.csvName, subcategory: c.newSubcategoryName || 'General' }];
+          if (c.action === 'create_sub') return [c.csvName.toLowerCase(), { category: c.mappedCategory, subcategory: c.newSubcategoryName || c.csvName }];
+          return [c.csvName.toLowerCase(), { category: c.mappedCategory, subcategory: c.mappedSubcategory }];
+        }));
+
+        const batchTxs = this.csvTransactions().map((tx) => {
+          let flow: 'Income' | 'Exp.' | 'Transfer' = 'Exp.';
+          const typeStr = tx.type ? tx.type.toUpperCase() : 'OUT';
+          if (typeStr === 'IN') flow = 'Income';
+          else if (typeStr === 'TRANSFER') flow = 'Transfer';
+
+          const accountSource = flow === 'Income' ? (accountsMap.get(tx.toAccount.toLowerCase()) || tx.toAccount || 'Cash') : (accountsMap.get(tx.fromAccount.toLowerCase()) || tx.fromAccount || 'Cash');
+          const transferTo = flow === 'Transfer' ? (accountsMap.get(tx.toAccount.toLowerCase()) || tx.toAccount) : undefined;
+
+          const catInfo = categoriesMap.get(tx.category.toLowerCase()) || { category: tx.category, subcategory: tx.category };
+
+          let periodStr = tx.date;
+          if (periodStr.length === 10) {
+            periodStr = `${periodStr}T00:00:00Z`;
+          }
+
+          return {
+            period: periodStr,
+            accountSource: accountSource || 'Cash',
+            category: catInfo.category,
+            subcategory: catInfo.subcategory,
+            note: tx.description + (tx.notes ? ` (${tx.notes})` : ''),
+            amount: tx.amount,
+            flowDirection: flow,
+            transferTo
+          };
+        });
+
+        const success = await this.ledgerService.addTransactionsBatch(batchTxs);
+        if (success) {
+          alert(`Successfully imported ${batchTxs.length} transactions from CSV.`);
+          this.showCsvImportWizard.set(false);
+        } else {
+          alert('Failed to import transaction batch. Please check if your backend is running.');
+        }
+      } else {
+        alert(`Successfully imported accounts from CSV.`);
+        this.showCsvImportWizard.set(false);
+      }
+    } catch (e: any) {
+      alert(`Error during ingestion: ${e.message}`);
+    } finally {
+      this.isImporting.set(false);
+    }
   }
 
   onImportAccountsCSV(event: any) {
@@ -1111,36 +2309,218 @@ export class LedgerBookComponent {
     const reader = new FileReader();
     reader.onload = (e) => {
       const text = e.target?.result as string;
-      if (text) {
-        const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-        const accountsList: Account[] = [];
-        const startIdx = lines[0].toLowerCase().includes('name') ? 1 : 0;
-        for (let i = startIdx; i < lines.length; i++) {
-          const parts = lines[i].split(',').map(p => p.replace(/^["']|["']$/g, '').trim());
-          if (parts.length >= 5) {
-            const name = parts[1];
-            const category = parts[2] as AccountCategory;
-            const type = parts[3];
-            const balance = parseFloat(parts[4]) || 0;
-            accountsList.push({
-              id: `acc-imported-${Date.now()}-${i}`,
-              name,
-              category,
-              type,
-              startingBalance: balance,
-              investmentType: 'general'
-            });
-          }
-        }
-        if (accountsList.length > 0) {
-          this.wealthService.accounts.update(list => [...list, ...accountsList]);
-          this.wealthService.saveUserProfile();
-          alert(`Successfully imported ${accountsList.length} accounts from CSV.`);
-        } else {
-          alert('No accounts found or invalid CSV format.');
-        }
-      }
+      if (!text) return;
+      this.routeCSVImport(text);
+      event.target.value = '';
     };
     reader.readAsText(file);
+  }
+
+  processAccountsCSV(text: string) {
+    const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    const parsedAccounts: { name: string; balance: number }[] = [];
+    
+    console.log(`[FRONTEND_LOG] Parsing Accounts CSV. Total lines: ${lines.length}`);
+    
+    const startIdx = lines[0].toLowerCase().includes('record type') ? 1 : 0;
+    for (let i = startIdx; i < lines.length; i++) {
+      const parts = this.importService.parseCSVLine(lines[i]);
+      console.log(`[FRONTEND_LOG] Line ${i} parts:`, parts);
+      if (parts.length >= 2) {
+        const recordType = parts[0].replace(/^["']|["']$/g, '').trim().toLowerCase();
+        if (recordType === 'account') {
+          const name = parts[1].replace(/^["']|["']$/g, '').trim();
+          const balance = parseFloat(parts[2]) || 0;
+          if (name && name.toLowerCase() !== 'description') {
+            parsedAccounts.push({ name, balance });
+          }
+        }
+      }
+    }
+
+    if (parsedAccounts.length === 0) {
+      alert('No accounts found in CSV. Expected headers: Record Type,Name,Category,Type,Amount,Flow,Note,Date');
+      return;
+    }
+
+    this.csvTransactions.set([]); // No transactions to import
+    this.csvUniqueCategories.set([]); // No categories to map
+
+    const existingAccounts = this.wealthService.accounts();
+    const resolvedAccounts: CSVAccountMapping[] = parsedAccounts.map(acc => {
+      const match = existingAccounts.find(a => a.name.toLowerCase() === acc.name.toLowerCase());
+      let accountClass: 'assets' | 'liabilities' = 'assets';
+      const nameLower = acc.name.toLowerCase();
+
+      if (nameLower.includes('loan') || nameLower.includes('emi') || nameLower.includes('personal') || nameLower.includes('debt') || nameLower.includes('card') || nameLower.includes('cc')) {
+        accountClass = 'liabilities';
+      }
+
+      const majors = this.getAccountMajorsForClass(accountClass);
+      let majorCategory = majors[0] || '';
+      
+      if (accountClass === 'liabilities') {
+        if (nameLower.includes('card') || nameLower.includes('cc')) {
+          majorCategory = 'Credit Cards & Wallets';
+        } else {
+          majorCategory = 'Loans & Borrowings';
+        }
+      } else {
+        if (nameLower.includes('rd') || nameLower.includes('fd') || nameLower.includes('deposit') || nameLower.includes('post rd')) {
+          majorCategory = 'FD & RD';
+        } else if (nameLower.includes('chit')) {
+          majorCategory = 'Alternative Investments';
+        } else {
+          majorCategory = 'Cash & Bank';
+        }
+      }
+
+      let type = 'Savings Account';
+      if (nameLower.includes('post')) {
+        type = 'Post Office Savings';
+      } else if (nameLower.includes('savings')) {
+        type = 'Savings Account';
+      } else if (nameLower.includes('cash')) {
+        type = 'Physical Cash';
+      } else if (nameLower.includes('chit')) {
+        type = 'Chit Funds';
+      } else if (nameLower.includes('card')) {
+        type = 'Credit Card';
+      } else if (nameLower.includes('loan')) {
+        if (nameLower.includes('car')) type = 'Auto Loan';
+        else if (nameLower.includes('home')) type = 'Home Loan';
+        else type = 'Personal Loan';
+      }
+
+      return {
+        csvName: acc.name,
+        mappedName: match ? match.name : acc.name,
+        accountClass: match ? (match.category === 'Liabilities' ? 'liabilities' : 'assets') : accountClass,
+        majorCategory,
+        type: match ? match.type : type,
+        startingBalance: match ? match.startingBalance : acc.balance,
+        exists: !!match,
+        confirmAdd: !match
+      };
+    });
+
+    this.csvUniqueAccounts.set(resolvedAccounts);
+
+    this.wizardStep.set(1);
+    this.showCsvImportWizard.set(true);
+  }
+
+  // Premium workspace properties
+  searchQuery = '';
+  searchQuerySignal = signal<string>('');
+  filterAccountName = 'All';
+  filterAccountNameSignal = signal<string>('All');
+  filterTimeframe = 'All';
+  filterTimeframeSignal = signal<string>('All');
+  showAddDropdown = signal<boolean>(false);
+
+  toggleAddDropdown() {
+    this.showAddDropdown.update(v => !v);
+  }
+
+  onSearchQueryChange() {
+    this.searchQuerySignal.set(this.searchQuery);
+  }
+
+  onFilterChange() {
+    this.filterAccountNameSignal.set(this.filterAccountName);
+    this.filterTimeframeSignal.set(this.filterTimeframe);
+  }
+
+  getFilteredTotalAmount(): number {
+    return this.filteredTransactions().reduce((sum, t) => sum + t.amount, 0);
+  }
+
+  getMonthlyAvgAmount(): number {
+    const txs = this.filteredTransactions();
+    if (txs.length === 0) return 0;
+    const months = new Set<string>();
+    txs.forEach(t => {
+      const d = new Date(t.period || t.createdAt);
+      months.add(`${d.getFullYear()}-${d.getMonth()}`);
+    });
+    const monthsCount = months.size || 1;
+    return Math.round(this.getFilteredTotalAmount() / monthsCount);
+  }
+
+  getCategoryRollupAmount(category: string): number {
+    const lowerTarget = category.toLowerCase();
+    return this.filteredTransactions()
+      .filter(t => {
+        const cat = t.category.toLowerCase();
+        const note = (t.note || '').toLowerCase();
+        if (lowerTarget.includes('housing') || lowerTarget.includes('rent')) {
+          return cat.includes('house') || cat.includes('rent') || note.includes('rent') || note.includes('maintenance');
+        }
+        if (lowerTarget.includes('emi') || lowerTarget.includes('loan')) {
+          return cat.includes('standard') || cat.includes('loan') || note.includes('emi') || note.includes('loan');
+        }
+        if (lowerTarget.includes('health') || lowerTarget.includes('medicine')) {
+          return cat.includes('health') || cat.includes('medicine') || cat.includes('pharmacy') || note.includes('medicine');
+        }
+        if (lowerTarget.includes('transport')) {
+          return cat.includes('transport') || cat.includes('ticket') || cat.includes('cab') || note.includes('ticket') || note.includes('cab');
+        }
+        if (lowerTarget.includes('food') || lowerTarget.includes('dining')) {
+          return cat.includes('food') || cat.includes('snack') || cat.includes('dining') || note.includes('idly') || note.includes('snack');
+        }
+        return !cat.includes('house') && !cat.includes('rent') && !cat.includes('loan') && !cat.includes('health') && !cat.includes('transport') && !cat.includes('food');
+      })
+      .reduce((sum, t) => sum + t.amount, 0);
+  }
+
+  getCategoryIcon(cat: string): string {
+    const lower = cat.toLowerCase();
+    if (lower.includes('salary') || lower.includes('income')) return 'business_center';
+    if (lower.includes('house') || lower.includes('rent') || lower.includes('home')) return 'home';
+    if (lower.includes('emi') || lower.includes('loan') || lower.includes('debt')) return 'payment';
+    if (lower.includes('health') || lower.includes('medicine') || lower.includes('hospital')) return 'favorite';
+    if (lower.includes('transport') || lower.includes('car') || lower.includes('bus') || lower.includes('cab')) return 'directions_car';
+    if (lower.includes('food') || lower.includes('dining') || lower.includes('snack') || lower.includes('restaurant')) return 'restaurant';
+    if (lower.includes('transfer')) return 'swap_horiz';
+    return 'more_horiz';
+  }
+
+  getCategoryColorClass(cat: string): string {
+    const lower = cat.toLowerCase();
+    if (lower.includes('salary') || lower.includes('income')) return 'bg-blue-500/10 text-blue-400 border border-blue-500/20';
+    if (lower.includes('house') || lower.includes('rent') || lower.includes('home')) return 'bg-purple-500/10 text-purple-400 border border-purple-500/20';
+    if (lower.includes('emi') || lower.includes('loan') || lower.includes('debt')) return 'bg-amber-500/10 text-amber-400 border border-amber-500/20';
+    if (lower.includes('health') || lower.includes('medicine') || lower.includes('hospital')) return 'bg-rose-500/10 text-rose-400 border border-rose-500/20';
+    if (lower.includes('transport') || lower.includes('car') || lower.includes('bus') || lower.includes('cab')) return 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20';
+    if (lower.includes('food') || lower.includes('dining') || lower.includes('snack') || lower.includes('restaurant')) return 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+    if (lower.includes('transfer')) return 'bg-slate-500/10 text-slate-400 border border-slate-500/20';
+    return 'bg-slate-500/10 text-slate-400 border border-slate-500/20';
+  }
+
+  getDestinationAccount(tx: Transaction): string {
+    const note = tx.note || '';
+    if (note.includes('to IOB RD')) return 'IOB Recurring Deposit';
+    if (note.includes('to Rupay')) return 'Rupay Credit Card';
+    if (note.includes('to ICICI Card')) return 'ICICI Credit Card';
+    if (note.includes('to Chit')) return 'Chit Funds';
+    if (note.includes('to Car Loan')) return 'Car Loan';
+    if (note.includes('to Personal')) return 'Personal Loan';
+    if (note.includes('to Post RD')) return 'Post Office RD';
+    return tx.transferTo || 'Other Account';
+  }
+
+  getAccountIcon(accName: string): string {
+    const lower = accName.toLowerCase();
+    if (lower.includes('card') || lower.includes('rupay') || lower.includes('visa')) return 'credit_card';
+    if (lower.includes('cash') || lower.includes('wallet')) return 'account_balance_wallet';
+    return 'account_balance';
+  }
+
+  getAmountMask(amount: number): string {
+    if (amount > 50000) return '••••••';
+    if (amount > 10000) return '••••••';
+    if (amount > 2000) return '•••••';
+    return '••••';
   }
 }

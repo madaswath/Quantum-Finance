@@ -40,6 +40,7 @@ export const DEFAULT_CATEGORIES: CategoryTree = {
 })
 export class WealthService {
   private authService = inject(AuthService);
+  isPrivacyModeActive = signal<boolean>(false);
 
   // Custom Categories tree state
   customCategories = signal<CategoryTree>(JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)));
