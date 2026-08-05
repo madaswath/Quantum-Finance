@@ -37,6 +37,12 @@ export class AIService {
     }
   ]);
   isTyping = signal<boolean>(false);
+  /** Increment to request the shell to open the chat panel */
+  chatOpenRequest = signal(0);
+
+  requestChatOpen() {
+    this.chatOpenRequest.update(n => n + 1);
+  }
 
   async sendMessage(messageText: string) {
     if (!messageText.trim()) return;

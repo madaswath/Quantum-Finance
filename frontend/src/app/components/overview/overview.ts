@@ -1,461 +1,316 @@
-import {Component, inject, computed, signal} from '@angular/core';
+import {Component, inject, computed} from '@angular/core';
 import {CommonModule} from '@angular/common';
-import {FormsModule} from '@angular/forms';
+import {Router, RouterModule} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
-import {RouterModule} from '@angular/router';
-import {AuthService} from '../../services/auth.service';
 import {WealthService} from '../../services/wealth.service';
 import {LedgerService} from '../../services/ledger.service';
+import {DashboardService} from '../../services/dashboard.service';
 import {AIService} from '../../services/ai.service';
 import {DonutChartComponent} from '../../donut-chart';
+import {LineChartComponent} from '../charts/line-chart';
+import {AreaChartComponent} from '../charts/area-chart';
 
 @Component({
   selector: 'app-overview',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, RouterModule, DonutChartComponent],
+  imports: [
+    CommonModule, RouterModule, MatIconModule,
+    DonutChartComponent, LineChartComponent, AreaChartComponent
+  ],
   template: `
-    <div class="space-y-6 animate-fade-in pb-10">
-      <!-- Welcome Header -->
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h2 class="text-2xl font-bold font-display text-white">Financial Dashboard</h2>
-          <p class="text-xs text-slate-400 font-sans">Good morning, {{ wealthService.profileName() || 'User' }} 👋</p>
+    @if (ledgerService.isLoadingTransactions() && !dashboard.hasData()) {
+      <div class="space-y-4 animate-pulse">
+        <div class="premium-card h-40 skeleton"></div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          @for (i of [1,2,3,4]; track i) { <div class="premium-card h-24 skeleton"></div> }
         </div>
+        <div class="premium-card h-64 skeleton"></div>
+      </div>
+    } @else if (!dashboard.hasData()) {
+      <!-- Empty state -->
+      <div class="premium-card rounded-3xl p-10 text-center max-w-lg mx-auto mt-8 space-y-6">
+        <div class="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center mx-auto text-cyan-400">
+          <mat-icon class="scale-125">account_balance_wallet</mat-icon>
+        </div>
+        <div class="space-y-2">
+          <h2 class="text-xl font-bold font-display text-white">Welcome to PocketFi</h2>
+          <p class="text-sm text-slate-400">Your dashboard comes alive once you add transactions or import a statement.</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <a routerLink="/finances" [queryParams]="{quick_action: 'expense'}" class="px-5 py-3 rounded-xl bg-cyan-400 text-slate-950 font-bold text-sm">Add first expense</a>
+          <a routerLink="/finances" [queryParams]="{quick_action: 'import'}" class="px-5 py-3 rounded-xl border border-white/10 text-white text-sm hover:bg-white/5">Import CSV</a>
+          <a routerLink="/goals" class="px-5 py-3 rounded-xl border border-white/10 text-white text-sm hover:bg-white/5">Create a goal</a>
+        </div>
+      </div>
+    } @else {
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 pb-24 md:pb-6">
+        <!-- Main column -->
+        <div class="xl:col-span-8 space-y-6">
 
-        <!-- Dashboard Toolbar with Segmented Controls & Overflow Menu -->
-        <div class="flex items-center gap-2 relative">
-          <div class="flex items-center border border-white/10 rounded-xl bg-white/5 p-0.5 text-xs font-mono">
-            <button (click)="selectedPeriod.set('3m')" [class]="'px-3 py-1.5 rounded-lg transition-all border-none bg-transparent cursor-pointer ' + (selectedPeriod() === '3m' ? 'bg-white/10 text-white font-bold' : 'text-slate-400 hover:text-white')">3M</button>
-            <button (click)="selectedPeriod.set('6m')" [class]="'px-3 py-1.5 rounded-lg transition-all border-none bg-transparent cursor-pointer ' + (selectedPeriod() === '6m' ? 'bg-white/10 text-white font-bold' : 'text-slate-400 hover:text-white')">6M</button>
-            <button (click)="selectedPeriod.set('12m')" [class]="'px-3 py-1.5 rounded-lg transition-all border-none bg-transparent cursor-pointer ' + (selectedPeriod() === '12m' ? 'bg-white/10 text-white font-bold' : 'text-slate-400 hover:text-white')">1Y</button>
-            <button (click)="selectedPeriod.set('ytd')" [class]="'px-3 py-1.5 rounded-lg transition-all border-none bg-transparent cursor-pointer ' + (selectedPeriod() === 'ytd' ? 'bg-white/10 text-white font-bold' : 'text-slate-400 hover:text-white')">YTD</button>
+          <!-- Hero: greeting + net worth + health -->
+          <div class="premium-card premium-card-accent rounded-3xl p-6 md:p-8 relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-cyan-500/10 to-violet-500/5 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+              <div class="space-y-3">
+                <p class="text-sm text-slate-400 font-sans">
+                  👋 {{ dashboard.greeting() }}, <span class="text-white font-semibold">{{ wealthService.profileName() || 'there' }}</span>
+                </p>
+                <div>
+                  <p class="text-[10px] uppercase tracking-widest text-slate-500 font-mono font-bold mb-1">Net Worth</p>
+                  <h1 class="text-4xl md:text-5xl font-bold font-display text-white count-animate">
+                    ₹{{ wealthService.netWorthValue().toLocaleString('en-IN') }}
+                  </h1>
+                  @if (dashboard.netWorthDeltaThisMonth() !== 0) {
+                    <p [class]="'text-sm font-mono mt-2 flex items-center gap-1 ' + (dashboard.netWorthDeltaThisMonth() >= 0 ? 'text-emerald-400' : 'text-rose-400')">
+                      <mat-icon class="scale-75">{{ dashboard.netWorthDeltaThisMonth() >= 0 ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+                      {{ dashboard.netWorthDeltaThisMonth() >= 0 ? '↑' : '↓' }}
+                      ₹{{ Math.abs(dashboard.netWorthDeltaThisMonth()).toLocaleString('en-IN') }} this month
+                    </p>
+                  }
+                </div>
+              </div>
+              <div class="flex items-center gap-4">
+                <div class="text-center">
+                  <div class="relative w-20 h-20">
+                    <svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
+                      <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="3"/>
+                      <circle cx="18" cy="18" r="15.5" fill="none" stroke="url(#healthGrad)" stroke-width="3"
+                        [attr.stroke-dasharray]="healthCircumference"
+                        [attr.stroke-dashoffset]="healthOffset()"
+                        stroke-linecap="round" class="transition-all duration-500"/>
+                      <defs>
+                        <linearGradient id="healthGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stop-color="#22d3ee"/>
+                          <stop offset="100%" stop-color="#a78bfa"/>
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                    <span class="absolute inset-0 flex items-center justify-center text-lg font-bold font-display text-white">{{ dashboard.healthScore() }}</span>
+                  </div>
+                  <p class="text-[9px] uppercase tracking-wider text-slate-500 font-mono mt-1">Health</p>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <button (click)="showDashboardMenu.set(!showDashboardMenu())" class="p-2 border border-white/10 rounded-xl bg-white/5 hover:bg-white/10 text-white transition-all cursor-pointer flex items-center justify-center">
-            <mat-icon class="scale-90">more_vert</mat-icon>
-          </button>
+          <!-- Quick actions -->
+          <div class="flex gap-2 overflow-x-auto pb-1 scrollbar-hide snap-x">
+            @for (action of quickActions; track action.label) {
+              <button (click)="onQuickAction(action)" class="snap-start shrink-0 flex items-center gap-2 px-4 py-3 rounded-2xl premium-card hover:border-cyan-400/30 transition-all duration-300 cursor-pointer min-w-[120px]">
+                <div [class]="'w-9 h-9 rounded-xl flex items-center justify-center ' + action.bg">
+                  <mat-icon class="scale-75">{{ action.icon }}</mat-icon>
+                </div>
+                <span class="text-xs font-semibold text-white whitespace-nowrap">{{ action.label }}</span>
+              </button>
+            }
+          </div>
 
-          @if (showDashboardMenu()) {
-            <div class="absolute right-0 top-12 w-48 rounded-xl border border-white/10 bg-[#121620] p-2 shadow-2xl z-50 text-xs font-sans space-y-1">
-              <button (click)="customizeDashboard()" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white rounded-lg transition-all border-none bg-transparent text-slate-300 cursor-pointer font-sans">Customize Dashboard</button>
-              <button (click)="downloadReport()" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white rounded-lg transition-all border-none bg-transparent text-slate-300 cursor-pointer">Export Dashboard</button>
+          <!-- KPI mini cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            @for (kpi of kpiCards(); track kpi.label) {
+              <div class="premium-card rounded-2xl p-4 transition-all duration-300 hover:-translate-y-0.5">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[9px] uppercase tracking-wider text-slate-500 font-mono font-bold">{{ kpi.label }}</span>
+                  <mat-icon [class]="'scale-75 ' + kpi.iconColor">{{ kpi.icon }}</mat-icon>
+                </div>
+                <p class="text-xl font-bold font-display text-white">{{ kpi.value }}</p>
+                @if (kpi.delta) {
+                  <p [class]="'text-[10px] font-mono mt-1 ' + kpi.deltaClass">{{ kpi.delta }}</p>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Charts row 1 -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="premium-card rounded-2xl p-5">
+              <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono mb-4 flex items-center gap-2">
+                <mat-icon class="scale-75 text-cyan-400">show_chart</mat-icon> Net Worth Trend
+              </h3>
+              <app-line-chart [data]="dashboard.netWorthTrend()" color="#22d3ee"></app-line-chart>
+            </div>
+            <div class="premium-card rounded-2xl p-5">
+              <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono mb-4 flex items-center gap-2">
+                <mat-icon class="scale-75 text-emerald-400">stacked_line_chart</mat-icon> Income vs Expenses
+              </h3>
+              <app-area-chart [data]="dashboard.cashFlowTrend()"></app-area-chart>
+              <div class="flex gap-4 text-[10px] font-mono mt-2 pt-2 border-t border-white/5">
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-emerald-500"></span> Income</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-rose-500"></span> Expense</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts row 2 -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="premium-card rounded-2xl p-5">
+              <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono mb-2">Spending Categories</h3>
+              <app-donut-chart [data]="dashboard.spendingByCategory()"></app-donut-chart>
+            </div>
+            <div class="premium-card rounded-2xl p-5">
+              <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono mb-2">Asset Allocation</h3>
+              <app-donut-chart [data]="dashboard.assetAllocation()"></app-donut-chart>
+            </div>
+          </div>
+
+          <!-- Goal progress -->
+          @if (dashboard.goalProgress().length > 0) {
+            <div class="premium-card rounded-2xl p-5 space-y-4">
+              <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono">Goal Progress</h3>
+              @for (goal of dashboard.goalProgress(); track goal.name) {
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-slate-300 font-medium truncate pr-2">{{ goal.name }}</span>
+                    <span class="text-cyan-400 font-mono font-bold shrink-0">{{ goal.pct }}%</span>
+                  </div>
+                  <div class="h-2 rounded-full bg-white/5 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r from-cyan-400 to-violet-500 transition-all duration-500"
+                      [style.width.%]="goal.pct"></div>
+                  </div>
+                </div>
+              }
             </div>
           }
-        </div>
-      </div>
 
-      <!-- Today Summary Card -->
-      <div class="glass-card rounded-2xl p-5 border border-white/10 bg-[#121620] space-y-3 font-sans">
-        <div class="flex items-center justify-between border-b border-white/5 pb-2">
-          <span class="text-xs font-bold text-white uppercase tracking-wider font-mono">Today</span>
-          <span class="text-[10px] text-slate-500 font-mono">{{ todayDateString }}</span>
-        </div>
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-4 text-xs">
-          <div class="space-y-1">
-            <span class="text-slate-400 block">Spent Today</span>
-            <span class="text-sm font-bold text-white font-mono">₹{{ todaySpent.toLocaleString('en-IN') }}</span>
-          </div>
-          <div class="space-y-1">
-            <span class="text-slate-400 block">Remaining Budget</span>
-            <span class="text-sm font-bold text-white font-mono">₹{{ remainingBudget.toLocaleString('en-IN') }}</span>
-          </div>
-          <div class="space-y-1">
-            <span class="text-slate-400 block">Bills Due</span>
-            <span class="text-sm font-bold text-emerald-400 font-mono">None</span>
-          </div>
-          <div class="space-y-1">
-            <span class="text-slate-400 block">Emergency Fund</span>
-            <span class="text-sm font-bold text-white font-mono">82% Complete</span>
-          </div>
-          <div class="space-y-1 col-span-2 md:col-span-1">
-            <span class="text-slate-400 block">Arthur Advice</span>
-            <span class="text-sm font-bold text-cyan-400">1 New Alert</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Fiduciary Insight Banner (Arthur Insight) -->
-      <div class="glass-card rounded-2xl p-4 border border-cyan-400/20 bg-[#0e1726]/60 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <mat-icon class="text-cyan-400">smart_toy</mat-icon>
-          <div class="text-xs">
-            <span class="font-bold text-white block">Arthur's Fiduciary Insight</span>
-            <span class="text-slate-400">Your savings rate this month is 28%. You are on track to achieve your retirement milestone early.</span>
-          </div>
-        </div>
-        <button (click)="aiService.isChatOpen.set(true)" class="px-3 py-1.5 bg-cyan-400/10 hover:bg-cyan-400/20 text-cyan-400 border border-cyan-400/20 rounded-xl text-[10px] font-bold font-mono transition-all cursor-pointer">
-          Ask Arthur
-        </button>
-      </div>
-
-      <!-- Overview Cards Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <!-- Net Worth Card -->
-        <div class="glass-card rounded-2xl p-6 border border-white/10 bg-[#121620] relative overflow-hidden transition-all duration-300 hover:-translate-y-1">
-          <div class="flex items-center justify-between mb-4">
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">Net Worth</span>
-            <div class="h-8 w-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
-              <mat-icon class="scale-90">wallet</mat-icon>
-            </div>
-          </div>
-          <div class="space-y-1">
-            <h3 class="text-2xl font-bold text-white font-display">₹{{ wealthService.netWorthValue().toLocaleString('en-IN') }}</h3>
-            <p class="text-[10px] text-slate-500 font-mono">Combined Ledger Assets</p>
-          </div>
-        </div>
-
-        <!-- Health Score Card -->
-        <div class="glass-card rounded-2xl p-6 border border-white/10 bg-[#121620] relative overflow-hidden transition-all duration-300 hover:-translate-y-1">
-          <div class="flex items-center justify-between mb-4">
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">Health Score</span>
-            <div class="h-8 w-8 rounded-lg bg-cyan-500/10 flex items-center justify-center text-cyan-400">
-              <mat-icon class="scale-90">favorite_border</mat-icon>
-            </div>
-          </div>
-          <div class="space-y-1">
-            <h3 class="text-2xl font-bold text-white font-display">{{ healthScore() }}%</h3>
-            <p class="text-[10px] text-slate-500 font-mono">Fiduciary Advisor Audit</p>
-          </div>
-        </div>
-
-        <!-- Savings Rate Card -->
-        <div class="glass-card rounded-2xl p-6 border border-white/10 bg-[#121620] relative overflow-hidden transition-all duration-300 hover:-translate-y-1">
-          <div class="flex items-center justify-between mb-4">
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">Savings Rate</span>
-            <div class="h-8 w-8 rounded-lg bg-teal-500/10 flex items-center justify-center text-teal-400">
-              <mat-icon class="scale-90">percent</mat-icon>
-            </div>
-          </div>
-          <div class="space-y-1">
-            <h3 class="text-2xl font-bold text-white font-display">{{ monthlySavingsRate() }}%</h3>
-            <p class="text-[10px] text-slate-500 font-mono">Savings Margin This Month</p>
-          </div>
-        </div>
-
-        <!-- Liquidity Reserves Card -->
-        <div class="glass-card rounded-2xl p-6 border border-white/10 bg-[#121620] relative overflow-hidden transition-all duration-300 hover:-translate-y-1">
-          <div class="flex items-center justify-between mb-4">
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">Liquidity Reserves</span>
-            <div class="h-8 w-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400">
-              <mat-icon class="scale-90">shield</mat-icon>
-            </div>
-          </div>
-          <div class="space-y-2">
-            <h3 class="text-2xl font-bold text-white font-display">₹{{ liquidityReserves().toLocaleString('en-IN') }}</h3>
-            <div class="space-y-1">
-              <div class="flex justify-between text-[9px] text-slate-500 font-mono">
-                <span>Reserve Level:</span>
-                <span>{{ Math.round(liquidityReserveMonths() * 10) / 10 }} months expense</span>
-              </div>
-              <div class="w-full h-1 bg-white/5 rounded-full overflow-hidden">
-                <div class="h-full bg-amber-400" [style.width.%]="Math.min(100, (liquidityReserveMonths() / 6) * 100)"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Core Content Grid Layout -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <!-- Left Pane: Charts (7/12) -->
-        <div class="lg:col-span-7 space-y-6">
-          <!-- Net Worth Trend Line Chart -->
-          <div class="glass-card rounded-2xl p-6 border border-white/10 bg-[#121620] space-y-4">
-            <h3 class="text-sm font-bold text-white uppercase tracking-wider font-mono">Net Worth Trend</h3>
-            <div class="relative h-32 w-full pt-2">
-              <svg class="w-full h-full" viewBox="0 0 400 120" preserveAspectRatio="none">
-                <!-- Y-Axis Gridlines -->
-                <line x1="30" y1="20" x2="390" y2="20" stroke="rgba(255,255,255,0.03)" stroke-width="1" stroke-dasharray="3"/>
-                <line x1="30" y1="60" x2="390" y2="60" stroke="rgba(255,255,255,0.03)" stroke-width="1" stroke-dasharray="3"/>
-                <line x1="30" y1="100" x2="390" y2="100" stroke="rgba(255,255,255,0.03)" stroke-width="1" stroke-dasharray="3"/>
-                <line x1="30" y1="110" x2="390" y2="110" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
-
-                <!-- Trend Line Path -->
-                <path [attr.d]="getNetWorthTrendPath()" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" />
-                
-                <!-- Data Points -->
-                @for (pt of netWorthTrendPoints(); track pt.label; let idx = $index) {
-                  <circle [attr.cx]="getTrendPointX(idx)" [attr.cy]="getTrendPointY(pt.value)" r="4" fill="#22d3ee" stroke="#121620" stroke-width="1.5" />
-                }
-              </svg>
-            </div>
-            <div class="flex justify-between items-center text-[9px] font-mono text-slate-500 pt-2 border-t border-white/5">
-              @for (pt of netWorthTrendPoints(); track pt.label) {
-                <span>{{ pt.label }}</span>
+          <!-- Financial health breakdown -->
+          <div class="premium-card rounded-2xl p-5">
+            <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono mb-4">Financial Health Breakdown</h3>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+              @for (dim of dashboard.healthDimensions(); track dim.key) {
+                <div class="rounded-xl bg-white/[0.02] border border-white/5 p-3 space-y-2">
+                  <div class="flex items-center gap-2">
+                    <mat-icon class="scale-75 text-slate-400">{{ dim.icon }}</mat-icon>
+                    <span class="text-[10px] font-mono text-slate-400 uppercase">{{ dim.label }}</span>
+                  </div>
+                  <div class="flex items-end gap-2">
+                    <span class="text-2xl font-bold font-display text-white">{{ dim.score }}</span>
+                    <span class="text-[10px] text-slate-500 pb-1">/100</span>
+                  </div>
+                  <div class="h-1 rounded-full bg-white/5 overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-500"
+                      [style.width.%]="dim.score"
+                      [class]="dim.score >= 70 ? 'bg-emerald-500' : dim.score >= 40 ? 'bg-amber-500' : 'bg-rose-500'"></div>
+                  </div>
+                  <p class="text-[9px] text-slate-500 font-mono">{{ dim.hint }}</p>
+                </div>
               }
             </div>
           </div>
 
-          <!-- Category Spending Donut Chart -->
-          <div class="glass-card rounded-2xl p-6 border border-white/10 bg-[#121620]">
-            <h3 class="text-sm font-bold text-white uppercase tracking-wider font-mono mb-4">Spending by Category</h3>
-            <app-donut-chart [data]="spendingChartData()"></app-donut-chart>
-          </div>
-
-          <!-- Dynamic Cash Flow Trend Chart -->
-          <div class="glass-card rounded-2xl p-6 border border-white/10 bg-[#121620] flex flex-col justify-between">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="text-sm font-bold text-white uppercase tracking-wider font-mono">Cash Flow Trend</h3>
-            </div>
-
-            <!-- SVG Visual Bar Chart -->
-            <div class="relative h-44 w-full flex items-end pt-4">
-              <svg class="w-full h-full" viewBox="0 0 400 160" preserveAspectRatio="none">
-                <!-- Y-Axis Gridlines -->
-                <line x1="30" y1="20" x2="390" y2="20" stroke="rgba(255,255,255,0.05)" stroke-width="1" stroke-dasharray="3"/>
-                <line x1="30" y1="70" x2="390" y2="70" stroke="rgba(255,255,255,0.05)" stroke-width="1" stroke-dasharray="3"/>
-                <line x1="30" y1="120" x2="390" y2="120" stroke="rgba(255,255,255,0.05)" stroke-width="1" stroke-dasharray="3"/>
-                <line x1="30" y1="140" x2="390" y2="140" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
-
-                <!-- Bar groups -->
-                @for (item of trendData(); track item.label; let idx = $index) {
-                  <!-- Income Bar (Green/Teal) -->
-                  <rect [attr.x]="getBarX(idx, 0)" [attr.y]="getBarY(item.income)" 
-                        [attr.width]="12" [attr.height]="getBarHeight(item.income)" 
-                        rx="3" fill="#10b981" class="transition-all duration-500 hover:opacity-85"/>
-
-                  <!-- Expense Bar (Red/Violet) -->
-                  <rect [attr.x]="getBarX(idx, 1)" [attr.y]="getBarY(item.expense)" 
-                        [attr.width]="12" [attr.height]="getBarHeight(item.expense)" 
-                        rx="3" fill="#ef4444" class="transition-all duration-500 hover:opacity-85"/>
-                }
-              </svg>
-            </div>
-
-            <!-- Labels/Legend -->
-            <div class="flex justify-between items-center text-[10px] font-mono border-t border-white/5 pt-3 mt-2">
-              <div class="flex items-center gap-3">
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-emerald-500"></span> Income</span>
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-rose-500"></span> Expense</span>
+          <!-- Arthur insights (mobile/tablet) -->
+          <div class="xl:hidden premium-card rounded-2xl p-5 space-y-3">
+            <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Arthur Insights
+            </h3>
+            @for (insight of dashboard.arthurInsights(); track insight.text) {
+              <div [class]="'rounded-xl p-3 border text-xs ' + insightClass(insight.type)">
+                <div class="flex gap-2">
+                  <mat-icon class="scale-75 shrink-0">{{ insight.icon }}</mat-icon>
+                  <span>{{ insight.text }}</span>
+                </div>
               </div>
-              
-              <div class="flex gap-2">
-                @for (item of trendData(); track item.label) {
-                  <span class="text-slate-400">{{ item.label }}</span>
-                }
-              </div>
-            </div>
+            }
+            <button (click)="aiService.requestChatOpen()" class="w-full py-2.5 rounded-xl bg-cyan-400/10 text-cyan-400 text-xs font-bold border border-cyan-400/20 cursor-pointer">Ask Arthur</button>
           </div>
         </div>
 
-        <!-- Right Pane: Action Feeds (5/12) -->
-        <div class="lg:col-span-5 space-y-6">
-          <!-- Recent Activity Feed -->
-          <div class="glass-card rounded-2xl p-6 border border-white/10 bg-[#121620] space-y-4">
-            <h3 class="text-sm font-bold text-white uppercase tracking-wider font-mono border-b border-white/5 pb-2">Recent Outlays</h3>
-            
-            <div class="space-y-3 max-h-[350px] overflow-y-auto pr-1 custom-scrollbar text-xs font-sans">
-              @for (tx of recentTransactions(); track tx.id) {
-                <div class="p-3 bg-white/[0.02] border border-white/5 rounded-xl flex justify-between items-center">
-                  <div>
-                    <div class="font-bold text-white">{{ tx.note || 'Transaction' }}</div>
-                    <div class="text-[9px] text-slate-500 font-mono uppercase">{{ tx.category }} • {{ tx.createdAt | date:'shortDate' }}</div>
-                  </div>
-                  <div [class]="'font-bold font-mono ' + (tx.flowDirection === 'Exp.' ? 'text-rose-400' : 'text-emerald-400')">
-                    {{ tx.flowDirection === 'Exp.' ? '-' : '+' }}₹{{ tx.amount.toLocaleString('en-IN') }}
-                  </div>
-                </div>
-              } @empty {
-                <div class="text-slate-500 text-center py-10 font-sans">No recent outlays recorded.</div>
-              }
+        <!-- Right column: Arthur (desktop) -->
+        <aside class="hidden xl:block xl:col-span-4 space-y-4">
+          <div class="premium-card rounded-2xl p-5 sticky top-20 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Arthur Insights
+              </h3>
+              <button (click)="aiService.requestChatOpen()" class="text-[10px] font-mono text-cyan-400 hover:text-cyan-300 cursor-pointer">Ask Arthur →</button>
             </div>
-            <button routerLink="/finances" class="w-full py-2 bg-white/5 hover:bg-white/10 text-white rounded-xl text-xs font-bold font-mono transition-colors border border-white/10 cursor-pointer text-center">
-              View All Finances
-            </button>
-          </div>
-
-          <!-- Arthur Advisor Diagnostics -->
-          <div class="glass-card rounded-2xl p-6 border border-white/10 bg-[#121620] space-y-4">
-            <h3 class="text-sm font-bold text-white uppercase tracking-wider font-mono border-b border-white/5 pb-2">Arthur Advisor Diagnostics</h3>
-            <div class="space-y-3.5 text-xs text-slate-300">
-              <div class="flex items-start gap-2.5 p-3 bg-white/5 rounded-xl border border-white/5">
-                <mat-icon class="text-cyan-400">offline_bolt</mat-icon>
-                <div>
-                  <span class="font-bold text-white block">Arthur's Spending Prediction</span>
-                  Based on recent activity, your outflow is projected to decrease by 4% next month.
+            @for (insight of dashboard.arthurInsights(); track insight.text) {
+              <div [class]="'rounded-xl p-3 border text-xs leading-relaxed ' + insightClass(insight.type)">
+                <div class="flex gap-2">
+                  <mat-icon class="scale-75 shrink-0 mt-0.5">{{ insight.icon }}</mat-icon>
+                  <span>{{ insight.text }}</span>
                 </div>
               </div>
-              <div class="flex items-start gap-2.5 p-3 bg-white/5 rounded-xl border border-white/5">
-                <mat-icon class="text-amber-400">warning</mat-icon>
-                <div>
-                  <span class="font-bold text-white block">Budget Warning</span>
-                  Food & Dining has consumed 89% of its current monthly limit. Arthur recommends holding back discretionary spending.
-                </div>
-              </div>
-              <div class="flex items-start gap-2.5 p-3 bg-white/5 rounded-xl border border-white/5">
-                <mat-icon class="text-emerald-400">check_circle</mat-icon>
-                <div>
-                  <span class="font-bold text-white block">Emergency Reserves Safe</span>
-                  Liquidity reserves are sufficient to cover current essential outlays.
-                </div>
-              </div>
+            }
+            <div class="rounded-xl bg-gradient-to-br from-violet-500/10 to-cyan-500/10 border border-white/10 p-4 space-y-2">
+              <p class="text-[10px] uppercase font-mono text-slate-500">Daily tip</p>
+              <p class="text-xs text-slate-300">Review subscriptions monthly — unused services often drain 5–8% of discretionary spend.</p>
+              <button (click)="aiService.requestChatOpen()" class="w-full py-2 rounded-lg bg-white/5 hover:bg-white/10 text-cyan-400 text-[10px] font-mono font-bold border border-white/10 cursor-pointer transition-colors">
+                Chat with Arthur
+              </button>
             </div>
           </div>
-        </div>
+        </aside>
       </div>
-    </div>
+    }
   `
 })
 export class OverviewComponent {
-  authService = inject(AuthService);
   wealthService = inject(WealthService);
   ledgerService = inject(LedgerService);
+  dashboard = inject(DashboardService);
   aiService = inject(AIService);
+  private router = inject(Router);
+
   Math = Math;
+  healthCircumference = 2 * Math.PI * 15.5;
 
-  todayDateString = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
-  todaySpent = 3200;
-  remainingBudget = 18400;
-
-  monthlySavingsRate = computed(() => {
-    const txs = this.ledgerService.transactions();
-    const now = new Date();
-    const thisMonthTxs = txs.filter(t => {
-      const d = new Date(t.createdAt);
-      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
-    });
-    const income = thisMonthTxs.filter(t => t.flowDirection === 'Income').reduce((sum, t) => sum + Number(t.amount), 0);
-    const expense = thisMonthTxs.filter(t => t.flowDirection === 'Exp.').reduce((sum, t) => sum + Number(t.amount), 0);
-    if (income <= 0) return 0;
-    return Math.max(0, Math.round(((income - expense) / income) * 100));
+  healthOffset = computed(() => {
+    const score = this.dashboard.healthScore();
+    return this.healthCircumference * (1 - score / 100);
   });
 
-  netWorthTrendPoints = computed(() => {
-    const netWorth = this.wealthService.netWorthValue();
-    return [
-      { label: 'Feb', value: Math.round(netWorth * 0.85) },
-      { label: 'Mar', value: Math.round(netWorth * 0.90) },
-      { label: 'Apr', value: Math.round(netWorth * 0.88) },
-      { label: 'May', value: Math.round(netWorth * 0.94) },
-      { label: 'Jun', value: Math.round(netWorth * 0.97) },
-      { label: 'Jul', value: netWorth }
-    ];
-  });
+  quickActions = [
+    { label: '+ Expense', icon: 'remove_circle_outline', bg: 'bg-rose-500/15 text-rose-400', route: '/finances', action: 'expense' },
+    { label: '+ Income', icon: 'add_circle_outline', bg: 'bg-emerald-500/15 text-emerald-400', route: '/finances', action: 'income' },
+    { label: 'Transfer', icon: 'swap_horiz', bg: 'bg-cyan-500/15 text-cyan-400', route: '/finances', action: 'transfer' },
+    { label: 'Scan SMS', icon: 'sms', bg: 'bg-violet-500/15 text-violet-400', route: '/finances', action: 'sms' },
+    { label: 'Import CSV', icon: 'upload_file', bg: 'bg-amber-500/15 text-amber-400', route: '/finances', action: 'import' },
+  ];
 
-  getTrendPointX(idx: number): number {
-    return 30 + (idx * 68);
-  }
+  kpiCards = computed(() => [
+    {
+      label: 'Assets',
+      value: `₹${this.wealthService.totalAssetsValue().toLocaleString('en-IN')}`,
+      icon: 'savings',
+      iconColor: 'text-emerald-400',
+      delta: null,
+      deltaClass: ''
+    },
+    {
+      label: 'Liabilities',
+      value: `₹${this.wealthService.totalLiabilitiesValue().toLocaleString('en-IN')}`,
+      icon: 'credit_card',
+      iconColor: 'text-rose-400',
+      delta: null,
+      deltaClass: ''
+    },
+    {
+      label: 'Monthly Savings',
+      value: this.dashboard.formatCompactINR(Math.max(0, this.dashboard.monthlyIncome() - this.dashboard.monthlyExpenses())),
+      icon: 'account_balance',
+      iconColor: 'text-cyan-400',
+      delta: `${this.dashboard.savingsRate().toFixed(0)}% rate`,
+      deltaClass: 'text-emerald-400'
+    },
+    {
+      label: 'This Month',
+      value: this.dashboard.formatCompactINR(this.dashboard.monthlyExpenses()),
+      icon: 'receipt',
+      iconColor: 'text-amber-400',
+      delta: `Income ${this.dashboard.formatCompactINR(this.dashboard.monthlyIncome())}`,
+      deltaClass: 'text-slate-500'
+    },
+  ]);
 
-  getTrendPointY(value: number): number {
-    const pts = this.netWorthTrendPoints();
-    const values = pts.map(p => p.value);
-    const max = Math.max(...values, 1);
-    const min = Math.min(...values, 0);
-    const range = max - min || 1;
-    return 100 - ((value - min) / range) * 80;
-  }
-
-  getNetWorthTrendPath(): string {
-    const pts = this.netWorthTrendPoints();
-    if (pts.length === 0) return '';
-    return pts.map((pt, idx) => {
-      const prefix = idx === 0 ? 'M' : 'L';
-      return `${prefix}${this.getTrendPointX(idx)} ${this.getTrendPointY(pt.value)}`;
-    }).join(' ');
-  }
-
-  selectedPeriod = signal<'3m' | '6m' | '12m' | 'ytd'>('3m');
-  showDashboardMenu = signal<boolean>(false);
-
-  customizeDashboard() {
-    this.showDashboardMenu.set(false);
-  }
-
-  downloadReport() {
-    this.showDashboardMenu.set(false);
-  }
-
-  healthScore = computed(() => {
-    // Simple fiduciary health score logic
-    const netWorth = this.wealthService.netWorthValue();
-    if (netWorth <= 0) return 45;
-    const hasGoals = this.wealthService.milestones().length > 0;
-    return hasGoals ? 88 : 74;
-  });
-
-  liquidityReserves = computed(() => {
-    return this.wealthService.accounts()
-      .filter(a => a.category === 'Savings' || a.type?.toLowerCase() === 'bank' || a.type?.toLowerCase() === 'cash')
-      .reduce((sum, a) => sum + Number(a.startingBalance), 0);
-  });
-
-  liquidityReserveMonths = computed(() => {
-    const txs = this.ledgerService.transactions().filter(t => t.flowDirection === 'Exp.');
-    const months = new Set(txs.map(t => new Date(t.createdAt).toISOString().slice(0, 7)));
-    const totalExpense = txs.reduce((sum, t) => sum + Number(t.amount), 0);
-    const divisor = months.size || 1;
-    const avgExpense = totalExpense > 0 ? (totalExpense / divisor) : 45000;
-    return this.liquidityReserves() / avgExpense;
-  });
-
-  recentTransactions = computed(() => {
-    return this.ledgerService.transactions().slice(0, 5);
-  });
-
-  spendingChartData = computed(() => {
-    const txs = this.ledgerService.transactions().filter(t => t.flowDirection === 'Exp.');
-    const catMap: Record<string, number> = {};
-    for (const t of txs) {
-      catMap[t.category] = (catMap[t.category] || 0) + t.amount;
+  insightClass(type: string): string {
+    switch (type) {
+      case 'warning': return 'bg-rose-500/10 border-rose-500/20 text-rose-200';
+      case 'positive': return 'bg-emerald-500/10 border-emerald-500/20 text-emerald-200';
+      default: return 'bg-cyan-500/10 border-cyan-500/20 text-cyan-100';
     }
-    return Object.entries(catMap).map(([category, amount]) => ({ category, amount }));
-  });
-
-  // Calculate Income & Expense trend per month based on selected period
-  trendData = computed(() => {
-    const txs = this.ledgerService.transactions();
-    const period = this.selectedPeriod();
-    const now = new Date();
-    
-    let monthCount = 3;
-    if (period === '6m') monthCount = 6;
-    else if (period === '12m') monthCount = 12;
-    else if (period === 'ytd') monthCount = now.getMonth() + 1;
-
-    const data: { label: string; income: number; expense: number }[] = [];
-
-    for (let i = monthCount - 1; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const label = d.toLocaleString('default', { month: 'short' });
-      
-      const monthlyTxs = txs.filter(t => {
-        const txDate = new Date(t.createdAt);
-        return txDate.getFullYear() === d.getFullYear() && txDate.getMonth() === d.getMonth();
-      });
-
-      const income = monthlyTxs.filter(t => t.flowDirection === 'Income').reduce((sum, t) => sum + Number(t.amount), 0);
-      const expense = monthlyTxs.filter(t => t.flowDirection === 'Exp.').reduce((sum, t) => sum + Number(t.amount), 0);
-
-      data.push({ label, income, expense });
-    }
-
-    return data;
-  });
-
-  // SVG Helper Methods
-  getBarX(idx: number, barType: number): number {
-    const count = this.trendData().length;
-    const spacing = 360 / Math.max(1, count);
-    return 30 + (idx * spacing) + (barType * 15);
   }
 
-  getBarY(value: number): number {
-    const max = this.getMaxTrendValue() || 1;
-    const height = (value / max) * 110;
-    return 140 - height;
-  }
-
-  getBarHeight(value: number): number {
-    const max = this.getMaxTrendValue() || 1;
-    return (value / max) * 110;
-  }
-
-  getMaxTrendValue(): number {
-    let max = 1000;
-    for (const item of this.trendData()) {
-      if (item.income > max) max = item.income;
-      if (item.expense > max) max = item.expense;
-    }
-    return max;
+  onQuickAction(action: { route: string; action: string }) {
+    this.router.navigate([action.route], { queryParams: { quick_action: action.action } });
   }
 }
