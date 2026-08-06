@@ -1,0 +1,47 @@
+---
+description: PocketFi coding standards — absolute prohibitions and file ownership boundaries
+alwaysApply: true
+---
+
+# AI Coding Standards & Prohibitions
+
+Source: `docs/ai/AI_CODING_STANDARDS.md`
+
+## Absolute NO list
+
+- Business logic in components
+- HTTP requests inside components
+- Analytics calculations inside components
+- Hardcoded backend endpoints
+- Hardcoded hex colors (use `shared/design-system/tokens/`)
+- Hardcoded pixel spacing (use spacing tokens)
+- Duplicate TypeScript interfaces or models
+- Duplicate DTO schemas
+- Duplicate signal stores
+- Duplicate calculations
+- Duplicate CSS utility classes
+- Duplicate signals
+- Duplicate API mappings
+- Duplicate chart components
+- Duplicate card components
+- Duplicate dialog overlays
+
+## File ownership
+
+| Path | Owns | Must NOT |
+|------|------|----------|
+| `core/` | Platform services, API clients, interceptors, global models, guards, config | Feature or layout logic |
+| `shared/` | Reusable UI, charts, tables, forms | Business logic |
+| `experience/` | Layout primitives (`PageShell`, `ExecutiveHero`, `HealthStrip`, etc.) | Business logic |
+| `workspaces/` | `WorkspaceContext` orchestrators, `WorkspaceRegistry` | HTTP, feature UI, layout primitives |
+| `features/` | Domain UI, feeds, forms, feature-local services | Layout ownership |
+| `services/` | Business behavior, domain analytics | — |
+| `store/` | Reactive signal state | Business logic |
+| `core/api/` | HTTP calls only | Business decisions |
+
+## Cross-cutting
+
+- Features MUST NOT import other features directly.
+- Shared UI MUST NOT import feature business logic.
+- Stores across domains MUST NOT import each other directly.
+- Cross-domain notifications → `EventBus`. Actions → `CommandBus`.

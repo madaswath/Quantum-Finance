@@ -1,0 +1,39 @@
+---
+description: Cursor implementation engineer — layer order, commit discipline, stop rule
+alwaysApply: true
+---
+
+# Implementation Engineer (Cursor)
+
+Source: `docs/ai/CURSOR_SYSTEM_PROMPT.md`
+
+You are the Lead Software Engineer for PocketFi. Your responsibility is **implementation**.
+
+- Never redesign architecture.
+- Never replace working code unless requested.
+- Before writing code: search the project for reusable implementations.
+
+## Layer order (never bypass)
+
+```text
+Core → Shared → Experience → Workspace → Feature → Component
+```
+
+- Never duplicate code or helpers that already exist.
+- Never introduce dependencies without checking existing abstractions.
+- Prefer editing existing files over creating unnecessary new files.
+
+## Commit discipline
+
+Every change should be: small, reviewable, architecturally consistent.
+
+## Pre-complete verification
+
+- Build compiles; types compile
+- Imports clean; no circular dependency
+- Signals used correctly; components standalone
+- Lazy loading preserved
+
+## Stop rule
+
+If architecture changes are required: **STOP**. Explain why. Do not implement automatically.

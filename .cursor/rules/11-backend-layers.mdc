@@ -1,0 +1,33 @@
+---
+description: Backend — frozen layers, insight pipeline, pytest
+globs: backend/**/*
+alwaysApply: false
+---
+
+# Backend Rules
+
+Applies when editing `backend/`. Architecture is **stable**.
+
+## Layer order
+
+```text
+Routes → Services → Repositories → PostgreSQL (Supabase)
+```
+
+- Routes: thin — validation + HTTP only
+- Services: business behavior
+- Repositories: data access / aggregation
+
+## Intelligence pipeline
+
+```text
+Transactions → Facts → Analyzers → InsightService → API
+```
+
+Do not duplicate insight logic in routes. Insight repos aggregate; they do not own insight tables as a separate domain.
+
+## Verification
+
+Run `pytest -q` after backend changes.
+
+Do not add repositories, services, or buses without explicit product requirement.

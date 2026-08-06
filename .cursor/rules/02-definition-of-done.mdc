@@ -1,0 +1,26 @@
+---
+description: PocketFi Definition of Done — verification checklist before completing any task
+alwaysApply: true
+---
+
+# Definition of Done
+
+Source: `docs/ai/DEFINITION_OF_DONE.md`
+
+Before marking ANY task complete, verify ALL items:
+
+- [ ] Architecture preserved (engineering charter + coding standards)
+- [ ] Workspace contract (`WorkspaceContext` + `PageShell`) followed for UI work
+- [ ] No duplicated logic
+- [ ] Shared / experience components reused
+- [ ] Mobile design considered (not shrunk desktop)
+- [ ] Accessibility maintained
+- [ ] Build passes: `npm run build` (frontend) and/or `pytest -q` (backend)
+- [ ] No circular imports
+- [ ] Lazy loading boundaries intact
+- [ ] Signals optimized (`computed()` where appropriate)
+- [ ] Strong TypeScript typing
+- [ ] Minimal code change footprint
+- [ ] Consistent UX matching design system
+
+If any item fails, fix before reporting done.

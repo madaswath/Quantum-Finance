@@ -1,0 +1,41 @@
+---
+description: Frontend — Angular workspaces, PageShell, registry, inbox pattern
+globs: frontend/**/*
+alwaysApply: false
+---
+
+# Frontend Workspace Rules
+
+Applies when editing `frontend/`.
+
+## Workspace contract
+
+Render through `pxf-page-shell`:
+
+Hero → Health Strip → Context Bar → Actions → Tabs → Content → Guidance → Timeline → Activity → Related
+
+- Orchestrator: `workspaces/{name}/{name}.workspace.ts`
+- Page: `features/{name}/pages/`
+- Registry: `workspaces/registry/` — use `WorkspaceRegistryService` for nav; do not hardcode sidebar links
+
+## Insights
+
+```typescript
+insightService.forWorkspace('dashboard' | 'finances' | 'portfolio' | 'goals' | …)
+```
+
+## New workspace template (copy Financial Inbox)
+
+1. `workspaces/{name}/{name}.workspace.ts`
+2. `features/{name}/pages/{name}.page.ts`
+3. Optional `*-shell.page.ts` — new UX default, legacy behind toggle
+4. Route in `core/routing/app.routes.ts`
+
+## Reference implementations
+
+- Dashboard: `workspaces/dashboard/` + `features/dashboard/overview.ts`
+- Financial Inbox: `workspaces/finances/` + `features/finances/pages/financial-inbox.page.ts`
+
+## Mobile
+
+Cards, FAB, bottom sheets, sticky health strip — never shrink tables to fit mobile.

@@ -1,5 +1,7 @@
 # AI Coding Standards & Prohibitions
 
+> **Cursor agents:** Mirrored in `.cursor/rules/01-coding-standards.mdc` (`alwaysApply: true`). Update both when changing standards.
+
 The following prohibitions apply strictly to all AI agents working on PocketFi:
 
 ## ABSOLUTE NO LIST
@@ -28,7 +30,8 @@ The following prohibitions apply strictly to all AI agents working on PocketFi:
 - **`core/`**: Platform services, HTTP client API wrappers, Interceptors, Global Models, Guards, Configuration. *Nothing else.*
 - **`shared/`**: Reusable UI components, Charts, Dialog wrappers, Input fields, Cards, Tables. *Never business logic.*
 - **`experience/`**: Workspace layout primitives (`PageShell`, `ExecutiveHero`, `HealthStrip`, `Timeline`, `Activity`, `Guidance`). *No business logic.*
-- **`features/`**: Domain behavior, feed items, tables, forms, local feature services, local stores. *No layout ownership.*
+- **`workspaces/`**: Workspace orchestrators (`WorkspaceContext` builders) and `WorkspaceRegistry`. *Journey composition only — no HTTP, no feature UI.*
+- **`features/`**: Domain behavior, feed items, tables, forms, local feature services. *No layout ownership.*
 - **`services/`**: Business behavior and domain analytics logic.
 - **`store/`**: Reactive signals state. *Only state.*
 - **`api/`**: HTTP communication calls only.

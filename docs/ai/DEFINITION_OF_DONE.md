@@ -1,5 +1,7 @@
 # Definition of Done (AI Verification Checklist)
 
+> **Cursor agents:** Mirrored in `.cursor/rules/02-definition-of-done.mdc` (`alwaysApply: true`). Update both when changing standards.
+
 Every completed task MUST satisfy all of the following verification checks before being marked complete:
 
 - [ ] Architecture preserved
