@@ -432,48 +432,22 @@
 
           <!-- Navigation Links -->
           <nav class="px-4 py-6 space-y-1.5 overflow-y-auto custom-scrollbar">
-            <a routerLink="/dashboard"
-              routerLinkActive="bg-[var(--accent)]/10 text-[var(--accent)] border-l-4 border-[var(--accent)] font-semibold"
-              class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/5">
-              <mat-icon class="scale-90">home</mat-icon>
-              <span>Dashboard</span>
-            </a>
-            <a routerLink="/finances"
-              routerLinkActive="bg-[var(--accent)]/10 text-[var(--accent)] border-l-4 border-[var(--accent)] font-semibold"
-              class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/5">
-              <mat-icon class="scale-90">attach_money</mat-icon>
-              <span>Finances</span>
-            </a>
-            <a routerLink="/portfolio"
-              routerLinkActive="bg-[var(--accent)]/10 text-[var(--accent)] border-l-4 border-[var(--accent)] font-semibold"
-              class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/5">
-              <mat-icon class="scale-90">trending_up</mat-icon>
-              <span>Portfolio</span>
-            </a>
-            <a routerLink="/goals"
-              routerLinkActive="bg-[var(--accent)]/10 text-[var(--accent)] border-l-4 border-[var(--accent)] font-semibold"
-              class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/5">
-              <mat-icon class="scale-90">track_changes</mat-icon>
-              <span>Goals</span>
-            </a>
+            @for (ws of primaryNavWorkspaces(); track ws.id) {
+              @if (!ws.adminOnly || authService.user()?.email === 'madaswath@gmail.com') {
+                <a [routerLink]="ws.route"
+                  routerLinkActive="bg-[var(--accent)]/10 text-[var(--accent)] border-l-4 border-[var(--accent)] font-semibold"
+                  class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/5">
+                  <mat-icon class="scale-90">{{ ws.icon }}</mat-icon>
+                  <span>{{ ws.navLabel }}</span>
+                </a>
+              }
+            }
 
             <a routerLink="/feedback"
               routerLinkActive="bg-[var(--accent)]/10 text-[var(--accent)] border-l-4 border-[var(--accent)] font-semibold"
               class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/5">
               <mat-icon class="scale-90">rate_review</mat-icon>
               <span>Feedback & Support</span>
-            </a>
-            <a routerLink="/settings"
-              routerLinkActive="bg-[var(--accent)]/10 text-[var(--accent)] border-l-4 border-[var(--accent)] font-semibold"
-              class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/5">
-              <mat-icon class="scale-90">settings</mat-icon>
-              <span>Settings</span>
-            </a>
-            <a *ngIf="authService.user()?.email === 'madaswath@gmail.com'" routerLink="/admin"
-              routerLinkActive="bg-[var(--accent)]/10 text-[var(--accent)] border-l-4 border-[var(--accent)] font-semibold"
-              class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/5">
-              <mat-icon class="scale-90">admin_panel_settings</mat-icon>
-              <span>Admin Console</span>
             </a>
           </nav>
         </div>
@@ -726,16 +700,13 @@
   <!-- Mobile Bottom Navigation Bar (Hidden on desktop) -->
   <nav
     class="md:hidden fixed bottom-0 left-0 right-0 h-16 border-t border-[var(--card-border)] bg-[#0c1017]/95 backdrop-blur-md z-45 flex items-center justify-around text-slate-400 text-[10px] font-sans pb-safe">
-    <a routerLink="/dashboard" routerLinkActive="text-cyan-400 font-bold"
-      class="flex flex-col items-center gap-1 cursor-pointer decoration-none">
-      <mat-icon class="scale-90">home</mat-icon>
-      <span>Dashboard</span>
-    </a>
-    <a routerLink="/finances" routerLinkActive="text-cyan-400 font-bold"
-      class="flex flex-col items-center gap-1 cursor-pointer decoration-none">
-      <mat-icon class="scale-90">attach_money</mat-icon>
-      <span>Finances</span>
-    </a>
+    @for (ws of mobileNavWorkspaces(); track ws.id) {
+      <a [routerLink]="ws.route" routerLinkActive="text-cyan-400 font-bold"
+        class="flex flex-col items-center gap-1 cursor-pointer decoration-none">
+        <mat-icon class="scale-90">{{ ws.icon }}</mat-icon>
+        <span>{{ ws.navLabel }}</span>
+      </a>
+    }
     
     <!-- Central Create button on mobile bottom navigation -->
     <button (click)="isQuickActionsOpen.set(!isQuickActionsOpen())"
@@ -743,11 +714,6 @@
       <mat-icon class="scale-90">{{ isQuickActionsOpen() ? 'close' : 'add' }}</mat-icon>
     </button>
     
-    <a routerLink="/portfolio" routerLinkActive="text-cyan-400 font-bold"
-      class="flex flex-col items-center gap-1 cursor-pointer decoration-none">
-      <mat-icon class="scale-90">trending_up</mat-icon>
-      <span>Portfolio</span>
-    </a>
     <button (click)="showMobileProfileSheet.set(true)"
       class="flex flex-col items-center gap-1 cursor-pointer border-none bg-transparent text-slate-400 hover:text-white">
       <mat-icon class="scale-90">person_outline</mat-icon>

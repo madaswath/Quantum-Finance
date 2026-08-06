@@ -1,93 +1,117 @@
-import { Injectable, inject, signal } from '@angular/core';
-import { AuthService } from './auth.service';
+import {Injectable, inject} from '@angular/core';
+import {DashboardApi, DashboardMapper} from '../core/api/dashboard.api';
+import {
+  ArthurInsight,
+  DashboardBriefing,
+  DashboardSummary,
+  DashboardTrends,
+  DashboardWidget,
+  FinancialHealth,
+  MonthlySnapshot,
+} from '../core/models/dashboard';
+import {DashboardStore} from '../store/dashboard.store';
+import {InsightService} from './insight.service';
 
-export interface ArthurInsight {
-  id: string;
-  title: string;
-  message: string;
-  severity: 'info' | 'warning' | 'success';
-  actionLabel?: string;
-  actionRoute?: string;
-}
+export type {ArthurInsight, DashboardBriefing, DashboardSummary, FinancialHealth, MonthlySnapshot};
 
-export interface DashboardBriefing {
-  greeting: string;
-  userName: string;
-  netWorth: number;
-  netWorthChangeMonth: number;
-  netWorthChangeDirection: 'up' | 'down' | 'flat';
-  savingsRate: number;
-  primaryGoalName?: string;
-  primaryGoalProgress?: number;
-  arthurInsightCount: number;
-  potentialMonthlySavings: number;
-  insights: ArthurInsight[];
-  todaySpent: number;
-  remainingBudget: number;
-}
-
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({providedIn: 'root'})
 export class DashboardService {
-  private authService = inject(AuthService);
+  private readonly store = inject(DashboardStore);
+  private readonly dashboardApi = inject(DashboardApi);
+  private readonly mapper = inject(DashboardMapper);
+  private readonly insightService = inject(InsightService);
 
-  briefing = signal<DashboardBriefing | null>(null);
-  isLoading = signal(false);
-  loadError = signal<string | null>(null);
+  readonly briefing = this.store.briefing;
+  readonly summary = this.store.summary;
+  readonly health = this.store.health;
+  readonly trends = this.store.trends;
+  readonly widgets = this.store.widgets;
+  readonly monthlyReview = this.store.monthlyReview;
+  readonly isLoading = this.store.isLoading;
+  readonly loadError = this.store.loadError;
 
   async loadBriefing(): Promise<void> {
-    const token = this.authService.token();
-    if (!token) return;
+    await this.load('briefing', async () => {
+      const data = await this.dashboardApi.getBriefing();
+      this.briefing.set(this.mapper.toBriefing(data));
+    });
+  }
 
+  async loadSummary(): Promise<void> {
+    await this.load('summary', async () => {
+      const data = await this.dashboardApi.getSummary();
+      this.summary.set(this.mapper.toSummary(data));
+    });
+  }
+
+  async loadHealth(): Promise<void> {
+    await this.load('health', async () => {
+      const data = await this.dashboardApi.getHealth();
+      this.health.set(this.mapper.toHealth(data));
+    });
+  }
+
+  async loadTrends(months = 6): Promise<void> {
+    await this.load('trends', async () => {
+      const data = await this.dashboardApi.getTrends(months);
+      this.trends.set(this.mapper.toTrends(data));
+    });
+  }
+
+  async loadWidgets(): Promise<void> {
+    await this.load('widgets', async () => {
+      const data = await this.dashboardApi.getWidgets();
+      this.widgets.set(this.mapper.toWidgets(data));
+    });
+  }
+
+  async loadMonthlyReview(): Promise<void> {
+    await this.load('monthly-review', async () => {
+      const data = await this.dashboardApi.getMonthlyReview();
+      this.monthlyReview.set(this.mapper.toMonthlyReview(data));
+    });
+  }
+
+  /** Load briefing + health + trends + insights for the overview page */
+  async loadOverviewBundle(months = 6): Promise<void> {
     this.isLoading.set(true);
     this.loadError.set(null);
-
     try {
-      const res = await fetch(this.authService.getApiUrl('/api/dashboard/briefing'), {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
-          this.authService.logout();
-        }
-        this.loadError.set('Unable to load your briefing right now.');
-        return;
-      }
-
-      const data = await res.json();
-      this.briefing.set({
-        greeting: data.greeting,
-        userName: data.user_name,
-        netWorth: Number(data.net_worth),
-        netWorthChangeMonth: Number(data.net_worth_change_month),
-        netWorthChangeDirection: data.net_worth_change_direction,
-        savingsRate: Number(data.savings_rate),
-        primaryGoalName: data.primary_goal_name ?? undefined,
-        primaryGoalProgress: data.primary_goal_progress ?? undefined,
-        arthurInsightCount: data.arthur_insight_count,
-        potentialMonthlySavings: Number(data.potential_monthly_savings),
-        insights: (data.insights || []).map((insight: any) => ({
-          id: insight.id,
-          title: insight.title,
-          message: insight.message,
-          severity: insight.severity,
-          actionLabel: insight.action_label ?? undefined,
-          actionRoute: insight.action_route ?? undefined,
-        })),
-        todaySpent: Number(data.today_spent),
-        remainingBudget: Number(data.remaining_budget),
-      });
+      const [briefing, health, trends] = await Promise.all([
+        this.dashboardApi.getBriefing(),
+        this.dashboardApi.getHealth(),
+        this.dashboardApi.getTrends(months),
+      ]);
+      this.briefing.set(this.mapper.toBriefing(briefing));
+      this.health.set(this.mapper.toHealth(health));
+      this.trends.set(this.mapper.toTrends(trends));
+      await this.insightService.prefetchDashboard();
     } catch {
-      this.loadError.set('Network error while loading briefing.');
+      this.loadError.set('Unable to load your dashboard right now.');
     } finally {
       this.isLoading.set(false);
     }
   }
 
-  clear() {
+  clear(): void {
     this.briefing.set(null);
+    this.summary.set(null);
+    this.health.set(null);
+    this.trends.set(null);
+    this.widgets.set([]);
+    this.monthlyReview.set(null);
     this.loadError.set(null);
+  }
+
+  private async load(_key: string, fn: () => Promise<void>): Promise<void> {
+    this.isLoading.set(true);
+    this.loadError.set(null);
+    try {
+      await fn();
+    } catch {
+      this.loadError.set('Unable to load dashboard data right now.');
+    } finally {
+      this.isLoading.set(false);
+    }
   }
 }

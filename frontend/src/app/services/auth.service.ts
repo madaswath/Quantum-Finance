@@ -1,54 +1,44 @@
-import {Injectable, signal, computed} from '@angular/core';
+import {Injectable, inject} from '@angular/core';
 import {Capacitor} from '@capacitor/core';
 import {GoogleAuth} from '@codetrix-studio/capacitor-google-auth';
+import {HttpErrorResponse} from '@angular/common/http';
+import {AuthApi} from '../core/api/auth.api';
+import {ApiConfigService} from '../core/config/api.config';
+import {AuthStore} from '../store/auth.store';
 
-@Injectable({
-  providedIn: 'root'
-})
+/** Domain service — auth behavior; state lives in AuthStore */
+@Injectable({providedIn: 'root'})
 export class AuthService {
-  isNative = Capacitor.isNativePlatform();
-  
-  user = signal<{ id: string; email: string } | null>(null);
-  token = signal<string | null>(null);
-  
-  isLoadingAuth = signal<boolean>(false);
-  authError = signal<string>('');
-  authMode = signal<'login' | 'register' | 'otp_verify'>('login');
+  private readonly store = inject(AuthStore);
+  private readonly authApi = inject(AuthApi);
+  private readonly apiConfig = inject(ApiConfigService);
 
-  emailInput = signal<string>('');
-  passwordInput = signal<string>('');
-  reenterPasswordInput = signal<string>('');
-  otpInput = signal<string>('');
+  readonly isNative = this.store.isNative;
+  readonly user = this.store.user;
+  readonly token = this.store.token;
+  readonly isLoadingAuth = this.store.isLoadingAuth;
+  readonly authError = this.store.authError;
+  readonly authMode = this.store.authMode;
+  readonly emailInput = this.store.emailInput;
+  readonly passwordInput = this.store.passwordInput;
+  readonly reenterPasswordInput = this.store.reenterPasswordInput;
+  readonly otpInput = this.store.otpInput;
+  readonly isAuthenticated = this.store.isAuthenticated;
 
+  /** @deprecated Use ApiConfigService — kept for components not yet migrated */
   getApiUrl(path: string): string {
-    if (this.isNative) {
-      return `https://api.pocketfi.in${path}`;
-    }
-    if (typeof window !== 'undefined') {
-      const host = window.location.hostname;
-      if (host !== 'pocketfi.in' && host !== 'api.pocketfi.in' && !host.endsWith('.pocketfi.in')) {
-        return `http://${host}:8000${path}`;
-      }
-    }
-    return path;
+    return this.apiConfig.resolve(path);
   }
 
-  logout() {
-    this.user.set(null);
-    this.token.set(null);
-    this.emailInput.set('');
-    this.passwordInput.set('');
-    this.reenterPasswordInput.set('');
-    this.otpInput.set('');
-    this.authError.set('');
-    this.authMode.set('login');
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('access_token');
-      localStorage.removeItem('user_email');
-    }
+  logout(): void {
+    this.store.clearSession();
   }
 
-  async handleLogin() {
+  tryAutoLogin(): boolean {
+    return this.store.restoreSession();
+  }
+
+  async handleLogin(): Promise<void> {
     if (!this.emailInput() || !this.passwordInput()) {
       this.authError.set('Please fill out all credentials.');
       return;
@@ -56,34 +46,16 @@ export class AuthService {
     this.isLoadingAuth.set(true);
     this.authError.set('');
     try {
-      const res = await fetch(this.getApiUrl('/api/auth/login'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: this.emailInput(),
-          password: this.passwordInput()
-        })
-      });
-      const data = await res.json() as any;
-      if (res.ok) {
-        this.user.set({ id: data.user.id, email: data.user.email });
-        this.token.set(data.access_token);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('access_token', data.access_token);
-          localStorage.setItem('user_email', data.user.email);
-        }
-      } else {
-        this.authError.set(data.error || 'Authentication failed');
-      }
-    } catch (e: unknown) {
-      const err = e as Error;
-      this.authError.set(err.message || 'Server connection error');
+      const data = await this.authApi.login(this.emailInput(), this.passwordInput());
+      this.store.setSession({id: data.user.id, email: data.user.email}, data.access_token);
+    } catch (e) {
+      this.authError.set(this.extractError(e, 'Authentication failed'));
     } finally {
       this.isLoadingAuth.set(false);
     }
   }
 
-  async handleRegister() {
+  async handleRegister(): Promise<void> {
     if (!this.emailInput() || !this.passwordInput() || !this.reenterPasswordInput()) {
       this.authError.set('Please fill out all credentials.');
       return;
@@ -95,30 +67,17 @@ export class AuthService {
     this.isLoadingAuth.set(true);
     this.authError.set('');
     try {
-      const res = await fetch(this.getApiUrl('/api/auth/register'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: this.emailInput(),
-          password: this.passwordInput()
-        })
-      });
-      const data = await res.json() as any;
-      if (res.ok) {
-        this.authMode.set('otp_verify');
-        this.authError.set('');
-      } else {
-        this.authError.set(data.detail || data.error || 'Registration failed');
-      }
-    } catch (e: unknown) {
-      const err = e as Error;
-      this.authError.set(err.message || 'Server connection error');
+      await this.authApi.register(this.emailInput(), this.passwordInput());
+      this.authMode.set('otp_verify');
+      this.authError.set('');
+    } catch (e) {
+      this.authError.set(this.extractError(e, 'Registration failed'));
     } finally {
       this.isLoadingAuth.set(false);
     }
   }
 
-  async handleVerifyOTP() {
+  async handleVerifyOTP(): Promise<void> {
     if (!this.otpInput().trim()) {
       this.authError.set('Please enter the OTP code.');
       return;
@@ -126,96 +85,57 @@ export class AuthService {
     this.isLoadingAuth.set(true);
     this.authError.set('');
     try {
-      const res = await fetch(this.getApiUrl('/api/auth/verify-otp'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: this.emailInput(),
-          otp: this.otpInput().trim()
-        })
-      });
-      const data = await res.json() as any;
-      if (res.ok) {
-        this.user.set({ id: data.user.id, email: data.user.email });
-        this.token.set(data.access_token);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('access_token', data.access_token);
-          localStorage.setItem('user_email', data.user.email);
-        }
-      } else {
-        this.authError.set(data.error || 'OTP verification failed');
-      }
-    } catch (e: unknown) {
-      const err = e as Error;
-      this.authError.set(err.message || 'Server connection error');
+      const data = await this.authApi.verifyOtp(this.emailInput(), this.otpInput().trim());
+      this.store.setSession({id: data.user.id, email: data.user.email}, data.access_token);
+    } catch (e) {
+      this.authError.set(this.extractError(e, 'OTP verification failed'));
     } finally {
       this.isLoadingAuth.set(false);
     }
   }
 
-  async triggerGoogleLogin() {
+  async triggerGoogleLogin(): Promise<void> {
     if (this.isNative) {
       try {
         const googleUser = await GoogleAuth.signIn();
-        if (googleUser && googleUser.authentication && googleUser.authentication.idToken) {
-          await this.handleGoogleCredential({ credential: googleUser.authentication.idToken });
+        if (googleUser?.authentication?.idToken) {
+          await this.handleGoogleCredential({credential: googleUser.authentication.idToken});
         } else {
           this.authError.set('Google authentication returned invalid user data.');
         }
-      } catch (error: any) {
-        console.error('Google Native Sign-In Error:', error);
+      } catch {
         this.authError.set('Google Sign-In failed or was cancelled.');
       }
+      return;
+    }
+
+    if (typeof window !== 'undefined' && (window as any).google) {
+      (window as any).google.accounts.id.prompt();
     } else {
-      if (typeof window !== 'undefined') {
-        if (typeof (window as any).google !== 'undefined') {
-          (window as any).google.accounts.id.prompt();
-        } else {
-          alert('Google authentication library is still loading. Please try again in a moment.');
-        }
-      }
+      alert('Google authentication library is still loading. Please try again in a moment.');
     }
   }
 
-  async handleGoogleCredential(response: any) {
+  async handleGoogleCredential(response: {credential: string}): Promise<void> {
     this.isLoadingAuth.set(true);
     this.authError.set('');
-    const idToken = response.credential;
     try {
-      const res = await fetch(this.getApiUrl('/api/auth/google'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id_token: idToken })
-      });
-      const data = await res.json() as any;
-      if (res.ok) {
-        this.user.set({ id: data.user.id, email: data.user.email });
-        this.token.set(data.access_token);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('access_token', data.access_token);
-          localStorage.setItem('user_email', data.user.email);
-        }
-      } else {
-        this.authError.set(data.detail || 'Social sign-in failed');
-      }
-    } catch (err) {
-      console.error(err);
-      this.authError.set('Network error during social sign-in.');
+      const data = await this.authApi.googleSignIn(response.credential);
+      this.store.setSession({id: data.user.id, email: data.user.email}, data.access_token);
+    } catch (e) {
+      this.authError.set(this.extractError(e, 'Social sign-in failed'));
     } finally {
       this.isLoadingAuth.set(false);
     }
   }
 
-  tryAutoLogin() {
-    if (typeof window !== 'undefined') {
-      const tokenVal = localStorage.getItem('access_token');
-      const emailVal = localStorage.getItem('user_email');
-      if (tokenVal && emailVal) {
-        this.user.set({ id: '', email: emailVal });
-        this.token.set(tokenVal);
-        return true;
-      }
+  private extractError(error: unknown, fallback: string): string {
+    if (error instanceof HttpErrorResponse) {
+      const body = error.error as {error?: string; detail?: string} | string;
+      if (typeof body === 'string') return body || fallback;
+      return body?.error || body?.detail || fallback;
     }
-    return false;
+    if (error instanceof Error) return error.message || fallback;
+    return fallback;
   }
 }

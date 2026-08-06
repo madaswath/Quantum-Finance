@@ -1,4 +1,4 @@
-import {Component, OnInit, inject, signal, NgZone} from '@angular/core';
+import {Component, OnInit, inject, signal, NgZone, effect} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
@@ -8,76 +8,20 @@ import {WealthService} from './services/wealth.service';
 import {LedgerService} from './services/ledger.service';
 import {ImportService} from './services/import.service';
 import {AIService} from './services/ai.service';
+import {FeedbackApi} from './core/api/feedback.api';
+import {ExperienceService} from './services/experience.service';
+import {WorkspaceRegistryService} from './workspaces';
+import {Account, AccountCategory} from './core/models';
 
-export type AccountCategory = 'Savings' | 'Cash' | 'Card' | 'Investments' | 'Liabilities';
-
-export interface Account {
-  id: string;
-  name: string;
-  category: AccountCategory;
-  type: string;
-  startingBalance: number;
-  // Dynamic Calculation Fields
-  startDate?: string;
-  purchasePrice?: number;
-  units?: number;
-  interestRate?: number;
-  currentPrice?: number;
-  investmentType?: string;
-  tenureMonths?: number;
-}
-
-export interface Transaction {
-  id: string;
-  userId: string;
-  period: string;
-  accountSource: string;
-  category: string;
-  subcategory: string;
-  note: string;
-  amount: number;
-  flowDirection: 'Income' | 'Exp.' | 'Transfer';
-  transferTo?: 'Cash' | 'HDFC Card' | 'ICICI';
-  receiptImage?: string;
-  createdAt: string;
-  transactionType?: 'Income' | 'Bills' | 'Expenses' | 'Savings' | 'Investments' | 'Debt Payoff';
-}
-
-export interface Milestone {
-  target: string;
-  amount: number;
-  timeline: string;
-  priority: number;
-  years_left: number;
-  amount_required_today: number;
-  amount_available_today: number;
-  inflation: number;
-  step_up: number;
-  sip_required: number;
-}
-
-export interface Recommendation {
-  title: string;
-  impact: 'High' | 'Medium' | 'Low';
-  financialBenefits: string;
-  actionPlan: string;
-}
-
-export interface MilestoneViability {
-  target: string;
-  isViable: boolean;
-  inflationAdjustedCost: number;
-  shortfall: number;
-  advice: string;
-}
-
-export interface ProjectionYear {
-  year: number;
-  estimatedAssets: number;
-  estimatedLiabilities: number;
-  netWorth: number;
-}
-
+export type {
+  Account,
+  AccountCategory,
+  Transaction,
+  Milestone,
+  Recommendation,
+  MilestoneViability,
+  ProjectionYear,
+} from './core/models';
 
 @Component({
   selector: 'app-root',
@@ -92,6 +36,18 @@ export class App implements OnInit {
   ledgerService = inject(LedgerService);
   importService = inject(ImportService);
   aiService = inject(AIService);
+  private feedbackApi = inject(FeedbackApi);
+  private experienceService = inject(ExperienceService);
+  workspaceRegistry = inject(WorkspaceRegistryService);
+
+  primaryNavWorkspaces() {
+    const isAdmin = this.authService.user()?.email === 'madaswath@gmail.com';
+    return this.workspaceRegistry.primaryNav(isAdmin);
+  }
+
+  mobileNavWorkspaces() {
+    return this.workspaceRegistry.mobileNav();
+  }
   getUserInitials(): string {
     const name = this.wealthService.profileName() || this.authService.user()?.email || 'U';
     const parts = name.split(/[@\s]/);
@@ -171,32 +127,15 @@ export class App implements OnInit {
     }
     this.isSubmittingFeedback.set(true);
     this.feedbackError = '';
-    const token = this.authService.token();
     try {
-      const res = await fetch(this.authService.getApiUrl('/api/feedback'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          subject: this.feedbackSubject,
-          category: this.feedbackCategory,
-          message: this.feedbackMessage
-        })
-      });
-      if (res.ok) {
-        alert('Feedback ticket raised successfully! Our support desk has been notified.');
-        this.showFeedbackModal.set(false);
-        this.feedbackSubject = '';
-        this.feedbackMessage = '';
-        this.feedbackCategory = 'General Inquiry';
-      } else {
-        const data = await res.json();
-        this.feedbackError = data.detail || 'Failed to submit feedback.';
-      }
-    } catch (e: any) {
-      this.feedbackError = e.message || 'Network error.';
+      await this.feedbackApi.submit(this.feedbackSubject, this.feedbackCategory, this.feedbackMessage);
+      alert('Feedback ticket raised successfully! Our support desk has been notified.');
+      this.showFeedbackModal.set(false);
+      this.feedbackSubject = '';
+      this.feedbackMessage = '';
+      this.feedbackCategory = 'General Inquiry';
+    } catch (e) {
+      this.feedbackError = (e as Error).message || 'Network error.';
     } finally {
       this.isSubmittingFeedback.set(false);
     }
@@ -336,7 +275,7 @@ export class App implements OnInit {
       const text = e.target?.result as string;
       if (text) {
         this.importService.pendingCSVText.set(text);
-        this.router.navigate(['/ledger']);
+        this.router.navigate(['/finances'], {queryParams: {quick_action: 'import'}});
       }
     };
     reader.readAsText(file);

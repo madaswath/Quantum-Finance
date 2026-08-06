@@ -1,7 +1,7 @@
 import {Injectable, inject, signal} from '@angular/core';
 import {WealthService} from './wealth.service';
 import {LedgerService} from './ledger.service';
-import {Account, AccountCategory, Transaction} from '../app';
+import {Account, AccountCategory, Transaction} from '../core/models';
 
 @Injectable({
   providedIn: 'root'
