@@ -16,7 +16,7 @@ from app.exceptions.transaction import (
     NoFieldsToUpdateError,
     TransactionNotFoundError,
 )
-from app.exceptions.wallet import InsufficientBalanceError, ProfileNotFoundError
+from app.exceptions.notification import NotificationNotFoundError
 
 __all__ = [
     "AppError",
@@ -37,4 +37,6 @@ __all__ = [
     "PremiumRequiredError",
     "AIServiceError",
     "AIConfigurationError",
+    "InsightNotFoundError",
+    "NotificationNotFoundError",
 ]

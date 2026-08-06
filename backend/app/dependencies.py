@@ -3,6 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models import User
+from app.repositories.dashboard_repository import DashboardRepository
+from app.repositories.insight_repository import InsightRepository
 from app.repositories.support_repository import SupportRepository
 from app.repositories.transaction_repository import TransactionRepository
 from app.repositories.user_repository import UserRepository
@@ -67,13 +69,43 @@ def get_user_profile_service(
     return UserProfileService(user_repo)
 
 
-def get_dashboard_service(
+def get_dashboard_repository(
     user_repo: UserRepository = Depends(get_user_repository),
     transaction_repo: TransactionRepository = Depends(get_transaction_repository),
+) -> DashboardRepository:
+    return DashboardRepository(user_repo, transaction_repo)
+
+
+def get_insight_repository(
+    dashboard_repo: DashboardRepository = Depends(get_dashboard_repository),
+    transaction_repo: TransactionRepository = Depends(get_transaction_repository),
+) -> InsightRepository:
+    return InsightRepository(dashboard_repo, transaction_repo)
+
+
+def get_insight_service(
+    insight_repo: InsightRepository = Depends(get_insight_repository),
+) -> "InsightService":
+    from app.services.insights.insight_service import InsightService
+
+    return InsightService(insight_repo)
+
+
+def get_dashboard_service(
+    dashboard_repo: DashboardRepository = Depends(get_dashboard_repository),
+    insight_service: "InsightService" = Depends(get_insight_service),
 ) -> "DashboardService":
     from app.services.dashboard_service import DashboardService
 
-    return DashboardService(user_repo, transaction_repo)
+    return DashboardService(dashboard_repo, insight_service)
+
+
+def get_notification_service(
+    insight_service: "InsightService" = Depends(get_insight_service),
+) -> "NotificationService":
+    from app.services.notification_service import NotificationService
+
+    return NotificationService(insight_service)
 
 
 async def get_current_user(

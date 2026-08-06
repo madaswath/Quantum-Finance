@@ -7,6 +7,8 @@ from app.routes import (
     categorization_rules,
     dashboard,
     feedback,
+    insights,
+    notifications,
     transactions,
     user_profiles,
     wallet,
@@ -17,6 +19,8 @@ def build_api_router() -> APIRouter:
     api_router = APIRouter()
     api_router.include_router(auth.router)
     api_router.include_router(dashboard.router)
+    api_router.include_router(insights.router)
+    api_router.include_router(notifications.router)
     api_router.include_router(transactions.router)
     api_router.include_router(advisor.router)
     api_router.include_router(categorization_rules.router)
