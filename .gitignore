@@ -66,3 +66,8 @@ finboom_scraping/
 # Pocketfi Scraping
 pocketfi_scraping/
 
+# Documentation & Cursor Rules
+docs/
+.cursor/
+conversation-context.md
+
