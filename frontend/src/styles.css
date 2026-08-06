@@ -139,6 +139,43 @@ body {
   }
 }
 
+.pf-bottom-sheet-enter {
+  animation: pfSheetSlideUp 0.28s ease-out;
+}
+
+.pf-dialog-enter {
+  animation: pfDialogFadeIn 0.24s ease-out;
+}
+
+@keyframes pfSheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pfDialogFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-bottom-sheet-enter,
+  .pf-dialog-enter {
+    animation: none;
+  }
+}
+
 /* Themes Definition */
 .theme-cyberpunk-slate {
   --bg-app: #07090e;
