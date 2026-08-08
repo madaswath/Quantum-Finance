@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     DATABASE_URL_DIRECT: str = os.getenv("DATABASE_URL_DIRECT", "")
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
+    GCP_PROJECT_ID: str = os.getenv("GCP_PROJECT_ID", "")
     JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "super_quantum_secure_secret_key_2026")
     GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "")
     JWT_ALGORITHM: str = "HS256"

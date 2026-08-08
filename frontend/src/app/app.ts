@@ -8,10 +8,14 @@ import {WealthService} from './services/wealth.service';
 import {LedgerService} from './services/ledger.service';
 import {ImportService} from './services/import.service';
 import {AIService} from './services/ai.service';
+import {ArthurExperienceService} from './services/arthur-experience.service';
 import {FeedbackApi} from './core/api/feedback.api';
 import {ExperienceService} from './services/experience.service';
+import {NotificationService} from './services/notification.service';
 import {WorkspaceRegistryService} from './workspaces';
-import {Account, AccountCategory} from './core/models';
+import {ArthurShellComponent} from './experience/arthur/arthur-shell';
+import {ActivityDrawerComponent} from './experience/activity/activity-drawer';
+import {ActivityDrawerService} from './services/activity-drawer.service';
 
 export type {
   Account,
@@ -26,7 +30,7 @@ export type {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, RouterModule],
+  imports: [CommonModule, FormsModule, MatIconModule, RouterModule, ArthurShellComponent, ActivityDrawerComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -36,6 +40,9 @@ export class App implements OnInit {
   ledgerService = inject(LedgerService);
   importService = inject(ImportService);
   aiService = inject(AIService);
+  arthurExperience = inject(ArthurExperienceService);
+  activityDrawer = inject(ActivityDrawerService);
+  notificationService = inject(NotificationService);
   private feedbackApi = inject(FeedbackApi);
   private experienceService = inject(ExperienceService);
   workspaceRegistry = inject(WorkspaceRegistryService);
@@ -58,9 +65,6 @@ export class App implements OnInit {
   }
   router = inject(Router);
 
-  // AI Chat Assistant
-  isChatOpen = this.aiService.isChatOpen;
-  chatInput = '';
   isQuickActionsOpen = signal<boolean>(false);
   showMobileProfileSheet = signal<boolean>(false);
 
@@ -69,47 +73,12 @@ export class App implements OnInit {
     this.router.navigate(['/finances'], { queryParams: { quick_action: action } });
   }
 
-  onSendChatMessage() {
-    if (!this.chatInput.trim()) return;
-    const msg = this.chatInput;
-    this.chatInput = '';
-    this.aiService.sendMessage(msg);
+  openArthurChat(): void {
+    this.arthurExperience.openChat();
   }
 
-  onQuickActionClick(prompt: string) {
-    this.aiService.sendMessage(prompt);
-  }
-
-  onActionClick(action: any) {
-    if (action.route) {
-      const parts = action.route.split('?');
-      const routePath = parts[0];
-      
-      if (parts[1]) {
-        const queryParams: Record<string, string> = {};
-        parts[1].split('&').forEach((p: string) => {
-          const [k, v] = p.split('=');
-          if (k && v) {
-            queryParams[k] = decodeURIComponent(v);
-          }
-        });
-        
-        if (queryParams['field']) {
-          this.aiService.pendingRecommendation.set({
-            type: queryParams['field'] as any,
-            field: queryParams['field'],
-            category: queryParams['category'],
-            value: queryParams['value'],
-            label: action.label
-          });
-        }
-      }
-      
-      this.router.navigate([routePath]);
-      this.isChatOpen.set(false);
-    } else if (action.query) {
-      this.aiService.sendMessage(action.query);
-    }
+  openActivityDrawer(): void {
+    void this.activityDrawer.open('header');
   }
 
   // Feedback Modal states
@@ -147,11 +116,9 @@ export class App implements OnInit {
   isMobileSidebarOpen = signal<boolean>(false);
   showProfileDropdown = signal<boolean>(false);
 
-  // Onboarding wizard states
-  isOnboardingActive = signal<boolean>(false);
-  onboardingStep = signal<number>(1);
-  selectedAssetTypes = new Set<string>();
-  onboardingPin = '';
+  isOnboardingRoute(): boolean {
+    return this.router.url.startsWith('/onboarding');
+  }
 
   zone = inject(NgZone);
 
@@ -199,16 +166,9 @@ export class App implements OnInit {
   async loadAllData() {
     await this.ledgerService.loadTransactions();
     await this.wealthService.loadUserProfile();
-    
-    // Checked only AFTER loading profile completes!
-    if (this.wealthService.profileLoaded()) {
-      const needsOnboarding = !this.wealthService.profileOnboarded();
-      if (needsOnboarding) {
-        this.isOnboardingActive.set(true);
-        this.onboardingStep.set(1);
-      } else {
-        this.isOnboardingActive.set(false);
-      }
+
+    if (this.wealthService.profileLoaded() && !this.wealthService.profileOnboarded()) {
+      void this.router.navigate(['/onboarding']);
     }
   }
 
@@ -247,70 +207,5 @@ export class App implements OnInit {
     if (this.authService.token()) {
       await this.loadAllData();
     }
-  }
-
-  // Onboarding controls
-  toggleAssetTypeSelection(type: string) {
-    if (this.selectedAssetTypes.has(type)) {
-      this.selectedAssetTypes.delete(type);
-    } else {
-      this.selectedAssetTypes.add(type);
-    }
-  }
-
-  nextOnboardingStep() {
-    this.onboardingStep.update(s => s + 1);
-  }
-
-  prevOnboardingStep() {
-    this.onboardingStep.update(s => Math.max(1, s - 1));
-  }
-
-  onOnboardingFileSelected(event: any) {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const text = e.target?.result as string;
-      if (text) {
-        this.importService.pendingCSVText.set(text);
-        this.router.navigate(['/finances'], {queryParams: {quick_action: 'import'}});
-      }
-    };
-    reader.readAsText(file);
-    event.target.value = '';
-  }
-
-  completeOnboarding() {
-    // Generate selected accounts
-    const initialAccounts: Account[] = [];
-    let idCounter = 1;
-
-    for (const type of this.selectedAssetTypes) {
-      let category: AccountCategory = 'Savings';
-      if (type === 'Real Estate') category = 'Investments';
-      else if (type === 'Equity' || type === 'Commodities' || type === 'Crypto' || type === 'Alternatives') category = 'Investments';
-      else if (type === 'Debt') category = 'Liabilities';
-      else if (type === 'Cash & Savings') category = 'Savings';
-
-      initialAccounts.push({
-        id: `onboard-acc-${Date.now()}-${idCounter++}`,
-        name: `My ${type} Account`,
-        category,
-        type,
-        startingBalance: category === 'Liabilities' ? -10000 : 50000
-      });
-    }
-
-    if (initialAccounts.length > 0) {
-      this.wealthService.accounts.set(initialAccounts);
-    }
-
-    // Save profile metadata
-    this.wealthService.profileOnboarded.set(true);
-    this.wealthService.saveUserProfile();
-    this.isOnboardingActive.set(false);
-    this.router.navigate(['/dashboard']);
   }
 }

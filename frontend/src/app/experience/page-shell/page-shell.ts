@@ -1,6 +1,7 @@
-import {Component, input, output} from '@angular/core';
+import {Component, inject, input, output} from '@angular/core';
 import {Insight, InsightAction} from '../../core/models/insight';
 import {WorkspaceContext, WorkspaceAction} from '../models/workspace-context';
+import {ArthurExperienceService} from '../../services/arthur-experience.service';
 import {WorkspaceHeaderComponent} from '../workspace-header/workspace-header';
 import {ExecutiveHeroComponent} from '../executive-hero/executive-hero';
 import {HealthStripComponent} from '../health-strip/health-strip';
@@ -49,7 +50,7 @@ import {WorkspaceEmptyComponent} from '../empty/workspace-empty';
       </pxf-workspace-header>
 
       @if (showHero()) {
-        <pxf-executive-hero [model]="context().hero" />
+        <pxf-executive-hero [model]="context().hero" (arthurClick)="onArthurHeroClick()" />
       }
 
       @if (context().metrics.length > 0 && showHealthStrip()) {
@@ -125,12 +126,14 @@ import {WorkspaceEmptyComponent} from '../empty/workspace-empty';
   `,
 })
 export class PageShellComponent {
+  private readonly arthurExperience = inject(ArthurExperienceService);
+
   readonly context = input.required<WorkspaceContext>();
   readonly activeTab = input<string>();
   readonly refreshable = input(true);
   readonly showHero = input(true);
   readonly showHealthStrip = input(true);
-  readonly showContextBar = input(true);
+  readonly showContextBar = input(false);
   readonly showActions = input(true);
   readonly showTabs = input(true);
   readonly showLoading = input(true);
@@ -157,6 +160,7 @@ export class PageShellComponent {
   readonly guidanceDismiss = output<string>();
   readonly guidanceComplete = output<string>();
   readonly guidanceExplain = output<Insight>();
+  readonly arthurHeroClick = output<void>();
 
   resolvedGuidance(): Insight[] {
     const explicit = this.guidanceInsights();
@@ -165,5 +169,10 @@ export class PageShellComponent {
 
   onAction(action: WorkspaceAction): void {
     this.actionClick.emit(action);
+  }
+
+  onArthurHeroClick(): void {
+    this.arthurExperience.openFromHero(this.context());
+    this.arthurHeroClick.emit();
   }
 }

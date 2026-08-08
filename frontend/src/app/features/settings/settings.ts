@@ -238,41 +238,6 @@ import {AIService} from '../../services/ai.service';
               <mat-icon class="scale-75">verified</mat-icon> Premium Active
             </div>
           }
-          <!-- Collapsible Danger Zone -->
-          <div class="mt-8 border border-rose-500/20 rounded-2xl bg-rose-500/5 p-4 space-y-4">
-            <button (click)="showDangerZone.set(!showDangerZone())" class="w-full flex items-center justify-between text-rose-400 font-bold font-sans text-xs border-none bg-transparent cursor-pointer">
-              <span>Danger Zone</span>
-              <mat-icon class="scale-95 transition-transform" [style.transform]="showDangerZone() ? 'rotate(180deg)' : 'rotate(0deg)'">keyboard_arrow_down</mat-icon>
-            </button>
-
-            @if (showDangerZone()) {
-              <div class="space-y-4 pt-2 text-xs font-sans border-t border-rose-500/10">
-                <div class="flex justify-between items-center">
-                  <div>
-                    <h4 class="font-bold text-white">Reset Database</h4>
-                    <p class="text-[10px] text-slate-400 mt-0.5 font-sans">Wipe all transactions, accounts, and budgets from ledger.</p>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    @if (!confirmReset()) {
-                      <button (click)="confirmReset.set(true)" class="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-lg font-bold border border-rose-500/25 transition-all cursor-pointer">
-                        Reset Database
-                      </button>
-                    } @else {
-                      <div class="flex items-center gap-2 animate-pulse">
-                        <span class="text-[10px] text-rose-400 font-bold font-mono">Double confirm?</span>
-                        <button (click)="resetLedger()" class="px-3 py-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-lg font-bold transition-all cursor-pointer border-none">
-                          Yes, Reset All
-                        </button>
-                        <button (click)="confirmReset.set(false)" class="px-2 py-1.5 bg-white/5 text-slate-400 rounded-lg hover:text-white transition-all cursor-pointer border-none">
-                          Cancel
-                        </button>
-                      </div>
-                    }
-                  </div>
-                </div>
-              </div>
-            }
-          </div>
         </div>
       </div>
     </div>
@@ -282,9 +247,6 @@ export class SettingsComponent {
   wealthService = inject(WealthService);
   authService = inject(AuthService);
   aiService = inject(AIService);
-
-  showDangerZone = signal<boolean>(false);
-  confirmReset = signal<boolean>(false);
 
   applyRecommendation(rec: any) {
     if (rec.field === 'income') {
@@ -390,14 +352,6 @@ export class SettingsComponent {
   changeTier(tier: 'Free' | 'Pro') {
     this.wealthService.setSubscriptionTier(tier);
     alert(`Successfully changed subscription plan to ${tier}!`);
-  }
-
-  resetLedger() {
-    this.wealthService.accounts.set([]);
-    this.wealthService.saveUserProfile();
-    this.confirmReset.set(false);
-    this.showDangerZone.set(false);
-    alert('Ledger books cleared successfully.');
   }
 
   logout() {

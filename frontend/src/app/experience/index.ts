@@ -37,3 +37,8 @@ export {WorkspaceLoadingComponent} from './loading/workspace-loading';
 export {WorkspaceEmptyComponent} from './empty/workspace-empty';
 export {DesktopLayoutComponent} from './layouts/desktop-layout';
 export {MobileLayoutComponent} from './layouts/mobile-layout';
+export {ArthurVoiceComponent} from './arthur/arthur-voice';
+export {ArthurChatDrawerComponent} from './arthur/arthur-chat-drawer';
+export {ArthurShellComponent} from './arthur/arthur-shell';
+export {ActivityDrawerComponent} from './activity/activity-drawer';
+export {formatArthurInsight, truncateArthurInsight} from './arthur/arthur-insight.util';

@@ -1,4 +1,5 @@
 import {computed, inject, Injectable, signal} from '@angular/core';
+import {TelemetryService} from '../../../core/telemetry/telemetry.service';
 import {Transaction} from '../../../core/models/transaction';
 import {LedgerService} from '../../../services/ledger.service';
 import {
@@ -17,6 +18,7 @@ import {
 @Injectable({providedIn: 'root'})
 export class FinancialInboxService {
   private readonly ledger = inject(LedgerService);
+  private readonly telemetry = inject(TelemetryService);
 
   readonly activeFilter = signal<InboxFilterId>('all');
   readonly activeTab = signal<'inbox' | 'budget' | 'analytics' | 'calendar'>('inbox');
@@ -86,9 +88,10 @@ export class FinancialInboxService {
 
   setFilter(filter: InboxFilterId): void {
     this.activeFilter.update(current => (current === filter ? 'all' : filter));
+    this.telemetry.track('inbox_filter_applied', {filter_id: filter}, 'finances');
   }
 
-  setTab(tab: 'inbox' | 'budget' | 'analytics' | 'calendar'): void {
-    this.activeTab.set(tab);
+  notifySpreadsheetOpened(): void {
+    this.telemetry.track('spreadsheet_mode_toggled', {}, 'finances');
   }
 }

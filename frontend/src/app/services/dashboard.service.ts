@@ -1,4 +1,5 @@
 import {Injectable, inject} from '@angular/core';
+import {TelemetryService} from '../core/telemetry/telemetry.service';
 import {DashboardApi, DashboardMapper} from '../core/api/dashboard.api';
 import {
   ArthurInsight,
@@ -20,6 +21,7 @@ export class DashboardService {
   private readonly dashboardApi = inject(DashboardApi);
   private readonly mapper = inject(DashboardMapper);
   private readonly insightService = inject(InsightService);
+  private readonly telemetry = inject(TelemetryService);
 
   readonly briefing = this.store.briefing;
   readonly summary = this.store.summary;
@@ -74,6 +76,7 @@ export class DashboardService {
 
   /** Load briefing + health + trends + insights for the overview page */
   async loadOverviewBundle(months = 6): Promise<void> {
+    const started = performance.now();
     this.isLoading.set(true);
     this.loadError.set(null);
     try {
@@ -86,6 +89,12 @@ export class DashboardService {
       this.health.set(this.mapper.toHealth(health));
       this.trends.set(this.mapper.toTrends(trends));
       await this.insightService.prefetchDashboard();
+      this.telemetry.track(
+        'dashboard_viewed',
+        {},
+        'dashboard',
+        Math.round(performance.now() - started)
+      );
     } catch {
       this.loadError.set('Unable to load your dashboard right now.');
     } finally {

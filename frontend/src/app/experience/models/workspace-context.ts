@@ -21,6 +21,17 @@ export interface WorkspaceIdentity {
   tagline?: string;
 }
 
+export interface StoryBeat {
+  label: string;
+  value: string;
+}
+
+export interface DashboardStoryModel {
+  today: StoryBeat;
+  risk: StoryBeat;
+  opportunity: StoryBeat;
+}
+
 export interface ExecutiveHeroModel {
   greeting: string;
   userName: string;
@@ -28,9 +39,22 @@ export interface ExecutiveHeroModel {
   healthScore?: number;
   netWorth?: number;
   netWorthChange?: {direction: 'up' | 'down' | 'flat'; amount: number};
+  netWorthChangePercent?: number;
   savingsRate?: number;
   focus?: {label: string; value: string};
   recommendation?: {label: string; description: string};
+  /** Tier 3 — Arthur fiduciary voice (max 120 chars) */
+  arthurInsight?: string;
+  /** 3-question briefing: Today → Risk → Opportunity */
+  story?: DashboardStoryModel;
+  /** Workspace-specific hero focal metric (overrides net worth display) */
+  primaryMetric?: {
+    label: string;
+    value: string;
+    hint?: string;
+    changeBadge?: string;
+    changeDirection?: 'up' | 'down' | 'flat';
+  };
   loading?: boolean;
 }
 

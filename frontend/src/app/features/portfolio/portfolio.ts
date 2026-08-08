@@ -1,4 +1,4 @@
-import {Component, inject, signal, computed} from '@angular/core';
+import {Component, inject, signal, computed, input, OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
@@ -13,6 +13,7 @@ import {Account, AccountCategory} from '../../core/models';
   imports: [CommonModule, FormsModule, MatIconModule],
   template: `
     <div class="space-y-6 animate-fade-in">
+      @if (embeddedMode() === 'off') {
       <!-- Title -->
       <div class="flex items-center justify-between">
         <div>
@@ -27,9 +28,6 @@ import {Account, AccountCategory} from '../../core/models';
           }
 
           <input type="file" (change)="onImportCSV($event)" accept=".csv" class="hidden" #csvImportInput />
-          <button (click)="openAddModal()" class="px-4 py-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded-xl text-xs font-bold font-mono transition-all cursor-pointer shadow-md shadow-cyan-400/10 border-none">
-            + Add Account
-          </button>
 
           <!-- Secondary Actions Overflow ⋮ Menu -->
           <div class="relative flex items-center">
@@ -61,10 +59,12 @@ import {Account, AccountCategory} from '../../core/models';
           Scenario Analysis
         </button>
       </div>
+      }
 
       <!-- Embedded Matrix & List for Assets -->
       @if (activeSubTab() === 'assets') {
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div [class]="embeddedMode() === 'accounts' ? 'w-full' : 'grid grid-cols-1 lg:grid-cols-12 gap-8'">
+          @if (embeddedMode() === 'off') {
           <!-- Left Column: Asset Allocation Matrix (5/12) -->
           <div class="lg:col-span-5 space-y-6">
             <div class="glass-card rounded-2xl p-6 border border-white/10 bg-[#121620] space-y-4">
@@ -134,12 +134,33 @@ import {Account, AccountCategory} from '../../core/models';
                     <div class="h-full bg-violet-400 rounded-full" [style.width.%]="(matrix.crypto / total) * 100"></div>
                   </div>
                 </div>
+
+                <!-- Portfolio Rebalance Guidance inside Asset Allocation Section -->
+                <div class="pt-3 border-t border-white/5 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] text-slate-400 uppercase font-mono font-bold flex items-center gap-1">
+                      <mat-icon class="text-cyan-400 text-xs h-3.5 w-3.5">balance</mat-icon> Rebalance Guidance
+                    </span>
+                    <span class="text-[10px] text-cyan-400 font-mono font-bold">Target 60:40</span>
+                  </div>
+                  <div class="p-2.5 bg-white/[0.02] border border-white/5 rounded-xl text-xs space-y-1">
+                    @let eqPct = Math.round(((matrix.domesticEquity + matrix.usEquity) / total) * 100);
+                    <div class="flex justify-between text-slate-300 font-mono">
+                      <span>Equities vs Debt:</span>
+                      <span class="font-bold text-white">{{ eqPct }}% : {{ 100 - eqPct }}%</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 leading-tight font-sans">
+                      {{ eqPct > 65 ? 'Equities are above target 60%. Consider rebalancing ₹' + Math.round((eqPct - 60) * total / 100).toLocaleString('en-IN') + ' into Debt.' : 'Portfolio balance is optimal within target bands.' }}
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
+          }
 
-          <!-- Right Column: Table List (7/12) -->
-          <div class="lg:col-span-7">
+          <!-- Right Column: Table List -->
+          <div [class]="embeddedMode() === 'off' ? 'lg:col-span-7' : 'w-full'">
             <ng-container *ngTemplateOutlet="accountsTableTemplate"></ng-container>
           </div>
         </div>
@@ -154,6 +175,15 @@ import {Account, AccountCategory} from '../../core/models';
       <!-- Reusable Table Template -->
       <ng-template #accountsTableTemplate>
         <div class="glass-card rounded-2xl overflow-hidden border border-white/10 bg-[#121620]">
+          <div class="p-4 border-b border-white/5 flex items-center justify-between bg-white/[0.01]">
+            <h3 class="text-xs font-bold text-white font-mono uppercase tracking-wider flex items-center gap-2">
+              <mat-icon class="text-cyan-400 text-sm h-4 w-4">account_balance</mat-icon>
+              Accounts & Holdings
+            </h3>
+            <button (click)="openAddModal()" class="px-3 py-1.5 bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded-xl text-xs font-bold font-mono transition-all cursor-pointer shadow-md shadow-cyan-400/10 border-none flex items-center gap-1">
+              <mat-icon class="scale-75">add</mat-icon> Add Account
+            </button>
+          </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs font-sans">
               <thead>
@@ -390,17 +420,30 @@ import {Account, AccountCategory} from '../../core/models';
     </div>
   `
 })
-export class PortfolioComponent {
+export class PortfolioComponent implements OnInit {
   wealthService = inject(WealthService);
   router = inject(Router);
   importService = inject(ImportService);
   Math = Math;
+
+  readonly embeddedMode = input<'off' | 'accounts' | 'liabilities' | 'performance'>('off');
 
   activeSubTab = signal<'assets' | 'liabilities' | 'performance'>('assets');
   expectedReturnRate = 12;
   projectedYears = 10;
   scenarioContribution = 10000;
   scenarioInflation = 6;
+
+  ngOnInit(): void {
+    const mode = this.embeddedMode();
+    if (mode === 'performance') {
+      this.activeSubTab.set('performance');
+    } else if (mode === 'liabilities') {
+      this.activeSubTab.set('liabilities');
+    } else if (mode === 'accounts') {
+      this.activeSubTab.set('assets');
+    }
+  }
 
   getScenarioFutureValue() {
     const rate = (Number(this.expectedReturnRate) || 0) / 100;

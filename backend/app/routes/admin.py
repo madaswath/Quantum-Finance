@@ -3,7 +3,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.database import get_db
 from app.dependencies import (
     get_current_user,
     get_support_repository,
@@ -15,6 +17,8 @@ from app.models import User
 from app.repositories.support_repository import SupportRepository
 from app.repositories.user_repository import UserRepository
 from app.repositories.wallet_repository import WalletRepository
+from app.schemas.admin_platform import PlatformEconomicsResponse, ResetLedgerResponse
+from app.services.admin_platform_service import AdminPlatformRepository, AdminPlatformService
 
 router = APIRouter()
 
@@ -64,6 +68,10 @@ async def require_admin(current_user: User = Depends(get_current_user)):
     if not current_user.is_admin and current_user.email != "madaswath@gmail.com":
         raise HTTPException(status_code=403, detail="Admin privileges required")
     return current_user
+
+
+def get_admin_platform_service(db: AsyncSession = Depends(get_db)) -> AdminPlatformService:
+    return AdminPlatformService(AdminPlatformRepository(db))
 
 
 @router.get("/metrics", response_model=AdminMetricsResponse)
@@ -167,3 +175,48 @@ async def update_ticket_status(
     ticket.status = payload.status
     await support_repo.save_ticket(ticket)
     return {"status": "success", "message": "Ticket status updated successfully."}
+
+
+@router.get("/platform-economics", response_model=PlatformEconomicsResponse)
+async def get_platform_economics(
+    user_repo: UserRepository = Depends(get_user_repository),
+    platform_service: AdminPlatformService = Depends(get_admin_platform_service),
+    admin: User = Depends(require_admin),
+):
+    users = await user_repo.list_users_with_tiers()
+    return await platform_service.get_platform_economics(users)
+
+
+@router.post("/operations/reset-ledger", response_model=ResetLedgerResponse)
+async def reset_admin_ledger(
+    platform_service: AdminPlatformService = Depends(get_admin_platform_service),
+    admin: User = Depends(require_admin),
+):
+    user = await platform_service.reset_user_ledger(admin.id)
+    if not user:
+        raise UserNotFoundError()
+    return ResetLedgerResponse(
+        status="success",
+        message="Ledger accounts and goals cleared for this user.",
+        user_email=user.email,
+    )
+
+
+@router.post("/operations/reset-ledger/{user_id}", response_model=ResetLedgerResponse)
+async def reset_user_ledger(
+    user_id: UUID,
+    user_repo: UserRepository = Depends(get_user_repository),
+    platform_service: AdminPlatformService = Depends(get_admin_platform_service),
+    admin: User = Depends(require_admin),
+):
+    target = await user_repo.get_by_id(user_id)
+    if not target:
+        raise UserNotFoundError()
+    user = await platform_service.reset_user_ledger(user_id)
+    if not user:
+        raise UserNotFoundError()
+    return ResetLedgerResponse(
+        status="success",
+        message="Ledger accounts and goals cleared for target user.",
+        user_email=user.email,
+    )

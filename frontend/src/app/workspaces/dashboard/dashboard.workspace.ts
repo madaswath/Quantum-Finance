@@ -8,12 +8,13 @@ import {
   WorkspaceContext,
   WorkspaceStatus,
   WorkspaceWidget,
+  DashboardStoryModel,
 } from '../../experience/models/workspace-context';
 import {WORKSPACE_PERSONALITIES} from '../../experience/models/workspace-personalities';
+import {formatArthurInsight} from '../../experience/arthur/arthur-insight.util';
 import {WorkspaceRegistryService} from '../registry/workspace.registry';
 import {DashboardService} from '../../services/dashboard.service';
 import {InsightService} from '../../services/insight.service';
-import {NotificationService} from '../../services/notification.service';
 import {WorkspaceOrchestrator} from '../workspace.orchestrator';
 
 const PERSONALITY = WORKSPACE_PERSONALITIES.dashboard;
@@ -26,7 +27,6 @@ const PERSONALITY = WORKSPACE_PERSONALITIES.dashboard;
 export class DashboardWorkspace implements WorkspaceOrchestrator {
   private readonly dashboardService = inject(DashboardService);
   private readonly insightService = inject(InsightService);
-  private readonly notificationService = inject(NotificationService);
   private readonly registry = inject(WorkspaceRegistryService);
 
   readonly context = computed<WorkspaceContext>(() => {
@@ -42,16 +42,16 @@ export class DashboardWorkspace implements WorkspaceOrchestrator {
         tagline: PERSONALITY.tagline,
       },
       title: 'Overview',
-      subtitle: 'Your financial briefing — what changed, what needs attention, what to do next',
+      subtitle: 'Your 60-second briefing — net worth, cashflow, and your next best action',
       hero: this.buildHero(briefing, loading, insights),
-      status: this.buildStatus(briefing, highPriority),
+      status: this.buildStatus(briefing),
       metrics: this.buildMetrics(briefing),
       actions: this.buildActions(),
       tabs: [],
       widgets: this.buildWidgets(),
       insights: highPriority.length > 0 ? highPriority : insights.slice(0, 5),
-      timeline: this.notificationService.timeline().slice(0, 6),
-      activity: this.notificationService.notifications().slice(0, 5),
+      timeline: [],
+      activity: [],
       relatedModules: this.registry.relatedModules('dashboard'),
       personalization: {
         density: 'comfortable',
@@ -81,42 +81,61 @@ export class DashboardWorkspace implements WorkspaceOrchestrator {
     }
 
     const topInsight = insights[0] ?? this.insightService.highPriority()[0];
+    const priorNetWorth = briefing.netWorth - briefing.netWorthChangeMonth;
+    const changePercent =
+      priorNetWorth > 0 ? (briefing.netWorthChangeMonth / priorNetWorth) * 100 : 0;
 
     return {
       greeting: briefing.greeting,
       userName: briefing.userName,
-      narrative: this.buildNarrative(briefing),
+      narrative: '',
       healthScore: briefing.healthScore,
       netWorth: briefing.netWorth,
       netWorthChange: {
         direction: briefing.netWorthChangeDirection,
         amount: briefing.netWorthChangeMonth,
       },
-      savingsRate: briefing.savingsRate,
-      focus: briefing.primaryGoalName
-        ? {label: briefing.primaryGoalName, value: `${briefing.primaryGoalProgress ?? 0}%`}
-        : undefined,
-      recommendation: topInsight
-        ? {label: 'Primary Recommendation', description: topInsight.title}
-        : undefined,
+      netWorthChangePercent: changePercent,
+      arthurInsight: formatArthurInsight(topInsight, this.defaultArthurInsight(briefing)),
+      story: this.buildStory(briefing, topInsight),
       loading: false,
     };
   }
 
-  private buildStatus(briefing: DashboardBriefing | null, highPriority: Insight[]): WorkspaceStatus {
-    const attentionCount = highPriority.length || this.insightService.unreadCount();
+  private defaultArthurInsight(briefing: DashboardBriefing): string {
+    if (briefing.netWorthChangeDirection === 'up') {
+      return `You saved ${briefing.savingsRate}% this month. Net worth reached ₹${this.formatCompact(briefing.netWorth)}.`;
+    }
+    return 'Import transactions or connect accounts to unlock your daily briefing.';
+  }
 
+  private buildStory(briefing: DashboardBriefing, topInsight?: Insight): DashboardStoryModel {
+    const cashFlow = this.dashboardService.trends()?.cashFlow ?? [];
+    const latest = cashFlow[cashFlow.length - 1];
+    const todayValue = latest
+      ? `Inflow ₹${this.formatCompact(latest.income)} · Outflow ₹${this.formatCompact(latest.expense)} · Net ₹${this.formatCompact(latest.income - latest.expense)}`
+      : `Savings rate ${briefing.savingsRate}% · ₹${briefing.todaySpent.toLocaleString('en-IN')} spent today`;
+
+    const riskValue =
+      topInsight?.severity === 'warning' || topInsight?.severity === 'high'
+        ? topInsight.title
+        : briefing.todaySpent > briefing.remainingBudget * 0.1
+          ? `Today's spend ₹${briefing.todaySpent.toLocaleString('en-IN')} — monitor budget pace`
+          : 'No urgent risks detected today';
+
+    const opportunityValue =
+      briefing.highlights[0] ?? topInsight?.title ?? 'Review cashflow to protect your goals';
+
+    return {
+      today: {label: 'Today', value: todayValue},
+      risk: {label: 'Risk', value: riskValue},
+      opportunity: {label: 'Opportunity', value: opportunityValue},
+    };
+  }
+
+  private buildStatus(briefing: DashboardBriefing | null): WorkspaceStatus {
     if (!briefing) {
       return {label: 'Loading', severity: 'neutral', summary: 'Fetching your financial snapshot…'};
-    }
-
-    if (attentionCount > 0) {
-      return {
-        label: 'Needs Attention',
-        severity: 'warning',
-        summary: `${attentionCount} item${attentionCount === 1 ? '' : 's'} require your action`,
-        changedSince: 'today',
-      };
     }
 
     if (briefing.netWorthChangeDirection === 'up') {
@@ -145,52 +164,16 @@ export class DashboardWorkspace implements WorkspaceOrchestrator {
     };
   }
 
-  private buildNarrative(briefing: DashboardBriefing): string {
-    const parts: string[] = [];
-
-    if (briefing.netWorthChangeDirection === 'up') {
-      parts.push('Your finances improved this month.');
-    } else if (briefing.netWorthChangeDirection === 'down') {
-      parts.push('Your finances need attention this month.');
-    } else {
-      parts.push('Your finances are holding steady.');
-    }
-
-    if (briefing.highlights.length > 0) {
-      parts.push(briefing.highlights[0]);
-    }
-
-    return parts.join(' ');
-  }
-
   private buildMetrics(briefing: DashboardBriefing | null): HealthMetric[] {
     if (!briefing) return [];
 
     return [
       {
-        key: 'health',
-        label: 'Health',
-        value: String(briefing.healthScore),
-        icon: 'favorite_border',
-        valueClass: 'text-cyan-400',
-      },
-      {
         key: 'savings',
-        label: 'Savings',
+        label: 'Savings Rate',
         value: `${briefing.savingsRate}%`,
         icon: 'percent',
         valueClass: 'text-emerald-400',
-      },
-      {
-        key: 'net-worth',
-        label: 'Net Worth',
-        value: `₹${this.formatCompact(briefing.netWorth)}`,
-        icon: 'account_balance_wallet',
-        trend: briefing.netWorthChangeDirection === 'flat' ? undefined : briefing.netWorthChangeDirection,
-        trendLabel:
-          briefing.netWorthChangeDirection !== 'flat'
-            ? `₹${this.formatCompact(briefing.netWorthChangeMonth)}`
-            : undefined,
       },
       {
         key: 'budget',
@@ -203,12 +186,7 @@ export class DashboardWorkspace implements WorkspaceOrchestrator {
   }
 
   private buildActions(): WorkspaceAction[] {
-    return [
-      {id: 'add-expense', label: 'Add Expense', icon: 'remove_circle_outline', route: '/finances', variant: 'primary'},
-      {id: 'view-activity', label: 'Activity', icon: 'notifications', route: '/activity'},
-      {id: 'ask-arthur', label: 'Ask Arthur', icon: 'smart_toy', route: '/arthur'},
-      {id: 'monthly-review', label: 'Monthly Review', icon: 'summarize', route: '/dashboard'},
-    ];
+    return [];
   }
 
   private buildWidgets(): WorkspaceWidget[] {

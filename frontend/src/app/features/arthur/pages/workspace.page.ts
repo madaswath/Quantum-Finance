@@ -5,6 +5,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {ArthurWorkspaceService} from '../../../services/arthur-workspace.service';
 import {InsightService} from '../../../services/insight.service';
 import {NotificationService} from '../../../services/notification.service';
+import {ArthurExperienceService} from '../../../services/arthur-experience.service';
 import {AIService} from '../../../services/ai.service';
 import {Insight, InsightAction} from '../../../core/models/insight';
 import {ArthurQuickAction} from '../../../core/models/arthur-workspace';
@@ -91,6 +92,7 @@ export class ArthurWorkspacePage implements OnInit {
   workspaceService = inject(ArthurWorkspaceService);
   insightService = inject(InsightService);
   notificationService = inject(NotificationService);
+  arthurExperience = inject(ArthurExperienceService);
   aiService = inject(AIService);
   private router = inject(Router);
 
@@ -107,7 +109,7 @@ export class ArthurWorkspacePage implements OnInit {
     if (action.route) {
       this.router.navigate([action.route]);
     } else {
-      this.aiService.isChatOpen.set(true);
+      this.arthurExperience.openChat();
     }
   }
 
@@ -122,9 +124,7 @@ export class ArthurWorkspacePage implements OnInit {
   }
 
   onExplain(insight: Insight) {
-    void this.aiService.sendMessage(
-      `Explain this insight and what I should do: "${insight.title}" — ${insight.description}`
-    );
+    this.arthurExperience.openFromInsight(insight);
   }
 
   onQuickAction(action: ArthurQuickAction) {

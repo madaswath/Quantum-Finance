@@ -3,6 +3,7 @@ import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
 import {AdminApi} from '../../core/api/admin.api';
+import {WealthService} from '../../services/wealth.service';
 
 export interface AdminMetrics {
   total_users: number;
@@ -28,6 +29,43 @@ export interface AdminTicket {
   category: string;
   message: string;
   status: string;
+}
+
+export interface ProviderStatus {
+  connected: boolean;
+  source: string;
+  message: string;
+}
+
+export interface UserEconomicsRow {
+  user_id: string;
+  email: string;
+  subscription_tier: string;
+  ai_sessions: number;
+  total_tokens: number;
+  llm_cost_usd: number;
+  llm_cost_inr: number;
+  revenue_inr: number;
+  storage_bytes: number;
+  net_margin_inr: number;
+}
+
+export interface PlatformEconomics {
+  usd_to_inr: number;
+  total_revenue_inr: number;
+  actual_revenue_inr: number;
+  simulated_revenue_inr: number;
+  total_llm_cost_usd: number;
+  total_llm_cost_inr: number;
+  total_tokens: number;
+  total_ai_sessions: number;
+  database_bytes: number;
+  providers: {
+    groq: ProviderStatus;
+    gcp: ProviderStatus;
+    supabase: ProviderStatus;
+  };
+  users: UserEconomicsRow[];
 }
 
 @Component({
@@ -64,7 +102,7 @@ export interface AdminTicket {
 
         <div class="glass-card rounded-2xl p-5 border border-white/10 bg-slate-900/50">
           <span class="text-[10px] font-mono text-slate-500 uppercase tracking-widest font-bold">AI LLM Costs</span>
-          <h3 class="text-2xl font-bold text-rose-400 mt-1">₹{{ (metrics()?.llm_cost || 0 * 83).toFixed(2) }}</h3>
+          <h3 class="text-2xl font-bold text-rose-400 mt-1">₹{{ ((metrics()?.llm_cost || 0) * 83).toFixed(2) }}</h3>
           <p class="text-[9px] text-slate-500 mt-1">{{ metrics()?.llm_tokens?.toLocaleString() }} tokens consumed</p>
         </div>
       </div>
@@ -79,9 +117,13 @@ export interface AdminTicket {
                 [class]="'px-4 py-2 rounded-lg text-xs font-bold font-mono transition-all cursor-pointer ' + (activeSubTab() === 'tickets' ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-slate-200')">
           Support Tickets
         </button>
-        <button (click)="activeSubTab.set('ai')" 
-                [class]="'px-4 py-2 rounded-lg text-xs font-bold font-mono transition-all cursor-pointer ' + (activeSubTab() === 'ai' ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-slate-200')">
-          AI & Groq Stats
+        <button (click)="activeSubTab.set('economics')" 
+                [class]="'px-4 py-2 rounded-lg text-xs font-bold font-mono transition-all cursor-pointer ' + (activeSubTab() === 'economics' ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-slate-200')">
+          Platform Economics
+        </button>
+        <button (click)="activeSubTab.set('operations')" 
+                [class]="'px-4 py-2 rounded-lg text-xs font-bold font-mono transition-all cursor-pointer ' + (activeSubTab() === 'operations' ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-slate-200')">
+          Workspace Operations
         </button>
       </div>
 
@@ -170,46 +212,102 @@ export interface AdminTicket {
           </table>
         </div>
 
-        <!-- SUB-TAB 3: AI STATS -->
-        <div *ngIf="activeSubTab() === 'ai'" class="p-6 space-y-6">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="glass-card p-5 border border-white/5 bg-slate-950/20 rounded-xl space-y-4">
-              <h4 class="text-xs font-bold text-cyan-400 uppercase tracking-wider font-mono border-b border-white/5 pb-2">LLM Provider Metrics</h4>
-              <div class="space-y-3.5 text-xs font-sans">
-                <div class="flex justify-between">
-                  <span class="text-slate-400">Total API Cost (USD)</span>
-                  <span class="text-white font-mono font-bold">\${{ metrics()?.llm_cost?.toFixed(5) }}</span>
-                </div>
-                <div class="flex justify-between">
-                  <span class="text-slate-400">Total API Cost (INR)</span>
-                  <span class="text-rose-400 font-mono font-bold">₹{{ ((metrics()?.llm_cost || 0) * 83).toFixed(2) }}</span>
-                </div>
-                <div class="flex justify-between">
-                  <span class="text-slate-400">Prompt Tokens Consumed</span>
-                  <span class="text-white font-mono">{{ Math.round((metrics()?.llm_tokens || 0) * 0.7).toLocaleString() }}</span>
-                </div>
-                <div class="flex justify-between">
-                  <span class="text-slate-400">Completion Tokens Consumed</span>
-                  <span class="text-white font-mono">{{ Math.round((metrics()?.llm_tokens || 0) * 0.3).toLocaleString() }}</span>
-                </div>
-              </div>
+        <!-- SUB-TAB 3: PLATFORM ECONOMICS -->
+        <div *ngIf="activeSubTab() === 'economics'" class="p-6 space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4" *ngIf="economics()">
+            <div class="glass-card p-4 border border-white/5 bg-slate-950/20 rounded-xl">
+              <span class="text-[10px] font-mono text-slate-500 uppercase tracking-widest font-bold">Revenue (INR)</span>
+              <h4 class="text-xl font-bold text-emerald-400 mt-1">₹{{ economics()?.actual_revenue_inr?.toLocaleString('en-IN') }}</h4>
+              <p class="text-[9px] text-slate-500 mt-1">Simulated Pro: ₹{{ economics()?.simulated_revenue_inr?.toLocaleString('en-IN') }}</p>
             </div>
+            <div class="glass-card p-4 border border-white/5 bg-slate-950/20 rounded-xl">
+              <span class="text-[10px] font-mono text-slate-500 uppercase tracking-widest font-bold">LLM Cost (INR)</span>
+              <h4 class="text-xl font-bold text-rose-400 mt-1">₹{{ economics()?.total_llm_cost_inr?.toFixed(2) }}</h4>
+              <p class="text-[9px] text-slate-500 mt-1">\${{ economics()?.total_llm_cost_usd?.toFixed(5) }} · {{ economics()?.total_tokens?.toLocaleString() }} tokens</p>
+            </div>
+            <div class="glass-card p-4 border border-white/5 bg-slate-950/20 rounded-xl">
+              <span class="text-[10px] font-mono text-slate-500 uppercase tracking-widest font-bold">DB Storage</span>
+              <h4 class="text-xl font-bold text-white mt-1">{{ formatBytes(economics()?.database_bytes || 0) }}</h4>
+              <p class="text-[9px] text-slate-500 mt-1">{{ economics()?.total_ai_sessions }} AI sessions tracked</p>
+            </div>
+          </div>
 
-            <div class="glass-card p-5 border border-white/5 bg-slate-950/20 rounded-xl space-y-4">
-              <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider font-mono border-b border-white/5 pb-2">Groq Operating Rates</h4>
-              <div class="space-y-3.5 text-xs font-sans">
-                <div class="flex justify-between">
-                  <span class="text-slate-400">Operating Margin</span>
-                  <span class="text-emerald-400 font-bold">98.2%</span>
-                </div>
-                <div class="flex justify-between">
-                  <span class="text-slate-400">Simulated Server Cost</span>
-                  <span class="text-white font-mono">₹42.00 / month</span>
-                </div>
-                <div class="flex justify-between">
-                  <span class="text-slate-400">Average Response Latency</span>
-                  <span class="text-white font-mono">312ms</span>
-                </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4" *ngIf="economics()?.providers">
+            <div *ngFor="let provider of providerCards()" class="glass-card p-4 border border-white/5 bg-slate-950/20 rounded-xl space-y-2">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-bold text-cyan-400 uppercase tracking-wider font-mono">{{ provider.label }}</h4>
+                <span [class]="provider.connected ? 'text-emerald-400' : 'text-amber-400'" class="text-[9px] font-mono font-bold">
+                  {{ provider.connected ? '● LIVE' : '○ PENDING' }}
+                </span>
+              </div>
+              <p class="text-[10px] text-slate-400">{{ provider.message }}</p>
+              <p class="text-[9px] text-slate-500 font-mono">Source: {{ provider.source }}</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto" *ngIf="economics()?.users?.length">
+            <table class="w-full text-left text-xs font-sans">
+              <thead>
+                <tr class="border-b border-white/5 text-slate-500 font-mono font-bold uppercase tracking-wider">
+                  <th class="p-3 pl-4">User</th>
+                  <th class="p-3">Tier</th>
+                  <th class="p-3">Sessions</th>
+                  <th class="p-3">Tokens</th>
+                  <th class="p-3">LLM Cost</th>
+                  <th class="p-3">Revenue</th>
+                  <th class="p-3">Storage</th>
+                  <th class="p-3 pr-4 text-right">Net Margin</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of economics()?.users" class="border-b border-white/5 hover:bg-white/[0.02]">
+                  <td class="p-3 pl-4 font-mono text-slate-300">{{ row.email }}</td>
+                  <td class="p-3 font-mono">{{ row.subscription_tier }}</td>
+                  <td class="p-3 font-mono">{{ row.ai_sessions }}</td>
+                  <td class="p-3 font-mono">{{ row.total_tokens.toLocaleString() }}</td>
+                  <td class="p-3 font-mono text-rose-400">₹{{ row.llm_cost_inr.toFixed(2) }}</td>
+                  <td class="p-3 font-mono text-emerald-400">₹{{ row.revenue_inr.toFixed(2) }}</td>
+                  <td class="p-3 font-mono text-slate-400">{{ formatBytes(row.storage_bytes) }}</td>
+                  <td class="p-3 pr-4 text-right font-mono" [class.text-emerald-400]="row.net_margin_inr >= 0" [class.text-rose-400]="row.net_margin_inr < 0">
+                    ₹{{ row.net_margin_inr.toFixed(2) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p *ngIf="!economics()" class="text-center text-slate-500 font-mono text-xs py-8">Loading platform economics…</p>
+        </div>
+
+        <!-- SUB-TAB 4: WORKSPACE OPERATIONS -->
+        <div *ngIf="activeSubTab() === 'operations'" class="p-6 space-y-6">
+          <div class="border border-rose-500/20 rounded-2xl bg-rose-500/5 p-5 space-y-4">
+            <h4 class="text-sm font-bold text-rose-400 font-sans">Danger Zone — Ledger Reset</h4>
+            <p class="text-xs text-slate-400">Destructive operations moved from Settings. Clears accounts, goals, and category budgets for the selected user profile.</p>
+
+            <div class="flex flex-col sm:flex-row sm:items-end gap-4 pt-2">
+              <div class="flex-1">
+                <label class="text-[10px] font-mono text-slate-500 uppercase tracking-wider font-bold">Target User</label>
+                <select [(ngModel)]="resetTargetUserId" class="glass-input w-full mt-1 rounded-lg px-3 py-2 text-xs text-white bg-slate-900 border border-white/10">
+                  <option value="">My admin account</option>
+                  <option *ngFor="let u of users()" [value]="u.id">{{ u.email }}</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-2">
+                @if (!confirmReset()) {
+                  <button (click)="confirmReset.set(true)" class="px-4 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-lg font-bold border border-rose-500/25 transition-all cursor-pointer text-xs">
+                    Reset Ledger
+                  </button>
+                } @else {
+                  <div class="flex items-center gap-2">
+                    <span class="text-[10px] text-rose-400 font-bold font-mono">Confirm reset?</span>
+                    <button (click)="resetLedger()" class="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-lg font-bold transition-all cursor-pointer border-none text-xs">
+                      Yes, Reset
+                    </button>
+                    <button (click)="confirmReset.set(false)" class="px-3 py-2 bg-white/5 text-slate-400 rounded-lg hover:text-white transition-all cursor-pointer border-none text-xs">
+                      Cancel
+                    </button>
+                  </div>
+                }
               </div>
             </div>
           </div>
@@ -221,16 +319,45 @@ export interface AdminTicket {
 })
 export class AdminConsoleComponent implements OnInit {
   private adminApi = inject(AdminApi);
-  Math = Math;
+  private wealthService = inject(WealthService);
 
-  activeSubTab = signal<'users' | 'tickets' | 'ai'>('users');
+  activeSubTab = signal<'users' | 'tickets' | 'economics' | 'operations'>('users');
   
   metrics = signal<AdminMetrics | null>(null);
+  economics = signal<PlatformEconomics | null>(null);
   users = signal<AdminUser[]>([]);
   tickets = signal<AdminTicket[]>([]);
+  confirmReset = signal(false);
+  resetTargetUserId = '';
+
+  providerCards = computed(() => {
+    const p = this.economics()?.providers;
+    if (!p) return [];
+    return [
+      {label: 'Groq', ...p.groq},
+      {label: 'GCP', ...p.gcp},
+      {label: 'Supabase', ...p.supabase},
+    ];
+  });
 
   ngOnInit() {
     this.loadAdminData();
+    this.loadEconomics();
+  }
+
+  formatBytes(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  async loadEconomics() {
+    try {
+      const data = await this.adminApi.getPlatformEconomics();
+      this.economics.set(data as unknown as PlatformEconomics);
+    } catch (e) {
+      console.error('Error fetching platform economics:', e);
+    }
   }
 
   async loadAdminData() {
@@ -270,6 +397,19 @@ export class AdminConsoleComponent implements OnInit {
     } catch (e) {
       console.error(e);
       alert('Failed to update ticket status.');
+    }
+  }
+
+  async resetLedger() {
+    try {
+      const result = await this.adminApi.resetLedger(this.resetTargetUserId || undefined);
+      this.confirmReset.set(false);
+      await this.wealthService.loadUserProfile();
+      alert(`${result.message} (${result.user_email})`);
+      await this.loadEconomics();
+    } catch (e) {
+      console.error(e);
+      alert('Failed to reset ledger.');
     }
   }
 }

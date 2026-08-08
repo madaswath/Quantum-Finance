@@ -11,7 +11,7 @@ import {CommonModule} from '@angular/common';
       [class.border-cyan-400/25]="highlighted()"
       [class.bg-gradient-to-br]="highlighted()"
       [class.from-[#0e1726]/90]="highlighted()"
-      [class.to-[#121620]="highlighted()"
+      [class.to-[#121620]]="highlighted()"
     >
       <ng-content />
     </div>

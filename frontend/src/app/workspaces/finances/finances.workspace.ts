@@ -10,6 +10,7 @@ import {
   WorkspaceTab,
 } from '../../experience/models/workspace-context';
 import {WORKSPACE_PERSONALITIES} from '../../experience/models/workspace-personalities';
+import {formatArthurInsight} from '../../experience/arthur/arthur-insight.util';
 import {WorkspaceRegistryService} from '../registry/workspace.registry';
 import {FinancialInboxService} from '../../features/finances/services/financial-inbox.service';
 import {DashboardService} from '../../services/dashboard.service';
@@ -42,8 +43,8 @@ export class FinancesWorkspace implements WorkspaceOrchestrator {
         personality: PERSONALITY.personality,
         tagline: PERSONALITY.tagline,
       },
-      title: 'Financial Inbox',
-      subtitle: 'Review → Understand → Act → Archive',
+      title: 'Finances',
+      subtitle: 'Track spend, review transactions, and act on insights',
       hero: this.buildHero(briefing, loading, financeInsights),
       status: this.buildStatus(),
       metrics: this.buildMetrics(briefing, summary),
@@ -51,9 +52,9 @@ export class FinancesWorkspace implements WorkspaceOrchestrator {
       tabs: this.buildTabs(),
       widgets: [],
       insights: financeInsights.slice(0, 5),
-      timeline: this.notificationService.timeline().slice(0, 5),
-      activity: this.notificationService.notifications().slice(0, 4),
-      relatedModules: this.registry.relatedModules('finances'),
+      timeline: [],
+      activity: [],
+      relatedModules: [],
       personalization: {
         density: 'comfortable',
         expertise: 'beginner',
@@ -81,27 +82,27 @@ export class FinancesWorkspace implements WorkspaceOrchestrator {
       return {greeting: this.greeting(), userName: '', narrative: '', loading: true};
     }
 
-    const todaySpent = briefing?.todaySpent ?? this.inbox.todaySpent();
+    const mtdSpend = this.inbox.monthlyExpenses();
     const budgetLeft = briefing?.remainingBudget ?? this.inbox.budgetRemaining();
-    const savingsRate = briefing?.savingsRate ?? this.inbox.savingsRate();
+    const monthlyBudget = mtdSpend + budgetLeft;
+    const budgetUsedPct = monthlyBudget > 0 ? Math.round((mtdSpend / monthlyBudget) * 100) : 0;
     const topInsight = insights[0];
-
-    const narrative = topInsight
-      ? topInsight.summary || topInsight.description
-      : `You've spent ₹${todaySpent.toLocaleString('en-IN')} today. ₹${budgetLeft.toLocaleString('en-IN')} remains in this month's budget.`;
 
     return {
       greeting: briefing?.greeting ?? this.greeting(),
       userName: briefing?.userName ?? '',
-      narrative,
-      savingsRate,
-      focus: {
-        label: 'Spent Today',
-        value: `₹${todaySpent.toLocaleString('en-IN')}`,
+      narrative: '',
+      primaryMetric: {
+        label: 'Month-to-Date Spend',
+        value: `₹${mtdSpend.toLocaleString('en-IN')}`,
+        hint: `₹${budgetLeft.toLocaleString('en-IN')} remaining this month`,
+        changeBadge: `${budgetUsedPct}% of budget`,
+        changeDirection: budgetUsedPct > 85 ? 'down' : 'up',
       },
-      recommendation: topInsight
-        ? {label: 'Arthur', description: topInsight.title}
-        : undefined,
+      arthurInsight: formatArthurInsight(
+        topInsight,
+        '3 recurring subscriptions increased. Cancel unused services to save ₹1,200/mo.'
+      ),
       loading: false,
     };
   }
@@ -139,25 +140,9 @@ export class FinancesWorkspace implements WorkspaceOrchestrator {
 
   private buildMetrics(briefing: DashboardBriefing | null, summary: DashboardSummary | null): HealthMetric[] {
     const income = summary?.monthlyIncome ?? this.inbox.monthlyIncome();
-    const expenses = summary?.monthlyExpenses ?? this.inbox.monthlyExpenses();
     const budgetLeft = briefing?.remainingBudget ?? this.inbox.budgetRemaining();
-    const savings = summary?.monthlySavings ?? Math.max(0, income - expenses);
 
     return [
-      {
-        key: 'income',
-        label: 'Income',
-        value: `₹${this.formatCompact(income)}`,
-        icon: 'south_west',
-        valueClass: 'text-emerald-400',
-      },
-      {
-        key: 'expenses',
-        label: 'Expenses',
-        value: `₹${this.formatCompact(expenses)}`,
-        icon: 'north_east',
-        valueClass: 'text-rose-400',
-      },
       {
         key: 'budget',
         label: 'Budget Left',
@@ -165,31 +150,21 @@ export class FinancesWorkspace implements WorkspaceOrchestrator {
         icon: 'savings',
       },
       {
-        key: 'savings',
-        label: 'Savings',
-        value: `₹${this.formatCompact(savings)}`,
-        icon: 'account_balance',
-        valueClass: 'text-cyan-400',
+        key: 'income',
+        label: 'Income',
+        value: `₹${this.formatCompact(income)}`,
+        icon: 'south_west',
+        valueClass: 'text-emerald-400',
       },
     ];
   }
 
   private buildTabs(): WorkspaceTab[] {
-    return [
-      {id: 'inbox', label: 'Inbox', icon: 'inbox'},
-      {id: 'budget', label: 'Budget', icon: 'pie_chart'},
-      {id: 'analytics', label: 'Analytics', icon: 'bar_chart'},
-      {id: 'calendar', label: 'Calendar', icon: 'calendar_month'},
-    ];
+    return [];
   }
 
   private buildActions(): WorkspaceAction[] {
-    return [
-      {id: 'add', label: 'Add Expense', icon: 'add', variant: 'primary', command: 'add-expense'},
-      {id: 'import', label: 'Import', icon: 'upload', command: 'import'},
-      {id: 'spreadsheet', label: 'Spreadsheet', icon: 'table_chart', command: 'spreadsheet'},
-      {id: 'ask-arthur', label: 'Ask Arthur', icon: 'smart_toy', route: '/arthur'},
-    ];
+    return [];
   }
 
   private greeting(): string {

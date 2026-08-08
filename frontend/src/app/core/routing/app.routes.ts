@@ -1,5 +1,7 @@
 import {Routes} from '@angular/router';
-import {adminGuard, authGuard, rootRedirectGuard} from '../guards/auth.guard';
+import {adminGuard, authGuard, onboardingGuard, onboardedGuard, rootRedirectGuard} from '../guards/auth.guard';
+
+const workspaceGuards = [authGuard, onboardedGuard];
 
 export const routes: Routes = [
   {
@@ -8,50 +10,57 @@ export const routes: Routes = [
     children: [],
   },
   {
+    path: 'onboarding',
+    canActivate: [authGuard, onboardingGuard],
+    loadComponent: () =>
+      import('../../features/onboarding/pages/onboarding.page').then(m => m.OnboardingPage),
+  },
+  {
     path: 'dashboard',
-    canActivate: [authGuard],
+    canActivate: workspaceGuards,
     loadComponent: () => import('../../features/dashboard/overview').then(m => m.OverviewComponent),
   },
   {
     path: 'portfolio',
-    canActivate: [authGuard],
-    loadComponent: () => import('../../features/portfolio/portfolio').then(m => m.PortfolioComponent),
+    canActivate: workspaceGuards,
+    loadComponent: () =>
+      import('../../features/portfolio/pages/portfolio.page').then(m => m.PortfolioPage),
   },
   {
     path: 'finances',
-    canActivate: [authGuard],
+    canActivate: workspaceGuards,
     loadComponent: () =>
       import('../../features/finances/pages/finances-shell.page').then(m => m.FinancesShellPage),
   },
   {
     path: 'goals',
-    canActivate: [authGuard],
-    loadComponent: () => import('../../features/goals/goals').then(m => m.GoalsComponent),
+    canActivate: workspaceGuards,
+    loadComponent: () => import('../../features/goals/pages/goals.page').then(m => m.GoalsPage),
   },
   {
     path: 'activity',
-    canActivate: [authGuard],
+    canActivate: workspaceGuards,
     loadComponent: () =>
       import('../../features/notifications/pages/activity-center.page').then(m => m.ActivityCenterPage),
   },
   {
     path: 'arthur',
-    canActivate: [authGuard],
+    canActivate: workspaceGuards,
     loadComponent: () => import('../../features/arthur/pages/workspace.page').then(m => m.ArthurWorkspacePage),
   },
   {
     path: 'settings',
-    canActivate: [authGuard],
+    canActivate: workspaceGuards,
     loadComponent: () => import('../../features/settings/settings').then(m => m.SettingsComponent),
   },
   {
     path: 'feedback',
-    canActivate: [authGuard],
+    canActivate: workspaceGuards,
     loadComponent: () => import('../../features/feedback/feedback').then(m => m.FeedbackComponent),
   },
   {
     path: 'admin',
-    canActivate: [authGuard, adminGuard],
+    canActivate: [authGuard, adminGuard, onboardedGuard],
     loadComponent: () => import('../../features/admin-console/admin-console').then(m => m.AdminConsoleComponent),
   },
 ];

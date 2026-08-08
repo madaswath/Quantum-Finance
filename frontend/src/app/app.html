@@ -187,217 +187,9 @@
   <!-- Main Workspace (Authenticated View) -->
   @if (authService.user()) {
 
-  <!-- ONBOARDING WIZARD OVERLAY FOR NEW USERS -->
-  @if (isOnboardingActive()) {
-  <div class="min-h-screen bg-[#080b11] flex items-center justify-center p-4 z-50 relative overflow-hidden">
-    <!-- Background Orbs -->
-    <div class="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none"></div>
-    <div class="absolute bottom-1/4 right-1/4 w-96 h-96 rounded-full bg-violet-500/10 blur-3xl pointer-events-none">
-    </div>
-
-    <div
-      class="max-w-xl w-full glass-card rounded-3xl p-8 border border-white/10 bg-[#0c1017]/90 shadow-2xl relative z-10 space-y-6">
-
-      <!-- FinBoom Style Progress Dots Indicator -->
-      <div class="flex justify-center items-center gap-2">
-        <span
-          [class]="'h-1.5 rounded-full transition-all duration-300 ' + (onboardingStep() === 1 ? 'w-6 bg-cyan-400' : 'w-2 bg-white/10')"></span>
-        <span
-          [class]="'h-1.5 rounded-full transition-all duration-300 ' + (onboardingStep() === 2 ? 'w-6 bg-cyan-400' : 'w-2 bg-white/10')"></span>
-        <span
-          [class]="'h-1.5 rounded-full transition-all duration-300 ' + (onboardingStep() === 3 ? 'w-6 bg-cyan-400' : 'w-2 bg-white/10')"></span>
-      </div>
-
-      <!-- STEP 1: Basic Profile Information -->
-      @if (onboardingStep() === 1) {
-      <div class="space-y-6 animate-fade-in">
-        <div class="text-center space-y-1">
-          <h3 class="text-xl font-bold text-white font-display">Personalize your ledger</h3>
-          <p class="text-xs text-slate-400 font-sans">Set up your profile parameter baselines</p>
-        </div>
-
-        <div class="space-y-4 text-xs font-sans">
-          <div class="space-y-1.5">
-            <label class="text-[10px] text-slate-400 uppercase tracking-wider font-mono font-bold">Display Name</label>
-            <input type="text" [(ngModel)]="wealthService.profileName" placeholder="e.g. Aswath Ramana"
-              class="w-full glass-input rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-400 bg-white/5 border border-white/10" />
-          </div>
-          <div class="space-y-1.5">
-            <label class="text-[10px] text-slate-400 uppercase tracking-wider font-mono font-bold">Current Age</label>
-            <input type="number" [(ngModel)]="wealthService.profileAge" placeholder="e.g. 28"
-              class="w-full glass-input rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-400 bg-white/5 border border-white/10" />
-          </div>
-          <div class="space-y-1.5">
-            <label class="text-[10px] text-slate-400 uppercase tracking-wider font-mono font-bold">Annual Inflow Income
-              (₹)</label>
-            <input type="number" [(ngModel)]="wealthService.profileIncome" placeholder="e.g. 1500000"
-              class="w-full glass-input rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-400 bg-white/5 border border-white/10" />
-          </div>
-        </div>
-
-        <div class="pt-4">
-          <button (click)="nextOnboardingStep()" [disabled]="!wealthService.profileName()"
-            class="w-full py-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl text-xs font-mono shadow-md shadow-cyan-400/10 disabled:opacity-50 cursor-pointer">
-            Continue &rarr;
-          </button>
-        </div>
-      </div>
-      }
-
-      <!-- STEP 2: Add your assets (Matching mockup image layout) -->
-      @if (onboardingStep() === 2) {
-      <div class="space-y-6 animate-fade-in">
-        <div class="text-center space-y-1">
-          <h3 class="text-lg font-bold text-white font-display">Add your assets</h3>
-          <p class="text-xs text-slate-400 font-sans">Import from your broker or add manually. You can always do this
-            later.</p>
-        </div>
-
-        <!-- Import from Broker Banner -->
-        <div (click)="onboardingFileInput.click()"
-          class="p-4 rounded-xl border border-dashed border-cyan-500/35 bg-cyan-500/5 flex items-center justify-between gap-3 cursor-pointer hover:bg-cyan-500/10 transition-colors">
-          <input type="file" (change)="onOnboardingFileSelected($event)" accept=".csv" class="hidden"
-            #onboardingFileInput />
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-cyan-400/15 flex items-center justify-center text-cyan-400">
-              <mat-icon>cloud_upload</mat-icon>
-            </div>
-            <div>
-              <h5 class="text-xs font-bold text-white">Import from Broker</h5>
-              <p class="text-[9px] text-slate-400 mt-0.5">Upload CSV/Excel statements from Zerodha or Groww</p>
-            </div>
-          </div>
-          <mat-icon class="text-cyan-400 scale-90">arrow_forward</mat-icon>
-        </div>
-
-        <div class="relative py-1 flex items-center justify-center">
-          <div class="absolute inset-0 flex items-center">
-            <div class="w-full border-t border-white/5"></div>
-          </div>
-          <span class="relative bg-[#0c1017] px-3 text-[10px] text-slate-500 font-mono uppercase">or add manually</span>
-        </div>
-
-        <!-- Asset Selection Grid -->
-        <div class="grid grid-cols-2 gap-3 text-xs font-sans">
-          <!-- Equity -->
-          <button (click)="toggleAssetTypeSelection('Equity')"
-            [class]="'p-3.5 border rounded-xl flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition-all ' + (selectedAssetTypes.has('Equity') ? 'border-cyan-400 bg-cyan-400/5 text-cyan-400' : 'border-white/5 bg-white/[0.01] text-slate-400')">
-            <mat-icon class="scale-90">trending_up</mat-icon>
-            <div>
-              <div class="font-bold text-white text-[11px]">Equity</div>
-              <span class="text-[9px] text-slate-500 font-mono">10 types</span>
-            </div>
-          </button>
-          <!-- Debt -->
-          <button (click)="toggleAssetTypeSelection('Debt')"
-            [class]="'p-3.5 border rounded-xl flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition-all ' + (selectedAssetTypes.has('Debt') ? 'border-cyan-400 bg-cyan-400/5 text-cyan-400' : 'border-white/5 bg-white/[0.01] text-slate-400')">
-            <mat-icon class="scale-90">account_balance</mat-icon>
-            <div>
-              <div class="font-bold text-white text-[11px]">Debt</div>
-              <span class="text-[9px] text-slate-500 font-mono">17 types</span>
-            </div>
-          </button>
-          <!-- Real Estate -->
-          <button (click)="toggleAssetTypeSelection('Real Estate')"
-            [class]="'p-3.5 border rounded-xl flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition-all ' + (selectedAssetTypes.has('Real Estate') ? 'border-cyan-400 bg-cyan-400/5 text-cyan-400' : 'border-white/5 bg-white/[0.01] text-slate-400')">
-            <mat-icon class="scale-90">home</mat-icon>
-            <div>
-              <div class="font-bold text-white text-[11px]">Real Estate</div>
-              <span class="text-[9px] text-slate-500 font-mono">2 types</span>
-            </div>
-          </button>
-          <!-- Commodities -->
-          <button (click)="toggleAssetTypeSelection('Commodities')"
-            [class]="'p-3.5 border rounded-xl flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition-all ' + (selectedAssetTypes.has('Commodities') ? 'border-cyan-400 bg-cyan-400/5 text-cyan-400' : 'border-white/5 bg-white/[0.01] text-slate-400')">
-            <mat-icon class="scale-90">toll</mat-icon>
-            <div>
-              <div class="font-bold text-white text-[11px]">Commodities</div>
-              <span class="text-[9px] text-slate-500 font-mono">4 types</span>
-            </div>
-          </button>
-          <!-- Cash & Savings -->
-          <button (click)="toggleAssetTypeSelection('Cash & Savings')"
-            [class]="'p-3.5 border rounded-xl flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition-all ' + (selectedAssetTypes.has('Cash & Savings') ? 'border-cyan-400 bg-cyan-400/5 text-cyan-400' : 'border-white/5 bg-white/[0.01] text-slate-400')">
-            <mat-icon class="scale-90">wallet</mat-icon>
-            <div>
-              <div class="font-bold text-white text-[11px]">Cash & Savings</div>
-              <span class="text-[9px] text-slate-500 font-mono">General</span>
-            </div>
-          </button>
-          <!-- Crypto -->
-          <button (click)="toggleAssetTypeSelection('Crypto')"
-            [class]="'p-3.5 border rounded-xl flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition-all ' + (selectedAssetTypes.has('Crypto') ? 'border-cyan-400 bg-cyan-400/5 text-cyan-400' : 'border-white/5 bg-white/[0.01] text-slate-400')">
-            <mat-icon class="scale-90">monetization_on</mat-icon>
-            <div>
-              <div class="font-bold text-white text-[11px]">Crypto</div>
-              <span class="text-[9px] text-slate-500 font-mono">2 types</span>
-            </div>
-          </button>
-        </div>
-
-        <!-- Footer Buttons matching layout -->
-        <div class="pt-4 flex items-center justify-between gap-3 text-xs">
-          <button (click)="prevOnboardingStep()"
-            class="py-2.5 px-4 rounded-xl border border-white/10 hover:bg-white/5 text-slate-300 font-bold transition-all cursor-pointer">
-            Back
-          </button>
-          <div class="flex gap-2">
-            <button (click)="nextOnboardingStep()"
-              class="py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold transition-all cursor-pointer">
-              Skip
-            </button>
-            <button (click)="nextOnboardingStep()"
-              class="py-2.5 px-5 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl shadow-md shadow-cyan-400/10 cursor-pointer">
-              Save &rarr;
-            </button>
-          </div>
-        </div>
-      </div>
-      }
-
-      <!-- STEP 3: Secure Your App (Matching PIN screen mockup) -->
-      @if (onboardingStep() === 3) {
-      <div class="space-y-6 animate-fade-in text-center">
-        <div
-          class="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400 mx-auto">
-          <mat-icon class="scale-110">verified_user</mat-icon>
-        </div>
-
-        <div class="space-y-1 max-w-sm mx-auto">
-          <h3 class="text-lg font-bold text-white font-display">Secure Your App</h3>
-          <p class="text-xs text-slate-400 leading-relaxed font-sans">Set a 4-digit PIN to lock the app when you're
-            away. It syncs across all your devices.</p>
-        </div>
-
-        <div class="max-w-xs mx-auto space-y-2">
-          <label class="text-[9px] text-slate-500 uppercase font-mono font-bold tracking-wider">Create 4-Digit Security
-            PIN</label>
-          <input type="password" [(ngModel)]="onboardingPin" maxlength="4" placeholder="••••"
-            class="w-full glass-input rounded-xl py-3 text-white text-center font-mono tracking-widest text-lg bg-slate-900 border border-white/10 focus:outline-none focus:border-cyan-400" />
-        </div>
-
-        <div class="pt-4 flex items-center justify-between gap-3 text-xs">
-          <button (click)="prevOnboardingStep()"
-            class="py-2.5 px-4 rounded-xl border border-white/10 hover:bg-white/5 text-slate-300 font-bold transition-all cursor-pointer">
-            Back
-          </button>
-          <div class="flex gap-2">
-            <button (click)="completeOnboarding()"
-              class="py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold transition-all cursor-pointer">
-              Skip
-            </button>
-            <button (click)="completeOnboarding()" [disabled]="onboardingPin.length !== 4"
-              class="py-2.5 px-6 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl shadow-md shadow-cyan-400/10 cursor-pointer disabled:opacity-50">
-              Set Up PIN
-            </button>
-          </div>
-        </div>
-      </div>
-      }
-    </div>
-  </div>
-  } @else {
-  <!-- REGULAR WORKSPACE SHELL -->
+  @if (isOnboardingRoute()) {
+  <router-outlet />
+    } @else {
   <!-- REGULAR WORKSPACE SHELL -->
   <div class="flex min-h-screen bg-[var(--bg-app)] text-[var(--text-main)] font-sans antialiased relative w-full">
     <!-- Sidebar Backdrop -->
@@ -488,12 +280,20 @@
               }}</mat-icon>
           </button>
 
-          <!-- Notifications -->
-          <div class="relative cursor-pointer p-1">
-            <mat-icon class="text-slate-400 scale-90">notifications</mat-icon>
-            <span
-              class="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-rose-500 rounded-full text-[8px] flex items-center justify-center text-white font-bold font-mono">3</span>
-          </div>
+          <!-- Notifications → Activity drawer (demoted from primary nav) -->
+          <button
+            type="button"
+            (click)="openActivityDrawer()"
+            class="relative cursor-pointer p-1 border-none bg-transparent"
+            title="Activity timeline"
+          >
+            <mat-icon class="text-slate-400 scale-90 hover:text-white transition-colors">notifications</mat-icon>
+            @if (notificationService.unreadCount() > 0) {
+              <span
+                class="absolute -top-1.5 -right-1.5 min-w-3.5 h-3.5 px-0.5 bg-rose-500 rounded-full text-[8px] flex items-center justify-center text-white font-bold font-mono"
+              >{{ notificationService.unreadCount() > 9 ? '9+' : notificationService.unreadCount() }}</span>
+            }
+          </button>
 
           <!-- Profile Dropdown Button -->
           <div class="relative">
@@ -565,101 +365,11 @@
       </main>
     </div>
   </div>
-  <!-- Floating AI Assistant Chat Button -->
-  <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3 font-sans">
-    <!-- Chat Panel overlay -->
-    @if (isChatOpen()) {
-    <div
-      class="w-80 sm:w-96 h-[480px] rounded-2xl border border-[var(--card-border)] bg-[color-mix(in_srgb,var(--bg-app)_96%,var(--text-main)_4%)] shadow-2xl flex flex-col overflow-hidden animate-fade-in text-[var(--text-main)]">
-      <!-- Header -->
-      <div
-        class="p-4 border-b border-[var(--card-border)] bg-[color-mix(in_srgb,var(--bg-app)_90%,var(--text-main)_10%)] flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
-          <div>
-            <h4 class="text-xs font-bold text-[var(--text-main)] leading-none">Arthur</h4>
-            <span class="text-[9px] text-[var(--text-muted)] font-mono">llama-3.3-70b-versatile</span>
-          </div>
-        </div>
-        <button (click)="isChatOpen.set(false)"
-          class="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer">
-          <mat-icon class="scale-75">close</mat-icon>
-        </button>
-      </div>
-
-      <!-- Messages List -->
-      <div
-        class="flex-1 overflow-y-auto p-4 space-y-3.5 custom-scrollbar bg-[color-mix(in_srgb,var(--bg-app)_98%,var(--text-main)_2%)]">
-        @for (msg of aiService.messages(); track msg.time) {
-        <div [class]="'flex flex-col ' + (msg.sender === 'user' ? 'items-end' : 'items-start')">
-          <div
-            [class]="'max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs ' + (msg.sender === 'user' ? 'bg-[var(--accent)]/10 text-[var(--text-main)] border border-[var(--accent)]/20' : 'bg-[var(--text-main)]/[0.04] text-[var(--text-main)] border border-[var(--card-border)]')">
-            {{ msg.text }}
-          </div>
-          @if (msg.actions && msg.actions.length > 0) {
-          <div class="mt-1.5 flex flex-col gap-1.5 w-[85%] items-start animate-fade-in">
-            @for (act of msg.actions; track act.label) {
-            <button (click)="onActionClick(act)"
-              class="w-full text-left px-3 py-2 rounded-xl bg-[var(--accent)]/10 hover:bg-[var(--accent)]/20 text-[var(--accent)] border border-[var(--accent)]/20 text-[11px] font-bold font-mono transition-all cursor-pointer flex items-center justify-between">
-              <span>{{ act.label }}</span>
-              <mat-icon class="scale-75">chevron_right</mat-icon>
-            </button>
-            }
-          </div>
-          }
-          <span class="text-[8px] text-[var(--text-muted)] font-mono mt-1">{{ msg.time | date:'shortTime' }}</span>
-        </div>
-        }
-        @if (aiService.isTyping()) {
-        <div class="flex items-center gap-1 text-[10px] text-[var(--text-muted)] font-mono p-1">
-          <div class="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)] animate-bounce"></div>
-          <div class="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)] animate-bounce" style="animation-delay: 0.2s">
-          </div>
-          <div class="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)] animate-bounce" style="animation-delay: 0.4s">
-          </div>
-        </div>
-        }
-      </div>
-
-      <!-- Suggestion Quick Chips -->
-      <div
-        class="p-2 border-t border-[var(--card-border)] bg-[color-mix(in_srgb,var(--bg-app)_95%,var(--text-main)_5%)] flex flex-wrap gap-1.5 text-[9px] font-mono">
-        <button (click)="onQuickActionClick('Quick Analyze my current finances')"
-          class="px-2 py-1 rounded bg-[var(--text-main)]/[0.04] hover:bg-[var(--text-main)]/[0.08] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer border border-[var(--card-border)] border-none">
-          Quick Analyze</button>
-        <button (click)="onQuickActionClick('Give me Spending Insights for this month')"
-          class="px-2 py-1 rounded bg-[var(--text-main)]/[0.04] hover:bg-[var(--text-main)]/[0.08] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer border border-[var(--card-border)] border-none">
-          Spending Insights</button>
-        <button (click)="onQuickActionClick('Explain Transaction details')"
-          class="px-2 py-1 rounded bg-[var(--text-main)]/[0.04] hover:bg-[var(--text-main)]/[0.08] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer border border-[var(--card-border)] border-none">
-          Explain Transaction</button>
-        <button (click)="onQuickActionClick('Run a Budget Review')"
-          class="px-2 py-1 rounded bg-[var(--text-main)]/[0.04] hover:bg-[var(--text-main)]/[0.08] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer border border-[var(--card-border)] border-none">
-          Budget Review</button>
-        <button (click)="onQuickActionClick('Predict Month cash flows')"
-          class="px-2 py-1 rounded bg-[var(--text-main)]/[0.04] hover:bg-[var(--text-main)]/[0.08] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer border border-[var(--card-border)] border-none">
-          Predict Month</button>
-      </div>
-
-      <!-- Footer Message Input -->
-      <div
-        class="p-3 border-t border-[var(--card-border)] bg-[color-mix(in_srgb,var(--bg-app)_92%,var(--text-main)_8%)] flex items-center gap-2">
-        <input type="text" [(ngModel)]="chatInput" (keyup.enter)="onSendChatMessage()" placeholder="Type message..."
-          class="flex-1 bg-[var(--bg-app)] border border-[var(--card-border)] focus:border-[var(--accent)] rounded-xl px-3 py-2 text-xs text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none" />
-        <button (click)="onSendChatMessage()"
-          class="w-8 h-8 rounded-xl bg-[var(--accent)] text-white flex items-center justify-center cursor-pointer hover:opacity-90 transition-colors shrink-0">
-          <mat-icon class="scale-75">send</mat-icon>
-        </button>
-      </div>
-    </div>
-    }
-
-    <!-- Toggle Button -->
-    <button (click)="isChatOpen.set(!isChatOpen())"
-      class="w-12 h-12 rounded-full bg-[var(--accent)] text-white flex items-center justify-center cursor-pointer transition-all shadow-lg shadow-[var(--accent)]/25 border border-[var(--accent)]/20 hover:scale-105 active:scale-95">
-      <mat-icon class="scale-110">{{ isChatOpen() ? 'chat_bubble_outline' : 'chat' }}</mat-icon>
-    </button>
-  </div>
+  <!-- Global Arthur FAB + chat drawer -->
+  @if (!isOnboardingRoute()) {
+  <pxf-arthur-shell />
+  <pxf-activity-drawer />
+  }
 
   <!-- Floating Quick Actions Speed Dial -->
   <div class="fixed bottom-20 right-6 md:bottom-6 md:right-22 z-50 flex flex-col items-end gap-2 font-sans">
@@ -750,7 +460,7 @@
           <button routerLink="/feedback" (click)="showMobileProfileSheet.set(false)" class="p-3 bg-white/[0.02] hover:bg-white/5 border border-white/5 rounded-xl flex items-center gap-3 text-slate-300 font-bold cursor-pointer text-left border-none">
             <mat-icon class="text-violet-400 scale-90">rate_review</mat-icon> Feedback
           </button>
-          <button (click)="aiService.isChatOpen.set(true); showMobileProfileSheet.set(false)" class="p-3 bg-white/[0.02] hover:bg-white/5 border border-white/5 rounded-xl flex items-center gap-3 text-slate-300 font-bold cursor-pointer text-left border-none">
+          <button (click)="openArthurChat(); showMobileProfileSheet.set(false)" class="p-3 bg-white/[0.02] hover:bg-white/5 border border-white/5 rounded-xl flex items-center gap-3 text-slate-300 font-bold cursor-pointer text-left border-none">
             <mat-icon class="text-amber-400 scale-90">smart_toy</mat-icon> Ask Arthur
           </button>
         </div>

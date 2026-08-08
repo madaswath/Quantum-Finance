@@ -1,4 +1,4 @@
-import {Component, inject, computed, signal} from '@angular/core';
+import {Component, inject, computed, signal, input, OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
@@ -14,6 +14,7 @@ import {Account, Milestone} from '../../core/models';
   imports: [CommonModule, FormsModule, MatIconModule],
   template: `
     <div class="space-y-6 relative z-10 animate-fade-in">
+      @if (embeddedMode() === 'off') {
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-2xl font-bold font-display text-white">Goals</h2>
@@ -26,6 +27,9 @@ import {Account, Milestone} from '../../core/models';
         <button (click)="activeSubTab.set('planner')" [class]="'pb-2 border-b-2 font-bold cursor-pointer transition-all ' + (activeSubTab() === 'planner' ? 'border-emerald-500 text-emerald-400 font-bold' : 'border-transparent text-slate-400 hover:text-white')">
           Planner
         </button>
+        <button (click)="activeSubTab.set('fire')" [class]="'pb-2 border-b-2 font-bold cursor-pointer transition-all ' + (activeSubTab() === 'fire' ? 'border-emerald-500 text-emerald-400 font-bold' : 'border-transparent text-slate-400 hover:text-white')">
+          FIRE Portfolio Tracker
+        </button>
         <button (click)="activeSubTab.set('milestones')" [class]="'pb-2 border-b-2 font-bold cursor-pointer transition-all ' + (activeSubTab() === 'milestones' ? 'border-emerald-500 text-emerald-400 font-bold' : 'border-transparent text-slate-400 hover:text-white')">
           Milestones
         </button>
@@ -33,218 +37,186 @@ import {Account, Milestone} from '../../core/models';
           Retirement
         </button>
       </div>
-      <!-- Arthur Recommendation Banner for Goals -->
-      @if (aiService.pendingRecommendation(); as rec) {
-        @if (rec.field === 'goal') {
-          <div class="glass-card rounded-2xl p-5 border border-cyan-400/30 bg-[#0e1726] flex flex-col md:flex-row md:items-center justify-between gap-4 animate-fade-in">
-            <div class="flex items-start gap-3">
-              <mat-icon class="text-cyan-400 mt-0.5">smart_toy</mat-icon>
-              <div>
-                <h4 class="text-xs font-bold text-white font-mono uppercase tracking-wider">Arthur Fiduciary Recommendation</h4>
-                <p class="text-[11px] text-slate-400 mt-0.5">Arthur suggested changing the target for your goal 
-                  <span class="font-bold text-cyan-400">
-                    "{{ rec.category }}"
-                  </span> to the value below. You can edit it before confirming.</p>
-                
-                <!-- Editing Field -->
-                <div class="mt-2.5 flex items-center gap-2">
-                  <span class="text-xs text-slate-400 font-mono">₹</span>
-                  <input type="number" [(ngModel)]="rec.value" class="px-2 py-1 bg-white/5 border border-white/10 rounded text-xs text-white focus:outline-none focus:border-cyan-400 w-36 bg-[#080b11]" />
+      }
+      <!-- PLANNER TAB VIEW -->
+      @if (activeSubTab() === 'planner') {
+        <div class="glass-card rounded-2xl p-6 border border-white/[0.05] bg-[#121620] space-y-6">
+          <div class="border-b border-white/5 pb-4">
+            <h3 class="text-base font-bold text-white flex items-center gap-2 font-display">
+              <mat-icon class="text-emerald-400">insights</mat-icon>
+              AI Fiduciary Investment Advisory
+            </h3>
+            <p class="text-xs text-slate-400">Prudent allocation derived from surplus and retirement targets</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Surplus & Target FIRE Number -->
+            <div class="bg-white/[0.02] border border-white/5 rounded-xl p-5 space-y-3.5">
+              <div class="text-[10px] text-slate-500 uppercase tracking-wider font-mono font-bold">FIRE Target & Surplus</div>
+              <div class="space-y-3">
+                <div>
+                  <span class="text-[10px] text-slate-400 block uppercase">Monthly Income Inflow</span>
+                  <span class="text-lg font-bold font-mono text-white">₹{{ fireIncome() | number:'1.0-0' }}</span>
+                </div>
+                <div>
+                  <span class="text-[10px] text-slate-400 block uppercase">Monthly Budget Outflow</span>
+                  <span class="text-lg font-bold font-mono text-white">₹{{ fireSpendings() | number:'1.0-0' }}</span>
+                </div>
+                <div class="pt-2 border-t border-white/5">
+                  <span class="text-[10px] text-emerald-400 block font-bold uppercase">Monthly Investment Surplus</span>
+                  <span class="text-2xl font-black font-mono text-emerald-400">₹{{ fireInvestmentSurplus() | number:'1.0-0' }}</span>
+                </div>
+                <div class="pt-2 border-t border-white/5">
+                  <span class="text-[10px] text-cyan-400 block font-bold uppercase">FIRE Required Target (25x expenses)</span>
+                  <span class="text-xl font-black font-mono text-cyan-400">₹{{ fireBasicRequiredCorpus() | number:'1.0-0' }}</span>
                 </div>
               </div>
             </div>
-            
-            <div class="flex gap-2 self-end md:self-center">
-              <button (click)="applyGoalRecommendation(rec)" class="px-4 py-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold rounded-xl text-xs font-mono transition-all cursor-pointer shadow-md shadow-cyan-400/10">
-                Confirm & Save Changes
-              </button>
-              <button (click)="explainGoalRecommendation(rec)" class="px-4 py-2 bg-violet-500/10 hover:bg-violet-500/20 text-violet-400 border border-violet-500/25 rounded-xl text-xs font-mono transition-all cursor-pointer">
-                Why?
-              </button>
-              <button (click)="aiService.pendingRecommendation.set(null)" class="px-4 py-2 border border-white/10 hover:bg-white/5 text-slate-300 rounded-xl text-xs font-mono transition-all cursor-pointer">
-                Review Later
-              </button>
+
+            <!-- Current Portfolio Share -->
+            <div class="bg-white/[0.02] border border-white/5 rounded-xl p-5 space-y-4">
+              <div class="text-[10px] text-slate-500 uppercase tracking-wider font-mono font-bold">Current Portfolio Share</div>
+              <div class="space-y-3">
+                <!-- Equities -->
+                <div class="space-y-1.5 text-xs">
+                  <div class="flex justify-between text-slate-300 font-mono">
+                    <span>Equities</span>
+                    <span>{{ firePortfolioAllocation().equityPct | number:'1.0-1' }}%</span>
+                  </div>
+                  <div class="w-full h-1 bg-white/5 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-400" [style.width.%]="firePortfolioAllocation().equityPct"></div>
+                  </div>
+                </div>
+                <!-- Debt -->
+                <div class="space-y-1.5 text-xs">
+                  <div class="flex justify-between text-slate-300 font-mono">
+                    <span>Debt & Cash</span>
+                    <span>{{ firePortfolioAllocation().debtPct | number:'1.0-1' }}%</span>
+                  </div>
+                  <div class="w-full h-1 bg-white/5 rounded-full overflow-hidden">
+                    <div class="h-full bg-cyan-400" [style.width.%]="firePortfolioAllocation().debtPct"></div>
+                  </div>
+                </div>
+                <!-- Gold -->
+                <div class="space-y-1.5 text-xs">
+                  <div class="flex justify-between text-slate-300 font-mono">
+                    <span>Commodity</span>
+                    <span>{{ firePortfolioAllocation().goldPct | number:'1.0-1' }}%</span>
+                  </div>
+                  <div class="w-full h-1 bg-white/5 rounded-full overflow-hidden">
+                    <div class="h-full bg-amber-400" [style.width.%]="firePortfolioAllocation().goldPct"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Fiduciary Suggestions -->
+            <div class="bg-white/[0.02] border border-white/5 rounded-xl p-5 space-y-4">
+              <div class="text-[10px] text-slate-500 uppercase tracking-wider font-mono font-bold">Surplus Diversification Guide</div>
+              <div class="space-y-3.5 text-xs font-mono">
+                <p class="text-[10px] text-slate-400 leading-relaxed font-sans mb-1">Prudent target allocation designed for your goal timeline:</p>
+                
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-300">📈 Equities (55%):</span>
+                  <span class="text-white font-bold">₹{{ fireSuggestedAllocation().equity | number:'1.0-0' }} <span class="text-[9px] text-slate-500">/mo</span></span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-300">🛡️ Debt (25%):</span>
+                  <span class="text-white font-bold">₹{{ fireSuggestedAllocation().debt | number:'1.0-0' }} <span class="text-[9px] text-slate-500">/mo</span></span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-300">🏠 Real Estate (10%):</span>
+                  <span class="text-white font-bold">₹{{ fireSuggestedAllocation().realEstate | number:'1.0-0' }} <span class="text-[9px] text-slate-500">/mo</span></span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-300">🪙 Gold (8%):</span>
+                  <span class="text-white font-bold">₹{{ fireSuggestedAllocation().gold | number:'1.0-0' }} <span class="text-[9px] text-slate-500">/mo</span></span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-300">👾 Speculative (2%):</span>
+                  <span class="text-white font-bold">₹{{ fireSuggestedAllocation().crypto | number:'1.0-0' }} <span class="text-[9px] text-slate-500">/mo</span></span>
+                </div>
+              </div>
             </div>
           </div>
-        }
-      }      <!-- PLANNER TAB VIEW -->
-      @if (activeSubTab() === 'planner') {
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <!-- Left Column: FIRE Portfolio Tracker (Sized 5/12) - Restricted to Premium -->
-          <div class="lg:col-span-5 space-y-6">
-            <div class="glass-card rounded-2xl p-6 border border-white/[0.05] bg-[#121620] relative overflow-hidden min-h-[400px] flex flex-col justify-between">
-              <div class="space-y-4">
-                <div class="space-y-1 border-b border-white/5 pb-3 flex items-center justify-between">
-                  <div>
-                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                      <mat-icon class="text-amber-400">account_balance_wallet</mat-icon>
-                      FIRE Portfolio Tracker
-                    </h3>
-                    <p class="text-[10px] text-slate-400 font-sans">Compounding estimations based on private ledger assets</p>
-                  </div>
-                  @if (wealthService.subscriptionTier() === 'Free') {
-                    <span class="text-[8px] bg-amber-500/10 text-amber-400 font-mono font-bold px-1.5 py-0.5 rounded border border-amber-500/25">LOCKED</span>
+        </div>
+      }
+
+      <!-- FIRE PORTFOLIO TRACKER TAB VIEW -->
+      @if (activeSubTab() === 'fire') {
+        <div class="glass-card rounded-2xl p-6 border border-white/[0.05] bg-[#121620] space-y-6">
+          <div class="space-y-1 border-b border-white/5 pb-3 flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-bold text-white flex items-center gap-2 font-display">
+                <mat-icon class="text-amber-400">account_balance_wallet</mat-icon>
+                FIRE Portfolio Tracker
+              </h3>
+              <p class="text-xs text-slate-400 font-sans">Compounding estimations based on private ledger assets</p>
+            </div>
+            @if (wealthService.subscriptionTier() === 'Free') {
+              <span class="text-[10px] bg-amber-500/10 text-amber-400 font-mono font-bold px-2.5 py-1 rounded-lg border border-amber-500/25">LOCKED</span>
+            }
+          </div>
+
+          <!-- Gated Paywall Overlay for Free Users -->
+          @if (wealthService.subscriptionTier() === 'Free') {
+            <div class="flex flex-col items-center justify-center text-center p-8 space-y-4">
+              <div class="w-14 h-14 rounded-full bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+                <mat-icon class="text-2xl">lock</mat-icon>
+              </div>
+              <div class="space-y-1">
+                <h4 class="text-sm font-bold text-white uppercase font-mono">Unlock FIRE Tracker</h4>
+                <p class="text-xs text-slate-400 leading-relaxed max-w-sm">Upgrade to Plus/Pro in Settings to track real-time investments from your Private Ledger and view growth compounding estimates.</p>
+              </div>
+              <button (click)="navigateToSettings()" class="px-5 py-2.5 bg-gradient-to-r from-cyan-400 to-indigo-500 text-slate-950 font-bold rounded-xl text-xs transition-all cursor-pointer shadow-md shadow-cyan-400/10">
+                Go to Settings
+              </button>
+            </div>
+          } @else {
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <!-- Premium Portfolio List (7/12) -->
+              <div class="lg:col-span-7 space-y-3.5 text-xs font-sans">
+                <h4 class="text-xs font-bold text-slate-400 font-mono uppercase tracking-wider">Invested Ledger Assets</h4>
+                <div class="space-y-3 max-h-[400px] overflow-y-auto pr-1 custom-scrollbar">
+                  @for (asset of investmentAccounts(); track asset.id) {
+                    <div class="p-4 bg-white/[0.02] border border-white/5 rounded-xl flex justify-between items-center">
+                      <div>
+                        <div class="font-bold text-white text-sm">{{ asset.name }}</div>
+                        <div class="text-[10px] text-slate-500 font-mono uppercase mt-0.5">{{ asset.type }}</div>
+                      </div>
+                      <div class="text-right">
+                        <div class="font-bold text-white font-mono text-sm">₹{{ asset.startingBalance.toLocaleString('en-IN') }}</div>
+                        <div class="text-[10px] text-emerald-400 font-mono font-medium mt-0.5">Est. 10Y: ₹{{ getCompoundedEstimate(asset.startingBalance, 10).toLocaleString('en-IN') }}</div>
+                      </div>
+                    </div>
+                  } @empty {
+                    <div class="text-slate-500 text-center py-10 font-sans">No savings or investment accounts found in your ledger.</div>
                   }
                 </div>
-
-                <!-- Gated Paywall Overlay for Free Users -->
-                @if (wealthService.subscriptionTier() === 'Free') {
-                  <div class="flex-1 flex flex-col items-center justify-center text-center p-4 space-y-4">
-                    <div class="w-12 h-12 rounded-full bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
-                      <mat-icon>lock</mat-icon>
-                    </div>
-                    <div class="space-y-1">
-                      <h4 class="text-xs font-bold text-white uppercase font-mono">Unlock FIRE Tracker</h4>
-                      <p class="text-[10px] text-slate-400 leading-relaxed max-w-[220px]">Upgrade to Plus/Pro in Settings to track real-time investments from your Private Ledger and view growth compounding estimates.</p>
-                    </div>
-                    <button (click)="navigateToSettings()" class="px-4 py-2 bg-gradient-to-r from-cyan-400 to-indigo-500 text-slate-950 font-bold rounded-xl text-xs transition-all cursor-pointer shadow-md shadow-cyan-400/10">
-                      Go to Settings
-                    </button>
-                  </div>
-                } @else {
-                  <!-- Premium Portfolio List -->
-                  <div class="space-y-3.5 max-h-[320px] overflow-y-auto pr-1 custom-scrollbar text-xs font-sans">
-                    @for (asset of investmentAccounts(); track asset.id) {
-                      <div class="p-3 bg-white/[0.02] border border-white/5 rounded-xl flex justify-between items-center">
-                        <div>
-                          <div class="font-bold text-white">{{ asset.name }}</div>
-                          <div class="text-[9px] text-slate-500 font-mono uppercase">{{ asset.type }}</div>
-                        </div>
-                        <div class="text-right">
-                          <div class="font-bold text-white font-mono">₹{{ asset.startingBalance.toLocaleString('en-IN') }}</div>
-                          <div class="text-[9px] text-emerald-400 font-mono font-medium">Est. 10Y: ₹{{ getCompoundedEstimate(asset.startingBalance, 10).toLocaleString('en-IN') }}</div>
-                        </div>
-                      </div>
-                    } @empty {
-                      <div class="text-slate-500 text-center py-10 font-sans">No savings or investment accounts found in your ledger.</div>
-                    }
-                  </div>
-
-                  <!-- Shortfall Analytics Box -->
-                  <div class="mt-4 border-t border-white/5 pt-4 space-y-2.5 text-xs font-sans">
-                    <div class="flex justify-between text-slate-400">
-                      <span>Portfolio Growth (10 Yrs):</span>
-                      <span class="font-bold text-white font-mono">₹{{ totalCompoundedPortfolio().toLocaleString('en-IN') }}</span>
-                    </div>
-                    <div class="flex justify-between text-slate-400">
-                      <span>Required Funds (All Goals):</span>
-                      <span class="font-bold text-rose-400 font-mono">₹{{ totalGoalRequirements().toLocaleString('en-IN') }}</span>
-                    </div>
-                    <div class="border-t border-white/5 pt-2 flex justify-between items-center">
-                      <span class="font-bold text-slate-300">Net Shortfall:</span>
-                      <span [class]="'text-sm font-black font-mono ' + (shortfall() > 0 ? 'text-rose-400' : 'text-emerald-400')">
-                        {{ shortfall() > 0 ? '₹' + shortfall().toLocaleString('en-IN') : 'Goals Achieved ✓' }}
-                      </span>
-                    </div>
-                  </div>
-                }
-              </div>
-            </div>
-          </div>
-
-          <div class="lg:col-span-7 space-y-6">
-            <!-- Surplus Allocation Advisory -->
-            <div class="glass-card rounded-2xl p-6 border border-white/[0.05] bg-[#121620] space-y-6">
-              <div class="border-b border-white/5 pb-4">
-                <h3 class="text-base font-bold text-white flex items-center gap-2 font-display">
-                  <mat-icon class="text-emerald-400">insights</mat-icon>
-                  AI Fiduciary Investment Advisory & FIRE Portfolio Tracker
-                </h3>
-                <p class="text-xs text-slate-400">Prudent allocation derived from surplus and retirement targets</p>
               </div>
 
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <!-- Surplus & Target FIRE Number -->
-                <div class="bg-white/[0.02] border border-white/5 rounded-xl p-5 space-y-3.5">
-                  <div class="text-[10px] text-slate-500 uppercase tracking-wider font-mono font-bold">FIRE Target & Surplus</div>
-                  <div class="space-y-3">
-                    <div>
-                      <span class="text-[10px] text-slate-400 block uppercase">Monthly Income Inflow</span>
-                      <span class="text-lg font-bold font-mono text-white">₹{{ fireIncome() | number:'1.0-0' }}</span>
-                    </div>
-                    <div>
-                      <span class="text-[10px] text-slate-400 block uppercase">Monthly Budget Outflow</span>
-                      <span class="text-lg font-bold font-mono text-white">₹{{ fireSpendings() | number:'1.0-0' }}</span>
-                    </div>
-                    <div class="pt-2 border-t border-white/5">
-                      <span class="text-[10px] text-emerald-400 block font-bold uppercase">Monthly Investment Surplus</span>
-                      <span class="text-2xl font-black font-mono text-emerald-400">₹{{ fireInvestmentSurplus() | number:'1.0-0' }}</span>
-                    </div>
-                    <div class="pt-2 border-t border-white/5">
-                      <span class="text-[10px] text-cyan-400 block font-bold uppercase">FIRE Required Target (25x expenses)</span>
-                      <span class="text-xl font-black font-mono text-cyan-400">₹{{ fireBasicRequiredCorpus() | number:'1.0-0' }}</span>
-                    </div>
+              <!-- Shortfall Analytics Box (5/12) -->
+              <div class="lg:col-span-5 space-y-4">
+                <h4 class="text-xs font-bold text-slate-400 font-mono uppercase tracking-wider">Growth & Shortfall Projections</h4>
+                <div class="p-5 bg-white/[0.02] border border-white/5 rounded-2xl space-y-4 text-xs font-sans">
+                  <div class="flex justify-between items-center text-slate-400">
+                    <span>Portfolio Growth (10 Yrs):</span>
+                    <span class="font-bold text-white font-mono text-sm">₹{{ totalCompoundedPortfolio().toLocaleString('en-IN') }}</span>
                   </div>
-                </div>
-
-                <!-- Current Portfolio Share -->
-                <div class="bg-white/[0.02] border border-white/5 rounded-xl p-5 space-y-4">
-                  <div class="text-[10px] text-slate-500 uppercase tracking-wider font-mono font-bold">Current Portfolio Share</div>
-                  <div class="space-y-3">
-                    <!-- Equities -->
-                    <div class="space-y-1.5 text-xs">
-                      <div class="flex justify-between text-slate-300 font-mono">
-                        <span>Equities</span>
-                        <span>{{ firePortfolioAllocation().equityPct | number:'1.0-1' }}%</span>
-                      </div>
-                      <div class="w-full h-1 bg-white/5 rounded-full overflow-hidden">
-                        <div class="h-full bg-emerald-400" [style.width.%]="firePortfolioAllocation().equityPct"></div>
-                      </div>
-                    </div>
-                    <!-- Debt -->
-                    <div class="space-y-1.5 text-xs">
-                      <div class="flex justify-between text-slate-300 font-mono">
-                        <span>Debt & Cash</span>
-                        <span>{{ firePortfolioAllocation().debtPct | number:'1.0-1' }}%</span>
-                      </div>
-                      <div class="w-full h-1 bg-white/5 rounded-full overflow-hidden">
-                        <div class="h-full bg-cyan-400" [style.width.%]="firePortfolioAllocation().debtPct"></div>
-                      </div>
-                    </div>
-                    <!-- Gold -->
-                    <div class="space-y-1.5 text-xs">
-                      <div class="flex justify-between text-slate-300 font-mono">
-                        <span>Commodity</span>
-                        <span>{{ firePortfolioAllocation().goldPct | number:'1.0-1' }}%</span>
-                      </div>
-                      <div class="w-full h-1 bg-white/5 rounded-full overflow-hidden">
-                        <div class="h-full bg-amber-400" [style.width.%]="firePortfolioAllocation().goldPct"></div>
-                      </div>
-                    </div>
+                  <div class="flex justify-between items-center text-slate-400">
+                    <span>Required Funds (All Goals):</span>
+                    <span class="font-bold text-rose-400 font-mono text-sm">₹{{ totalGoalRequirements().toLocaleString('en-IN') }}</span>
                   </div>
-                </div>
-
-                <!-- Fiduciary Suggestions -->
-                <div class="bg-white/[0.02] border border-white/5 rounded-xl p-5 space-y-4">
-                  <div class="text-[10px] text-slate-500 uppercase tracking-wider font-mono font-bold">Surplus Diversification Guide</div>
-                  <div class="space-y-3.5 text-xs font-mono">
-                    <p class="text-[10px] text-slate-400 leading-relaxed font-sans mb-1">Prudent target allocation designed for your goal timeline:</p>
-                    
-                    <div class="flex items-center justify-between">
-                      <span class="text-slate-300">📈 Equities (55%):</span>
-                      <span class="text-white font-bold">₹{{ fireSuggestedAllocation().equity | number:'1.0-0' }} <span class="text-[9px] text-slate-500">/mo</span></span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                      <span class="text-slate-300">🛡️ Debt (25%):</span>
-                      <span class="text-white font-bold">₹{{ fireSuggestedAllocation().debt | number:'1.0-0' }} <span class="text-[9px] text-slate-500">/mo</span></span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                      <span class="text-slate-300">🏠 Real Estate (10%):</span>
-                      <span class="text-white font-bold">₹{{ fireSuggestedAllocation().realEstate | number:'1.0-0' }} <span class="text-[9px] text-slate-500">/mo</span></span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                      <span class="text-slate-300">🪙 Gold (8%):</span>
-                      <span class="text-white font-bold">₹{{ fireSuggestedAllocation().gold | number:'1.0-0' }} <span class="text-[9px] text-slate-500">/mo</span></span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                      <span class="text-slate-300">👾 Speculative (2%):</span>
-                      <span class="text-white font-bold">₹{{ fireSuggestedAllocation().crypto | number:'1.0-0' }} <span class="text-[9px] text-slate-500">/mo</span></span>
-                    </div>
+                  <div class="border-t border-white/5 pt-3 flex justify-between items-center">
+                    <span class="font-bold text-slate-300">Net Shortfall:</span>
+                    <span [class]="'text-base font-black font-mono ' + (shortfall() > 0 ? 'text-rose-400' : 'text-emerald-400')">
+                      {{ shortfall() > 0 ? '₹' + shortfall().toLocaleString('en-IN') : 'Goals Achieved ✓' }}
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
+          }
         </div>
       }
 
@@ -288,9 +260,20 @@ import {Account, Milestone} from '../../core/models';
                   </select>
                 </div>
               </div>
-              <button (click)="addMilestone()" class="w-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer border-none">
-                <mat-icon class="scale-75">add_circle</mat-icon> Add Milestone Goal
-              </button>
+              @if (editingMilestoneIndex() !== null) {
+                <div class="flex gap-2">
+                  <button (click)="cancelEditMilestone()" class="flex-1 border border-white/10 hover:bg-white/5 text-slate-300 font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                    Cancel
+                  </button>
+                  <button (click)="saveMilestoneEdit()" class="flex-1 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer border-none">
+                    <mat-icon class="scale-75">save</mat-icon> Update Milestone
+                  </button>
+                </div>
+              } @else {
+                <button (click)="addMilestone()" class="w-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer border-none">
+                  <mat-icon class="scale-75">add_circle</mat-icon> Add Milestone Goal
+                </button>
+              }
             </div>
           </div>
 
@@ -321,6 +304,7 @@ import {Account, Milestone} from '../../core/models';
                       </button>
                       @if (activeMilestoneMenu() === $index) {
                         <div class="absolute right-0 top-7 w-32 bg-[#121620] border border-white/10 rounded-lg shadow-xl z-50 py-1 text-xs text-slate-300">
+                          <button (click)="startEditMilestone($index); activeMilestoneMenu.set(null)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer">Edit</button>
                           <button (click)="completeMilestone($index); activeMilestoneMenu.set(null)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer">Complete</button>
                           <button (click)="duplicateMilestone($index); activeMilestoneMenu.set(null)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer">Duplicate</button>
                           <button (click)="archiveMilestone($index); activeMilestoneMenu.set(null)" class="w-full text-left px-3 py-2 hover:bg-white/5 hover:text-white border-none bg-transparent text-slate-300 cursor-pointer">Archive</button>
@@ -337,116 +321,6 @@ import {Account, Milestone} from '../../core/models';
           </div>
         </div>
       }
-
-      <!-- Bottom full-width section: FIRE Investment Analytics & Diversification -->
-      <div class="glass-card rounded-2xl p-6 border border-white/[0.05] bg-[#121620] space-y-6">
-        <div class="border-b border-white/5 pb-4">
-          <h3 class="text-base font-bold text-white flex items-center gap-2 font-display">
-            <mat-icon class="text-emerald-400">insights</mat-icon>
-            AI Fiduciary Investment Advisory & FIRE Portfolio Tracker
-          </h3>
-          <p class="text-xs text-slate-400">Prudent allocation derived from surplus and retirement targets</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <!-- Surplus & Target FIRE Number -->
-          <div class="bg-white/[0.02] border border-white/5 rounded-xl p-5 space-y-3.5">
-            <div class="text-[10px] text-slate-500 uppercase tracking-wider font-mono font-bold">FIRE Target & Surplus</div>
-            <div class="space-y-3">
-              <div>
-                <span class="text-[10px] text-slate-400 block uppercase">Monthly Income Inflow</span>
-                <span class="text-lg font-bold font-mono text-white">₹{{ fireIncome() | number:'1.0-0' }}</span>
-              </div>
-              <div>
-                <span class="text-[10px] text-slate-400 block uppercase">Monthly Budget Outflow</span>
-                <span class="text-lg font-bold font-mono text-white">₹{{ fireSpendings() | number:'1.0-0' }}</span>
-              </div>
-              <div class="pt-2 border-t border-white/5">
-                <span class="text-[10px] text-emerald-400 block font-bold uppercase">Monthly Investment Surplus</span>
-                <span class="text-2xl font-black font-mono text-emerald-400">₹{{ fireInvestmentSurplus() | number:'1.0-0' }}</span>
-              </div>
-              <div class="pt-2 border-t border-white/5">
-                <span class="text-[10px] text-cyan-400 block font-bold uppercase">FIRE Required Target (25x expenses)</span>
-                <span class="text-xl font-black font-mono text-cyan-400">₹{{ fireBasicRequiredCorpus() | number:'1.0-0' }}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Current Portfolio Share -->
-          <div class="bg-white/[0.02] border border-white/5 rounded-xl p-5 space-y-4">
-            <div class="text-[10px] text-slate-500 uppercase tracking-wider font-mono font-bold">Current Portfolio Share</div>
-            <div class="space-y-3">
-              <!-- Equities -->
-              <div class="space-y-1.5 text-xs">
-                <div class="flex justify-between text-slate-300 font-mono">
-                  <span>Equities (Domestic + US)</span>
-                  <span>{{ firePortfolioAllocation().equityPct | number:'1.0-1' }}%</span>
-                </div>
-                <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                  <div class="bg-cyan-400 h-full rounded-full" [style.width.%]="firePortfolioAllocation().equityPct"></div>
-                </div>
-              </div>
-              <!-- Debt -->
-              <div class="space-y-1.5 text-xs">
-                <div class="flex justify-between text-slate-300 font-mono">
-                  <span>Debt (FD, RD, Savings)</span>
-                  <span>{{ firePortfolioAllocation().debtPct | number:'1.0-1' }}%</span>
-                </div>
-                <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                  <div class="bg-violet-400 h-full rounded-full" [style.width.%]="firePortfolioAllocation().debtPct"></div>
-                </div>
-              </div>
-              <!-- Real Estate -->
-              <div class="space-y-1.5 text-xs">
-                <div class="flex justify-between text-slate-300 font-mono">
-                  <span>Real Estate</span>
-                  <span>{{ firePortfolioAllocation().realEstatePct | number:'1.0-1' }}%</span>
-                </div>
-                <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                  <div class="bg-emerald-400 h-full rounded-full" [style.width.%]="firePortfolioAllocation().realEstatePct"></div>
-                </div>
-              </div>
-              <!-- Gold -->
-              <div class="space-y-1.5 text-xs">
-                <div class="flex justify-between text-slate-300 font-mono">
-                  <span>Gold & Commodities</span>
-                  <span>{{ firePortfolioAllocation().goldPct | number:'1.0-1' }}%</span>
-                </div>
-                <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                  <div class="bg-amber-400 h-full rounded-full" [style.width.%]="firePortfolioAllocation().goldPct"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Fiduciary Suggestions -->
-          <div class="bg-white/[0.02] border border-white/5 rounded-xl p-5 space-y-4">
-            <div class="text-[10px] text-slate-500 uppercase tracking-wider font-mono font-bold">Surplus Diversification Guide</div>
-            <div class="space-y-3.5 text-xs font-mono">
-              <p class="text-[10px] text-slate-400 leading-relaxed font-sans mb-1">Prudent target allocation designed for your goal timeline:</p>
-              
-              <div class="flex items-center justify-between">
-                <span class="text-slate-300">📈 Equities (55%):</span>
-                <span class="text-white font-bold">₹{{ fireSuggestedAllocation().equity | number:'1.0-0' }} <span class="text-[9px] text-slate-500">/mo</span></span>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-slate-300">🛡️ Debt (25%):</span>
-                <span class="text-white font-bold">₹{{ fireSuggestedAllocation().debt | number:'1.0-0' }} <span class="text-[9px] text-slate-500">/mo</span></span>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-slate-300">🏠 Real Estate (10%):</span>
-                <span class="text-white font-bold">₹{{ fireSuggestedAllocation().realEstate | number:'1.0-0' }} <span class="text-[9px] text-slate-500">/mo</span></span>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-slate-300">🪙 Gold (8%):</span>
-                <span class="text-white font-bold">₹{{ fireSuggestedAllocation().gold | number:'1.0-0' }} <span class="text-[9px] text-slate-500">/mo</span></span>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-slate-300">👾 Speculative (2%):</span>
-                <span class="text-white font-bold">₹{{ fireSuggestedAllocation().crypto | number:'1.0-0' }} <span class="text-[9px] text-slate-500">/mo</span></span>
-              </div>
-            </div>
-          </div>
       <!-- RETIREMENT TAB VIEW -->
       @if (activeSubTab() === 'retirement') {
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -526,12 +400,20 @@ import {Account, Milestone} from '../../core/models';
         </div>
       }
     </div>
-  </div>
   `
 })
-export class GoalsComponent {
-  activeSubTab = signal<'planner' | 'milestones' | 'retirement'>('planner');
+export class GoalsComponent implements OnInit {
+  readonly embeddedMode = input<'off' | 'planner' | 'fire' | 'milestones' | 'retirement'>('off');
+
+  activeSubTab = signal<'planner' | 'fire' | 'milestones' | 'retirement'>('planner');
   activeMilestoneMenu = signal<number | null>(null);
+
+  ngOnInit(): void {
+    const mode = this.embeddedMode();
+    if (mode !== 'off') {
+      this.activeSubTab.set(mode);
+    }
+  }
 
   explainGoalRecommendation(rec: any) {
     alert(`Arthur's analysis: Recommended target of ₹${rec.value.toLocaleString('en-IN')} for "${rec.category}" aligns your monthly savings rate to realize this milestone 1.5 years ahead of the current timeline, maximizing compound returns on surplus liquidity.`);
@@ -612,12 +494,60 @@ export class GoalsComponent {
     this.aiService.pendingRecommendation.set(null);
   }
 
-  // Form states for creating goal
+  // Form states for creating/editing goal
+  editingMilestoneIndex = signal<number | null>(null);
   newMilestoneTarget = '';
   newMilestoneAmount: number | null = null;
   newMilestoneYears = 1;
   newMilestoneInflation = 0.06;
   newMilestoneStepUp = 0.10;
+
+  startEditMilestone(idx: number) {
+    const list = this.wealthService.milestones();
+    const item = list[idx];
+    if (!item) return;
+
+    this.editingMilestoneIndex.set(idx);
+    this.newMilestoneTarget = item.target;
+    this.newMilestoneAmount = item.amount;
+    this.newMilestoneYears = item.years_left;
+    this.newMilestoneInflation = item.inflation ?? 0.06;
+    this.newMilestoneStepUp = item.step_up ?? 0.10;
+  }
+
+  cancelEditMilestone() {
+    this.editingMilestoneIndex.set(null);
+    this.newMilestoneTarget = '';
+    this.newMilestoneAmount = null;
+    this.newMilestoneYears = 1;
+    this.newMilestoneInflation = 0.06;
+    this.newMilestoneStepUp = 0.10;
+  }
+
+  saveMilestoneEdit() {
+    const idx = this.editingMilestoneIndex();
+    if (idx === null || !this.newMilestoneTarget.trim() || !this.newMilestoneAmount || this.newMilestoneAmount <= 0) return;
+
+    this.wealthService.milestones.update(list => {
+      const copy = [...list];
+      if (copy[idx]) {
+        copy[idx] = {
+          ...copy[idx],
+          target: this.newMilestoneTarget.trim(),
+          amount: this.newMilestoneAmount!,
+          timeline: `${this.newMilestoneYears} Years`,
+          years_left: this.newMilestoneYears,
+          amount_required_today: this.newMilestoneAmount!,
+          inflation: Number(this.newMilestoneInflation),
+          step_up: Number(this.newMilestoneStepUp)
+        };
+      }
+      return copy;
+    });
+
+    this.wealthService.saveUserProfile();
+    this.cancelEditMilestone();
+  }
 
   // Filter accounts categorized as Investments or Savings/FDs
   investmentAccounts = computed(() => {
