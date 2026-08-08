@@ -23,11 +23,47 @@ export class FinancialInboxService {
   readonly activeFilter = signal<InboxFilterId>('all');
   readonly activeTab = signal<'inbox' | 'budget' | 'analytics' | 'calendar'>('inbox');
   readonly searchQuery = signal('');
+  readonly pageSize = signal<number>(10);
+  readonly currentPage = signal<number>(1);
+  readonly dateViewMode = signal<'all' | 'monthly' | 'weekly'>('all');
+  readonly selectedDateOffset = signal<number>(0);
+
+  readonly dateFilteredTransactions = computed(() => {
+    const mode = this.dateViewMode();
+    const offset = this.selectedDateOffset();
+    const list = this.ledger.transactions();
+    if (mode === 'all') return list;
+
+    const now = new Date();
+    if (mode === 'monthly') {
+      const targetDate = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+      const targetMonth = targetDate.getMonth();
+      const targetYear = targetDate.getFullYear();
+      return list.filter(tx => {
+        const d = new Date(tx.createdAt);
+        return d.getMonth() === targetMonth && d.getFullYear() === targetYear;
+      });
+    }
+
+    // weekly mode
+    const startOfWeek = new Date(now);
+    startOfWeek.setDate(now.getDate() - now.getDay() + offset * 7);
+    startOfWeek.setHours(0, 0, 0, 0);
+
+    const endOfWeek = new Date(startOfWeek);
+    endOfWeek.setDate(startOfWeek.getDate() + 6);
+    endOfWeek.setHours(23, 59, 59, 999);
+
+    return list.filter(tx => {
+      const d = new Date(tx.createdAt);
+      return d >= startOfWeek && d <= endOfWeek;
+    });
+  });
 
   readonly filteredTransactions = computed(() => {
     const filter = this.activeFilter();
     const query = this.searchQuery().trim().toLowerCase();
-    let list = this.ledger.transactions();
+    let list = this.dateFilteredTransactions();
 
     if (filter !== 'all') {
       list = list.filter(tx => matchesInboxFilter(tx, filter));
@@ -45,7 +81,24 @@ export class FinancialInboxService {
     return list;
   });
 
-  readonly feedGroups = computed<FeedGroup[]>(() => groupTransactions(this.filteredTransactions()));
+  readonly filteredSubtotal = computed(() => {
+    return this.filteredTransactions().reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+  });
+
+  readonly totalFilteredCount = computed(() => this.filteredTransactions().length);
+
+  readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.totalFilteredCount() / this.pageSize()))
+  );
+
+  readonly paginatedTransactions = computed(() => {
+    const page = Math.min(this.currentPage(), this.totalPages());
+    const size = this.pageSize();
+    const start = (page - 1) * size;
+    return this.filteredTransactions().slice(start, start + size);
+  });
+
+  readonly feedGroups = computed<FeedGroup[]>(() => groupTransactions(this.paginatedTransactions()));
 
   readonly reviewCount = computed(
     () => this.ledger.transactions().filter(needsReview).length
@@ -87,8 +140,31 @@ export class FinancialInboxService {
   });
 
   setFilter(filter: InboxFilterId): void {
-    this.activeFilter.update(current => (current === filter ? 'all' : filter));
+    this.activeFilter.set(filter);
+    this.currentPage.set(1);
     this.telemetry.track('inbox_filter_applied', {filter_id: filter}, 'finances');
+  }
+
+  setPageSize(size: number): void {
+    this.pageSize.set(size);
+    this.currentPage.set(1);
+  }
+
+  setPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages()) {
+      this.currentPage.set(page);
+    }
+  }
+
+  setDateViewMode(mode: 'all' | 'monthly' | 'weekly'): void {
+    this.dateViewMode.set(mode);
+    this.selectedDateOffset.set(0);
+    this.currentPage.set(1);
+  }
+
+  shiftDateOffset(delta: number): void {
+    this.selectedDateOffset.update(v => v + delta);
+    this.currentPage.set(1);
   }
 
   notifySpreadsheetOpened(): void {

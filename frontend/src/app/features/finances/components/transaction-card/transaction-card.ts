@@ -1,7 +1,8 @@
-import {Component, input, output} from '@angular/core';
+import {Component, inject, input, output} from '@angular/core';
 import {DatePipe} from '@angular/common';
 import {MatIconModule} from '@angular/material/icon';
 import {Transaction} from '../../../../core/models/transaction';
+import {WealthService} from '../../../../services/wealth.service';
 import {GlassPanelComponent} from '../../../../shared/ui';
 
 @Component({
@@ -23,7 +24,7 @@ import {GlassPanelComponent} from '../../../../shared/ui';
           </p>
         </div>
         <span [class]="amountClass()">
-          {{ amountPrefix() }}₹{{ transaction().amount.toLocaleString('en-IN') }}
+          {{ wealthService.isPrivacyModeActive() ? '••••••' : (amountPrefix() + '₹' + transaction().amount.toLocaleString('en-IN')) }}
         </span>
       </div>
 
@@ -72,6 +73,8 @@ import {GlassPanelComponent} from '../../../../shared/ui';
   `,
 })
 export class TransactionCardComponent {
+  readonly wealthService = inject(WealthService);
+
   readonly transaction = input.required<Transaction>();
   readonly arthurHint = input<string>();
   readonly needsReview = input(false);

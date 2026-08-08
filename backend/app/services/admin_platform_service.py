@@ -137,18 +137,18 @@ class AdminPlatformService:
         providers = PlatformProvidersResponse(
             groq=ProviderConnectionStatus(
                 connected=bool(settings.GROQ_API_KEY),
-                source="llm_usages + Groq response usage",
-                message="Per-request token cost recorded from Groq chat completions",
+                source="Internal measurement (PocketFi llm_usages log)",
+                message="🟢 LIVE — Request-level LLM token usage & costs measured internally. External Groq billing API connection deferred.",
             ),
             gcp=ProviderConnectionStatus(
-                connected=bool(getattr(settings, "GCP_PROJECT_ID", "")),
-                source="pending_billing_api",
-                message="Set GCP_PROJECT_ID and billing export to enable live GCP cost sync",
+                connected=False,
+                source="Pending external billing export",
+                message="🟡 PENDING — GCP project ID or external billing export API not connected.",
             ),
             supabase=ProviderConnectionStatus(
                 connected=True,
-                source="postgresql_catalog",
-                message=f"Database size {db_bytes:,} bytes from pg_database_size",
+                source="PostgreSQL catalog (pg_database_size)",
+                message=f"🟢 LIVE (DB Footprint) — Database catalog footprint is {db_bytes:,} bytes. External Supabase cloud billing API deferred.",
             ),
         )
 

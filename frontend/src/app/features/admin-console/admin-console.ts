@@ -214,38 +214,48 @@ export interface PlatformEconomics {
 
         <!-- SUB-TAB 3: PLATFORM ECONOMICS -->
         <div *ngIf="activeSubTab() === 'economics'" class="p-6 space-y-6">
+          <div class="border-b border-white/10 pb-4">
+            <h3 class="text-base font-bold text-white font-display">Platform Operating Economics</h3>
+            <p class="text-xs text-slate-400 font-sans mt-0.5">Internal unit economics & operational metrics — single question: <i>Is PocketFi economically healthy to operate?</i></p>
+          </div>
+
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4" *ngIf="economics()">
             <div class="glass-card p-4 border border-white/5 bg-slate-950/20 rounded-xl">
-              <span class="text-[10px] font-mono text-slate-500 uppercase tracking-widest font-bold">Revenue (INR)</span>
+              <span class="text-[10px] font-mono text-slate-500 uppercase tracking-widest font-bold">Total Revenue (INR)</span>
               <h4 class="text-xl font-bold text-emerald-400 mt-1">₹{{ economics()?.actual_revenue_inr?.toLocaleString('en-IN') }}</h4>
-              <p class="text-[9px] text-slate-500 mt-1">Simulated Pro: ₹{{ economics()?.simulated_revenue_inr?.toLocaleString('en-IN') }}</p>
+              <p class="text-[9px] text-slate-500 mt-1">Simulated Pro Tier: ₹{{ economics()?.simulated_revenue_inr?.toLocaleString('en-IN') }}</p>
             </div>
             <div class="glass-card p-4 border border-white/5 bg-slate-950/20 rounded-xl">
-              <span class="text-[10px] font-mono text-slate-500 uppercase tracking-widest font-bold">LLM Cost (INR)</span>
+              <span class="text-[10px] font-mono text-slate-500 uppercase tracking-widest font-bold">AI Cost (Internal Log)</span>
               <h4 class="text-xl font-bold text-rose-400 mt-1">₹{{ economics()?.total_llm_cost_inr?.toFixed(2) }}</h4>
               <p class="text-[9px] text-slate-500 mt-1">\${{ economics()?.total_llm_cost_usd?.toFixed(5) }} · {{ economics()?.total_tokens?.toLocaleString() }} tokens</p>
             </div>
             <div class="glass-card p-4 border border-white/5 bg-slate-950/20 rounded-xl">
-              <span class="text-[10px] font-mono text-slate-500 uppercase tracking-widest font-bold">DB Storage</span>
+              <span class="text-[10px] font-mono text-slate-500 uppercase tracking-widest font-bold">DB Storage Footprint</span>
               <h4 class="text-xl font-bold text-white mt-1">{{ formatBytes(economics()?.database_bytes || 0) }}</h4>
-              <p class="text-[9px] text-slate-500 mt-1">{{ economics()?.total_ai_sessions }} AI sessions tracked</p>
+              <p class="text-[9px] text-slate-500 mt-1">{{ economics()?.total_ai_sessions }} AI sessions logged</p>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4" *ngIf="economics()?.providers">
-            <div *ngFor="let provider of providerCards()" class="glass-card p-4 border border-white/5 bg-slate-950/20 rounded-xl space-y-2">
-              <div class="flex items-center justify-between">
-                <h4 class="text-xs font-bold text-cyan-400 uppercase tracking-wider font-mono">{{ provider.label }}</h4>
-                <span [class]="provider.connected ? 'text-emerald-400' : 'text-amber-400'" class="text-[9px] font-mono font-bold">
-                  {{ provider.connected ? '● LIVE' : '○ PENDING' }}
-                </span>
+          <!-- Provider Connection Statuses -->
+          <div class="space-y-2">
+            <h4 class="text-xs font-bold text-slate-400 uppercase font-mono tracking-wider">Provider Measurement & Billing Integrations</h4>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" *ngIf="economics()?.providers">
+              <div *ngFor="let provider of providerCards()" class="glass-card p-4 border border-white/5 bg-slate-950/20 rounded-xl space-y-2">
+                <div class="flex items-center justify-between">
+                  <h4 class="text-xs font-bold text-cyan-400 uppercase tracking-wider font-mono">{{ provider.label }}</h4>
+                  <span [class]="provider.connected ? 'text-emerald-400' : 'text-amber-400'" class="text-[9px] font-mono font-bold">
+                    {{ provider.connected ? '● LIVE (INTERNAL)' : '○ PENDING BILLING' }}
+                  </span>
+                </div>
+                <p class="text-[10px] text-slate-300 leading-relaxed">{{ provider.message }}</p>
+                <p class="text-[9px] text-slate-500 font-mono">Source: {{ provider.source }}</p>
               </div>
-              <p class="text-[10px] text-slate-400">{{ provider.message }}</p>
-              <p class="text-[9px] text-slate-500 font-mono">Source: {{ provider.source }}</p>
             </div>
           </div>
 
           <div class="overflow-x-auto" *ngIf="economics()?.users?.length">
+            <h4 class="text-xs font-bold text-slate-400 uppercase font-mono tracking-wider mb-3">Per-User Unit Economics</h4>
             <table class="w-full text-left text-xs font-sans">
               <thead>
                 <tr class="border-b border-white/5 text-slate-500 font-mono font-bold uppercase tracking-wider">
@@ -255,7 +265,7 @@ export interface PlatformEconomics {
                   <th class="p-3">Tokens</th>
                   <th class="p-3">LLM Cost</th>
                   <th class="p-3">Revenue</th>
-                  <th class="p-3">Storage</th>
+                  <th class="p-3">DB Footprint</th>
                   <th class="p-3 pr-4 text-right">Net Margin</th>
                 </tr>
               </thead>

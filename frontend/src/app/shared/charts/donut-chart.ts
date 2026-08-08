@@ -125,6 +125,43 @@ export class DonutChartComponent implements OnChanges, OnInit {
         tooltip.style("opacity", 0);
       });
 
+    // Add Center Total Sum Label
+    const totalSum = this.data.reduce((sum, d) => sum + Number(d.amount || 0), 0);
+
+    const centerG = this.svg.append('g').attr('class', 'center-label');
+    centerG.append('text')
+      .attr('text-anchor', 'middle')
+      .attr('dy', '-0.4em')
+      .attr('fill', '#94a3b8')
+      .style('font-size', '10px')
+      .style('font-family', 'monospace')
+      .style('font-weight', 'bold')
+      .text('TOTAL');
+
+    centerG.append('text')
+      .attr('text-anchor', 'middle')
+      .attr('dy', '0.9em')
+      .attr('fill', '#ffffff')
+      .style('font-size', '15px')
+      .style('font-family', 'ui-sans-serif, system-ui')
+      .style('font-weight', 'bold')
+      .text(`₹${this.formatCompact(totalSum)}`);
+
+    // Add percentage labels on arcs if arc size is sufficiently large
+    arcs.append('text')
+      .attr('transform', (d: any) => `translate(${arc.centroid(d)})`)
+      .attr('text-anchor', 'middle')
+      .attr('dy', '.35em')
+      .style('font-size', '10px')
+      .style('font-family', 'monospace')
+      .style('font-weight', 'bold')
+      .style('fill', '#ffffff')
+      .style('pointer-events', 'none')
+      .text((d: any) => {
+        const pct = totalSum > 0 ? Math.round((d.data.amount / totalSum) * 100) : 0;
+        return pct >= 5 ? `${pct}%` : '';
+      });
+
     // Setup tooltip
     let tooltip: any = d3.select(this.chartContainer.nativeElement).select('.tooltip');
     if (tooltip.empty()) {
@@ -142,5 +179,11 @@ export class DonutChartComponent implements OnChanges, OnInit {
         .style("box-shadow", "0 4px 6px -1px rgba(0, 0, 0, 0.5)")
         .style("z-index", 50);
     }
+  }
+
+  private formatCompact(val: number): string {
+    if (val >= 100000) return `${(val / 100000).toFixed(1)}L`;
+    if (val >= 1000) return `${(val / 1000).toFixed(1)}k`;
+    return val.toLocaleString('en-IN');
   }
 }

@@ -10,14 +10,15 @@ export interface FeedGroup {
 
 export type InboxFilterId =
   | 'all'
+  | 'expense'
+  | 'income'
+  | 'transfers'
   | 'today'
   | 'yesterday'
   | 'needs_review'
   | 'recurring'
   | 'subscriptions'
   | 'large'
-  | 'income'
-  | 'transfers'
   | 'cash'
   | 'credit_card'
   | 'upi';
@@ -29,14 +30,16 @@ export interface InboxFilterChip {
 }
 
 export const INBOX_FILTER_CHIPS: InboxFilterChip[] = [
+  {id: 'all', label: 'All Transactions'},
+  {id: 'expense', label: 'Expense'},
+  {id: 'income', label: 'Income'},
+  {id: 'transfers', label: 'Transfer'},
   {id: 'today', label: 'Today'},
   {id: 'yesterday', label: 'Yesterday'},
   {id: 'needs_review', label: 'Needs Review', icon: 'flag'},
   {id: 'recurring', label: 'Recurring', icon: 'repeat'},
   {id: 'subscriptions', label: 'Subscriptions', icon: 'subscriptions'},
   {id: 'large', label: 'Large Expenses', icon: 'trending_up'},
-  {id: 'income', label: 'Income', icon: 'south_west'},
-  {id: 'transfers', label: 'Transfers', icon: 'swap_horiz'},
   {id: 'cash', label: 'Cash', icon: 'payments'},
   {id: 'credit_card', label: 'Credit Card', icon: 'credit_card'},
   {id: 'upi', label: 'UPI', icon: 'qr_code'},
@@ -137,6 +140,8 @@ export function matchesInboxFilter(tx: Transaction, filter: InboxFilterId): bool
       return isSubscription(tx);
     case 'large':
       return tx.flowDirection === 'Exp.' && tx.amount >= LARGE_EXPENSE_THRESHOLD;
+    case 'expense':
+      return tx.flowDirection === 'Exp.';
     case 'income':
       return tx.flowDirection === 'Income';
     case 'transfers':
@@ -188,7 +193,7 @@ export function computeBudgetItems(
 export function todaySpend(transactions: Transaction[]): number {
   return transactions
     .filter(t => t.flowDirection === 'Exp.' && feedGroupForDate(t.createdAt) === 'today')
-    .reduce((sum, t) => sum + t.amount, 0);
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 }
 
 export function monthSpend(transactions: Transaction[]): number {
@@ -199,7 +204,7 @@ export function monthSpend(transactions: Transaction[]): number {
       const d = new Date(t.createdAt);
       return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
     })
-    .reduce((sum, t) => sum + t.amount, 0);
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 }
 
 export function monthIncome(transactions: Transaction[]): number {
@@ -210,5 +215,5 @@ export function monthIncome(transactions: Transaction[]): number {
       const d = new Date(t.createdAt);
       return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
     })
-    .reduce((sum, t) => sum + t.amount, 0);
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 }

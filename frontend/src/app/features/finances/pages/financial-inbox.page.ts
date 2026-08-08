@@ -10,6 +10,7 @@ import {ArthurExperienceService} from '../../../services/arthur-experience.servi
 import {DashboardService} from '../../../services/dashboard.service';
 import {InsightService} from '../../../services/insight.service';
 import {LedgerService} from '../../../services/ledger.service';
+import {WealthService} from '../../../services/wealth.service';
 import {NotificationService} from '../../../services/notification.service';
 import {FinancialInboxService} from '../services/financial-inbox.service';
 import {SmartFilterChipsComponent} from '../components/smart-filter-chips/smart-filter-chips';
@@ -57,11 +58,72 @@ type FinancesPanel = 'budget' | 'analytics' | 'calendar';
         </div>
       </div>
 
+      <!-- Monthly / Weekly Date Navigation Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/5 border border-white/10 p-3 rounded-2xl">
+        <div class="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10 text-xs font-mono">
+          <button
+            type="button"
+            (click)="inbox.setDateViewMode('all')"
+            [class]="'px-3 py-1 rounded-lg transition-all border-none cursor-pointer ' + (inbox.dateViewMode() === 'all' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-400 hover:text-white')"
+          >
+            All Time
+          </button>
+          <button
+            type="button"
+            (click)="inbox.setDateViewMode('monthly')"
+            [class]="'px-3 py-1 rounded-lg transition-all border-none cursor-pointer ' + (inbox.dateViewMode() === 'monthly' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-400 hover:text-white')"
+          >
+            Monthly
+          </button>
+          <button
+            type="button"
+            (click)="inbox.setDateViewMode('weekly')"
+            [class]="'px-3 py-1 rounded-lg transition-all border-none cursor-pointer ' + (inbox.dateViewMode() === 'weekly' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-400 hover:text-white')"
+          >
+            Weekly
+          </button>
+        </div>
+
+        @if (inbox.dateViewMode() !== 'all') {
+          <div class="flex items-center gap-2 text-xs font-mono">
+            <button
+              type="button"
+              (click)="inbox.shiftDateOffset(-1)"
+              class="p-1 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:text-white cursor-pointer"
+            >
+              <mat-icon class="!text-sm">chevron_left</mat-icon>
+            </button>
+            <span class="text-white font-bold px-2">
+              {{ dateViewLabel() }}
+            </span>
+            <button
+              type="button"
+              (click)="inbox.shiftDateOffset(1)"
+              class="p-1 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:text-white cursor-pointer"
+            >
+              <mat-icon class="!text-sm">chevron_right</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+
       <pf-smart-filter-chips
         [activeFilter]="inbox.activeFilter()"
         [reviewCount]="inbox.reviewCount()"
         (filterChange)="onFilter($event)"
       />
+
+      <!-- Filter Subtotal Summary Card -->
+      <div class="flex items-center justify-between bg-white/[0.03] border border-white/10 px-4 py-2.5 rounded-xl text-xs font-mono">
+        <div class="flex items-center gap-2">
+          <span class="text-slate-400 font-bold uppercase">{{ activeFilterName() }} Subtotal:</span>
+          <span class="text-slate-500 font-normal">({{ inbox.totalFilteredCount() }} items)</span>
+        </div>
+        <div class="text-sm font-bold text-cyan-400 font-display">
+          {{ wealthService.isPrivacyModeActive() ? '••••••' : ('₹' + inbox.filteredSubtotal().toLocaleString('en-IN')) }}
+        </div>
+      </div>
+
       <pf-financial-feed
         [groups]="inbox.feedGroups()"
         [hints]="transactionHints()"
@@ -70,6 +132,45 @@ type FinancesPanel = 'budget' | 'analytics' | 'calendar';
         (allocateClick)="onAllocate($event)"
         (ignoreClick)="onArchive($event)"
       />
+
+      <!-- Pagination & Records Per Page Bar -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white/5 border border-white/10 px-4 py-3 rounded-2xl text-xs font-mono text-slate-300">
+        <div class="flex items-center gap-2">
+          <span>Records per page:</span>
+          <select
+            [value]="inbox.pageSize()"
+            (change)="onPageSizeChange($event)"
+            class="bg-[#0b0e14] border border-white/15 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-cyan-400 font-mono cursor-pointer"
+          >
+            <option [value]="10" class="bg-slate-900">10</option>
+            <option [value]="25" class="bg-slate-900">25</option>
+            <option [value]="50" class="bg-slate-900">50</option>
+          </select>
+          <span class="text-slate-500">({{ inbox.totalFilteredCount() }} total)</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span>Page {{ inbox.currentPage() }} of {{ inbox.totalPages() }}</span>
+          <div class="flex items-center gap-1">
+            <button
+              type="button"
+              [disabled]="inbox.currentPage() <= 1"
+              (click)="inbox.setPage(inbox.currentPage() - 1)"
+              class="p-1.5 rounded-lg border border-white/10 bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/10 cursor-pointer"
+            >
+              <mat-icon class="!text-sm">chevron_left</mat-icon>
+            </button>
+            <button
+              type="button"
+              [disabled]="inbox.currentPage() >= inbox.totalPages()"
+              (click)="inbox.setPage(inbox.currentPage() + 1)"
+              class="p-1.5 rounded-lg border border-white/10 bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/10 cursor-pointer"
+            >
+              <mat-icon class="!text-sm">chevron_right</mat-icon>
+            </button>
+          </div>
+        </div>
+      </div>
 
       <div class="space-y-3 mt-6">
         @for (panel of detailPanels; track panel.id) {
@@ -121,6 +222,7 @@ export class FinancialInboxPage implements OnInit {
   workspace = inject(FinancesWorkspace);
   inbox = inject(FinancialInboxService);
   ledgerService = inject(LedgerService);
+  wealthService = inject(WealthService);
   dashboardService = inject(DashboardService);
   insightService = inject(InsightService);
   notificationService = inject(NotificationService);
@@ -153,6 +255,51 @@ export class FinancialInboxPage implements OnInit {
     }
     return hints;
   });
+
+  activeFilterName = computed(() => {
+    const filter = this.inbox.activeFilter();
+    const map: Record<string, string> = {
+      all: 'All Transactions',
+      expense: 'Expense',
+      income: 'Income',
+      transfers: 'Transfer',
+      recurring: 'Recurring',
+      subscriptions: 'Subscriptions',
+      needs_review: 'Needs Review',
+      large: 'Large Expenses',
+      today: 'Today',
+      yesterday: 'Yesterday',
+      cash: 'Cash',
+      credit_card: 'Credit Card',
+      upi: 'UPI',
+    };
+    return map[filter] || filter;
+  });
+
+  dateViewLabel = computed(() => {
+    const mode = this.inbox.dateViewMode();
+    const offset = this.inbox.selectedDateOffset();
+    const now = new Date();
+
+    if (mode === 'monthly') {
+      const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+      return d.toLocaleDateString('en-US', {month: 'short', year: 'numeric'});
+    }
+
+    const startOfWeek = new Date(now);
+    startOfWeek.setDate(now.getDate() - now.getDay() + offset * 7);
+    const endOfWeek = new Date(startOfWeek);
+    endOfWeek.setDate(startOfWeek.getDate() + 6);
+
+    const startStr = startOfWeek.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+    const endStr = endOfWeek.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+    return `${startStr} – ${endStr}`;
+  });
+
+  onPageSizeChange(event: Event): void {
+    const size = Number((event.target as HTMLSelectElement).value);
+    this.inbox.setPageSize(size);
+  }
 
   ngOnInit(): void {
     void this.refresh();
