@@ -1,0 +1,32 @@
+{
+  "name": "Quantum Wealth Manager",
+  "user": "ubuntu",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "."
+  },
+  "install": "./scripts/cloud-agent-install.sh",
+  "start": "./scripts/cloud-agent-start.sh",
+  "ports": [
+    {
+      "name": "frontend",
+      "port": 4000
+    },
+    {
+      "name": "backend-api",
+      "port": 8000
+    }
+  ],
+  "terminals": [
+    {
+      "name": "backend-api",
+      "command": "cd /workspace/backend && export DATABASE_URL=postgresql+asyncpg://postgres:app_production_pass@localhost:5432/quantum_wealth ENVIRONMENT=development FRONTEND_URL=http://localhost:4000 JWT_SECRET_KEY=super_quantum_secure_secret_key_2026 && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000",
+      "description": "FastAPI backend API on port 8000"
+    },
+    {
+      "name": "frontend",
+      "command": "cd /workspace/frontend && export BACKEND_URL=http://localhost:8000 PORT=4000 GEMINI_API_KEY=${GEMINI_API_KEY:-dummy-key-for-local-dev} && npm run serve:ssr:app",
+      "description": "Angular SSR frontend on port 4000"
+    }
+  ]
+}
