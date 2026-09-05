@@ -18,7 +18,6 @@ import {
   getCategoryGroupBadge,
   getRecommendedCategoryCap,
   sumAllocatedByBucket,
-  INVESTMENT_ALLOCATION_PLAN,
   getMonthlyInvestSurplus,
 } from '../utils/budget503020'
 
@@ -278,14 +277,6 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
               SIP caps set: ₹{investAllocated.toLocaleString('en-IN')} · split on Goals page
             </p>
           </div>
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4 text-[10px] text-[#86868b]">
-          {INVESTMENT_ALLOCATION_PLAN.map((row) => (
-            <div key={row.id} className="rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5">
-              <span className="font-bold text-slate-300">{row.sharePct}%</span> {row.type.split('&')[0].trim()} · ₹
-              {Math.round(investSurplusTarget * (row.sharePct / 100)).toLocaleString('en-IN')}
-            </div>
-          ))}
         </div>
       </GlassCard>
 
