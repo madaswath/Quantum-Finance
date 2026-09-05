@@ -82,8 +82,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   }
 
   return (
-    <header className="sticky top-0 z-40 flex items-center justify-between h-14 px-3 sm:px-4 lg:px-8 bg-[#18181c]/80 backdrop-blur-xl border-b border-white/[0.06] app-topbar safe-top">
-      <div className="flex items-center gap-2 sm:gap-3 font-sans min-w-0">
+    <header className="sticky top-0 z-40 flex items-center gap-2 h-12 lg:h-14 px-2 sm:px-4 lg:px-8 bg-[#18181c]/80 backdrop-blur-xl border-b border-white/[0.06] app-topbar safe-top min-h-[3rem] lg:min-h-[3.5rem]">
+      <div className="flex flex-1 items-center gap-1.5 sm:gap-3 font-sans min-w-0 overflow-hidden">
         {onSidebarToggle && (
           <button
             type="button"
@@ -94,22 +94,22 @@ export const TopBar: React.FC<TopBarProps> = ({
             {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
           </button>
         )}
-        <div className="flex lg:hidden items-center gap-2 min-w-0">
+        <div className="flex lg:hidden items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
           <PocketFiLogoMark size="sm" />
-          <span className="truncate text-sm font-bold pf-text lg:text-white">
+          <span className="truncate text-sm font-bold pf-text lg:text-white min-w-0">
             {PAGE_TITLES[currentPath] || 'PocketFi'}
           </span>
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 sm:gap-3 font-sans flex-shrink-0">
+      <div className="flex items-center gap-0.5 sm:gap-1.5 lg:gap-3 font-sans flex-shrink-0">
         {onNavigate && (
           <button
             type="button"
             onClick={() => onNavigate('/settings')}
             title="Settings"
             aria-label="Settings"
-            className={`lg:hidden p-2 rounded-xl border transition-all touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center ${
+            className={`lg:hidden flex h-9 w-9 items-center justify-center rounded-lg border transition-all touch-manipulation ${
               currentPath === '/settings'
                 ? 'bg-primary/20 border-primary/40 text-primary'
                 : 'bg-white/[0.06] hover:bg-white/10 border-white/10 text-[#86868b] hover:text-white'
@@ -123,17 +123,17 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           onClick={toggleTheme}
           title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          className="p-2 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-amber-300 hover:text-white transition-all flex items-center gap-1.5 text-xs font-mono"
+          className="flex h-9 w-9 lg:h-auto lg:w-auto items-center justify-center rounded-lg lg:rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-amber-300 hover:text-white transition-all lg:p-2 lg:gap-1.5 text-xs font-mono touch-manipulation"
         >
           {theme === 'dark' ? (
             <>
               <Moon className="w-4 h-4 text-purple-400" />
-              <span className="hidden sm:inline text-[11px] text-slate-300 font-bold">Dark</span>
+              <span className="hidden lg:inline text-[11px] text-slate-300 font-bold">Dark</span>
             </>
           ) : (
             <>
               <Sun className="w-4 h-4 text-amber-400" />
-              <span className="hidden sm:inline text-[11px] text-slate-900 font-bold">Light</span>
+              <span className="hidden lg:inline text-[11px] text-slate-900 font-bold">Light</span>
             </>
           )}
         </button>
@@ -142,7 +142,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="relative">
           <button
             onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
-            className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-all text-[#86868b] hover:text-white relative"
+            className="flex h-9 w-9 lg:h-auto lg:w-auto items-center justify-center rounded-lg lg:rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-all text-[#86868b] hover:text-white relative touch-manipulation lg:p-2"
             title="Notifications"
           >
             <Bell className="w-4 h-4" />
@@ -222,7 +222,8 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="relative">
           <button
             onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-            className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-all text-xs font-medium text-white max-w-[9rem] sm:max-w-none"
+            className="flex h-9 w-9 lg:h-auto items-center justify-center gap-1.5 rounded-lg lg:rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-all text-xs font-medium text-white lg:px-3 lg:py-1.5 lg:max-w-none touch-manipulation"
+            aria-label="Account menu"
           >
             <div className="w-6 h-6 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 flex items-center justify-center font-bold text-[10px] flex-shrink-0">
               {profile?.name?.charAt(0) || 'U'}

@@ -377,32 +377,37 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
       />
 
       {/* SURPLUS INVESTMENT ALLOCATION WITH ALREADY ALLOCATED VS SUGGESTED — Wealth only */}
-        <GlassCard>
+        <GlassCard className="!p-4 lg:!p-6">
           <button
             type="button"
             onClick={() => setInvestmentAllocExpanded((prev) => !prev)}
-            className={`flex w-full items-center justify-between gap-3 text-left ${
+            className={`flex w-full flex-col gap-2 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${
               investmentAllocExpanded ? 'border-b border-white/10 pb-3' : ''
             }`}
           >
             <div className="flex min-w-0 items-start gap-2">
               {investmentAllocExpanded ? (
-                <ChevronDown className="mt-1 h-4 w-4 flex-shrink-0 text-purple-300" />
+                <ChevronDown className="mt-0.5 h-4 w-4 flex-shrink-0 text-purple-300" />
               ) : (
-                <ChevronRight className="mt-1 h-4 w-4 flex-shrink-0 text-[#86868b]" />
+                <ChevronRight className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#86868b]" />
               )}
-              <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <PieChart className="w-5 h-5 text-purple-400" />
-                  <span>Investment Category Allocations (Already Committed vs Suggested)</span>
+              <div className="min-w-0">
+                <h3 className="text-sm lg:text-base font-bold pf-text flex items-center gap-2">
+                  <PieChart className="w-4 h-4 lg:w-5 lg:h-5 text-purple-400 flex-shrink-0" />
+                  <span className="lg:hidden">Invest Allocations</span>
+                  <span className="hidden lg:inline">Investment Category Allocations (Already Committed vs Suggested)</span>
                 </h3>
-                <p className="text-xs text-[#86868b]">
+                <p className="text-[11px] pf-text-muted mt-0.5 lg:hidden">
+                  ₹{floatFormat(monthlyInvestSurplus)}/mo surplus · ₹{floatFormat(totalAlreadyCommittedInvestments)}/mo set
+                </p>
+                <p className="text-xs pf-text-muted mt-0.5 hidden lg:block">
                   20% monthly invest surplus (₹{floatFormat(monthlyInvestSurplus)}/mo) split across asset classes · ₹{floatFormat(totalAlreadyCommittedInvestments)}/mo already committed via budgets & SIPs
                 </p>
               </div>
             </div>
-            <span className="flex-shrink-0 px-3 py-1 rounded-full text-xs font-mono font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
-              20% Invest: ₹{floatFormat(monthlyInvestSurplus)}
+            <span className="self-start flex-shrink-0 px-2 py-0.5 lg:px-3 lg:py-1 rounded-full text-[10px] lg:text-xs font-mono font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30 sm:self-center">
+              <span className="lg:hidden">20% · ₹{floatFormat(monthlyInvestSurplus)}</span>
+              <span className="hidden lg:inline">20% Invest: ₹{floatFormat(monthlyInvestSurplus)}</span>
             </span>
           </button>
 
@@ -424,17 +429,26 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
 
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     <div>
-                      <span className="text-[#86868b] text-[10px] block uppercase">Suggested Target</span>
+                      <span className="text-[#86868b] text-[10px] block uppercase">
+                        <span className="lg:hidden">Target</span>
+                        <span className="hidden lg:inline">Suggested Target</span>
+                      </span>
                       <span className={`font-bold ${item.color}`}>₹{floatFormat(item.suggestedAmount)}/mo</span>
                     </div>
 
                     <div>
-                      <span className="text-[#86868b] text-[10px] block uppercase">Already Allocated</span>
+                      <span className="text-[#86868b] text-[10px] block uppercase">
+                        <span className="lg:hidden">Set</span>
+                        <span className="hidden lg:inline">Already Allocated</span>
+                      </span>
                       <span className="font-bold text-emerald-400">₹{floatFormat(item.doneAmount)}/mo</span>
                     </div>
 
                     <div>
-                      <span className="text-[#86868b] text-[10px] block uppercase">Remaining Gap</span>
+                      <span className="text-[#86868b] text-[10px] block uppercase">
+                        <span className="lg:hidden">Gap</span>
+                        <span className="hidden lg:inline">Remaining Gap</span>
+                      </span>
                       <span className="font-bold text-amber-300">₹{floatFormat(gap)}/mo</span>
                     </div>
                   </div>

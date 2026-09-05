@@ -39,6 +39,7 @@ import {
 } from '../utils/taxonomyOverrides'
 import { PF_FIELD, PF_SELECT, PF_LABEL } from '../utils/formClasses'
 import { MobileChipBar } from '../components/mobile/mobileLayout'
+import { SettingsTabHeader } from '../components/mobile/SettingsTabHeader'
 
 interface SettingsPageProps {
   currentTheme: ThemePreset
@@ -1115,7 +1116,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   }
 
   return (
-    <div className="flex flex-col md:flex-row gap-6 font-sans text-sm">
+    <div className="mobile-page mobile-settings flex flex-col lg:flex-row gap-3 lg:gap-6 font-sans text-sm">
       <div className="lg:hidden space-y-3">
         <MobileChipBar
           items={settingsTabs.map(({ id }) => ({
@@ -1143,18 +1144,15 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         ))}
       </GlassCard>
 
-      <div className="flex-1 space-y-6">
+      <div className="flex-1 space-y-3 lg:space-y-6">
         {activeTab === 'profile' && (
           <GlassCard elevated>
-            <div className="border-b border-white/10 pb-4 mb-6">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <User className="w-5 h-5 text-cyanAccent" />
-                <span>Personal Profile & Monthly Take-Home Salary Inflow</span>
-              </h3>
-              <p className="text-xs text-[#86868b] mt-1">
-                Updates to monthly take-home salary auto-recalculate budget caps and investment surplus
-              </p>
-            </div>
+            <SettingsTabHeader
+              icon={User}
+              title="Personal Profile & Monthly Take-Home Salary Inflow"
+              mobileTitle="Profile"
+              subtitle="Updates to monthly take-home salary auto-recalculate budget caps and investment surplus"
+            />
 
             {profileSuccessMsg && (
               <div className="mb-4 p-3 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2 font-mono">
@@ -1248,34 +1246,40 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
         {activeTab === 'wealth' && (
           <GlassCard elevated>
-            <div className="border-b border-white/10 pb-4 mb-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <Crown className="w-5 h-5 text-primary" />
-                    <span>PocketFi Wealth</span>
-                  </h3>
-                  <p className="text-xs text-[#86868b] mt-1">
-                    Plan status, usage limits, upgrades, and subscription management
-                  </p>
-                </div>
-                <span className={`inline-flex items-center rounded-md border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${planPresentation.chip}`}>
+            <SettingsTabHeader
+              icon={Crown}
+              title="PocketFi Wealth"
+              mobileTitle="Wealth"
+              subtitle="Plan status, usage limits, upgrades, and subscription management"
+              action={
+                <span className={`inline-flex flex-shrink-0 items-center rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${planPresentation.chip}`}>
                   {planPresentation.label}
                 </span>
-              </div>
+              }
+            />
 
-              <div className="mt-4 flex flex-wrap gap-2">
-                {wealthSubTabs.map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setWealthSubTab(tab.id)}
-                    className={wealthSubTabClass(wealthSubTab === tab.id)}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+            <div className="mb-3 lg:hidden">
+              <MobileChipBar
+                items={wealthSubTabs.map((tab) => ({
+                  id: tab.id,
+                  label: tab.label,
+                  active: wealthSubTab === tab.id,
+                  onClick: () => setWealthSubTab(tab.id),
+                }))}
+              />
+            </div>
+
+            <div className="hidden lg:flex flex-wrap gap-2 mb-5">
+              {wealthSubTabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setWealthSubTab(tab.id)}
+                  className={wealthSubTabClass(wealthSubTab === tab.id)}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
 
             {wealthSubTab === 'overview' && (
@@ -1529,13 +1533,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         )}
 
         {activeTab === 'appearance' && (
-          <GlassCard elevated className="space-y-8">
-            <div className="border-b border-white/10 pb-3">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Palette className="w-5 h-5 text-cyanAccent" />
-                <span>Theme & Interface Density</span>
-              </h3>
-            </div>
+          <GlassCard elevated className="space-y-6 lg:space-y-8">
+            <SettingsTabHeader icon={Palette} title="Theme & Interface Density" mobileTitle="Theme" />
 
             <div>
               <p className={LABEL_CLASS}>Color Theme</p>
@@ -1584,11 +1583,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
         {activeTab === 'recurring' && (
           <GlassCard elevated>
-            <h3 className="text-base font-bold text-white mb-1 flex items-center gap-2">
-              <Repeat className="w-5 h-5 text-cyanAccent" />
-              <span>Recurring Bills & Automated Inflows</span>
-            </h3>
-            <p className="text-xs text-[#86868b] mb-4">Due-date reminders appear in notifications 5 days before each due date.</p>
+            <SettingsTabHeader
+              icon={Repeat}
+              title="Recurring Bills & Automated Inflows"
+              mobileTitle="Recurring"
+              subtitle="Due-date reminders appear in notifications 5 days before each due date."
+            />
 
             <form onSubmit={handleCreateRecurring} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
               <div>
@@ -1653,13 +1653,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         )}
 
         {activeTab === 'categories' && (
-          <div className="space-y-6">
+          <div className="space-y-3 lg:space-y-6">
             <GlassCard elevated>
-              <h3 className="text-base font-bold text-white mb-1 flex items-center gap-2">
-                <Tag className="w-5 h-5 text-cyanAccent" />
-                <span>Custom Categories</span>
-              </h3>
-              <p className="text-xs text-[#86868b] mb-4">Map custom labels to system taxonomy categories and subcategories.</p>
+              <SettingsTabHeader
+                icon={Tag}
+                title="Custom Categories"
+                subtitle="Map custom labels to system taxonomy categories and subcategories."
+              />
 
               <form onSubmit={handleCreateCustomCategory} className="space-y-4 mb-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1899,8 +1899,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             </GlassCard>
 
             <GlassCard elevated>
-              <h4 className="text-sm font-bold text-white mb-1">System Categories</h4>
-              <p className="text-xs text-[#86868b] mb-4">
+              <h4 className="text-sm font-bold pf-text mb-1">System Categories</h4>
+              <p className="text-xs pf-text-muted mb-4 hidden lg:block">
                 Rename, hide, or add main categories and subcategories. Changes apply to your account only.
               </p>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
@@ -1913,13 +1913,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
         {activeTab === 'rules' && (
           <GlassCard elevated>
-            <h3 className="text-base font-bold text-white mb-1 flex items-center gap-2">
-              <ShieldAlert className="w-5 h-5 text-cyanAccent" />
-              <span>Budget Exemption Rules</span>
-            </h3>
-            <p className="text-xs text-[#86868b] mb-4">
-              Exempt specific {ruleType === 'exempt_expense' ? 'expense categories or debit accounts' : 'income categories or credit accounts'} from budget calculations.
-            </p>
+            <SettingsTabHeader
+              icon={ShieldAlert}
+              title="Budget Exemption Rules"
+              mobileTitle="Rules"
+              subtitle={`Exempt specific ${ruleType === 'exempt_expense' ? 'expense categories or debit accounts' : 'income categories or credit accounts'} from budget calculations.`}
+            />
 
             <form onSubmit={handleCreateRule} className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
               <div>
@@ -1974,15 +1973,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         )}
 
         {activeTab === 'feedback' && (
-          <div className="space-y-6">
+          <div className="space-y-3 lg:space-y-6">
             <GlassCard elevated>
-              <div className="border-b border-white/10 pb-4 mb-4">
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <LifeBuoy className="w-5 h-5 text-cyanAccent" />
-                  <span>Submit Feedback or Raise a Support Ticket</span>
-                </h3>
-                <p className="text-xs text-[#86868b] mt-1">Our support team will reply to your email from support@pocketfi.in</p>
-              </div>
+              <SettingsTabHeader
+                icon={LifeBuoy}
+                title="Submit Feedback or Raise a Support Ticket"
+                mobileTitle="Support"
+                subtitle="Our support team will reply to your email from support@pocketfi.in"
+              />
 
               {ticketSuccessMsg && (
                 <div className="mb-4 p-3 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2 font-mono">
