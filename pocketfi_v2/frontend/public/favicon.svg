@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="pf-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#a855f7"/>
+    </linearGradient>
+    <linearGradient id="pf-shine" x1="20" y1="14" x2="44" y2="50" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#pf-bg)"/>
+  <rect x="10" y="10" width="44" height="44" rx="14" fill="url(#pf-shine)"/>
+  <path
+    d="M22 18h12.5c6.9 0 12.5 4.4 12.5 11.5S41.4 41 34.5 41H30v9h-8V18Z"
+    fill="#09090b"
+  />
+  <path
+    d="M30 26h4.2c3.1 0 5.3 1.8 5.3 4.8 0 3-2.2 4.7-5.3 4.7H30V26Z"
+    fill="#22d3ee"
+  />
+  <circle cx="46" cy="46" r="5" fill="#09090b" stroke="#f8fafc" stroke-width="1.5"/>
+</svg>

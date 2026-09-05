@@ -1,0 +1,829 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-bg-dark: #121212;
+    --color-bg-light: #f4f6f2;
+    --pf-primary: #58d68d;
+    --pf-primary-muted: rgba(88, 214, 141, 0.14);
+    --pf-primary-foreground: #0a0f0c;
+    --pf-text-primary: #f8fafc;
+    --pf-text-muted: #86868b;
+    --pf-surface-glass: rgba(255, 255, 255, 0.04);
+    --pf-border-subtle: rgba(255, 255, 255, 0.08);
+  }
+
+  body {
+    @apply bg-[#121212] text-white antialiased selection:bg-primary selection:text-black font-sans;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  body:has(.light-mode) {
+    background: linear-gradient(152deg, #f4f6f2 0%, #fafbf8 42%, #eef5ef 100%) !important;
+    color: #1a1f1c !important;
+  }
+}
+
+/* Glassmorphism card utilities */
+.glass-card {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-card-elevated {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(32px) saturate(200%);
+  -webkit-backdrop-filter: blur(32px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+/* Shared form primitives (dark default; light overrides below) */
+@layer components {
+  .pf-label {
+    @apply block text-xs;
+    color: #86868b;
+  }
+
+  .pf-field {
+    @apply w-full h-10 px-3 rounded-xl text-sm font-sans box-border;
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+  }
+
+  .pf-field:focus {
+    outline: none;
+    border-color: var(--pf-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--pf-primary) 20%, transparent);
+  }
+
+  .pf-field[type='number'] {
+    -moz-appearance: textfield;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pf-field[type='number']::-webkit-outer-spin-button,
+  .pf-field[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .pf-select {
+    @apply w-full h-10 px-3 rounded-xl text-sm font-mono box-border;
+    background-color: #1c1c1e;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+  }
+
+  .pf-select:focus {
+    outline: none;
+    border-color: var(--pf-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--pf-primary) 20%, transparent);
+  }
+
+  .pf-form-grid {
+    @apply grid grid-cols-2 gap-3;
+  }
+
+  .pf-btn-secondary {
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+  }
+
+  .pf-btn-secondary:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .pf-btn-primary {
+    background-color: var(--pf-primary);
+    color: var(--pf-primary-foreground);
+  }
+
+  .pf-btn-primary:hover {
+    filter: brightness(1.08);
+  }
+}
+
+/* --- LIGHT MODE — rich, vibrant palette (parity with dark glass aesthetic) --- */
+.light-mode {
+  --pf-primary: #2d5a41;
+  --pf-primary-muted: #e8f2ec;
+  --pf-primary-foreground: #ffffff;
+  background: linear-gradient(152deg, #f4f6f2 0%, #fafbf8 42%, #eef5ef 100%) !important;
+  color: #1a1f1c !important;
+}
+
+.light-mode .glass-card {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(248, 250, 252, 0.92) 55%,
+    rgba(236, 254, 255, 0.88) 100%
+  ) !important;
+  border-color: rgba(99, 102, 241, 0.22) !important;
+  color: #0f172a !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 8px 28px -6px rgba(79, 70, 229, 0.14),
+    0 2px 8px -2px rgba(15, 23, 42, 0.06) !important;
+  backdrop-filter: blur(24px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
+}
+
+.light-mode .glass-card-elevated {
+  background: linear-gradient(160deg, #ffffff 0%, #f8fafc 48%, #eff6ff 100%) !important;
+  border-color: rgba(129, 140, 248, 0.35) !important;
+  color: #0f172a !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 1) inset,
+    0 16px 48px -12px rgba(79, 70, 229, 0.18),
+    0 4px 16px -4px rgba(15, 23, 42, 0.08) !important;
+  backdrop-filter: blur(32px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(200%) !important;
+}
+
+.light-mode header,
+.light-mode aside {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(238, 242, 255, 0.95) 100%) !important;
+  border-color: #c7d2fe !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 24px -8px rgba(79, 70, 229, 0.12) !important;
+}
+
+/* Hardcoded dark shell backgrounds */
+.light-mode .bg-black\/40,
+.light-mode .bg-black\/50,
+.light-mode .bg-\[\#09090b\],
+.light-mode .bg-\[\#09090b\]\/90,
+.light-mode .bg-\[\#1c1c1e\],
+.light-mode .bg-\[\#18181c\],
+.light-mode .bg-\[\#18181c\]\/80 {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+/* Subtle white overlays → tinted light surfaces */
+.light-mode .bg-white\/\[0\.02\] {
+  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%) !important;
+}
+
+.light-mode .bg-white\/\[0\.04\] {
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%) !important;
+  border-color: #cbd5e1 !important;
+}
+
+.light-mode .bg-white\/\[0\.06\] {
+  background-color: #f1f5f9 !important;
+}
+
+.light-mode .bg-white\/\[0\.08\] {
+  background-color: #e2e8f0 !important;
+}
+
+.light-mode .bg-white\/20 {
+  background-color: #a5b4fc !important;
+}
+
+/* Tinted metric & insight panels — low /5 and /10 opacities become vivid on light */
+.light-mode .bg-cyan-500\/5 {
+  background: linear-gradient(135deg, #a5f3fc 0%, #cffafe 45%, #ecfeff 100%) !important;
+}
+
+.light-mode .bg-rose-500\/5 {
+  background: linear-gradient(135deg, #fda4af 0%, #fecdd3 45%, #fff1f2 100%) !important;
+}
+
+.light-mode .bg-purple-500\/5 {
+  background: linear-gradient(135deg, #d8b4fe 0%, #e9d5ff 45%, #faf5ff 100%) !important;
+}
+
+.light-mode .border-cyan-500\/30 {
+  border-color: #0891b2 !important;
+}
+
+.light-mode .border-rose-500\/30 {
+  border-color: #e11d48 !important;
+}
+
+.light-mode .border-purple-500\/30 {
+  border-color: #9333ea !important;
+}
+
+.light-mode .border-emerald-500\/30 {
+  border-color: #059669 !important;
+}
+
+.light-mode .border-amber-500\/30 {
+  border-color: #d97706 !important;
+}
+
+.light-mode .border-blue-500\/30 {
+  border-color: #2563eb !important;
+}
+
+/* Active pills / selected chips (dark-mode class names only) */
+.light-mode .bg-white\/20.text-white:not(.text-slate-900),
+.light-mode button.bg-white\/20.text-white:not(.text-slate-900) {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Borders */
+.light-mode .border-white\/5,
+.light-mode .border-white\/\[0\.05\] {
+  border-color: #e2e8f0 !important;
+}
+
+.light-mode .border-white\/10,
+.light-mode .border-white\/\[0\.06\],
+.light-mode .border-white\/\[0\.08\] {
+  border-color: #cbd5e1 !important;
+}
+
+.light-mode .border-white\/20 {
+  border-color: #94a3b8 !important;
+}
+
+/* Primary typography */
+.light-mode h1,
+.light-mode h2,
+.light-mode h3,
+.light-mode h4,
+.light-mode .text-white {
+  color: #0f172a !important;
+}
+
+/* Preserve white text on saturated action buttons */
+.light-mode .bg-rose-500.text-white,
+.light-mode .bg-rose-600.text-white,
+.light-mode .bg-purple-600.text-white,
+.light-mode .bg-purple-500.text-white,
+.light-mode button.bg-rose-500,
+.light-mode button.bg-rose-600,
+.light-mode button.bg-purple-600,
+.light-mode button.bg-purple-500 {
+  color: #ffffff !important;
+}
+
+.light-mode .text-white\/10 {
+  color: #94a3b8 !important;
+}
+
+.light-mode .text-slate-200 {
+  color: #334155 !important;
+}
+
+.light-mode .text-slate-300 {
+  color: #475569 !important;
+}
+
+.light-mode .text-slate-400 {
+  color: #64748b !important;
+}
+
+.light-mode .text-slate-500 {
+  color: #64748b !important;
+}
+
+/* Muted copy — all elements, not only p/span */
+.light-mode .text-\[\#86868b\] {
+  color: #475569 !important;
+}
+
+.light-mode .hover\:text-white:hover,
+.light-mode .group:hover .group-hover\:text-white {
+  color: #0f172a !important;
+}
+
+/* Brand accent — saturated on light backgrounds */
+.light-mode .text-cyanAccent,
+.light-mode .text-cyan-300 {
+  color: #0e7490 !important;
+  font-weight: 800 !important;
+}
+
+.light-mode .text-purple-400 {
+  color: #7c3aed !important;
+  font-weight: 700 !important;
+}
+
+.light-mode .text-blue-300 {
+  color: #1d4ed8 !important;
+  font-weight: 700 !important;
+}
+
+.light-mode .text-blue-400 {
+  color: #2563eb !important;
+}
+
+.light-mode .text-blue-200\/80 {
+  color: #1e40af !important;
+}
+
+.light-mode .text-teal-400 {
+  color: #0f766e !important;
+}
+
+.light-mode .text-orange-400 {
+  color: #ea580c !important;
+}
+
+.light-mode .text-indigo-400 {
+  color: #4f46e5 !important;
+}
+
+/* Amber Badges & Warnings */
+.light-mode .text-amber-300,
+.light-mode .text-amber-200\/80 {
+  color: #b45309 !important;
+  font-weight: 700 !important;
+}
+
+.light-mode .text-amber-400 {
+  color: #d97706 !important;
+}
+
+.light-mode .bg-amber-500\/10,
+.light-mode .bg-amber-500\/20 {
+  background: linear-gradient(135deg, #fde68a 0%, #fef3c7 50%, #fffbeb 100%) !important;
+  border-color: #f59e0b !important;
+}
+
+/* Cyan Cards & Badges */
+.light-mode .text-cyan-200\/80 {
+  color: #0e7490 !important;
+  font-weight: 700 !important;
+}
+
+.light-mode .bg-cyan-500\/10,
+.light-mode .bg-cyan-500\/20 {
+  background: linear-gradient(135deg, #67e8f9 0%, #a5f3fc 50%, #ecfeff 100%) !important;
+  border-color: #06b6d4 !important;
+}
+
+/* Blue insight cards */
+.light-mode .bg-blue-500\/10,
+.light-mode .bg-blue-500\/20 {
+  background: linear-gradient(135deg, #93c5fd 0%, #bfdbfe 50%, #eff6ff 100%) !important;
+  border-color: #3b82f6 !important;
+}
+
+/* Purple Cards & Badges */
+.light-mode .text-purple-300,
+.light-mode .text-purple-200\/80 {
+  color: #6d28d9 !important;
+  font-weight: 700 !important;
+}
+
+.light-mode .bg-purple-500\/10,
+.light-mode .bg-purple-500\/20 {
+  background: linear-gradient(135deg, #c4b5fd 0%, #ddd6fe 50%, #f5f3ff 100%) !important;
+  border-color: #8b5cf6 !important;
+}
+
+/* Emerald Income / Asset Values */
+.light-mode .text-emerald-400,
+.light-mode .text-emerald-300 {
+  color: #047857 !important;
+  font-weight: 800 !important;
+}
+
+.light-mode .text-emerald-200\/80 {
+  color: #065f46 !important;
+}
+
+.light-mode .bg-emerald-500\/10,
+.light-mode .bg-emerald-500\/20 {
+  background: linear-gradient(135deg, #6ee7b7 0%, #a7f3d0 50%, #ecfdf5 100%) !important;
+  border-color: #10b981 !important;
+}
+
+/* Rose Expense / Liability Values */
+.light-mode .text-rose-400,
+.light-mode .text-rose-300 {
+  color: #be123c !important;
+  font-weight: 800 !important;
+}
+
+.light-mode .bg-rose-500\/10,
+.light-mode .bg-rose-500\/20 {
+  background: linear-gradient(135deg, #fda4af 0%, #fecdd5 50%, #fff1f2 100%) !important;
+  border-color: #f43f5e !important;
+}
+
+/* Tables in Light Mode */
+.light-mode table thead {
+  color: #475569 !important;
+  border-color: #cbd5e1 !important;
+}
+
+.light-mode table tbody tr {
+  border-color: #e2e8f0 !important;
+  color: #1e293b !important;
+}
+
+.light-mode table tbody tr:hover {
+  background-color: #f1f5f9 !important;
+}
+
+/* Modal overlays */
+.light-mode .bg-black\/80,
+.light-mode .bg-black\/50 {
+  background-color: rgba(15, 23, 42, 0.42) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+/* --- Form controls (light) — beat utility bg classes on inputs/selects --- */
+.light-mode input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+.light-mode select,
+.light-mode textarea,
+.light-mode .pf-field,
+.light-mode .pf-select,
+.light-mode input.bg-white\/\[0\.06\],
+.light-mode input.bg-\[\#1c1c1e\],
+.light-mode select.bg-white\/\[0\.06\],
+.light-mode select.bg-\[\#1c1c1e\] {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+.light-mode input:not([type='checkbox']):not([type='radio']):focus,
+.light-mode select:focus,
+.light-mode textarea:focus,
+.light-mode .pf-field:focus,
+.light-mode .pf-select:focus {
+  border-color: #06b6d4 !important;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.18) !important;
+  outline: none !important;
+}
+
+.light-mode input::placeholder,
+.light-mode textarea::placeholder,
+.light-mode .pf-field::placeholder {
+  color: #94a3b8 !important;
+}
+
+.light-mode select option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* Dropdown / filter popovers */
+.light-mode .bg-\[\#1c1c1e\].border,
+.light-mode div.bg-\[\#1c1c1e\] {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.14) !important;
+}
+
+/* Select accent text — readable on white */
+.light-mode select.text-cyan-300,
+.light-mode select.text-rose-300,
+.light-mode select.text-emerald-300 {
+  color: #0f172a !important;
+  font-weight: 600 !important;
+}
+
+/* Secondary / cancel buttons */
+.light-mode button.bg-white\/\[0\.06\],
+.light-mode .pf-btn-secondary {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #334155 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+}
+
+.light-mode button.bg-white\/\[0\.06\]:hover,
+.light-mode button.hover\:bg-white\/\[0\.1\]:hover,
+.light-mode .pf-btn-secondary:hover {
+  background-color: #f8fafc !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+/* Primary action buttons */
+.light-mode .pf-btn-primary,
+.light-mode button.bg-cyanAccent {
+  background: linear-gradient(135deg, #22d3ee 0%, #06b6d4 100%) !important;
+  color: #042f2e !important;
+  border: none !important;
+  box-shadow: 0 4px 14px -4px rgba(6, 182, 212, 0.55) !important;
+}
+
+.light-mode .pf-btn-primary:hover,
+.light-mode button.bg-cyanAccent:hover {
+  filter: brightness(1.05) !important;
+}
+
+/* Labels */
+.light-mode .pf-label,
+.light-mode label.pf-label {
+  color: #475569 !important;
+}
+
+.light-mode aside nav button.bg-white\/\[0\.08\] {
+  background: linear-gradient(135deg, #c7d2fe 0%, #e0e7ff 100%) !important;
+  border-color: #818cf8 !important;
+  color: #312e81 !important;
+  box-shadow: 0 2px 8px -2px rgba(79, 70, 229, 0.2) !important;
+}
+
+.light-mode aside nav button:hover {
+  background-color: rgba(199, 210, 254, 0.45) !important;
+}
+
+.light-mode button.bg-cyanAccent,
+.light-mode .bg-cyanAccent {
+  background: linear-gradient(135deg, #22d3ee 0%, #06b6d4 100%) !important;
+  color: #042f2e !important;
+  box-shadow: 0 4px 14px -4px rgba(6, 182, 212, 0.55) !important;
+}
+
+.light-mode svg path.text-white\/10 {
+  stroke: #94a3b8 !important;
+}
+
+/* Recharts tooltips & hover labels */
+.recharts-default-tooltip {
+  z-index: 50 !important;
+}
+
+.light-mode .recharts-default-tooltip {
+  background: linear-gradient(160deg, #ffffff 0%, #f8fafc 100%) !important;
+  border-color: #818cf8 !important;
+  box-shadow: 0 12px 32px -8px rgba(79, 70, 229, 0.2) !important;
+}
+
+.light-mode .recharts-default-tooltip .recharts-tooltip-label,
+.light-mode .recharts-default-tooltip .recharts-tooltip-item {
+  color: #0f172a !important;
+}
+
+/* Arthur AI chat — light theme (scoped; avoids global .text-white overrides) */
+.light-mode .arthur-chat-fab:not(.arthur-chat-fab--open) {
+  background: linear-gradient(135deg, #8b5cf6 0%, #a855f7 42%, #06b6d4 100%) !important;
+  color: #ffffff !important;
+}
+
+.light-mode .arthur-chat-fab.arthur-chat-fab--open {
+  background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%) !important;
+  color: #ffffff !important;
+}
+
+.light-mode .arthur-chat-fab .arthur-chat-fab-icon {
+  color: #ffffff !important;
+}
+
+.light-mode .arthur-chat-panel {
+  background: linear-gradient(180deg, #ffffff 0%, #f5f3ff 48%, #ecfeff 100%) !important;
+  border-color: #a78bfa !important;
+  box-shadow: 0 16px 48px -12px rgba(124, 58, 237, 0.28) !important;
+  color: #0f172a !important;
+}
+
+.light-mode .arthur-chat-panel-header {
+  background: linear-gradient(90deg, #ede9fe 0%, #f5f3ff 50%, #ecfeff 100%) !important;
+  border-bottom-color: #c4b5fd !important;
+}
+
+.light-mode .arthur-chat-avatar {
+  background: linear-gradient(135deg, #8b5cf6 0%, #06b6d4 100%) !important;
+  border-color: #a78bfa !important;
+  color: #ffffff !important;
+}
+
+.light-mode .arthur-chat-title {
+  color: #0f172a !important;
+}
+
+.light-mode .arthur-chat-badge {
+  background: #ede9fe !important;
+  color: #6d28d9 !important;
+  border-color: #c4b5fd !important;
+}
+
+.light-mode .arthur-chat-subtitle {
+  color: #475569 !important;
+}
+
+.light-mode .arthur-chat-close {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #64748b !important;
+}
+
+.light-mode .arthur-chat-close:hover {
+  color: #0f172a !important;
+}
+
+.light-mode .arthur-chat-messages {
+  background: transparent !important;
+}
+
+.light-mode .arthur-chat-avatar-chip--user {
+  background: #06b6d4 !important;
+  color: #ffffff !important;
+}
+
+.light-mode .arthur-chat-avatar-chip--arthur {
+  background: #7c3aed !important;
+  color: #ffffff !important;
+}
+
+.light-mode .arthur-chat-bubble--arthur {
+  background: #ffffff !important;
+  border: 1px solid #c4b5fd !important;
+  color: #1e293b !important;
+  box-shadow: 0 2px 8px -2px rgba(124, 58, 237, 0.12) !important;
+}
+
+.light-mode .arthur-chat-bubble--user {
+  background: #ecfeff !important;
+  border: 1px solid #67e8f9 !important;
+  color: #0f172a !important;
+}
+
+.light-mode .arthur-chat-time {
+  color: #64748b !important;
+}
+
+.light-mode .arthur-chat-thinking {
+  color: #6d28d9 !important;
+}
+
+.light-mode .arthur-chat-thinking svg {
+  color: #8b5cf6 !important;
+}
+
+.light-mode .arthur-chat-prompts {
+  background: #f5f3ff !important;
+  border-top-color: #ddd6fe !important;
+}
+
+.light-mode .arthur-chat-prompt-chip {
+  background: #ffffff !important;
+  color: #6d28d9 !important;
+  border-color: #c4b5fd !important;
+}
+
+.light-mode .arthur-chat-prompt-chip:hover {
+  background: #ede9fe !important;
+  border-color: #8b5cf6 !important;
+}
+
+.light-mode .arthur-chat-input-row {
+  background: #ffffff !important;
+  border-top-color: #ddd6fe !important;
+}
+
+.light-mode .arthur-chat-input {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+.light-mode .arthur-chat-input::placeholder {
+  color: #94a3b8 !important;
+}
+
+.light-mode .arthur-chat-input:focus {
+  border-color: #8b5cf6 !important;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2) !important;
+}
+
+.light-mode .arthur-chat-send {
+  background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%) !important;
+  color: #ffffff !important;
+}
+
+/* Arthur AI chat — dark theme */
+.theme-dark .arthur-chat-panel {
+  background: rgba(12, 10, 19, 0.97) !important;
+  border-color: rgba(168, 85, 247, 0.35) !important;
+  color: #f8fafc !important;
+}
+
+.theme-dark .arthur-chat-panel-header {
+  background: linear-gradient(90deg, rgba(88, 28, 135, 0.5) 0%, rgba(22, 78, 99, 0.3) 50%, #000000 100%) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.theme-dark .arthur-chat-avatar {
+  background: rgba(168, 85, 247, 0.2) !important;
+  border-color: rgba(168, 85, 247, 0.35) !important;
+  color: #d8b4fe !important;
+}
+
+.theme-dark .arthur-chat-title {
+  color: #ffffff !important;
+}
+
+.theme-dark .arthur-chat-badge {
+  background: rgba(168, 85, 247, 0.3) !important;
+  color: #d8b4fe !important;
+  border-color: rgba(168, 85, 247, 0.45) !important;
+}
+
+.theme-dark .arthur-chat-subtitle {
+  color: #86868b !important;
+}
+
+.theme-dark .arthur-chat-close {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #86868b !important;
+}
+
+.theme-dark .arthur-chat-close:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+}
+
+.theme-dark .arthur-chat-avatar-chip--user {
+  background: #06b6d4 !important;
+  color: #000000 !important;
+}
+
+.theme-dark .arthur-chat-avatar-chip--arthur {
+  background: #9333ea !important;
+  color: #ffffff !important;
+}
+
+.theme-dark .arthur-chat-bubble--arthur {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #e2e8f0 !important;
+}
+
+.theme-dark .arthur-chat-bubble--user {
+  background: rgba(6, 182, 212, 0.2) !important;
+  border: 1px solid rgba(6, 182, 212, 0.35) !important;
+  color: #ffffff !important;
+}
+
+.theme-dark .arthur-chat-time {
+  color: #86868b !important;
+}
+
+.theme-dark .arthur-chat-thinking {
+  color: #d8b4fe !important;
+}
+
+.theme-dark .arthur-chat-prompts {
+  background: rgba(0, 0, 0, 0.4) !important;
+  border-top-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.theme-dark .arthur-chat-prompt-chip {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #cbd5e1 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.theme-dark .arthur-chat-prompt-chip:hover {
+  background: rgba(168, 85, 247, 0.2) !important;
+  border-color: rgba(168, 85, 247, 0.4) !important;
+  color: #ffffff !important;
+}
+
+.theme-dark .arthur-chat-input-row {
+  background: rgba(0, 0, 0, 0.6) !important;
+  border-top-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.theme-dark .arthur-chat-input {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+}
+
+.theme-dark .arthur-chat-input::placeholder {
+  color: #86868b !important;
+}
+
+.theme-dark .arthur-chat-send {
+  background: #9333ea !important;
+  color: #ffffff !important;
+}
+
+.light-mode .arthur-chat-send {
+  color: #ffffff !important;
+}
+
+.theme-dark .recharts-default-tooltip .recharts-tooltip-label,
+.theme-dark .recharts-default-tooltip .recharts-tooltip-item,
+.recharts-default-tooltip .recharts-tooltip-label,
+.recharts-default-tooltip .recharts-tooltip-item {
+  color: #f8fafc;
+}

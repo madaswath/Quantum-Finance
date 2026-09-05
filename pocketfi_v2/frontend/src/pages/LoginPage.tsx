@@ -1,0 +1,598 @@
+import React, { useState, useEffect } from 'react'
+import { GlassCard } from '../components/GlassCard'
+import { ShieldCheck, Lock, Mail, User, LogIn, UserPlus, KeyRound, CheckCircle2, AlertCircle } from 'lucide-react'
+import { PocketFiLogo } from '../components/PocketFiLogo'
+import { signupUser, verifyOTP, loginUser, forgotPassword, resetPassword, setAuthSession, savePendingOtp, readPendingOtp, clearPendingOtp } from '../services/api'
+import { LoginSsoButtons, SsoDivider } from '../components/LoginSsoButtons'
+
+type AuthMode = 'login' | 'signup' | 'otp' | 'forgot' | 'reset'
+type OtpPurpose = 'signup' | 'reactivate' | 'reset'
+
+interface LoginPageProps {
+  onLoginSuccess: (profile?: any) => void
+  initialError?: string
+  initialInfo?: string
+  initialMode?: AuthMode
+  initialEmail?: string
+  initialOtpPurpose?: OtpPurpose
+}
+
+export const LoginPage: React.FC<LoginPageProps> = ({
+  onLoginSuccess,
+  initialError = '',
+  initialInfo = '',
+  initialMode = 'login',
+  initialEmail = '',
+  initialOtpPurpose = 'signup',
+}) => {
+  const pendingOtp = readPendingOtp()
+
+  const [authMode, setAuthMode] = useState<AuthMode>(() => {
+    if (pendingOtp) return 'otp'
+    if (initialMode === 'otp') return 'otp'
+    return initialMode
+  })
+  const [otpPurpose, setOtpPurpose] = useState<OtpPurpose>(() => {
+    if (pendingOtp?.purpose) return pendingOtp.purpose
+    return initialOtpPurpose
+  })
+
+  // Auth Form State
+  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState(() => pendingOtp?.email || initialEmail)
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [otpCode, setOtpCode] = useState('')
+
+  const [loading, setLoading] = useState(false)
+  const [errorMsg, setErrorMsg] = useState(initialError)
+  const [infoMsg, setInfoMsg] = useState(() => pendingOtp?.message || initialInfo)
+
+  useEffect(() => {
+    if (initialError) {
+      setErrorMsg(initialError)
+    }
+  }, [initialError])
+
+  // Parent only drives OTP when returning from SSO suspension — never force back to login.
+  useEffect(() => {
+    if (initialMode === 'otp' && initialOtpPurpose === 'reactivate') {
+      setAuthMode('otp')
+      setOtpPurpose('reactivate')
+      if (initialEmail) setEmail(initialEmail)
+      if (initialInfo) setInfoMsg(initialInfo)
+    }
+  }, [initialMode, initialOtpPurpose, initialEmail, initialInfo])
+
+  const handleSignInSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setErrorMsg('')
+    setInfoMsg('')
+    setLoading(true)
+
+    try {
+      const res = await loginUser({ email, password })
+      if (res.status === 'suspended_otp_required') {
+        const message =
+          res.message ||
+          `Account is suspended. Verification code sent to ${email} from support@pocketfi.in to reactivate!`
+        savePendingOtp({ purpose: 'reactivate', email, message })
+        setOtpPurpose('reactivate')
+        setAuthMode('otp')
+        setInfoMsg(message)
+      } else if (res.profile?.user_id) {
+        setAuthSession(res.profile.user_id, res.profile.email || email)
+        onLoginSuccess(res.profile)
+      }
+    } catch (err: any) {
+      setErrorMsg(err.response?.data?.detail || 'Invalid email address or password. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSignupSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setErrorMsg('')
+    setInfoMsg('')
+
+    if (password !== confirmPassword) {
+      setErrorMsg('Passwords do not match! Please verify password and re-enter password.')
+      return
+    }
+
+    setLoading(true)
+    try {
+      const res = await signupUser({
+        username,
+        email,
+        password,
+        confirm_password: confirmPassword
+      })
+      setOtpPurpose('signup')
+      setAuthMode('otp')
+      const message = res.message || `Verification code sent to ${email} from support@pocketfi.in!`
+      savePendingOtp({ purpose: 'signup', email, message })
+      setInfoMsg(message)
+    } catch (err: any) {
+      setErrorMsg(err.response?.data?.detail || 'Signup failed. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleVerifyOtpSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setErrorMsg('')
+    setInfoMsg('')
+    setLoading(true)
+
+    try {
+      if (otpPurpose === 'reset') {
+        if (password !== confirmPassword) {
+          setErrorMsg('Passwords do not match! Please verify and re-enter.')
+          setLoading(false)
+          return
+        }
+        const res = await resetPassword({
+          email,
+          otp_code: otpCode,
+          password,
+          confirm_password: confirmPassword,
+        })
+        if (res.profile?.user_id) {
+          setAuthSession(res.profile.user_id, res.profile.email || email)
+        }
+        setInfoMsg('Password reset successful! Signing you in…')
+        clearPendingOtp()
+        setTimeout(() => onLoginSuccess(res.profile), 800)
+        return
+      }
+
+      const res = await verifyOTP({
+        email,
+        otp_code: otpCode
+      })
+      if (res.profile?.user_id) {
+        setAuthSession(res.profile.user_id, res.profile.email || email)
+      }
+      setInfoMsg(
+        otpPurpose === 'reactivate'
+          ? 'Account reactivated and verified successfully!'
+          : 'Account verified successfully!'
+      )
+      clearPendingOtp()
+      setTimeout(() => {
+        onLoginSuccess(res.profile)
+      }, 1000)
+    } catch (err: any) {
+      setErrorMsg(err.response?.data?.detail || 'Invalid OTP code! Please check your email.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleForgotPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setErrorMsg('')
+    setInfoMsg('')
+    setLoading(true)
+    try {
+      const res = await forgotPassword({ email })
+      setOtpPurpose('reset')
+      setAuthMode('reset')
+      setInfoMsg(res.message || `Password reset code sent to ${email}`)
+    } catch (err: any) {
+      setErrorMsg(err.response?.data?.detail || 'Could not send reset code. Check your email address.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleResetPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setErrorMsg('')
+    setInfoMsg('')
+
+    if (password !== confirmPassword) {
+      setErrorMsg('Passwords do not match! Please verify and re-enter.')
+      return
+    }
+
+    setLoading(true)
+    try {
+      const res = await resetPassword({
+        email,
+        otp_code: otpCode,
+        password,
+        confirm_password: confirmPassword,
+      })
+      if (res.profile?.user_id) {
+        setAuthSession(res.profile.user_id, res.profile.email || email)
+      }
+      setInfoMsg('Password reset successful! Signing you in…')
+      clearPendingOtp()
+      setTimeout(() => onLoginSuccess(res.profile), 800)
+    } catch (err: any) {
+      setErrorMsg(err.response?.data?.detail || 'Password reset failed. Check your OTP code.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const goToLogin = () => {
+    clearPendingOtp()
+    setAuthMode('login')
+    setErrorMsg('')
+    setInfoMsg('')
+    setOtpCode('')
+    setPassword('')
+    setConfirmPassword('')
+  }
+
+  return (
+    <div className="min-h-screen bg-[#09090b] text-white flex flex-col items-center justify-center p-4 relative overflow-hidden font-sans">
+      {/* Background Glow Orbs */}
+      <div className="absolute top-1/4 left-1/3 w-96 h-96 bg-cyanAccent/15 rounded-full blur-[128px] pointer-events-none" />
+      <div className="absolute bottom-1/4 right-1/3 w-96 h-96 bg-purple-500/15 rounded-full blur-[128px] pointer-events-none" />
+
+      {/* Brand Header */}
+      <div className="mb-8 z-10">
+        <PocketFiLogo size="lg" tagline="financial operating system" />
+      </div>
+
+      {/* Main Enterprise Login / Signup Card */}
+      <GlassCard elevated className="w-full max-w-md p-8 z-10 border border-white/10 shadow-2xl relative">
+        <div className="text-center mb-6">
+          <h2 className="text-xl font-extrabold text-white mb-1">
+            {authMode === 'otp'
+              ? otpPurpose === 'reactivate'
+                ? 'Account Reactivation (OTP)'
+                : otpPurpose === 'reset'
+                ? 'Verify Reset Code'
+                : 'Verify Your Email (OTP)'
+              : authMode === 'forgot'
+              ? 'Forgot Password'
+              : authMode === 'reset'
+              ? 'Reset Password'
+              : authMode === 'signup'
+              ? 'Create Your Account'
+              : 'Sign in to PocketFi'}
+          </h2>
+          <p className="text-xs text-[#86868b]">
+            {authMode === 'otp'
+              ? `Check ${email} for 6-digit code sent from support@pocketfi.in`
+              : authMode === 'forgot'
+              ? 'Enter your registered email to receive a password reset OTP'
+              : authMode === 'reset'
+              ? 'Enter OTP from email and choose a new password'
+              : authMode === 'signup'
+              ? 'Enter username, email, and password to receive OTP code'
+              : 'Authenticate with your email and password'}
+          </p>
+        </div>
+
+        {errorMsg && (
+          <div className="mb-4 p-3 rounded-xl bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2 font-mono">
+            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        {infoMsg && (
+          <div className="mb-4 p-3 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2 font-mono">
+            <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+            <span>{infoMsg}</span>
+          </div>
+        )}
+
+        {!['otp', 'forgot', 'reset'].includes(authMode) && (
+          <>
+            <LoginSsoButtons
+              onLoginSuccess={onLoginSuccess}
+              setErrorMsg={setErrorMsg}
+              setInfoMsg={setInfoMsg}
+              setLoading={setLoading}
+              loading={loading}
+            />
+            <SsoDivider />
+          </>
+        )}
+
+        {/* VIEW 1: OTP CODE VERIFICATION FORM */}
+        {authMode === 'otp' ? (
+          <form onSubmit={handleVerifyOtpSubmit} className="space-y-4 text-xs font-sans">
+            {otpPurpose === 'reset' && (
+              <>
+                <div>
+                  <label className="block text-[#86868b] mb-1 font-mono">New Password *</label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                    <input
+                      type="password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[#86868b] mb-1 font-mono">Re-enter Password *</label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                    <input
+                      type="password"
+                      required
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+            <div>
+              <label className="block text-[#86868b] mb-1 font-mono">6-Digit Verification Code (OTP) *</label>
+              <div className="relative">
+                <KeyRound className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value)}
+                  placeholder="e.g. 482910"
+                  className="w-full pl-9 p-3 rounded-xl bg-white/[0.08] border border-cyan-500/40 text-cyan-300 font-mono font-extrabold text-base tracking-widest focus:outline-none text-center"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || otpCode.length < 6}
+              className="w-full py-3 rounded-xl bg-cyanAccent text-[#0f172a] font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>{loading ? 'Verifying OTP...' : otpPurpose === 'reset' ? 'Reset Password & Sign In' : 'Verify OTP & Activate Account'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={goToLogin}
+              className="w-full text-center text-xs text-[#86868b] hover:text-white mt-2 cursor-pointer"
+            >
+              ← Back to Sign In
+            </button>
+          </form>
+        ) : authMode === 'forgot' ? (
+          <form onSubmit={handleForgotPasswordSubmit} className="space-y-4 text-xs font-sans">
+            <div>
+              <label className="block text-[#86868b] mb-1 font-mono">Registered Email Address *</label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3 rounded-xl bg-cyanAccent text-[#0f172a] font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <KeyRound className="w-4 h-4" />
+              <span>{loading ? 'Sending OTP...' : 'Send Password Reset OTP'}</span>
+            </button>
+            <button type="button" onClick={goToLogin} className="w-full text-center text-xs text-[#86868b] hover:text-white mt-2 cursor-pointer">
+              ← Back to Sign In
+            </button>
+          </form>
+        ) : authMode === 'reset' ? (
+          <form onSubmit={handleResetPasswordSubmit} className="space-y-4 text-xs font-sans">
+            <div>
+              <label className="block text-[#86868b] mb-1 font-mono">6-Digit Reset OTP *</label>
+              <div className="relative">
+                <KeyRound className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value)}
+                  className="w-full pl-9 p-3 rounded-xl bg-white/[0.08] border border-cyan-500/40 text-cyan-300 font-mono font-extrabold text-base tracking-widest text-center"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[#86868b] mb-1 font-mono">New Password *</label>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-[#86868b] mb-1 font-mono">Re-enter Password *</label>
+              <input
+                type="password"
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3 rounded-xl bg-cyanAccent text-[#0f172a] font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg cursor-pointer"
+            >
+              {loading ? 'Resetting...' : 'Reset Password & Sign In'}
+            </button>
+            <button type="button" onClick={goToLogin} className="w-full text-center text-xs text-[#86868b] hover:text-white mt-2 cursor-pointer">
+              ← Back to Sign In
+            </button>
+          </form>
+        ) : authMode === 'signup' ? (
+          /* VIEW 2: SIGN UP FORM WITH RE-ENTER PASSWORD */
+          <form onSubmit={handleSignupSubmit} className="space-y-3.5 text-xs font-sans">
+            <div>
+              <label className="block text-[#86868b] mb-1 font-mono">Username *</label>
+              <div className="relative">
+                <User className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                <input
+                  type="text"
+                  required
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="e.g. Aswath"
+                  className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[#86868b] mb-1 font-mono">Email Address *</label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="aswath@pocketfi.in"
+                  className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent font-mono"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[#86868b] mb-1 font-mono">New Password *</label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent font-mono"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[#86868b] mb-1 font-mono">Re-enter Password *</label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                <input
+                  type="password"
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent font-mono"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3 rounded-xl bg-cyanAccent text-[#0f172a] font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg flex items-center justify-center gap-2 mt-2 cursor-pointer"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>{loading ? 'Sending OTP...' : 'Send OTP Verification Email'}</span>
+            </button>
+          </form>
+        ) : (
+          /* VIEW 3: ENTERPRISE SIGN IN FORM */
+          <form onSubmit={handleSignInSubmit} className="space-y-4 text-xs font-sans">
+            <div>
+              <label className="block text-[#86868b] mb-1 font-mono">Username or Email Address *</label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                <input
+                  type="text"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="aswath@pocketfi.in"
+                  className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent font-mono"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[#86868b] mb-1 font-mono">Password *</label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent font-mono"
+                />
+              </div>
+              <div className="flex justify-end mt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('forgot')
+                    setErrorMsg('')
+                    setInfoMsg('')
+                  }}
+                  className="text-[10px] text-cyan-400 hover:text-cyan-300 underline underline-offset-2 cursor-pointer"
+                >
+                  Forgot password?
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3 rounded-xl bg-cyanAccent text-[#0f172a] font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg flex items-center justify-center gap-2 mt-2 cursor-pointer"
+            >
+              <LogIn className="w-4 h-4" />
+              <span>{loading ? 'Authenticating...' : 'Sign In'}</span>
+            </button>
+          </form>
+        )}
+
+        <div className="flex items-center justify-center text-xs text-[#86868b] border-t border-white/[0.08] pt-4 mt-6">
+          {!['otp', 'forgot', 'reset'].includes(authMode) && (
+          <button
+            onClick={() => {
+              if (authMode === 'signup') {
+                goToLogin()
+              } else {
+                setAuthMode('signup')
+                setErrorMsg('')
+                setInfoMsg('')
+              }
+            }}
+            className="hover:text-white transition-colors underline underline-offset-4 cursor-pointer"
+          >
+            {authMode === 'signup' ? 'Already have an account? Sign In' : "Don't have an account? Sign Up"}
+          </button>
+          )}
+        </div>
+      </GlassCard>
+
+      <div className="mt-8 flex items-center gap-2 text-xs text-[#86868b] z-10 font-mono">
+        <ShieldCheck className="w-4 h-4 text-emerald-400" />
+        <span>End-to-End Encrypted Session · Support: support@pocketfi.in</span>
+      </div>
+    </div>
+  )
+}
