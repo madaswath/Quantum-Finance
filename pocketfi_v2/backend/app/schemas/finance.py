@@ -168,6 +168,65 @@ class FIRESimulationResponse(BaseModel):
     monthly_investment_needed: float
     corpus_projection_chart: List[Any]
 
+# --- Monte Carlo FIRE Schemas ---
+class MonteCarloFireAssumptions(BaseModel):
+    expected_return_rate: float = Field(10.0, ge=0, le=30)
+    volatility: float = Field(15.0, ge=0, le=50)
+    inflation_rate: float = Field(6.0, ge=0, le=20)
+    swr_rate: float = Field(4.0, ge=2, le=8)
+    simulation_count: int = Field(5000, ge=100, le=10000)
+    simulation_horizon_years: Optional[int] = Field(None, ge=1, le=80)
+    preset: Optional[str] = None
+
+
+class MonteCarloFireRequest(BaseModel):
+    current_age: int = Field(30, ge=18, le=100)
+    target_retirement_age: int = Field(50, ge=19, le=100)
+    current_annual_expense: float = Field(..., ge=0)
+    current_portfolio_value: float = Field(..., ge=0)
+    monthly_investment: float = Field(..., ge=0)
+    assumptions: Optional[MonteCarloFireAssumptions] = None
+    expected_return_rate: float = Field(10.0, ge=0, le=30)
+    volatility: float = Field(15.0, ge=0, le=50)
+    inflation_rate: float = Field(6.0, ge=0, le=20)
+    swr_rate: float = Field(4.0, ge=2, le=8)
+    simulation_count: int = Field(5000, ge=100, le=10000)
+    simulation_horizon_years: Optional[int] = Field(None, ge=1, le=80)
+    random_seed: Optional[int] = None
+    preset: Optional[str] = None
+
+
+class PercentileStats(BaseModel):
+    p10: Optional[float] = None
+    p25: Optional[float] = None
+    p50: Optional[float] = None
+    p75: Optional[float] = None
+    p90: Optional[float] = None
+
+
+class YearlyDistributionPoint(BaseModel):
+    year: int
+    age: int
+    p10: float
+    p25: float
+    p50: float
+    p75: float
+    p90: float
+
+
+class MonteCarloFireResponse(BaseModel):
+    success_probability: float
+    fire_year: PercentileStats
+    portfolio_at_fire: PercentileStats
+    retirement_survival_probability: float
+    fire_number: float
+    simulations: int
+    runtime_ms: float
+    assumptions: MonteCarloFireAssumptions
+    yearly_distribution: List[YearlyDistributionPoint]
+    arthur_take: str
+    disclaimer: str
+
 # --- Arthur AI Schemas ---
 class ArthurAIChatRequest(BaseModel):
     prompt: Optional[str] = None

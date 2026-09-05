@@ -7,12 +7,29 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.core.password import hash_password, verify_password, is_legacy_plaintext
-from app.models.user import Profile, OTPVerification, DeletedEmail
-from app.models.finance import Transaction, Budget, Asset, Goal, Account, Liability
+from app.models.user import Profile, OTPVerification, DeletedEmail, SupportTicket, UserSubscription
+from app.models.finance import (
+    Transaction, Budget, Asset, Goal, Account, Liability,
+    RecurringEntry, CustomCategory, TaxonomyOverride, BudgetRule,
+    Notification, NetWorthSnapshot, UsageCounter,
+)
 from app.schemas.user import ProfileResponse, ProfileUpdate
 from app.services.email import send_email
+from app.services.billing_pricing_service import ensure_login_upgrade_notification, start_wealth_trial
 
 router = APIRouter(prefix="/auth", tags=["Authentication & User Sync"])
+
+
+def _post_login_billing_hooks(db: Session, user_id: str, *, is_new_user: bool = False) -> None:
+    if is_new_user:
+        try:
+            start_wealth_trial(db, user_id)
+        except ValueError:
+            pass
+    try:
+        ensure_login_upgrade_notification(db, user_id)
+    except Exception:
+        pass
 
 ADMIN_EMAILS = {"support@pocketfi.in", "madaswath@gmail.com"}
 
@@ -262,6 +279,8 @@ def sso_login_user(payload: Dict[str, Any] = Body(...), db: Session = Depends(ge
     db.commit()
     db.refresh(profile)
 
+    _post_login_billing_hooks(db, profile.user_id)
+
     return {
         "status": "success",
         "message": "SSO Authentication successful",
@@ -329,6 +348,8 @@ def login_user(payload: LoginRequest, db: Session = Depends(get_db)):
 
     db.commit()
 
+    _post_login_billing_hooks(db, profile.user_id)
+
     return {
         "status": "active",
         "message": "Login successful!",
@@ -346,6 +367,7 @@ def verify_otp(payload: VerifyOTPRequest, db: Session = Depends(get_db)):
     otp_record.is_verified = True
 
     profile = db.query(Profile).filter(Profile.email == clean_email).first()
+    is_new_user = profile is None
     if not profile:
         user_id = f"user_{random.randint(10000000, 99999999)}"
         profile = Profile(
@@ -368,6 +390,8 @@ def verify_otp(payload: VerifyOTPRequest, db: Session = Depends(get_db)):
     clear_deleted_email(db, clean_email)
     db.commit()
     db.refresh(profile)
+
+    _post_login_billing_hooks(db, profile.user_id, is_new_user=is_new_user)
 
     welcome_subject = "Welcome to PocketFi — Your Fiduciary Financial Operating System!"
     welcome_body = (
@@ -507,6 +531,15 @@ def delete_current_user_account(
     db.query(Goal).filter(Goal.user_id == user_id).delete(synchronize_session=False)
     db.query(Account).filter(Account.user_id == user_id).delete(synchronize_session=False)
     db.query(Liability).filter(Liability.user_id == user_id).delete(synchronize_session=False)
+    db.query(RecurringEntry).filter(RecurringEntry.user_id == user_id).delete(synchronize_session=False)
+    db.query(CustomCategory).filter(CustomCategory.user_id == user_id).delete(synchronize_session=False)
+    db.query(TaxonomyOverride).filter(TaxonomyOverride.user_id == user_id).delete(synchronize_session=False)
+    db.query(BudgetRule).filter(BudgetRule.user_id == user_id).delete(synchronize_session=False)
+    db.query(Notification).filter(Notification.user_id == user_id).delete(synchronize_session=False)
+    db.query(NetWorthSnapshot).filter(NetWorthSnapshot.user_id == user_id).delete(synchronize_session=False)
+    db.query(UsageCounter).filter(UsageCounter.user_id == user_id).delete(synchronize_session=False)
+    db.query(SupportTicket).filter(SupportTicket.user_id == user_id).delete(synchronize_session=False)
+    db.query(UserSubscription).filter(UserSubscription.user_id == user_id).delete(synchronize_session=False)
     db.query(OTPVerification).filter(OTPVerification.email == clean_email).delete(synchronize_session=False)
     db.query(Profile).filter(Profile.user_id == user_id).delete(synchronize_session=False)
 

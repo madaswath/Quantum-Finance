@@ -1,13 +1,14 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.models.finance import Goal, Account, Transaction, Asset
+from app.models.finance import Goal
 from app.schemas.finance import GoalBase, GoalResponse, FIRESimulationRequest, FIRESimulationResponse
 from app.services.fire_service import calculate_fire_metrics
 from app.services.financial_planner_service import calculate_master_financial_plan
+from app.services.user_financial_metrics import load_user_financial_inputs
+from app.core.entitlements import check_numeric_limit, get_plan_tier
 
 router = APIRouter(prefix="/goals", tags=["Goals & FIRE Simulator"])
 
@@ -48,6 +49,9 @@ def create_goal(
     db: Session = Depends(get_db)
 ):
     user_id = current_user["user_id"]
+    existing_count = db.query(Goal).filter(Goal.user_id == user_id).count()
+    check_numeric_limit(db, user_id, "goals", existing_count)
+
     goal = Goal(
         user_id=user_id,
         title=payload.title,
@@ -138,53 +142,22 @@ def get_master_planner_summary(
     db: Session = Depends(get_db)
 ):
     user_id = current_user["user_id"]
-
-    # Calculate user cashflows from transactions
-    income_sum = db.query(func.coalesce(func.sum(Transaction.amount), 0))\
-        .filter(Transaction.user_id == user_id, Transaction.type == "income").scalar()
-    expense_sum = db.query(func.coalesce(func.sum(Transaction.amount), 0))\
-        .filter(Transaction.user_id == user_id, Transaction.type == "expense").scalar()
-
-    inflows = float(income_sum) if float(income_sum) > 0 else 350000.0
-    outflows = float(expense_sum) if float(expense_sum) > 0 else 190000.0
-
-    # Calculate liquid assets
-    liquid_sum = db.query(func.coalesce(func.sum(Account.balance), 0))\
-        .filter(Account.user_id == user_id, Account.type.in_(["bank", "cash", "wallet"])).scalar()
-    liquid_assets = float(liquid_sum) if float(liquid_sum) > 0 else 1820500.0
-
-    # Total net worth
-    total_assets = db.query(func.coalesce(func.sum(Asset.current_value), 0)).filter(Asset.user_id == user_id).scalar()
-    net_worth = float(total_assets) + liquid_assets
-
-    # Fetch user goals
-    raw_goals = db.query(Goal).filter(Goal.user_id == user_id).all()
-    goals_list = [
-        {
-            "id": str(g.id),
-            "title": g.title,
-            "target_amount": float(g.target_amount),
-            "current_amount": float(g.current_amount),
-            "target_year": int(g.target_year),
-            "inflation_rate": float(g.inflation_rate),
-            "monthly_sip": float(g.monthly_sip or 0.0)
-        }
-        for g in raw_goals
-    ]
+    inputs = load_user_financial_inputs(db, user_id)
 
     return calculate_master_financial_plan(
-        monthly_inflows=inflows,
-        monthly_outflows=outflows,
-        current_age=30,
-        retire_age=50,
-        current_net_worth=net_worth,
-        liquid_assets=liquid_assets,
-        goals=goals_list
+        monthly_inflows=inputs["monthly_inflows"],
+        monthly_outflows=inputs["monthly_outflows"],
+        current_age=inputs["current_age"],
+        retire_age=inputs["retire_age"],
+        current_net_worth=inputs["net_worth"],
+        liquid_assets=inputs["liquid_assets"],
+        goals=inputs["goals"],
     )
 
 @router.post("/fire-simulate", response_model=FIRESimulationResponse)
 def simulate_fire(
     payload: FIRESimulationRequest,
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     return calculate_fire_metrics(payload)

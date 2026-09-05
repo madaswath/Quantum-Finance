@@ -12,6 +12,8 @@ import { classifyTransactionType } from '../utils/transactionType'
 import { GroupedSelectOptions } from '../components/TaxonomySelectOptions'
 import { AccountResolutionForm, buildDefaultAccountResolution, AccountResolution } from '../components/AccountResolutionForm'
 import { consumeQuickAction, QUICK_ACTION_EVENT, QuickAction } from '../utils/quickActions'
+import { QuotaGate } from '../components/billing/PremiumGate'
+import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -24,6 +26,8 @@ const TX_SELECT = 'pf-select'
 const TX_GRID = 'pf-form-grid'
 
 export const LedgerPage: React.FC = () => {
+  const { isPremium, billing } = usePremiumAccess()
+  const csvMeter = (billing.entitlements?.meters as Record<string, { used?: number; limit?: number | null }> | undefined)?.csv_import
   const [transactions, setTransactions] = useState<any[]>([])
   const [accounts, setAccounts] = useState<any[]>([])
   const [total, setTotal] = useState(0)
@@ -633,6 +637,43 @@ export const LedgerPage: React.FC = () => {
         onChange={handleCSVFileChange}
         className="hidden"
       />
+
+      <GlassCard className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-purple-500/20 bg-purple-500/5">
+        <div>
+          <p className="text-sm font-bold text-white">Import & capture transactions</p>
+          <p className="text-xs text-[#86868b]">
+            CSV bulk import{!isPremium && csvMeter?.limit != null ? ` · ${csvMeter.used ?? 0}/${csvMeter.limit} used this month` : ''}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <QuotaGate feature="csv_import">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-purple-500/20 border border-purple-500/30 px-3 py-2 text-xs font-bold text-purple-200 hover:bg-purple-500/30"
+            >
+              <Upload className="w-4 h-4" />
+              Import CSV
+            </button>
+          </QuotaGate>
+          <button
+            type="button"
+            onClick={() => setShowSMSModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-300 hover:bg-white/[0.08]"
+          >
+            <Sparkles className="w-4 h-4" />
+            Parse SMS
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-cyanAccent px-3 py-2 text-xs font-bold text-black hover:bg-cyan-300"
+          >
+            <Plus className="w-4 h-4" />
+            Add Transaction
+          </button>
+        </div>
+      </GlassCard>
 
       {/* Monthly Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono">

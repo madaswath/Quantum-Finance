@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { GlassCard } from './GlassCard'
 import { 
   Sparkles, User, Calendar, MapPin, IndianRupee, Target, ArrowRight, CheckCircle2, 
@@ -6,7 +6,8 @@ import {
   PieChart, ArrowUpDown, Sliders, ShieldCheck, LifeBuoy, X, Check, FileText, Landmark, CreditCard, Percent, Clock, AlertTriangle, RefreshCw
 } from 'lucide-react'
 import { UserProfile } from '../types'
-import { updateUserProfile, createAccount, createAsset, createLiability, previewCSVImport, commitCSVImport } from '../services/api'
+import { updateUserProfile, createAccount, createAsset, createLiability, previewCSVImport, commitCSVImport, fetchFinancialSnapshot } from '../services/api'
+import { formatINR } from '../utils/formatCurrency'
 import { ALL_ASSET_CATEGORIES, COMMON_LIABILITY_TYPES, ASSET_CATEGORIES, LIABILITY_TYPES, getAssetSubcategories, getAssetSubcategoryGroups } from '../utils/taxonomy'
 import { GroupedSelectOptions } from './TaxonomySelectOptions'
 import { AccountResolutionForm } from './AccountResolutionForm'
@@ -20,6 +21,8 @@ interface OnboardingWizardProps {
 export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onComplete, onDismiss }) => {
   const [step, setStep] = useState<number>(1)
   const [saving, setSaving] = useState<boolean>(false)
+  const [financialSnapshot, setFinancialSnapshot] = useState<any>(null)
+  const [snapshotLoading, setSnapshotLoading] = useState(false)
 
   // STEP 1 STATE: Personal & Financial Profile
   const [name, setName] = useState<string>(profile.name || '')
@@ -416,7 +419,6 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
     }
   }
 
-  // Complete Step 3: Complete Onboarding & Launch Dashboard
   const handleFinishOnboarding = async () => {
     setSaving(true)
     try {
@@ -434,6 +436,15 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
   const assetCategoriesList = Object.keys(ALL_ASSET_CATEGORIES)
   const currentSubcategories = getAssetSubcategories(assetCategoryKey)
 
+  useEffect(() => {
+    if (step !== 3) return
+    setSnapshotLoading(true)
+    fetchFinancialSnapshot()
+      .then((data) => setFinancialSnapshot(data))
+      .catch(() => setFinancialSnapshot(null))
+      .finally(() => setSnapshotLoading(false))
+  }, [step])
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl font-sans overflow-y-auto">
       <GlassCard elevated className="w-full max-w-3xl p-8 border border-cyan-500/30 shadow-2xl relative my-8">
@@ -442,14 +453,26 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
         <div className="flex items-center justify-between border-b border-white/10 pb-5 mb-6 relative">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 flex items-center justify-center font-extrabold text-sm">
-              {step} / 3
+              {step} / 4
             </div>
             <div>
               <h2 className="text-lg font-extrabold text-white">
-                {step === 1 ? 'Personal & Financial Profile' : step === 2 ? 'CSV Account Conflict Resolution Wizard' : 'Interactive App Tour'}
+                {step === 1
+                  ? 'Personal & Financial Profile'
+                  : step === 2
+                    ? 'Connect Your Money'
+                    : step === 3
+                      ? 'Your Financial Snapshot'
+                      : 'Interactive App Tour'}
               </h2>
               <p className="text-xs text-[#86868b]">
-                {step === 1 ? 'Step 1: Set your demographics & FIRE horizon' : step === 2 ? 'Step 2: Map unmapped CSV accounts or add assets/liabilities' : 'Step 3: Discover PocketFi features'}
+                {step === 1
+                  ? 'Step 1: Set your demographics & FIRE horizon'
+                  : step === 2
+                    ? 'Step 2: Add accounts, assets, liabilities, or import CSV'
+                    : step === 3
+                      ? 'Step 3: PocketFi calculates your wealth baseline'
+                      : 'Step 4: Discover PocketFi features'}
               </p>
             </div>
           </div>
@@ -459,6 +482,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
             <div className={`w-8 h-2 rounded-full transition-all ${step >= 1 ? 'bg-cyanAccent' : 'bg-white/10'}`} />
             <div className={`w-8 h-2 rounded-full transition-all ${step >= 2 ? 'bg-cyanAccent' : 'bg-white/10'}`} />
             <div className={`w-8 h-2 rounded-full transition-all ${step >= 3 ? 'bg-cyanAccent' : 'bg-white/10'}`} />
+            <div className={`w-8 h-2 rounded-full transition-all ${step >= 4 ? 'bg-cyanAccent' : 'bg-white/10'}`} />
           </div>
           {onDismiss && (
             <button
@@ -965,15 +989,64 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                 disabled={saving}
                 className="px-6 py-2.5 rounded-xl bg-cyanAccent text-[#0f172a] font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg flex items-center gap-2 cursor-pointer"
               >
-                <span>{saving ? 'Importing Data...' : 'Save & Take Interactive Tour'}</span>
+                <span>{saving ? 'Importing Data...' : 'Save & View Snapshot'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
         )}
 
-        {/* STEP 3: INTERACTIVE APP FEATURE TOUR (FINBOOM CAROUSEL PATTERN) */}
+        {/* STEP 3: FINANCIAL SNAPSHOT */}
         {step === 3 && (
+          <div className="space-y-5 text-xs font-sans">
+            {snapshotLoading ? (
+              <p className="text-center text-[#86868b] py-8">Calculating your financial snapshot…</p>
+            ) : financialSnapshot ? (
+              <>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3 font-mono">
+                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
+                    <p className="text-[10px] text-[#86868b] uppercase">Net Worth</p>
+                    <p className="text-lg font-extrabold text-emerald-300">{formatINR(financialSnapshot.net_worth || 0)}</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
+                    <p className="text-[10px] text-[#86868b] uppercase">Monthly Surplus</p>
+                    <p className="text-lg font-extrabold text-cyan-300">{formatINR(financialSnapshot.monthly_surplus || 0)}</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
+                    <p className="text-[10px] text-[#86868b] uppercase">PocketFi Score</p>
+                    <p className="text-lg font-extrabold text-primary">{financialSnapshot.health_score?.score ?? 0}/100</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
+                    <p className="text-[10px] text-[#86868b] uppercase">Savings Rate</p>
+                    <p className="text-lg font-extrabold text-white">{financialSnapshot.savings_rate_pct ?? 0}%</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
+                    <p className="text-[10px] text-[#86868b] uppercase">Emergency Fund</p>
+                    <p className="text-lg font-extrabold text-amber-300">{financialSnapshot.emergency_fund_months ?? 0} mo</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
+                    <p className="text-[10px] text-[#86868b] uppercase">FIRE Target</p>
+                    <p className="text-lg font-extrabold text-rose-300">{formatINR(financialSnapshot.fire_number_standard || 0)}</p>
+                  </div>
+                </div>
+                <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-100">
+                  <p className="font-bold text-purple-200 mb-1 flex items-center gap-1.5"><Sparkles className="w-4 h-4" /> Arthur&apos;s first recommendation</p>
+                  <p className="text-[11px] leading-relaxed">{financialSnapshot.arthur_first_insight}</p>
+                </div>
+              </>
+            ) : (
+              <p className="text-center text-[#86868b] py-8">Could not load snapshot. You can continue to the tour.</p>
+            )}
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setStep(4)} className="px-6 py-2.5 rounded-xl bg-cyanAccent text-[#0f172a] font-bold">
+                Continue to Tour
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 4: INTERACTIVE APP FEATURE TOUR (FINBOOM CAROUSEL PATTERN) */}
+        {step === 4 && (
           <div className="space-y-6 text-xs font-sans text-center">
             {/* Tour Slide Display */}
             {(() => {

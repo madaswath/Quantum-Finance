@@ -1,0 +1,172 @@
+import React, { useEffect, useMemo, useState } from 'react'
+import { Check, Crown, Loader2, X } from 'lucide-react'
+import { PRICING_OPTIONS, WEALTH_BENEFITS } from '../../core/billing/featureMeta'
+import { createBillingCheckout, fetchBillingPlans } from '../../services/api'
+import { launchRazorpayCheckout } from '../../utils/razorpayCheckout'
+
+const formatPlanPrice = (value: number) =>
+  `₹${Math.round(value).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+
+const cycleSuffix: Record<string, string> = {
+  wealth_monthly: '/mo',
+  wealth_quarterly: '/qtr',
+  wealth_semiannual: '/6 mo',
+  wealth_annual: '/yr',
+}
+
+type UpgradeModalProps = {
+  open: boolean
+  onClose: () => void
+  onPaymentStarted?: () => void
+  defaultPlanId?: string
+}
+
+export const UpgradeModal: React.FC<UpgradeModalProps> = ({
+  open,
+  onClose,
+  onPaymentStarted,
+  defaultPlanId = 'wealth_annual',
+}) => {
+  const [selectedPlan, setSelectedPlan] = useState(defaultPlanId)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [planPrices, setPlanPrices] = useState<Record<string, number>>({})
+
+  useEffect(() => {
+    if (!open) return
+    setSelectedPlan(defaultPlanId)
+    fetchBillingPlans()
+      .then((data) => {
+        const prices: Record<string, number> = {}
+        for (const plan of data.plans || []) {
+          if (plan?.id && typeof plan.price_inr === 'number') {
+            prices[plan.id] = plan.price_inr
+          }
+        }
+        setPlanPrices(prices)
+      })
+      .catch(() => setPlanPrices({}))
+  }, [open, defaultPlanId])
+
+  const pricingOptions = useMemo(
+    () =>
+      PRICING_OPTIONS.map((plan) => ({
+        ...plan,
+        price: planPrices[plan.id] != null ? formatPlanPrice(planPrices[plan.id]) : plan.price,
+        cycle: cycleSuffix[plan.id] || plan.cycle,
+      })),
+    [planPrices],
+  )
+
+  if (!open) return null
+
+  const handleUpgrade = async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const checkout = await createBillingCheckout(selectedPlan)
+      if (checkout?.razorpay) {
+        onPaymentStarted?.()
+        await launchRazorpayCheckout(checkout.razorpay, checkout.txnid)
+        onClose()
+        window.location.href = `/billing/success?txnid=${encodeURIComponent(checkout.txnid)}`
+        return
+      }
+      setError('Checkout could not be started.')
+    } catch (err: any) {
+      setError(err.response?.data?.detail?.error?.message || err.response?.data?.detail || 'Checkout failed.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+      <div className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[#121212] pf-modal p-5 shadow-2xl">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Crown className="h-5 w-5 text-primary" />
+              <h3 className="text-lg font-bold text-white">Upgrade to PocketFi Wealth</h3>
+            </div>
+            <p className="mt-1 text-sm text-[#86868b]">Your financial life, intelligently managed.</p>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-lg p-1 text-[#86868b] hover:text-white">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="rounded-xl border border-white/10 p-4">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#86868b]">Free</p>
+            <ul className="mt-3 space-y-1.5 text-xs text-slate-400">
+              <li>8 accounts</li>
+              <li>2 goals</li>
+              <li>1 CSV import / month</li>
+              <li>5 Arthur chats / month</li>
+              <li>Basic portfolio & FIRE</li>
+            </ul>
+          </div>
+          <div className="rounded-xl border border-primary/30 bg-primary/[0.04] p-4">
+            <p className="text-xs font-bold uppercase tracking-wide text-primary">Wealth</p>
+            <ul className="mt-3 space-y-1.5 text-xs text-slate-200">
+              {WEALTH_BENEFITS.map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <Check className="mt-0.5 h-3.5 w-3.5 text-primary" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-2">
+          {pricingOptions.map((plan) => (
+            <button
+              key={plan.id}
+              type="button"
+              onClick={() => setSelectedPlan(plan.id)}
+              className={`rounded-xl border px-3 py-3 text-left transition-colors ${
+                selectedPlan === plan.id
+                  ? 'border-primary/50 bg-primary/[0.08]'
+                  : 'border-white/10 hover:bg-white/[0.03]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[11px] font-bold text-white">{plan.label}</span>
+                {'badge' in plan && plan.badge && (
+                  <span className="text-[8px] font-bold uppercase text-primary">{plan.badge}</span>
+                )}
+              </div>
+              <p className="mt-1 text-sm font-bold text-white">
+                {plan.price}
+                <span className="text-[10px] font-normal text-[#86868b]">{plan.cycle}</span>
+              </p>
+            </button>
+          ))}
+        </div>
+
+        {error && <p className="mt-3 text-xs text-rose-400">{error}</p>}
+
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl border border-white/10 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/[0.04]"
+          >
+            Maybe later
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={handleUpgrade}
+            className="rounded-xl bg-primary px-5 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60 flex items-center gap-2"
+          >
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            <span>{loading ? 'Starting checkout…' : 'Upgrade to Wealth'}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

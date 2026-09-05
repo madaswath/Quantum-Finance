@@ -99,7 +99,17 @@ async def get_arthur_ai_response(prompt: str, user_context: dict) -> dict:
                     continue
                 model_used = model
                 reply = _append_disclaimer(content)
-                return {"response": reply, "reply": reply, "model": model_used}
+                usage = data.get("usage") or {}
+                return {
+                    "response": reply,
+                    "reply": reply,
+                    "model": model_used,
+                    "usage": {
+                        "prompt_tokens": int(usage.get("prompt_tokens") or 0),
+                        "completion_tokens": int(usage.get("completion_tokens") or 0),
+                        "total_tokens": int(usage.get("total_tokens") or 0),
+                    },
+                }
             except httpx.HTTPError as exc:
                 last_error = str(exc)
                 continue

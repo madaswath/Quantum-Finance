@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { GlassCard } from '../components/GlassCard'
+import { PremiumGate } from '../components/billing/PremiumGate'
 import {
   PieChart, Plus, ArrowUpRight, TrendingUp, ShieldAlert, Sparkles, Building2, CreditCard, Edit2, Trash2,
   Landmark, Wallet, Layers, ArrowRight, AlertTriangle, Search, Home, Car, User, GraduationCap, Coins,
@@ -13,6 +14,7 @@ import {
   getAssetSubcategories, getAssetSubcategoryGroups, isCashSavingsAssetClass, accountTypeForAssetClass,
 } from '../utils/taxonomy'
 import { CASH_ACCOUNT_TYPES, computePortfolioTotals, buildAssetTabRows, buildLiabilityTabRows, findLinkedAsset, findLinkedLiability, getAccountHoldingType, inferAssetClassFromAccount, normalizeId, hasPortfolioNameConflict } from '../utils/portfolioAggregation'
+import { formatINRCompact } from '../utils/formatCurrency'
 import { GroupedSelectOptions } from '../components/TaxonomySelectOptions'
 import { consumeQuickAction, QUICK_ACTION_EVENT, QuickAction } from '../utils/quickActions'
 
@@ -560,7 +562,8 @@ export const PortfolioPage: React.FC = () => {
         </GlassCard>
       </div>
 
-      {/* ASSET ALLOCATION & REBALANCING */}
+      {/* ASSET ALLOCATION & REBALANCING — Wealth only */}
+      <PremiumGate feature="advanced_portfolio" layout="section">
       <GlassCard elevated className="p-6 border-white/10 space-y-6">
         <div className="border-b border-white/10 pb-3">
           <h3 className="text-xl font-extrabold text-white tracking-tight">Allocation</h3>
@@ -764,6 +767,7 @@ export const PortfolioPage: React.FC = () => {
           </div>
         </div>
       </GlassCard>
+      </PremiumGate>
 
       {/* Sub-Tab Navigation Header */}
       <div className="flex items-center justify-between border-b border-white/10 pb-2">
@@ -1863,12 +1867,5 @@ export const PortfolioPage: React.FC = () => {
 }
 
 function formatINRShort(val: number): string {
-  const num = Math.abs(val || 0)
-  if (num >= 10000000) {
-    return `${(val / 10000000).toFixed(2)}Cr`
-  }
-  if (num >= 100000) {
-    return `${(val / 100000).toFixed(2)}L`
-  }
-  return num.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+  return formatINRCompact(val)
 }

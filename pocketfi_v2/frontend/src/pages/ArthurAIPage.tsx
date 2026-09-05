@@ -3,6 +3,7 @@ import { GlassCard } from '../components/GlassCard'
 import { Bot, Send, Sparkles, User, ShieldCheck } from 'lucide-react'
 import { chatArthurAI, fetchCurrentProfile } from '../services/api'
 import { FormattedMarkdown } from '../components/FormattedMarkdown'
+import { ThemePreset } from '../types'
 
 interface Message {
   sender: 'user' | 'arthur'
@@ -12,7 +13,7 @@ interface Message {
 const ARTHUR_DISCLAIMER =
   'Disclaimer: Arthur AI uses Groq and answers using your PocketFi profile only. This is not legal, tax, or investment advice.'
 
-export const ArthurAIPage: React.FC = () => {
+export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = ({ theme = 'dark' }) => {
   const [profile, setProfile] = useState<any>(null)
   const [messages, setMessages] = useState<Message[]>([
     {

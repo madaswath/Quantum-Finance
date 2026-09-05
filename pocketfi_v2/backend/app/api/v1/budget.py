@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, extract
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.entitlements import check_budget_upsert_allowed, require_feature
+from app.models.user import Profile
 from app.models.finance import Budget, RecurringEntry, CustomCategory, TaxonomyOverride, BudgetRule, Transaction, Account
 from app.schemas.finance import (
     BudgetBase, BudgetResponse,
@@ -16,6 +18,38 @@ from app.schemas.finance import (
 )
 
 router = APIRouter(prefix="/budget", tags=["Budgeting & Advanced Rules"])
+
+AUTO_ALLOCATE_PLAN = [
+    ("Food & Dining", "needs", 0.30),
+    ("Groceries & Essentials", "needs", 0.25),
+    ("Household & Utilities", "needs", 0.45),
+    ("Travel & Transport", "needs", 0.15),
+    ("Health & Medical", "needs", 0.10),
+    ("Education & Learning", "needs", 0.08),
+    ("Entertainment & Social", "wants", 0.35),
+    ("Shopping & Personal", "wants", 0.35),
+    ("Bills & Subscriptions", "wants", 0.30),
+    ("Investments & Savings", "invest", 1.0),
+    ("Miscellaneous", "fixed", 15000.0),
+]
+
+
+def _auto_allocate_amounts(monthly_income: float) -> list[tuple[str, float]]:
+    needs = monthly_income * 0.50
+    wants = monthly_income * 0.30
+    invest_surplus = monthly_income * 0.20
+    rows: list[tuple[str, float]] = []
+    for category, bucket, weight in AUTO_ALLOCATE_PLAN:
+        if bucket == "needs":
+            amount = round(needs * weight, 2)
+        elif bucket == "wants":
+            amount = round(wants * weight, 2)
+        elif bucket == "invest":
+            amount = round(invest_surplus * weight, 2)
+        else:
+            amount = float(weight)
+        rows.append((category, amount))
+    return rows
 
 # --- Main Category Budgets ---
 @router.get("", response_model=List[BudgetResponse])
@@ -63,6 +97,7 @@ def upsert_budget(
     if budget:
         budget.allocated_amount = payload.allocated_amount
     else:
+        check_budget_upsert_allowed(db, user_id, payload.category)
         budget = Budget(
             user_id=user_id,
             category=payload.category,
@@ -94,12 +129,64 @@ def delete_budget(
     db.commit()
     return {"message": "Budget limit deleted", "status": "success"}
 
+
+@router.post("/auto-allocate")
+def auto_allocate_budgets(
+    monthly_income: Optional[float] = Query(None, ge=0.0),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user_id = current_user["user_id"]
+    require_feature(
+        db,
+        user_id,
+        "budget_auto_allocate",
+        message="50/30/20 Auto-Allocate is available with PocketFi Wealth.",
+    )
+
+    income = monthly_income
+    if income is None:
+        profile = db.query(Profile).filter(Profile.user_id == user_id).first()
+        income = float(profile.monthly_take_home or 0) if profile else 0.0
+    if income <= 0:
+        raise HTTPException(status_code=400, detail="Monthly take-home salary is required for auto-allocation.")
+
+    updated: list[BudgetResponse] = []
+    for category, amount in _auto_allocate_amounts(income):
+        budget = db.query(Budget).filter(Budget.user_id == user_id, Budget.category == category).first()
+        if budget:
+            budget.allocated_amount = amount
+        else:
+            check_budget_upsert_allowed(db, user_id, category)
+            budget = Budget(user_id=user_id, category=category, allocated_amount=amount)
+            db.add(budget)
+        db.flush()
+        updated.append(
+            BudgetResponse(
+                id=budget.id,
+                user_id=budget.user_id,
+                category=budget.category,
+                allocated_amount=float(budget.allocated_amount),
+                spent_amount=0.0,
+                created_at=budget.created_at,
+            )
+        )
+    db.commit()
+    return {"status": "ok", "budgets": updated, "count": len(updated)}
+
 # --- 50/30/20 Smart Budget Suggestions ---
 @router.get("/suggestions", response_model=BudgetSuggestionResponse)
 def get_budget_suggestions(
     monthly_income: float = Query(350000.0, ge=0.0),
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
+    require_feature(
+        db,
+        current_user["user_id"],
+        "budget_auto_allocate",
+        message="Budget suggestions require PocketFi Wealth.",
+    )
     needs = round(monthly_income * 0.50, 2)
     wants = round(monthly_income * 0.30, 2)
     savings = round(monthly_income * 0.20, 2)

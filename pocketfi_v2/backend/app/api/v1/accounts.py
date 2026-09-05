@@ -6,6 +6,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.entitlements import check_numeric_limit
 from app.models.finance import Account, Transaction, Asset, Liability
 from app.schemas.finance import AccountResponse
 from app.services.portfolio_aggregation_service import (
@@ -443,6 +444,16 @@ def create_account(
     raw_name = str(payload.get("name") or "").strip()
     if not raw_name:
         raise HTTPException(status_code=400, detail="Account name is required.")
+
+    acc_type = str(payload.get("type") or "bank").lower()
+    existing_accounts = db.query(Account).filter(Account.user_id == user_id).all()
+    check_numeric_limit(db, user_id, "accounts", len(existing_accounts))
+    if acc_type == "credit_card":
+        cc_count = sum(1 for a in existing_accounts if a.type == "credit_card")
+        check_numeric_limit(db, user_id, "credit_cards", cc_count)
+    if acc_type in {"cash", "wallet"}:
+        wallet_count = sum(1 for a in existing_accounts if a.type in {"cash", "wallet"})
+        check_numeric_limit(db, user_id, "wallets", wallet_count)
 
     clear_orphan_holdings_for_account_name(db, user_id, raw_name)
 

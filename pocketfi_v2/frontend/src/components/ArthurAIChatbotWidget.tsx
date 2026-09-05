@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Bot, Send, Sparkles, User, X } from 'lucide-react'
+import { Bot, Send, Sparkles, User, X, Lock } from 'lucide-react'
 import { chatArthurAI, fetchCurrentProfile } from '../services/api'
 import { ThemePreset } from '../types'
 import { cn } from '../utils/cn'
 import { FormattedMarkdown } from './FormattedMarkdown'
+import { usePremiumAccess } from '../core/billing/usePremiumAccess'
+import { openUpgradeModal } from './billing/BillingShell'
 
 interface Message {
   id: string
@@ -20,6 +22,9 @@ const WELCOME_MESSAGE =
 
 export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme = 'dark' }) => {
   const isLight = theme === 'light'
+  const { isPremium, billing } = usePremiumAccess()
+  const arthurMeter = (billing.entitlements?.meters as Record<string, { used?: number; limit?: number | null }> | undefined)?.arthur_ai
+  const arthurLocked = !isPremium && arthurMeter?.limit != null && (arthurMeter.used ?? 0) >= arthurMeter.limit
   const [isOpen, setIsOpen] = useState(false)
   const [prompt, setPrompt] = useState('')
   const [sending, setSending] = useState(false)
@@ -50,6 +55,10 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
 
   const handleSendPrompt = async (textToSend: string) => {
     if (!textToSend.trim() || sending) return
+    if (arthurLocked) {
+      openUpgradeModal()
+      return
+    }
 
     const userMsg: Message = {
       id: Date.now().toString(),
@@ -125,6 +134,9 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
                 <p className="arthur-chat-subtitle text-[11px] font-mono">
                   {(userProfile as any)?.name ? `${(userProfile as any).name} · ` : ''}
                   Inflow ₹{monthlyInflow.toLocaleString('en-IN')}/mo
+                  {!isPremium && arthurMeter?.limit != null
+                    ? ` · ${arthurMeter.used ?? 0}/${arthurMeter.limit} chats`
+                    : ''}
                 </p>
               </div>
             </div>
@@ -180,13 +192,26 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
               <button
                 key={idx}
                 onClick={() => handleSendPrompt(qp)}
-                className="arthur-chat-prompt-chip px-2.5 py-1 rounded-full text-[10px] border transition-all whitespace-nowrap"
+                disabled={arthurLocked}
+                className="arthur-chat-prompt-chip px-2.5 py-1 rounded-full text-[10px] border transition-all whitespace-nowrap disabled:opacity-40"
               >
                 {qp}
               </button>
             ))}
           </div>
 
+          {arthurLocked ? (
+            <div className="arthur-chat-input-row p-3 border-t">
+              <button
+                type="button"
+                onClick={openUpgradeModal}
+                className="w-full rounded-xl border border-purple-500/30 bg-purple-500/10 px-3 py-3 text-xs font-bold text-purple-200 flex items-center justify-center gap-2"
+              >
+                <Lock className="w-4 h-4" />
+                Monthly Arthur limit reached — upgrade for 100+ chats
+              </button>
+            </div>
+          ) : (
           <form onSubmit={handleSubmit} className="arthur-chat-input-row p-3 border-t flex gap-2">
             <p className="sr-only">{ARTHUR_DISCLAIMER}</p>
             <input
@@ -204,6 +229,7 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
               <Send className="w-4 h-4" />
             </button>
           </form>
+          )}
         </div>
       )}
 

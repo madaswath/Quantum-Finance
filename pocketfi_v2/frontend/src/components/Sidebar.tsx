@@ -1,15 +1,18 @@
 import React from 'react'
-import { 
-  LayoutDashboard, 
-  PieChart, 
-  ArrowUpDown, 
-  Sliders, 
-  Target, 
-  Settings, 
-  ShieldCheck, 
+import {
+  LayoutDashboard,
+  PieChart,
+  ArrowUpDown,
+  Sliders,
+  Target,
+  Settings,
+  ShieldCheck,
+  Lock,
+  type LucideIcon,
 } from 'lucide-react'
 import { UserProfile } from '../types'
 import { PocketFiLogo, PocketFiLogoMark } from './PocketFiLogo'
+import { useIsPremium } from '../core/billing/usePremiumAccess'
 
 interface SidebarProps {
   currentPath: string
@@ -18,23 +21,32 @@ interface SidebarProps {
   collapsed?: boolean
 }
 
+type NavItem = {
+  label: string
+  path: string
+  icon: LucideIcon
+  adminOnly?: boolean
+  wealthSections?: boolean
+}
+
 export const Sidebar: React.FC<SidebarProps> = ({
   currentPath,
   navigate,
   profile,
   collapsed = false,
 }) => {
-  const navItems = [
+  const isAdmin = profile?.is_admin || false
+  const isPremium = useIsPremium()
+
+  const navItems: NavItem[] = [
     { label: 'Overview', path: '/overview', icon: LayoutDashboard },
-    { label: 'Portfolio & Debt', path: '/assets', icon: PieChart },
+    { label: 'Portfolio & Debt', path: '/assets', icon: PieChart, wealthSections: true },
     { label: 'Transaction Ledger', path: '/ledger', icon: ArrowUpDown },
     { label: 'Budgeting & Rules', path: '/budget', icon: Sliders },
-    { label: 'Goals & FIRE', path: '/goals', icon: Target },
+    { label: 'Goals & FIRE', path: '/goals', icon: Target, wealthSections: true },
     { label: 'Admin Console', path: '/admin', icon: ShieldCheck, adminOnly: true },
     { label: 'System Settings', path: '/settings', icon: Settings },
   ]
-
-  const isAdmin = profile?.is_admin || false
 
   return (
     <aside
@@ -73,7 +85,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
             >
               <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-cyanAccent' : 'group-hover:text-cyanAccent transition-colors'}`} />
-              {!collapsed && <span>{item.label}</span>}
+              {!collapsed && (
+                <span className="flex items-center gap-1.5">
+                  {item.label}
+                  {!isPremium && item.wealthSections && (
+                    <Lock className="w-3 h-3 text-amber-400/80" aria-hidden />
+                  )}
+                </span>
+              )}
             </button>
           )
         })}

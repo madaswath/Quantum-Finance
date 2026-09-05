@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { GlassCard } from '../components/GlassCard'
-import { Moon, Sun, Palette, Repeat, Tag, ShieldAlert, Plus, Trash2, CheckCircle2, User, Building, Briefcase, Calendar, DollarSign, Loader2, ChevronRight, LifeBuoy, Send, MessageSquare, LayoutGrid, Maximize2, Edit2, X } from 'lucide-react'
+import { Moon, Sun, Palette, Repeat, Tag, ShieldAlert, Plus, Trash2, CheckCircle2, User, Building, Briefcase, Calendar, DollarSign, Loader2, ChevronRight, LifeBuoy, Send, MessageSquare, LayoutGrid, Maximize2, Edit2, X, Download, Crown } from 'lucide-react'
 import { ThemePreset, DensityMode, UserProfile } from '../types'
 import { GroupedSelectOptions } from '../components/TaxonomySelectOptions'
 import {
@@ -22,7 +22,13 @@ import {
   createSupportTicket, fetchUserTickets,
   suspendUserAccount, deleteUserAccount,
   fetchAccounts,
+  exportAccountData, fetchBillingStatus, fetchBillingPlans, upgradeBillingPlan, redeemBillingPromo,
+  changeBillingPlan, cancelBillingSubscription, reactivateBillingSubscription, createBillingCheckout,
 } from '../services/api'
+import { launchRazorpayCheckout } from '../utils/razorpayCheckout'
+import { UsageMeter } from '../components/billing/UsageMeter'
+import { QuotaGate } from '../components/billing/PremiumGate'
+import { openUpgradeModal } from '../components/billing/BillingShell'
 import {
   buildMergedExpenseTaxonomy,
   buildMergedIncomeTaxonomy,
@@ -41,7 +47,8 @@ interface SettingsPageProps {
   onProfileSaved?: (updated: UserProfile) => void
 }
 
-type SettingsTab = 'profile' | 'appearance' | 'recurring' | 'categories' | 'rules' | 'feedback'
+type SettingsTab = 'profile' | 'wealth' | 'appearance' | 'recurring' | 'categories' | 'rules' | 'feedback'
+type WealthSubTab = 'overview' | 'plans' | 'subscription'
 
 const CUSTOM_MAIN_KEY = '__custom_main__'
 
@@ -56,10 +63,69 @@ const navButtonClass = (active: boolean) =>
       : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
   }`
 
+const wealthSubTabClass = (active: boolean) =>
+  `px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+    active
+      ? 'bg-primary text-primary-foreground shadow-sm'
+      : 'text-[#86868b] hover:text-white hover:bg-white/[0.05] border border-transparent'
+  }`
+
 const defaultDueDate = () => {
   const d = new Date()
   d.setDate(d.getDate() + 7)
   return d.toISOString().split('T')[0]
+}
+
+type BillingPlan = {
+  id: string
+  name: string
+  price_inr: number
+  cycle: string | null
+  badge?: string
+  limited?: boolean
+}
+
+const UPGRADE_PLAN_IDS = ['wealth_monthly', 'wealth_quarterly', 'wealth_annual', 'founder_annual'] as const
+
+const PLAN_BUTTON_STYLES: Record<string, string> = {
+  wealth_monthly: 'border-white/10 hover:border-white/20 hover:bg-white/[0.03]',
+  wealth_quarterly: 'border-white/10 hover:border-white/20 hover:bg-white/[0.03]',
+  wealth_annual: 'border-primary/30 hover:border-primary/50 hover:bg-primary/[0.04]',
+  founder_annual: 'border-amber-500/25 hover:border-amber-500/40 hover:bg-amber-500/[0.04]',
+}
+
+const formatPlanPrice = (price: number, cycle: string | null) => {
+  if (cycle === 'monthly') return `₹${price.toLocaleString('en-IN')}/mo`
+  if (cycle === 'quarterly') return `₹${price.toLocaleString('en-IN')}/qtr`
+  if (cycle === 'annual') return `₹${price.toLocaleString('en-IN')}/yr`
+  if (cycle === 'lifetime') return `₹${price.toLocaleString('en-IN')} once`
+  return `₹${price.toLocaleString('en-IN')}`
+}
+
+const planCycleLabel = (cycle: string | null) => {
+  if (cycle === 'monthly') return 'Monthly'
+  if (cycle === 'quarterly') return 'Quarterly'
+  if (cycle === 'semiannual') return 'Half-year'
+  if (cycle === 'annual') return 'Yearly'
+  if (cycle === 'lifetime') return 'Lifetime'
+  return 'Plan'
+}
+
+const formatInrAmount = (amount: number) => `₹${Math.round(amount).toLocaleString('en-IN')}`
+
+const formatShortDate = (iso: string | null | undefined) => {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+const currentPlanPresentation = (tier: string, founderMember?: boolean) => {
+  if (founderMember) {
+    return { label: 'Founding Member', chip: 'border-amber-500/35 text-amber-600 dark:text-amber-300 bg-amber-500/[0.06]' }
+  }
+  if (tier === 'wealth') {
+    return { label: 'PocketFi Wealth', chip: 'border-primary/35 text-primary bg-primary/[0.06]' }
+  }
+  return { label: 'Free', chip: 'border-white/15 text-slate-500 dark:text-slate-400 bg-white/[0.03]' }
 }
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
@@ -70,6 +136,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onProfileSaved,
 }) => {
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile')
+  const [wealthSubTab, setWealthSubTab] = useState<WealthSubTab>('overview')
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -79,6 +146,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [monthlyTakeHome, setMonthlyTakeHome] = useState('350000')
   const [savingProfile, setSavingProfile] = useState(false)
   const [profileSuccessMsg, setProfileSuccessMsg] = useState('')
+  const [billingStatus, setBillingStatus] = useState<any>(null)
+  const [billingPlans, setBillingPlans] = useState<BillingPlan[]>([])
+  const [billingMsg, setBillingMsg] = useState('')
+  const [billingError, setBillingError] = useState('')
+  const [promoCode, setPromoCode] = useState('')
+  const [upgradingPlanId, setUpgradingPlanId] = useState<string | null>(null)
+  const [changingPlanId, setChangingPlanId] = useState<string | null>(null)
+  const [cancellingSubscription, setCancellingSubscription] = useState(false)
+  const [reactivatingSubscription, setReactivatingSubscription] = useState(false)
+  const [redeemingPromo, setRedeemingPromo] = useState(false)
+  const [exporting, setExporting] = useState(false)
 
   const [accounts, setAccounts] = useState<any[]>([])
   const [recurringList, setRecurringList] = useState<any[]>([])
@@ -210,6 +288,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       setUserTickets(tData || [])
       setAccounts(accData || [])
       setTaxonomyOverrides(taxOverrides || [])
+      fetchBillingStatus().then(setBillingStatus).catch(() => null)
+      fetchBillingPlans()
+        .then((data) => setBillingPlans(data?.plans || []))
+        .catch(() => null)
     } catch (e) {
       console.error(e)
     }
@@ -236,6 +318,199 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   useEffect(() => {
     setRuleCat('')
   }, [ruleType])
+
+  const upgradePlans = useMemo(
+    () =>
+      UPGRADE_PLAN_IDS.map((id) => billingPlans.find((plan) => plan.id === id)).filter(
+        (plan): plan is BillingPlan => Boolean(plan),
+      ),
+    [billingPlans],
+  )
+
+  const planPresentation = currentPlanPresentation(
+    billingStatus?.plan_tier || 'free',
+    billingStatus?.founder_member,
+  )
+
+  const billingManage = billingStatus?.manage
+  const isWealthPlan = billingStatus?.plan_tier === 'wealth'
+
+  const wealthSubTabs = useMemo(() => {
+    if (isWealthPlan) {
+      return [
+        { id: 'overview' as const, label: 'Overview' },
+        { id: 'subscription' as const, label: 'Subscription' },
+        { id: 'plans' as const, label: 'Change Plan' },
+      ]
+    }
+    return [
+      { id: 'overview' as const, label: 'Overview' },
+      { id: 'plans' as const, label: 'Plans & Promo' },
+    ]
+  }, [isWealthPlan])
+
+  useEffect(() => {
+    if (activeTab !== 'wealth') return
+    if (!wealthSubTabs.some((tab) => tab.id === wealthSubTab)) {
+      setWealthSubTab('overview')
+    }
+  }, [activeTab, wealthSubTab, wealthSubTabs])
+
+  const refreshBillingStatus = async () => {
+    const status = await fetchBillingStatus()
+    setBillingStatus(status)
+    return status
+  }
+
+  const startPaidCheckout = async (planId: string, founderCode?: string) => {
+    try {
+      const checkout = await createBillingCheckout(planId, founderCode)
+      if (checkout?.razorpay) {
+        await launchRazorpayCheckout(checkout.razorpay, checkout.txnid)
+        window.location.href = `/billing/success?txnid=${encodeURIComponent(checkout.txnid)}`
+        return
+      }
+      setBillingError('Checkout could not be started.')
+    } catch (err: any) {
+      if (err.response?.status === 503) {
+        const result = await upgradeBillingPlan(planId, founderCode)
+        await refreshBillingStatus()
+        setBillingMsg(result?.message || 'Plan activated (manual beta).')
+        return
+      }
+      setBillingError(err.response?.data?.detail || 'Checkout failed.')
+    }
+  }
+
+  const handleUpgradePlan = async (planId: string) => {
+    setBillingMsg('')
+    setBillingError('')
+    setUpgradingPlanId(planId)
+
+    const needsFounderCode = planId.startsWith('founder_')
+    let founderCode: string | undefined
+    if (needsFounderCode) {
+      const code = window.prompt('Enter your founding member code:')
+      if (!code) {
+        setUpgradingPlanId(null)
+        return
+      }
+      founderCode = code
+    }
+
+    try {
+      if (billingStatus?.payments_enabled) {
+        await startPaidCheckout(planId, founderCode)
+        return
+      }
+      const result = await upgradeBillingPlan(planId, founderCode)
+      await refreshBillingStatus()
+      setBillingMsg(result?.message || 'Plan activated.')
+    } catch (err: any) {
+      setBillingError(err.response?.data?.detail || 'Upgrade failed.')
+    } finally {
+      setUpgradingPlanId(null)
+    }
+  }
+
+  const handleRedeemPromo = async () => {
+    const code = promoCode.trim()
+    if (!code) {
+      setBillingError('Enter a promo code.')
+      return
+    }
+
+    setBillingMsg('')
+    setBillingError('')
+    setRedeemingPromo(true)
+    try {
+      const result = await redeemBillingPromo(code)
+      await refreshBillingStatus()
+      setPromoCode('')
+      setBillingMsg(result?.message || 'Promo applied — PocketFi Wealth is now active.')
+      const { refreshBilling } = await import('../core/billing/billingStore')
+      await refreshBilling()
+    } catch (err: any) {
+      setBillingError(err.response?.data?.detail || 'Promo code could not be applied.')
+    } finally {
+      setRedeemingPromo(false)
+    }
+  }
+
+  const handleChangePlan = async (planId: string, amountDue: number) => {
+    const confirmed = window.confirm(
+      `Upgrade this plan now?\n\nAmount due: ${formatInrAmount(amountDue)}\nUnused time on your current plan is credited automatically.`,
+    )
+    if (!confirmed) return
+
+    setBillingMsg('')
+    setBillingError('')
+    setChangingPlanId(planId)
+    try {
+      if (billingStatus?.payments_enabled) {
+        await startPaidCheckout(planId)
+        return
+      }
+      const result = await changeBillingPlan(planId)
+      await refreshBillingStatus()
+      setBillingMsg(result?.message || 'Plan updated.')
+    } catch (err: any) {
+      setBillingError(err.response?.data?.detail || 'Plan change failed.')
+    } finally {
+      setChangingPlanId(null)
+    }
+  }
+
+  const handleCancelSubscription = async () => {
+    const atPeriodEnd = window.confirm(
+      'Cancel at the end of your billing period? You keep PocketFi Wealth until then.\n\nClick Cancel on this dialog to choose immediate cancellation instead.',
+    )
+
+    let immediate = false
+    if (!atPeriodEnd) {
+      immediate = window.confirm('Cancel immediately and lose PocketFi Wealth access now?')
+      if (!immediate) return
+    }
+
+    setBillingMsg('')
+    setBillingError('')
+    setCancellingSubscription(true)
+    try {
+      const result = await cancelBillingSubscription(immediate)
+      await refreshBillingStatus()
+      setBillingMsg(result?.message || 'Subscription cancelled.')
+    } catch (err: any) {
+      setBillingError(err.response?.data?.detail || 'Could not cancel subscription.')
+    } finally {
+      setCancellingSubscription(false)
+    }
+  }
+
+  const handleReactivateSubscription = async () => {
+    setBillingMsg('')
+    setBillingError('')
+    setReactivatingSubscription(true)
+    try {
+      const result = await reactivateBillingSubscription()
+      await refreshBillingStatus()
+      setBillingMsg(result?.message || 'Subscription reactivated.')
+    } catch (err: any) {
+      setBillingError(err.response?.data?.detail || 'Could not reactivate subscription.')
+    } finally {
+      setReactivatingSubscription(false)
+    }
+  }
+
+  const handleExportData = async () => {
+    setExporting(true)
+    try {
+      await exportAccountData()
+    } catch (err: any) {
+      alert(err.response?.data?.detail || 'Export failed.')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -820,6 +1095,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   const settingsTabs: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
     { id: 'profile', label: 'Profile & Inflow', icon: User },
+    { id: 'wealth', label: 'PocketFi Wealth', icon: Crown },
     { id: 'appearance', label: 'Theme & Appearance', icon: Palette },
     { id: 'recurring', label: 'Recurring Entries', icon: Repeat },
     { id: 'categories', label: 'Custom Categories', icon: Tag },
@@ -907,10 +1183,22 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   </div>
                 </div>
               </div>
-              <div className="pt-2 flex justify-end">
-                <button type="submit" disabled={savingProfile} className="px-6 py-2.5 rounded-xl bg-cyanAccent text-black text-sm font-bold hover:bg-cyan-300 transition-all shadow-lg flex items-center gap-2">
+              <div className="pt-2 flex flex-wrap items-center justify-end gap-2">
+                <QuotaGate feature="exports">
+                  <button
+                    type="button"
+                    disabled={exporting}
+                    onClick={handleExportData}
+                    title="Download profile, accounts, transactions, goals, and budgets as JSON"
+                    className="px-4 py-2 rounded-xl border border-white/10 bg-white/[0.03] text-xs font-semibold text-slate-300 hover:bg-white/[0.06] hover:text-white transition-all flex items-center gap-1.5 disabled:opacity-60"
+                  >
+                    {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                    <span>{exporting ? 'Exporting…' : 'Export JSON'}</span>
+                  </button>
+                </QuotaGate>
+                <button type="submit" disabled={savingProfile} className="px-5 py-2 rounded-xl bg-cyanAccent text-black text-sm font-bold hover:bg-cyan-300 transition-all flex items-center gap-2 disabled:opacity-60">
                   {savingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                  <span>{savingProfile ? 'Saving Profile...' : 'Save Profile & Auto-Sync Budget Caps'}</span>
+                  <span>{savingProfile ? 'Saving…' : 'Save Profile'}</span>
                 </button>
               </div>
             </form>
@@ -933,6 +1221,288 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 </div>
               </div>
             </div>
+          </GlassCard>
+        )}
+
+        {activeTab === 'wealth' && (
+          <GlassCard elevated>
+            <div className="border-b border-white/10 pb-4 mb-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-bold text-white flex items-center gap-2">
+                    <Crown className="w-5 h-5 text-primary" />
+                    <span>PocketFi Wealth</span>
+                  </h3>
+                  <p className="text-xs text-[#86868b] mt-1">
+                    Plan status, usage limits, upgrades, and subscription management
+                  </p>
+                </div>
+                <span className={`inline-flex items-center rounded-md border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${planPresentation.chip}`}>
+                  {planPresentation.label}
+                </span>
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                {wealthSubTabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setWealthSubTab(tab.id)}
+                    className={wealthSubTabClass(wealthSubTab === tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {wealthSubTab === 'overview' && (
+              <div className="space-y-4 text-xs">
+                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-[#86868b]">
+                    <span>
+                      Plan: <span className="font-semibold text-white capitalize">{billingStatus?.plan_tier || 'free'}</span>
+                      {billingStatus?.subscription?.billing_cycle && (
+                        <span className="ml-1 capitalize">· {billingStatus.subscription.billing_cycle.replace('_', ' ')}</span>
+                      )}
+                    </span>
+                    <span>
+                      Arthur {billingStatus?.entitlements?.usage?.arthur_messages_per_month ?? 0}/
+                      {billingStatus?.entitlements?.limits?.arthur_messages_per_month ?? 5} this month
+                    </span>
+                  </div>
+
+                  {isWealthPlan && billingManage?.subscription && (
+                    <p className="text-[11px] text-[#86868b]">
+                      {billingManage.subscription.cancelled_at_period_end ? (
+                        <>
+                          Subscription ends on{' '}
+                          <span className="font-semibold text-amber-600 dark:text-amber-300">
+                            {formatShortDate(billingManage.subscription.current_period_end)}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          Next renewal on{' '}
+                          <span className="font-semibold text-white">
+                            {formatShortDate(billingManage.subscription.current_period_end)}
+                          </span>
+                          {billingManage.subscription.remaining_days != null && (
+                            <span> · {billingManage.subscription.remaining_days} days left</span>
+                          )}
+                        </>
+                      )}
+                    </p>
+                  )}
+
+                  {!isWealthPlan && billingStatus?.entitlements?.meters && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-white/10 p-3">
+                      <UsageMeter
+                        label="Accounts"
+                        used={billingStatus.entitlements.resources?.accounts?.used ?? 0}
+                        limit={billingStatus.entitlements.resources?.accounts?.limit}
+                      />
+                      <UsageMeter
+                        label="Goals"
+                        used={billingStatus.entitlements.resources?.goals?.used ?? 0}
+                        limit={billingStatus.entitlements.resources?.goals?.limit}
+                      />
+                      <UsageMeter
+                        label="Arthur"
+                        used={billingStatus.entitlements.meters?.arthur_ai?.used ?? 0}
+                        limit={billingStatus.entitlements.meters?.arthur_ai?.limit}
+                      />
+                      <UsageMeter
+                        label="CSV imports"
+                        used={billingStatus.entitlements.meters?.csv_import?.used ?? 0}
+                        limit={billingStatus.entitlements.meters?.csv_import?.limit}
+                      />
+                    </div>
+                  )}
+
+                  {!isWealthPlan && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setWealthSubTab('plans')}
+                        className="rounded-lg border border-primary/30 bg-primary/[0.06] px-3 py-2 text-[11px] font-bold text-primary hover:bg-primary/[0.1]"
+                      >
+                        View Plans & Promo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={openUpgradeModal}
+                        className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] font-bold text-white hover:bg-white/[0.08]"
+                      >
+                        Quick Upgrade
+                      </button>
+                    </div>
+                  )}
+
+                  {isWealthPlan && billingManage?.can_manage && (
+                    <button
+                      type="button"
+                      onClick={() => setWealthSubTab('subscription')}
+                      className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] font-bold text-white hover:bg-white/[0.08]"
+                    >
+                      Manage Subscription
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {wealthSubTab === 'plans' && (
+              <div className="space-y-4 text-xs">
+                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-4">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-[#86868b] mb-3">
+                      {isWealthPlan ? 'Switch billing cycle' : 'Choose a Wealth plan'}
+                    </p>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                      {(isWealthPlan ? billingManage?.upgrade_options || [] : upgradePlans).map((plan: any) => {
+                        const planId = isWealthPlan ? plan.plan_id : plan.id
+                        const cycle = isWealthPlan ? plan.cycle : plan.cycle
+                        const priceLabel = isWealthPlan
+                          ? `Pay ${formatInrAmount(plan.amount_due_inr)}`
+                          : formatPlanPrice(plan.price_inr, plan.cycle)
+                        const isChanging = isWealthPlan ? changingPlanId === planId : upgradingPlanId === planId
+
+                        return (
+                          <button
+                            key={planId}
+                            type="button"
+                            disabled={Boolean(isWealthPlan ? changingPlanId : upgradingPlanId)}
+                            onClick={() =>
+                              isWealthPlan
+                                ? handleChangePlan(planId, plan.amount_due_inr)
+                                : handleUpgradePlan(planId)
+                            }
+                            className={`rounded-lg border px-2.5 py-2 text-left transition-colors disabled:opacity-60 ${
+                              PLAN_BUTTON_STYLES[planId] || 'border-white/10 hover:bg-white/[0.03]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[10px] font-bold text-white">{planCycleLabel(cycle)}</span>
+                              {!isWealthPlan && plan.badge && (
+                                <span className="text-[8px] font-bold uppercase text-primary">Best</span>
+                              )}
+                              {!isWealthPlan && plan.limited && (
+                                <span className="text-[8px] font-bold uppercase text-amber-600 dark:text-amber-400">Ltd</span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-[11px] font-bold text-white">{priceLabel}</p>
+                            {isWealthPlan && plan.credit_inr > 0 && (
+                              <p className="text-[9px] text-[#86868b]">−{formatInrAmount(plan.credit_inr)} credit</p>
+                            )}
+                            {isChanging && (
+                              <p className="mt-0.5 flex items-center gap-1 text-[9px] text-[#86868b]">
+                                <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                                {isWealthPlan ? 'Updating…' : 'Activating…'}
+                              </p>
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  {!isWealthPlan && (
+                    <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-4">
+                      <input
+                        type="text"
+                        value={promoCode}
+                        onChange={(e) => setPromoCode(e.target.value)}
+                        placeholder="Promo code (e.g. pocketfi100)"
+                        className="min-w-0 flex-1 h-9 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-xs text-white placeholder:text-[#86868b]"
+                      />
+                      <button
+                        type="button"
+                        disabled={redeemingPromo}
+                        onClick={handleRedeemPromo}
+                        className="h-9 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-[11px] font-bold text-white hover:bg-white/[0.08] disabled:opacity-60"
+                      >
+                        {redeemingPromo ? 'Applying…' : 'Apply Promo'}
+                      </button>
+                    </div>
+                  )}
+
+                  {billingMsg && <p className="text-[11px] text-emerald-600 dark:text-emerald-300">{billingMsg}</p>}
+                  {billingError && <p className="text-[11px] text-rose-600 dark:text-rose-300">{billingError}</p>}
+                  {billingStatus?.payments_enabled && (
+                    <p className="text-[10px] text-[#86868b]">Secure checkout powered by Razorpay. Prices are verified on the server.</p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {wealthSubTab === 'subscription' && isWealthPlan && (
+              <div className="space-y-4 text-xs">
+                {billingManage?.can_manage ? (
+                  <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[11px] text-[#86868b]">
+                        {billingManage.subscription?.cancelled_at_period_end ? (
+                          <>
+                            Cancels on{' '}
+                            <span className="font-semibold text-amber-600 dark:text-amber-300">
+                              {formatShortDate(billingManage.subscription?.current_period_end)}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            Renews{' '}
+                            <span className="font-semibold text-white">
+                              {formatShortDate(billingManage.subscription?.current_period_end)}
+                            </span>
+                            {billingManage.subscription?.remaining_days != null && (
+                              <span> · {billingManage.subscription.remaining_days} days left</span>
+                            )}
+                          </>
+                        )}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {billingManage.can_reactivate && (
+                          <button
+                            type="button"
+                            disabled={reactivatingSubscription}
+                            onClick={handleReactivateSubscription}
+                            className="h-8 rounded-md border border-primary/30 px-3 text-[11px] font-bold text-primary hover:bg-primary/[0.06] disabled:opacity-60"
+                          >
+                            {reactivatingSubscription ? 'Saving…' : 'Keep plan'}
+                          </button>
+                        )}
+                        {billingManage.can_cancel && (
+                          <button
+                            type="button"
+                            disabled={cancellingSubscription}
+                            onClick={handleCancelSubscription}
+                            className="h-8 rounded-md border border-rose-500/30 px-3 text-[11px] font-bold text-rose-600 dark:text-rose-300 hover:bg-rose-500/[0.06] disabled:opacity-60"
+                          >
+                            {cancellingSubscription ? 'Cancelling…' : 'Cancel plan'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {billingManage.credit_inr > 0 && (
+                      <p className="text-[11px] text-[#86868b]">
+                        Unused time credit: <span className="font-semibold text-white">{formatInrAmount(billingManage.credit_inr)}</span>
+                      </p>
+                    )}
+
+                    <p className="text-[11px] text-[#86868b]">
+                      To switch billing cycles, open the <button type="button" onClick={() => setWealthSubTab('plans')} className="font-bold text-primary hover:underline">Change Plan</button> tab.
+                    </p>
+
+                    {billingMsg && <p className="text-[11px] text-emerald-600 dark:text-emerald-300">{billingMsg}</p>}
+                    {billingError && <p className="text-[11px] text-rose-600 dark:text-rose-300">{billingError}</p>}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-[#86868b]">Subscription management is not available for this account.</p>
+                )}
+              </div>
+            )}
           </GlassCard>
         )}
 

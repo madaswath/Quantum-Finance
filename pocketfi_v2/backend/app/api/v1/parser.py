@@ -9,6 +9,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.entitlements import consume_usage_quota
 from app.models.finance import Account, Transaction, Asset, Liability, Notification
 from app.schemas.finance import SMSParseRequest, SMSParseResponse
 from app.services.parser_service import (
@@ -312,6 +313,7 @@ def csv_commit(
     db: Session = Depends(get_db)
 ):
     user_id = current_user["user_id"]
+    consume_usage_quota(db, user_id, "csv_imports_per_month")
     account_resolutions = payload.get("account_resolutions", {})
     transactions_to_import = payload.get("transactions", [])
 

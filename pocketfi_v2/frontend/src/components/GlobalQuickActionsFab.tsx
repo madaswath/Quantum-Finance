@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
-import { Plus, Upload, Sparkles, Layers, Target } from 'lucide-react'
+import { Plus, Upload, Sparkles, Layers, Target, Lock } from 'lucide-react'
 import { dispatchQuickAction, QuickAction } from '../utils/quickActions'
+import { openUpgradeModal } from './billing/BillingShell'
+import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 
 interface GlobalQuickActionsFabProps {
   navigate: (path: string) => void
@@ -29,8 +31,16 @@ const menuBtnClass =
 
 export const GlobalQuickActionsFab: React.FC<GlobalQuickActionsFabProps> = ({ navigate, currentPath }) => {
   const [open, setOpen] = useState(false)
+  const { isPremium, billing } = usePremiumAccess()
+  const csvMeter = (billing.entitlements?.meters as Record<string, { used?: number; limit?: number | null }> | undefined)?.csv_import
+  const csvLocked = !isPremium && csvMeter?.limit != null && (csvMeter.used ?? 0) >= csvMeter.limit
 
   const run = (item: MenuItem) => {
+    if (item.id === 'import-csv' && csvLocked) {
+      openUpgradeModal()
+      setOpen(false)
+      return
+    }
     dispatchQuickAction(item.id)
     if (currentPath !== item.path) {
       navigate(item.path)
@@ -47,10 +57,10 @@ export const GlobalQuickActionsFab: React.FC<GlobalQuickActionsFabProps> = ({ na
               key={item.id}
               type="button"
               onClick={() => run(item)}
-              className={menuBtnClass}
+              className={`${menuBtnClass} ${item.id === 'import-csv' && csvLocked ? 'opacity-80' : ''}`}
             >
-              {item.icon}
-              <span>{item.label}</span>
+              {item.id === 'import-csv' && csvLocked ? <Lock className="w-4 h-4" /> : item.icon}
+              <span>{item.label}{item.id === 'import-csv' && csvLocked ? ' (Wealth)' : ''}</span>
             </button>
           ))}
         </div>

@@ -2,6 +2,7 @@
 """Drop and recreate all PocketFi v2 tables from SQLAlchemy models."""
 import os
 import sys
+import subprocess
 from urllib.parse import urlparse
 
 BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "backend"))
@@ -44,8 +45,7 @@ def main() -> None:
 
     from sqlalchemy import create_engine
     from app.core.database import Base  # noqa: E402
-    from app.models import user as _user_models  # noqa: F401, E402
-    from app.models import finance as _finance_models  # noqa: F401, E402
+    import app.models  # noqa: F401, E402
 
     from sqlalchemy import text
 
@@ -60,6 +60,15 @@ def main() -> None:
 
     print("   Creating all tables from models...")
     Base.metadata.create_all(bind=engine)
+
+    print("   Stamping Alembic head...")
+    env = os.environ.copy()
+    subprocess.run(
+        [sys.executable, "-m", "alembic", "stamp", "head"],
+        cwd=BACKEND_DIR,
+        check=True,
+        env=env,
+    )
 
     print("✅ Database reset complete — empty fresh schema.")
     print("")

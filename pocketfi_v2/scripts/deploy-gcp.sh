@@ -8,8 +8,8 @@
 
 set -euo pipefail
 
-GCP_HOST="${GCP_HOST:?Set GCP_HOST to your VM external IP}"
-GCP_USER="${GCP_USER:-ubuntu}"
+GCP_HOST="${GCP_HOST:?Set GCP_HOST to your VM external IP (e.g. 8.234.71.117)}"
+GCP_USER="${GCP_USER:-$USER}"
 BRANCH="${BRANCH:-feature/pocketfi-v2}"
 REPO_DIR="${REPO_DIR:-~/Quantum-Finance}"
 SSH_KEY="${SSH_KEY:-}"
@@ -40,4 +40,4 @@ docker compose up -d --build
 docker compose ps
 EOF
 
-echo "==> Done. App: http://${GCP_HOST}:3000"
+echo "==> Done. Production: https://pocketfi.in  (direct IP: http://${GCP_HOST}:3000)"

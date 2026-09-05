@@ -1,40 +1,53 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.models.user import Profile
-from app.schemas.finance import ArthurAIChatRequest, ArthurAIChatResponse
+from app.core.entitlements import consume_usage_quota, get_entitlements_summary
+from app.models.user import Profile, UserSubscription
+from app.services.admin_billing_service import log_ai_usage
 from app.services.arthur_context_service import ARTHUR_DISCLAIMER, build_user_context
 from app.services.llm_service import get_arthur_ai_response
 
 router = APIRouter(prefix="/ai", tags=["Arthur AI Fiduciary Advisor"])
 
 
-@router.post("/arthur-chat", response_model=ArthurAIChatResponse)
+class FounderUpgradeRequest(BaseModel):
+    founder_code: str | None = None
+
+
+@router.post("/arthur-chat")
 async def arthur_chat(
-    payload: ArthurAIChatRequest,
+    payload: dict,
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """
-    Arthur AI chat powered by Groq.
-    Context is loaded ONLY for the authenticated user (JWT / session token).
-    """
     user_id = current_user["user_id"]
-    user_text = (payload.prompt or payload.user_message or "").strip()
+    user_text = (payload.get("prompt") or payload.get("user_message") or "").strip()
     if not user_text:
         raise HTTPException(status_code=400, detail="Message cannot be empty.")
 
-    # Ensure profile exists for this authenticated user only
     prof = db.query(Profile).filter(Profile.user_id == user_id).first()
     if not prof:
         raise HTTPException(status_code=404, detail="User profile not found.")
 
+    usage = consume_usage_quota(db, user_id, "arthur_messages_per_month")
     user_context = build_user_context(db, user_id)
     result = await get_arthur_ai_response(user_text, user_context)
+
+    token_usage = result.get("usage") or {}
+    if token_usage.get("total_tokens"):
+        log_ai_usage(
+            db,
+            user_id=user_id,
+            scope="arthur_user",
+            model=result.get("model"),
+            prompt_tokens=int(token_usage.get("prompt_tokens") or 0),
+            completion_tokens=int(token_usage.get("completion_tokens") or 0),
+        )
 
     reply_text = result.get("response") or result.get("reply") or ""
     if not reply_text.strip():
@@ -47,4 +60,5 @@ async def arthur_chat(
         "reply": reply_text,
         "response": reply_text,
         "timestamp": datetime.now(),
+        "usage": usage,
     }

@@ -159,3 +159,27 @@ class Notification(Base):
     transaction_id = Column(UUID(as_uuid=True), ForeignKey("transactions.id", ondelete="CASCADE"), nullable=True)
     status = Column(String, nullable=False, default="pending")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class NetWorthSnapshot(Base):
+    __tablename__ = "net_worth_snapshots"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String, nullable=False, index=True)
+    snapshot_date = Column(Date, nullable=False)
+    total_assets = Column(Numeric(15, 2), nullable=False, default=0.00)
+    total_liabilities = Column(Numeric(15, 2), nullable=False, default=0.00)
+    net_worth = Column(Numeric(15, 2), nullable=False, default=0.00)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class UsageCounter(Base):
+    __tablename__ = "usage_counters"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String, nullable=False, index=True)
+    metric = Column(String, nullable=False)
+    period_key = Column(String, nullable=False)
+    used_count = Column(Numeric(10, 0), nullable=False, default=0)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

@@ -1,0 +1,58 @@
+name: Schema Contract
+
+on:
+  push:
+    paths:
+      - 'pocketfi_v2/backend/app/models/**'
+      - 'pocketfi_v2/backend/alembic/**'
+      - 'pocketfi_v2/db/**'
+      - 'pocketfi_v2/backend/main.py'
+      - '.github/workflows/schema.yml'
+  pull_request:
+    paths:
+      - 'pocketfi_v2/backend/app/models/**'
+      - 'pocketfi_v2/backend/alembic/**'
+      - 'pocketfi_v2/db/**'
+      - 'pocketfi_v2/backend/main.py'
+      - '.github/workflows/schema.yml'
+
+jobs:
+  schema-equivalence:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r pocketfi_v2/backend/requirements.txt
+
+      - name: Validate schema.sql vs Alembic equivalence
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: python pocketfi_v2/db/validate_schema.py --base-url "$DATABASE_URL"
+
+      - name: Run Monte Carlo unit tests against Alembic schema
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres_alembic
+        run: python pocketfi_v2/backend/tests/test_monte_carlo_fire.py

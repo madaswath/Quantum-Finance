@@ -1,7 +1,9 @@
 import React, { useState } from 'react'
 import { Target, ChevronUp, ChevronDown, ArrowRight, Flame } from 'lucide-react'
 import { GlassCard } from './GlassCard'
+import { PremiumGate } from './billing/PremiumGate'
 import { ThemePreset } from '../types'
+import { formatINR } from '../utils/formatCurrency'
 
 export interface GoalProgressItem {
   id: string
@@ -28,13 +30,6 @@ interface GoalsProgressCardProps {
   goalsSummary: GoalsSummaryData | null
   theme?: ThemePreset
   onNavigate?: (path: string) => void
-}
-
-const formatIndianLakhs = (val: number) => {
-  if (val >= 10000000) return `${(val / 10000000).toFixed(2)}Cr`
-  if (val >= 100000) return `${(val / 100000).toFixed(2)}L`
-  if (val >= 1000) return `${(val / 1000).toFixed(1)}K`
-  return val.toFixed(0)
 }
 
 export const GoalsProgressCard: React.FC<GoalsProgressCardProps> = ({
@@ -111,14 +106,16 @@ export const GoalsProgressCard: React.FC<GoalsProgressCardProps> = ({
                 </div>
 
                 <div className="flex items-center justify-between text-[10px] font-mono">
-                  <span className={mutedClass}>₹{formatIndianLakhs(totalCurrent)} saved</span>
-                  <span className="text-cyanAccent font-bold">₹{formatIndianLakhs(totalTarget)} target</span>
+                  <span className={mutedClass}>{formatINR(totalCurrent)} saved</span>
+                  <span className="text-cyanAccent font-bold">{formatINR(totalTarget)} target</span>
                 </div>
-                {totalSip > 0 && (
-                  <p className={`text-[10px] font-mono mt-2 ${mutedClass}`}>
-                    Combined SIP: <span className="text-emerald-400 font-bold">₹{formatIndianLakhs(totalSip)}/mo</span>
-                  </p>
-                )}
+                <PremiumGate feature="goal_required_sip" layout="inline" className="mt-2">
+                  {totalSip > 0 && (
+                    <p className={`text-[10px] font-mono ${mutedClass}`}>
+                      Combined SIP: <span className="text-emerald-400 font-bold">{formatINR(totalSip)}/mo</span>
+                    </p>
+                  )}
+                </PremiumGate>
               </div>
 
               <div className="space-y-3 overflow-y-auto pr-1 flex-1 min-h-0" style={{ maxHeight: 280 }}>
@@ -144,9 +141,9 @@ export const GoalsProgressCard: React.FC<GoalsProgressCardProps> = ({
                     </div>
 
                     <div className="flex items-center justify-between text-[10px] font-mono">
-                      <span className={mutedClass}>₹{formatIndianLakhs(goal.current_amount)}</span>
+                      <span className={mutedClass}>{formatINR(goal.current_amount)}</span>
                       <span className={mutedClass}>→</span>
-                      <span className="text-cyanAccent">₹{formatIndianLakhs(goal.adjusted_target_amount)}</span>
+                      <span className="text-cyanAccent">{formatINR(goal.adjusted_target_amount)}</span>
                     </div>
                   </div>
                 ))}

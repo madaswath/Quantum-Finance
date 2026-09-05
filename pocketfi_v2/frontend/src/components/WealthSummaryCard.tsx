@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Scale, ChevronUp, ChevronDown, TrendingUp, TrendingDown, ArrowRight } from 'lucide-react'
 import { GlassCard } from './GlassCard'
 import { ThemePreset } from '../types'
+import { formatINR } from '../utils/formatCurrency'
 
 export interface WealthGroupItem {
   name: string
@@ -27,13 +28,6 @@ interface WealthSummaryCardProps {
   onNavigate?: (path: string, portfolioTab?: 'assets' | 'liabilities' | 'accounts') => void
 }
 
-const formatIndianLakhs = (val: number) => {
-  if (val >= 10000000) return `${(val / 10000000).toFixed(2)}Cr`
-  if (val >= 100000) return `${(val / 100000).toFixed(2)}L`
-  if (val >= 1000) return `${(val / 1000).toFixed(1)}K`
-  return val.toFixed(0)
-}
-
 const WealthGroupRow: React.FC<{
   item: WealthGroupItem
   total: number
@@ -54,7 +48,7 @@ const WealthGroupRow: React.FC<{
           <span className={`text-xs font-sans truncate ${labelClass}`}>{item.name}</span>
         </div>
         <span className={`text-xs font-mono font-bold flex-shrink-0 ${amountClass}`}>
-          ₹{formatIndianLakhs(item.value)}
+          {formatINR(item.value)}
         </span>
       </div>
       <div className={`h-1 rounded-full overflow-hidden ${trackClass}`}>
@@ -149,7 +143,7 @@ export const WealthSummaryCard: React.FC<WealthSummaryCardProps> = ({
                       </span>
                     </div>
                     <span className="text-lg font-mono font-extrabold text-emerald-400">
-                      ₹{formatIndianLakhs(totalAssets)}
+                      {formatINR(totalAssets)}
                     </span>
                   </div>
                   <div className="space-y-4">
@@ -183,7 +177,7 @@ export const WealthSummaryCard: React.FC<WealthSummaryCardProps> = ({
                       </span>
                     </div>
                     <span className="text-lg font-mono font-extrabold text-rose-400">
-                      ₹{formatIndianLakhs(totalLiabilities)}
+                      {formatINR(totalLiabilities)}
                     </span>
                   </div>
                   <div className="space-y-4">

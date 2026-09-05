@@ -1,27 +1,39 @@
 import React, { useState, useEffect } from 'react'
 import { GlassCard } from '../components/GlassCard'
-import { Target, Flame, Sparkles, Plus, Edit2, Trash2, PieChart, Clock, Layers, CheckCircle2 } from 'lucide-react'
+import { Target, Flame, Sparkles, Plus, Edit2, Trash2, PieChart, Clock, Layers, CheckCircle2, ChevronRight, ChevronDown } from 'lucide-react'
 import {
   fetchGoals, createGoal, updateGoal, deleteGoal,
-  fetchBudgets, fetchAssets, fetchRecurringEntries
+  fetchBudgets, fetchAssets, fetchRecurringEntries,
+  fetchMasterPlannerSummary, simulateFIRE,
 } from '../services/api'
 import { UserProfile } from '../types'
 import { consumeQuickAction, QUICK_ACTION_EVENT, QuickAction } from '../utils/quickActions'
+import { PremiumGate } from '../components/billing/PremiumGate'
+import { MonteCarloFirePanel } from '../components/goals/MonteCarloFirePanel'
+import { openUpgradeModal } from '../components/billing/BillingShell'
+import { usePremiumAccess } from '../core/billing/usePremiumAccess'
+import { buildInvestmentAllocations, getMonthlyInvestSurplus } from '../utils/budget503020'
 
 interface GoalsPageProps {
   profile?: UserProfile | null
 }
 
 export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
+  const { isPremium } = usePremiumAccess()
+  const FREE_GOAL_LIMIT = 2
   const [goals, setGoals] = useState<any[]>([])
   const [budgets, setBudgets] = useState<any[]>([])
   const [assets, setAssets] = useState<any[]>([])
   const [recurring, setRecurring] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [plannerSummary, setPlannerSummary] = useState<any>(null)
+  const [fireResult, setFireResult] = useState<any>(null)
 
   // FIRE Parameters State
   const [currentAge, setCurrentAge] = useState<number>(30)
   const [targetRetireAge, setTargetRetireAge] = useState<number>(50)
+  const [fireMonthlyInflow, setFireMonthlyInflow] = useState<number>(350000)
+  const [fireMonthlyExpense, setFireMonthlyExpense] = useState<number>(280000)
   const [expectedReturnRate, setExpectedReturnRate] = useState<number>(12.0)
   const [inflationRateVal, setInflationRateVal] = useState<number>(6.0)
 
@@ -34,26 +46,76 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
   const [targetYear, setTargetYear] = useState('2038')
   const [inflationRate, setInflationRate] = useState('6.0')
   const [monthlySip, setMonthlySip] = useState('')
+  const [investmentAllocExpanded, setInvestmentAllocExpanded] = useState(false)
 
   const loadPlannerData = async () => {
     setLoading(true)
     try {
-      const [gData, bData, aData, rData] = await Promise.all([
+      const [gData, bData, aData, rData, planner] = await Promise.all([
         fetchGoals().catch(() => []),
         fetchBudgets().catch(() => []),
         fetchAssets().catch(() => []),
-        fetchRecurringEntries().catch(() => [])
+        fetchRecurringEntries().catch(() => []),
+        fetchMasterPlannerSummary().catch(() => null),
       ])
       setGoals(gData || [])
       setBudgets(bData || [])
       setAssets(aData || [])
       setRecurring(rData || [])
+      setPlannerSummary(planner)
+
+      const profileInflow = parseFloat(String(profile?.monthly_take_home || 0))
+      const plannerInflow = parseFloat(String(planner?.cashflow_summary?.monthly_inflows || 0))
+      const plannerOutflow = parseFloat(String(planner?.cashflow_summary?.monthly_outflows || 0))
+      const budgetOutflow = (bData || [])
+        .filter((b: any) => !b.category.toLowerCase().includes('invest') && !b.category.toLowerCase().includes('saving') && !b.category.toLowerCase().includes('sip'))
+        .reduce((sum: number, b: any) => sum + parseFloat(b.allocated_amount || 0), 0)
+      const resolvedInflow = plannerInflow || profileInflow || 350000
+      const resolvedExpense = plannerOutflow || budgetOutflow || resolvedInflow * 0.8
+      setFireMonthlyInflow(resolvedInflow)
+      setFireMonthlyExpense(resolvedExpense)
+
+      if (profile?.planned_retirement_age) {
+        setTargetRetireAge(Number(profile.planned_retirement_age))
+      }
+      if (profile?.dob) {
+        const birth = new Date(profile.dob)
+        const today = new Date()
+        let age = today.getFullYear() - birth.getFullYear()
+        const m = today.getMonth() - birth.getMonth()
+        if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
+        setCurrentAge(Math.max(18, age))
+      }
     } catch (e) {
       console.error(e)
     } finally {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    const runFireSim = async () => {
+      if (!plannerSummary) return
+      const portfolioValue = assets.reduce((sum, a) => sum + parseFloat(a.current_value || a.invested_value || 0), 0)
+      const monthlySurplus = Math.max(0, fireMonthlyInflow - fireMonthlyExpense)
+      try {
+        const result = await simulateFIRE({
+          current_age: currentAge,
+          target_retirement_age: targetRetireAge,
+          current_annual_expense: fireMonthlyExpense * 12,
+          current_portfolio_value: portfolioValue,
+          monthly_investment: monthlySurplus,
+          expected_return_rate: expectedReturnRate,
+          inflation_rate: inflationRateVal,
+          swr_rate: 4.0,
+        })
+        setFireResult(result)
+      } catch (err) {
+        console.error(err)
+      }
+    }
+    runFireSim()
+  }, [plannerSummary, currentAge, targetRetireAge, fireMonthlyInflow, fireMonthlyExpense, expectedReturnRate, inflationRateVal, assets])
 
   useEffect(() => {
     loadPlannerData()
@@ -81,6 +143,10 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
   }, [])
 
   const handleOpenAddModal = () => {
+    if (!isPremium && goals.length >= FREE_GOAL_LIMIT) {
+      openUpgradeModal()
+      return
+    }
     setEditingId(null)
     setTitle('')
     setTargetAmount('')
@@ -136,99 +202,32 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
     }
   }
 
-  // Calculate Financial Inflow & Expense Allocations
-  const monthlyInflow = profile?.monthly_take_home || 350000
-
-  // Calculate Needs & Wants Budget Allocations (excluding Investment & Savings budgets)
+  // Backend-driven planner metrics (fallback to local estimates while loading)
+  const monthlyInflow = plannerSummary?.cashflow_summary?.monthly_inflows || profile?.monthly_take_home || 350000
   const needsWantsAllocatedBudgets = budgets
     .filter(b => !b.category.toLowerCase().includes('invest') && !b.category.toLowerCase().includes('saving') && !b.category.toLowerCase().includes('sip'))
     .reduce((sum, b) => sum + parseFloat(b.allocated_amount || 0), 0)
-
-  // Monthly Investment Surplus = Monthly Inflow minus Needs & Wants Allocated Budgets
-  const netMonthlySurplus = Math.max(0, monthlyInflow - (needsWantsAllocatedBudgets > 0 ? needsWantsAllocatedBudgets : monthlyInflow * 0.80))
   const totalAllocatedBudgets = needsWantsAllocatedBudgets || (monthlyInflow * 0.80)
-
-  // Current Total Portfolio Asset Value
+  const netMonthlySurplus = Math.max(0, fireMonthlyInflow - fireMonthlyExpense)
   const totalCurrentPortfolio = assets.reduce((sum, a) => sum + parseFloat(a.current_value || a.invested_value || 0), 0)
-
-  // Live Dynamic Standard FIRE Target Calculation based on Target Retirement Age
   const yearsUntilRetirement = Math.max(1, targetRetireAge - currentAge)
-  const currentAnnualExpenses = totalAllocatedBudgets * 12
-  const futureAnnualExpensesAtRetire = currentAnnualExpenses * Math.pow(1 + inflationRateVal / 100, yearsUntilRetirement)
-  const standardFireNumber = futureAnnualExpensesAtRetire * 25 // 4% SWR Rule
-  const fireAchievedPct = Math.min(100, Math.round((totalCurrentPortfolio / Math.max(1, standardFireNumber)) * 100))
+  const standardFireNumber = fireResult?.fire_number || plannerSummary?.fire_tiers?.standard_fire || 0
+  const futureAnnualExpensesAtRetire = fireMonthlyExpense * 12 * Math.pow(1 + inflationRateVal / 100, yearsUntilRetirement)
+  const fireAchievedPct = standardFireNumber > 0
+    ? Math.min(100, Math.round((totalCurrentPortfolio / standardFireNumber) * 100))
+    : 0
+  const yearsToFIRE = fireResult?.years_to_fire ?? yearsUntilRetirement
+  const readinessScore = plannerSummary?.cashflow_summary?.readiness_score_pct ?? 0
 
-  // Calculate Years to Reach FIRE based on Monthly Surplus & Compound Growth
-  const calculateYearsToFIRE = () => {
-    const r = ((expectedReturnRate - inflationRateVal) / 100) / 12
-    let corpus = totalCurrentPortfolio
-    let months = 0
-    const target = standardFireNumber
+  const monthlyInvestSurplus = getMonthlyInvestSurplus(fireMonthlyInflow)
 
-    if (corpus >= target) return 0
-    if (netMonthlySurplus <= 0 && corpus <= 0) return yearsUntilRetirement
+  const investmentAllocations = buildInvestmentAllocations(fireMonthlyInflow, {
+    budgets,
+    recurring,
+    goals,
+  })
 
-    while (corpus < target && months < 600) { // 50 years max limit
-      corpus = corpus * (1 + (r > 0 ? r : 0.005)) + netMonthlySurplus
-      months++
-    }
-    return Math.round((months / 12) * 10) / 10
-  }
-
-  const yearsToFIRE = calculateYearsToFIRE()
-
-  // Calculate Existing Committed Amounts from Budgets, Recurring Entries & Goals
-  const totalInvestmentBudget = budgets
-    .filter(b => b.category.toLowerCase().includes('invest') || b.category.toLowerCase().includes('saving') || b.category.toLowerCase().includes('sip'))
-    .reduce((sum, b) => sum + parseFloat(b.allocated_amount || 0), 0)
-
-  const totalRecurringSIPs = recurring
-    .filter(r => r.title.toLowerCase().includes('sip') || r.title.toLowerCase().includes('mf') || r.title.toLowerCase().includes('fund') || r.title.toLowerCase().includes('stock') || r.title.toLowerCase().includes('invest'))
-    .reduce((sum, r) => sum + parseFloat(r.amount || 0), 0)
-
-  const totalGoalSIPs = goals.reduce((sum, g) => sum + parseFloat(g.monthly_sip || 0), 0)
-
-  const totalAlreadyCommittedInvestments = Math.max(totalInvestmentBudget, totalRecurringSIPs + totalGoalSIPs)
-
-  // Suggested Investment Allocation Breakdown with Already Done / Allocated Progress
-  const investmentAllocations = [
-    {
-      type: 'Equity & Direct Stocks',
-      sharePct: 40,
-      suggestedAmount: Math.round(netMonthlySurplus * 0.40),
-      doneAmount: Math.round(totalAlreadyCommittedInvestments * 0.45),
-      color: 'text-cyan-300',
-      bg: 'bg-cyan-500/20',
-      border: 'border-cyan-500/30'
-    },
-    {
-      type: 'Mutual Funds & Index SIPs',
-      sharePct: 30,
-      suggestedAmount: Math.round(netMonthlySurplus * 0.30),
-      doneAmount: Math.round(totalAlreadyCommittedInvestments * 0.35),
-      color: 'text-emerald-400',
-      bg: 'bg-emerald-500/20',
-      border: 'border-emerald-500/30'
-    },
-    {
-      type: 'Fixed Income / FD / RD / PPF',
-      sharePct: 20,
-      suggestedAmount: Math.round(netMonthlySurplus * 0.20),
-      doneAmount: Math.round(totalAlreadyCommittedInvestments * 0.15),
-      color: 'text-purple-400',
-      bg: 'bg-purple-500/20',
-      border: 'border-purple-500/30'
-    },
-    {
-      type: 'Gold & Sovereign Gold Bonds',
-      sharePct: 10,
-      suggestedAmount: Math.round(netMonthlySurplus * 0.10),
-      doneAmount: Math.round(totalAlreadyCommittedInvestments * 0.05),
-      color: 'text-amber-300',
-      bg: 'bg-amber-500/20',
-      border: 'border-amber-500/30'
-    }
-  ]
+  const totalAlreadyCommittedInvestments = investmentAllocations.reduce((sum, row) => sum + row.doneAmount, 0)
 
   return (
     <div className="space-y-6 font-sans">
@@ -241,21 +240,58 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
             </div>
             <div>
               <h3 className="text-base font-bold text-white">Standard FIRE Target & Timeline Calculator</h3>
-              <p className="text-xs text-[#86868b]">Calculates 25x Annual Budget Expenses (4% Safe Withdrawal Rule)</p>
+              <p className="text-xs text-[#86868b]">Powered by PocketFi master planner · readiness {readinessScore}%</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 font-mono text-xs">
-            <div className="flex items-center gap-2 bg-black/40 p-2 rounded-xl border border-white/10">
-              <span className="text-[#86868b]">Target Retirement Age:</span>
-              <input
-                type="number"
-                value={targetRetireAge}
-                onChange={(e) => setTargetRetireAge(parseInt(e.target.value) || 50)}
-                className="w-14 p-1 rounded bg-white/[0.08] text-amber-300 font-bold text-center border border-white/20"
-              />
-              <span className="text-[#86868b]">({yearsUntilRetirement} yrs left)</span>
+          <div className="flex flex-col gap-3 font-mono text-xs">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <label className="space-y-1">
+                <span className="text-[10px] text-[#86868b] uppercase font-bold">Your age</span>
+                <input
+                  type="number"
+                  min={18}
+                  max={100}
+                  value={currentAge}
+                  onChange={(e) => setCurrentAge(parseInt(e.target.value, 10) || 30)}
+                  className="w-full p-2 rounded-xl bg-black/40 text-white font-bold text-center border border-white/10"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10px] text-[#86868b] uppercase font-bold">Monthly inflow (settings)</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={Math.round(fireMonthlyInflow)}
+                  onChange={(e) => setFireMonthlyInflow(parseFloat(e.target.value) || 0)}
+                  className="w-full p-2 rounded-xl bg-black/40 text-emerald-300 font-bold text-center border border-emerald-500/30"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10px] text-[#86868b] uppercase font-bold">Monthly expense</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={Math.round(fireMonthlyExpense)}
+                  onChange={(e) => setFireMonthlyExpense(parseFloat(e.target.value) || 0)}
+                  className="w-full p-2 rounded-xl bg-black/40 text-rose-300 font-bold text-center border border-rose-500/30"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10px] text-[#86868b] uppercase font-bold">Retire at age</span>
+                <input
+                  type="number"
+                  min={currentAge + 1}
+                  max={100}
+                  value={targetRetireAge}
+                  onChange={(e) => setTargetRetireAge(parseInt(e.target.value, 10) || 50)}
+                  className="w-full p-2 rounded-xl bg-black/40 text-amber-300 font-bold text-center border border-amber-500/30"
+                />
+              </label>
             </div>
+            <p className="text-[10px] text-[#86868b]">
+              Need/want expense: ₹{floatFormat(fireMonthlyExpense)}/mo · 20% invest surplus: ₹{floatFormat(monthlyInvestSurplus)}/mo · {yearsUntilRetirement} years to retirement
+            </p>
           </div>
         </div>
 
@@ -264,7 +300,7 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
             <p className="text-[10px] text-[#86868b] uppercase font-bold">Standard FIRE Target Corpus (25x)</p>
             <p className="text-2xl font-extrabold text-amber-300">₹{floatFormat(standardFireNumber)}</p>
             <p className="text-[11px] text-[#86868b] font-sans">
-              Based on ₹{floatFormat(futureAnnualExpensesAtRetire)} projected annual expenses at age {targetRetireAge}
+              Based on ₹{floatFormat(fireMonthlyExpense)}/mo expenses today → ₹{floatFormat(futureAnnualExpensesAtRetire / 12)}/mo at age {targetRetireAge}
             </p>
           </div>
 
@@ -302,88 +338,122 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
         </div>
       </GlassCard>
 
-      {/* SURPLUS INVESTMENT ALLOCATION WITH ALREADY ALLOCATED VS SUGGESTED */}
-      <GlassCard>
-        <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
-          <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <PieChart className="w-5 h-5 text-purple-400" />
-              <span>Investment Category Allocations (Already Committed vs Suggested)</span>
-            </h3>
-            <p className="text-xs text-[#86868b]">
-              Includes current budget allocations & recurring SIPs (₹{floatFormat(totalAlreadyCommittedInvestments)}/mo committed) vs. suggested surplus
-            </p>
-          </div>
-          <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
-            Monthly Surplus: ₹{floatFormat(netMonthlySurplus)}
-          </span>
-        </div>
+      <MonteCarloFirePanel
+        currentAge={currentAge}
+        onCurrentAgeChange={setCurrentAge}
+        targetRetireAge={targetRetireAge}
+        onTargetRetireAgeChange={setTargetRetireAge}
+        portfolioValue={totalCurrentPortfolio}
+        monthlyInflow={fireMonthlyInflow}
+        onMonthlyInflowChange={setFireMonthlyInflow}
+        monthlyExpense={fireMonthlyExpense}
+        onMonthlyExpenseChange={setFireMonthlyExpense}
+      />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-xs">
-          {investmentAllocations.map((item) => {
-            const gap = Math.max(0, item.suggestedAmount - item.doneAmount)
-            const allocPct = Math.min(100, Math.round((item.doneAmount / Math.max(1, item.suggestedAmount)) * 100))
-
-            return (
-              <div key={item.type} className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-white font-sans font-bold text-sm">{item.type}</span>
-                  <span className={`px-2 py-0.5 rounded text-[10px] ${item.bg} ${item.color} font-bold border ${item.border}`}>
-                    {item.sharePct}% Target
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2 text-xs">
-                  <div>
-                    <span className="text-[#86868b] text-[10px] block uppercase">Suggested Target</span>
-                    <span className={`font-bold ${item.color}`}>₹{floatFormat(item.suggestedAmount)}/mo</span>
-                  </div>
-
-                  <div>
-                    <span className="text-[#86868b] text-[10px] block uppercase">Already Allocated</span>
-                    <span className="font-bold text-emerald-400">₹{floatFormat(item.doneAmount)}/mo</span>
-                  </div>
-
-                  <div>
-                    <span className="text-[#86868b] text-[10px] block uppercase">Remaining Gap</span>
-                    <span className="font-bold text-amber-300">₹{floatFormat(gap)}/mo</span>
-                  </div>
-                </div>
-
-                {/* Progress bar showing Allocated vs Suggested */}
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[10px] text-[#86868b]">
-                    <span>Allocation Progress:</span>
-                    <span className="text-white font-bold">{allocPct}% Allocated</span>
-                  </div>
-                  <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full transition-all duration-300 ${allocPct >= 100 ? 'bg-emerald-400' : 'bg-cyanAccent'}`}
-                      style={{ width: `${allocPct}%` }}
-                    />
-                  </div>
-                </div>
+      {/* SURPLUS INVESTMENT ALLOCATION WITH ALREADY ALLOCATED VS SUGGESTED — Wealth only */}
+        <GlassCard>
+          <button
+            type="button"
+            onClick={() => setInvestmentAllocExpanded((prev) => !prev)}
+            className={`flex w-full items-center justify-between gap-3 text-left ${
+              investmentAllocExpanded ? 'border-b border-white/10 pb-3' : ''
+            }`}
+          >
+            <div className="flex min-w-0 items-start gap-2">
+              {investmentAllocExpanded ? (
+                <ChevronDown className="mt-1 h-4 w-4 flex-shrink-0 text-purple-300" />
+              ) : (
+                <ChevronRight className="mt-1 h-4 w-4 flex-shrink-0 text-[#86868b]" />
+              )}
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <PieChart className="w-5 h-5 text-purple-400" />
+                  <span>Investment Category Allocations (Already Committed vs Suggested)</span>
+                </h3>
+                <p className="text-xs text-[#86868b]">
+                  20% monthly invest surplus (₹{floatFormat(monthlyInvestSurplus)}/mo) split across asset classes · ₹{floatFormat(totalAlreadyCommittedInvestments)}/mo already committed via budgets & SIPs
+                </p>
               </div>
-            )
-          })}
-        </div>
-      </GlassCard>
+            </div>
+            <span className="flex-shrink-0 px-3 py-1 rounded-full text-xs font-mono font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+              20% Invest: ₹{floatFormat(monthlyInvestSurplus)}
+            </span>
+          </button>
+
+          {investmentAllocExpanded && (
+          <PremiumGate feature="investment_allocations" layout="section">
+          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-xs">
+            {investmentAllocations.map((item) => {
+              const gap = Math.max(0, item.suggestedAmount - item.doneAmount)
+              const allocPct = Math.min(100, Math.round((item.doneAmount / Math.max(1, item.suggestedAmount)) * 100))
+
+              return (
+                <div key={item.type} className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-white font-sans font-bold text-sm">{item.type}</span>
+                    <span className={`px-2 py-0.5 rounded text-[10px] ${item.bg} ${item.color} font-bold border ${item.border}`}>
+                      {item.sharePct}% Target
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-xs">
+                    <div>
+                      <span className="text-[#86868b] text-[10px] block uppercase">Suggested Target</span>
+                      <span className={`font-bold ${item.color}`}>₹{floatFormat(item.suggestedAmount)}/mo</span>
+                    </div>
+
+                    <div>
+                      <span className="text-[#86868b] text-[10px] block uppercase">Already Allocated</span>
+                      <span className="font-bold text-emerald-400">₹{floatFormat(item.doneAmount)}/mo</span>
+                    </div>
+
+                    <div>
+                      <span className="text-[#86868b] text-[10px] block uppercase">Remaining Gap</span>
+                      <span className="font-bold text-amber-300">₹{floatFormat(gap)}/mo</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[10px] text-[#86868b]">
+                      <span>Allocation Progress:</span>
+                      <span className="text-white font-bold">{allocPct}% Allocated</span>
+                    </div>
+                    <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full transition-all duration-300 ${allocPct >= 100 ? 'bg-emerald-400' : 'bg-cyanAccent'}`}
+                        style={{ width: `${allocPct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          </PremiumGate>
+          )}
+        </GlassCard>
 
       {/* FINANCIAL GOALS LIST GRID */}
       <GlassCard>
         <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
           <div>
             <h3 className="text-base font-bold text-white">Your Financial Goals</h3>
-            <p className="text-xs text-[#86868b]">Track current progress, inflated future targets & required monthly SIPs</p>
+            <p className="text-xs text-[#86868b]">
+              Track current progress & inflated future targets. Required monthly SIPs are a Wealth feature.
+            </p>
           </div>
 
-          <button
-            onClick={handleOpenAddModal}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyanAccent text-black font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Goal</span>
-          </button>
+          {!isPremium && goals.length >= FREE_GOAL_LIMIT ? (
+            <PremiumGate feature="goals" layout="inline" />
+          ) : (
+            <button
+              onClick={handleOpenAddModal}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyanAccent text-black font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Goal</span>
+            </button>
+          )}
         </div>
 
         {goals.length === 0 ? (
@@ -443,10 +513,12 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
                       <span className="text-[#86868b]">Current Accumulated:</span>
                       <span className="text-slate-200">₹{floatFormat(currentVal)}</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#86868b]">Required Monthly SIP:</span>
-                      <span className="text-emerald-400 font-bold">₹{floatFormat(reqSip)} / mo</span>
-                    </div>
+                    <PremiumGate feature="goal_required_sip" layout="inline">
+                      <div className="flex justify-between items-center w-full">
+                        <span className="text-[#86868b]">Required Monthly SIP:</span>
+                        <span className="text-emerald-400 font-bold">₹{floatFormat(reqSip)} / mo</span>
+                      </div>
+                    </PremiumGate>
                   </div>
 
                   <div className="space-y-1 font-mono text-xs">

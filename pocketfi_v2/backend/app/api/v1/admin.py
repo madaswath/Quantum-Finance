@@ -1,7 +1,11 @@
-from typing import List
+from typing import List, Literal
+
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+
+from app.core.admin_auth import check_admin
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.user import Profile, SystemLog, DeletedEmail, SupportTicket
@@ -12,14 +16,44 @@ from app.services.user_data_service import (
     purge_user_financial_data,
     reset_user_data,
 )
+from app.services.admin_billing_service import (
+    admin_update_user_plan,
+    build_company_overview,
+    list_admin_payments,
+    list_admin_user_billing,
+)
+from app.services.billing_pricing_service import (
+    get_or_create_pricing_config,
+    pricing_config_payload,
+    update_pricing_config,
+    update_user_pricing_override,
+    user_pricing_payload,
+)
+from app.models.billing import UserPricingOverride
+from app.services.admin_insights_service import build_admin_company_insights
 
 router = APIRouter(prefix="/admin", tags=["Admin Console"])
 
-def check_admin(user: dict):
-    email = user.get("email", "").lower().strip()
-    is_admin = user.get("is_admin", False) or email in ["support@pocketfi.in", "madaswath@gmail.com"]
-    if not is_admin:
-        raise HTTPException(status_code=403, detail="Admin privileges required")
+
+class AdminPlanUpdateRequest(BaseModel):
+    action: Literal["grant_wealth", "revoke_wealth", "set_free", "grant_trial"]
+    plan_id: str | None = "wealth_annual"
+    note: str | None = None
+
+
+class AdminPricingConfigRequest(BaseModel):
+    wealth_monthly_inr: float | None = None
+    wealth_annual_inr: float | None = None
+    founder_annual_inr: float | None = None
+    founder_lifetime_inr: float | None = None
+
+
+class AdminUserPricingRequest(BaseModel):
+    wealth_monthly_inr: float | None = None
+    wealth_annual_inr: float | None = None
+    founder_annual_inr: float | None = None
+    founder_lifetime_inr: float | None = None
+    note: str | None = None
 
 @router.get("/users", response_model=List[ProfileResponse])
 def list_all_users(
@@ -117,3 +151,150 @@ def seed_demo_data(
     db.commit()
 
     return {"message": "Demo financial accounts seeded successfully", "status": "success"}
+
+
+@router.get("/billing/overview")
+def admin_billing_overview(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    check_admin(current_user)
+    return build_company_overview(db)
+
+
+@router.get("/billing/payments")
+def admin_billing_payments(
+    limit: int = 100,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    check_admin(current_user)
+    return {"payments": list_admin_payments(db, limit=limit)}
+
+
+@router.get("/billing/users")
+def admin_billing_users(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    check_admin(current_user)
+    return {"users": list_admin_user_billing(db)}
+
+
+@router.post("/billing/users/{target_user_id}/plan")
+def admin_set_user_plan(
+    target_user_id: str,
+    payload: AdminPlanUpdateRequest,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    check_admin(current_user)
+    try:
+        return admin_update_user_plan(
+            db,
+            target_user_id=target_user_id,
+            action=payload.action,
+            plan_id=payload.plan_id,
+            admin_user_id=current_user["user_id"],
+            note=payload.note,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/billing/insights")
+async def admin_billing_insights(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    check_admin(current_user)
+    return await build_admin_company_insights(db, current_user["user_id"])
+
+
+@router.get("/billing/pricing")
+def admin_get_billing_pricing(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    check_admin(current_user)
+    row = get_or_create_pricing_config(db)
+    return {
+        "config": pricing_config_payload(row),
+        "catalog": {
+            "wealth_monthly_inr": 299,
+            "wealth_annual_inr": 2499,
+            "founder_annual_inr": 1499,
+            "founder_lifetime_inr": 6999,
+        },
+    }
+
+
+@router.put("/billing/pricing")
+def admin_update_billing_pricing(
+    payload: AdminPricingConfigRequest,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    check_admin(current_user)
+    row = update_pricing_config(
+        db,
+        admin_user_id=current_user["user_id"],
+        wealth_monthly_inr=payload.wealth_monthly_inr,
+        wealth_annual_inr=payload.wealth_annual_inr,
+        founder_annual_inr=payload.founder_annual_inr,
+        founder_lifetime_inr=payload.founder_lifetime_inr,
+    )
+    log = SystemLog(
+        user_id=current_user["user_id"],
+        action="ADMIN_PRICING_UPDATE",
+        details=(
+            f"monthly={payload.wealth_monthly_inr} annual={payload.wealth_annual_inr} "
+            f"founder_annual={payload.founder_annual_inr} founder_lifetime={payload.founder_lifetime_inr}"
+        ),
+    )
+    db.add(log)
+    db.commit()
+    return {"status": "ok", "config": pricing_config_payload(row)}
+
+
+@router.get("/billing/users/{target_user_id}/pricing")
+def admin_get_user_pricing(
+    target_user_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    check_admin(current_user)
+    override = db.query(UserPricingOverride).filter(UserPricingOverride.user_id == target_user_id).first()
+    return {"pricing": user_pricing_payload(override)}
+
+
+@router.post("/billing/users/{target_user_id}/pricing")
+def admin_set_user_pricing(
+    target_user_id: str,
+    payload: AdminUserPricingRequest,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    check_admin(current_user)
+    try:
+        row = update_user_pricing_override(
+            db,
+            target_user_id=target_user_id,
+            admin_user_id=current_user["user_id"],
+            wealth_monthly_inr=payload.wealth_monthly_inr,
+            wealth_annual_inr=payload.wealth_annual_inr,
+            founder_annual_inr=payload.founder_annual_inr,
+            founder_lifetime_inr=payload.founder_lifetime_inr,
+            note=payload.note,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    log = SystemLog(
+        user_id=current_user["user_id"],
+        action="ADMIN_USER_PRICING_UPDATE",
+        details=f"target={target_user_id} note={payload.note or ''}",
+    )
+    db.add(log)
+    db.commit()
+    return {"status": "ok", "pricing": user_pricing_payload(row)}

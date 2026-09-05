@@ -1,0 +1,671 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  ResponsiveContainer,
+  ComposedChart,
+  Area,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from 'recharts'
+import { Sparkles, Loader2, RefreshCw, TrendingUp, ChevronRight, ChevronDown, HelpCircle } from 'lucide-react'
+import { GlassCard } from '../GlassCard'
+import { PremiumGate } from '../billing/PremiumGate'
+import { usePremiumAccess } from '../../core/billing/usePremiumAccess'
+import { simulateMonteCarloFIRE } from '../../services/api'
+import { formatINR, formatINRAxis } from '../../utils/formatCurrency'
+
+type MonteCarloFirePanelProps = {
+  currentAge: number
+  onCurrentAgeChange?: (age: number) => void
+  targetRetireAge: number
+  onTargetRetireAgeChange?: (age: number) => void
+  portfolioValue: number
+  monthlyInflow: number
+  onMonthlyInflowChange?: (amount: number) => void
+  monthlyExpense: number
+  onMonthlyExpenseChange?: (amount: number) => void
+}
+
+type MonteCarloPayload = {
+  current_age: number
+  target_retirement_age: number
+  current_annual_expense: number
+  current_portfolio_value: number
+  monthly_investment: number
+  expected_return_rate: number
+  volatility: number
+  inflation_rate: number
+  swr_rate: number
+  simulation_count: number
+}
+
+type MonteCarloResult = {
+  success_probability: number
+  fire_year: { p10?: number; p50?: number; p90?: number }
+  portfolio_at_fire: { p10?: number; p50?: number; p90?: number }
+  retirement_survival_probability: number
+  fire_number: number
+  simulations: number
+  assumptions: {
+    expected_return_rate: number
+    volatility: number
+    inflation_rate: number
+    swr_rate: number
+    simulation_count: number
+  }
+  yearly_distribution: Array<{
+    year: number
+    age: number
+    p10: number
+    p50: number
+    p90: number
+  }>
+  arthur_take: string
+  disclaimer: string
+}
+
+type RiskPreset = 'conservative' | 'balanced' | 'aggressive'
+
+const RISK_PRESETS: Record<RiskPreset, { label: string; expected_return_rate: number; volatility: number; hint: string }> = {
+  conservative: {
+    label: 'Conservative',
+    expected_return_rate: 8,
+    volatility: 10,
+    hint: 'Lower growth, smaller swings',
+  },
+  balanced: {
+    label: 'Balanced',
+    expected_return_rate: 10,
+    volatility: 15,
+    hint: 'Typical long-term mix',
+  },
+  aggressive: {
+    label: 'Aggressive',
+    expected_return_rate: 12,
+    volatility: 20,
+    hint: 'Higher growth, bigger swings',
+  },
+}
+
+const WHAT_IF_SCENARIOS = [
+  { id: 'sip_10k', label: '+₹10K/month savings', apply: (p: MonteCarloPayload) => ({ ...p, monthly_investment: p.monthly_investment + 10_000 }) },
+  { id: 'retire_later', label: 'Retire 2 years later', apply: (p: MonteCarloPayload) => ({ ...p, target_retirement_age: Math.min(100, p.target_retirement_age + 2) }) },
+  { id: 'lower_expense', label: 'Spend 10% less', apply: (p: MonteCarloPayload) => ({ ...p, current_annual_expense: p.current_annual_expense * 0.9 }) },
+] as const
+
+function buildPayload(
+  props: Pick<MonteCarloFirePanelProps, 'currentAge' | 'targetRetireAge' | 'portfolioValue' | 'monthlyInflow' | 'monthlyExpense'>,
+  risk: RiskPreset,
+  extras: { inflation: number; swr: number; simulationCount: number },
+): MonteCarloPayload {
+  const preset = RISK_PRESETS[risk]
+  const monthlySurplus = Math.max(0, props.monthlyInflow - props.monthlyExpense)
+  return {
+    current_age: props.currentAge,
+    target_retirement_age: props.targetRetireAge,
+    current_annual_expense: Math.max(0, props.monthlyExpense) * 12,
+    current_portfolio_value: Math.max(0, props.portfolioValue),
+    monthly_investment: monthlySurplus,
+    expected_return_rate: preset.expected_return_rate,
+    volatility: preset.volatility,
+    inflation_rate: extras.inflation,
+    swr_rate: extras.swr,
+    simulation_count: extras.simulationCount,
+  }
+}
+
+function detectRiskPreset(params: MonteCarloPayload): RiskPreset {
+  for (const [key, preset] of Object.entries(RISK_PRESETS) as [RiskPreset, (typeof RISK_PRESETS)[RiskPreset]][]) {
+    if (
+      params.expected_return_rate === preset.expected_return_rate
+      && params.volatility === preset.volatility
+    ) {
+      return key
+    }
+  }
+  return 'balanced'
+}
+
+export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
+  currentAge,
+  onCurrentAgeChange,
+  targetRetireAge,
+  onTargetRetireAgeChange,
+  portfolioValue,
+  monthlyInflow,
+  onMonthlyInflowChange,
+  monthlyExpense,
+  onMonthlyExpenseChange,
+}) => {
+  const { canAccess } = usePremiumAccess()
+  const hasMonteCarloAccess = canAccess('monte_carlo_fire')
+  const monthlySurplus = Math.max(0, monthlyInflow - monthlyExpense)
+
+  const [riskPreset, setRiskPreset] = useState<RiskPreset>('balanced')
+  const [params, setParams] = useState<MonteCarloPayload>(() =>
+    buildPayload(
+      { currentAge, targetRetireAge, portfolioValue, monthlyInflow, monthlyExpense },
+      'balanced',
+      { inflation: 6, swr: 4, simulationCount: 3000 },
+    ),
+  )
+  const [showAdvanced, setShowAdvanced] = useState(false)
+  const [isExpanded, setIsExpanded] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [result, setResult] = useState<MonteCarloResult | null>(null)
+  const [baselineProb, setBaselineProb] = useState<number | null>(null)
+  const [activeWhatIf, setActiveWhatIf] = useState<string | null>(null)
+
+  useEffect(() => {
+    setParams((prev) => ({
+      ...buildPayload(
+        { currentAge, targetRetireAge, portfolioValue, monthlyInflow, monthlyExpense },
+        detectRiskPreset(prev),
+        {
+          inflation: prev.inflation_rate,
+          swr: prev.swr_rate,
+          simulationCount: prev.simulation_count,
+        },
+      ),
+    }))
+  }, [currentAge, targetRetireAge, portfolioValue, monthlyInflow, monthlyExpense])
+
+  const runSimulation = useCallback(async (payload: MonteCarloPayload, trackBaseline = false) => {
+    setLoading(true)
+    setError(null)
+    try {
+      const data = (await simulateMonteCarloFIRE(payload)) as MonteCarloResult
+      setResult(data)
+      if (trackBaseline) {
+        setBaselineProb(Math.round(data.success_probability * 100))
+        setActiveWhatIf(null)
+      }
+    } catch (err: any) {
+      setError(err?.response?.data?.detail?.error?.message || 'Unable to run simulation.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!hasMonteCarloAccess) return
+    if (params.current_portfolio_value <= 0 && params.current_annual_expense <= 0) return
+    const timer = window.setTimeout(() => {
+      runSimulation(params, true)
+    }, 400)
+    return () => window.clearTimeout(timer)
+  }, [params, runSimulation, hasMonteCarloAccess])
+
+  const applyRiskPreset = (preset: RiskPreset) => {
+    setRiskPreset(preset)
+    setParams((prev) => ({
+      ...prev,
+      expected_return_rate: RISK_PRESETS[preset].expected_return_rate,
+      volatility: RISK_PRESETS[preset].volatility,
+    }))
+    setActiveWhatIf(null)
+  }
+
+  const updateParam = <K extends keyof MonteCarloPayload>(key: K, value: MonteCarloPayload[K]) => {
+    setParams((prev) => ({ ...prev, [key]: value }))
+    setActiveWhatIf(null)
+  }
+
+  const probPct = result ? Math.round(result.success_probability * 100) : null
+  const yearsToRetire = Math.max(1, params.target_retirement_age - params.current_age)
+
+  const fireTargetBreakdown = useMemo(() => {
+    const inflation = params.inflation_rate / 100
+    const futureAnnualExpense = params.current_annual_expense * (1 + inflation) ** yearsToRetire
+    const multiplier = 100 / params.swr_rate
+    const estimatedTarget = futureAnnualExpense * multiplier
+    const target = result?.fire_number ?? estimatedTarget
+    return { futureAnnualExpense, multiplier, target, monthlyExpense: params.current_annual_expense / 12 }
+  }, [params, yearsToRetire, result])
+
+  const calculationSteps = useMemo(() => {
+    const { futureAnnualExpense, multiplier, target } = fireTargetBreakdown
+    return [
+      {
+        title: 'Step 1 — How much you need (FIRE target)',
+        body: `We grow today's monthly spending (${formatINR(fireTargetBreakdown.monthlyExpense)}/mo → ${formatINR(params.current_annual_expense)}/yr) by ${params.inflation_rate}% inflation for ${yearsToRetire} years → about ${formatINR(fireTargetBreakdown.futureAnnualExpense)}/year at retirement. With a ${params.swr_rate}% withdrawal rule, you need roughly ${formatINR(target)} saved (${multiplier.toFixed(0)}× that future yearly spend).`,
+      },
+      {
+        title: 'Step 2 — Many possible futures',
+        body: `We run ${params.simulation_count.toLocaleString()} random market scenarios (${RISK_PRESETS[riskPreset].label}: ~${params.expected_return_rate}% average return, year-to-year swings up to ~${params.volatility}%).`,
+      },
+      {
+        title: 'Step 3 — Save, then live off the corpus',
+        body: `Each scenario starts with ${formatINR(params.current_portfolio_value)} today, adds ${formatINR(params.monthly_investment)}/month from your surplus (inflow ${formatINR(monthlyInflow)} − expense ${formatINR(monthlyExpense)}) until age ${params.target_retirement_age}, then withdraws living costs every year after that.`,
+      },
+      {
+        title: 'Step 4 — Your success score',
+        body: probPct != null
+          ? `${probPct}% of scenarios hit ${formatINR(target)} before retirement and still had money left through retirement.`
+          : 'Run the simulation to see what share of paths reach your target on time.',
+      },
+    ]
+  }, [params, yearsToRetire, fireTargetBreakdown, riskPreset, probPct, monthlyInflow, monthlyExpense])
+
+  const chartData = useMemo(
+    () =>
+      (result?.yearly_distribution || []).map((row) => ({
+        year: row.year,
+        floor: row.p10,
+        band: Math.max(0, row.p90 - row.p10),
+        likely: row.p50,
+        low: row.p10,
+        high: row.p90,
+      })),
+    [result],
+  )
+
+  const outcomeCards = result
+    ? [
+        {
+          label: 'Conservative case',
+          sub: 'Only 1 in 10 paths do this well or better',
+          year: result.fire_year.p10,
+          corpus: result.portfolio_at_fire.p10,
+          tone: 'text-slate-300',
+        },
+        {
+          label: 'Most likely case',
+          sub: 'Typical outcome (middle of the pack)',
+          year: result.fire_year.p50,
+          corpus: result.portfolio_at_fire.p50,
+          tone: 'text-amber-300',
+        },
+        {
+          label: 'Optimistic case',
+          sub: '9 out of 10 paths do worse than this',
+          year: result.fire_year.p90,
+          corpus: result.portfolio_at_fire.p90,
+          tone: 'text-cyan-300',
+        },
+      ]
+    : []
+
+  return (
+    <GlassCard elevated className="border-cyan-500/30 bg-cyan-500/5">
+      <button
+        type="button"
+        onClick={() => setIsExpanded((prev) => !prev)}
+        className={`flex w-full items-center justify-between gap-3 text-left ${
+          isExpanded ? 'border-b border-white/10 pb-4' : ''
+        }`}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          {isExpanded ? (
+            <ChevronDown className="h-4 w-4 flex-shrink-0 text-cyan-300" />
+          ) : (
+            <ChevronRight className="h-4 w-4 flex-shrink-0 text-[#86868b]" />
+          )}
+          <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/20 p-3 text-cyan-300">
+            <TrendingUp className="h-6 w-6" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-base font-bold text-white">Monte Carlo FIRE Check</h3>
+            <p className="text-xs text-[#86868b]">
+              Plain-language odds of reaching financial independence
+            </p>
+          </div>
+        </div>
+        {!isExpanded && probPct !== null && (
+          <span className="flex-shrink-0 rounded-full border border-cyan-500/30 bg-cyan-500/20 px-3 py-1 text-xs font-bold text-cyan-300">
+            {probPct}% on track
+          </span>
+        )}
+      </button>
+
+      {isExpanded && !hasMonteCarloAccess && (
+        <div className="mt-4">
+          <PremiumGate feature="monte_carlo_fire" layout="section" />
+        </div>
+      )}
+
+      {isExpanded && hasMonteCarloAccess && (
+        <div className="mt-4 space-y-5">
+          {/* How it works */}
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <p className="mb-3 flex items-center gap-2 text-xs font-bold text-white">
+              <HelpCircle className="h-4 w-4 text-cyan-300" />
+              How the calculation works
+            </p>
+            <ol className="space-y-3">
+              {calculationSteps.map((step) => (
+                <li key={step.title} className="text-xs leading-relaxed text-slate-300">
+                  <span className="font-bold text-white">{step.title}</span>
+                  <span className="mt-0.5 block text-[#86868b]">{step.body}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          {/* Simple inputs */}
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <p className="mb-3 text-xs font-bold text-white">Your plan</p>
+            <p className="mb-3 text-[10px] text-[#86868b]">
+              Defaults from Settings profile & ledger. Adjust here to see how your FIRE number changes.
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="space-y-1 text-[11px]">
+                <span className="text-[#86868b]">Your age</span>
+                <input
+                  type="number"
+                  min={18}
+                  max={100}
+                  value={currentAge}
+                  onChange={(e) => {
+                    const age = parseInt(e.target.value, 10) || currentAge
+                    onCurrentAgeChange?.(age)
+                    updateParam('current_age', age)
+                  }}
+                  className="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-sm text-white"
+                />
+              </label>
+              <label className="space-y-1 text-[11px]">
+                <span className="text-[#86868b]">Monthly inflow (settings)</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={Math.round(monthlyInflow)}
+                  onChange={(e) => {
+                    const amount = parseFloat(e.target.value) || 0
+                    onMonthlyInflowChange?.(amount)
+                  }}
+                  className="w-full rounded-lg border border-emerald-500/30 bg-black/40 p-2 text-sm text-emerald-300"
+                />
+              </label>
+              <label className="space-y-1 text-[11px]">
+                <span className="text-[#86868b]">Monthly expense</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={Math.round(monthlyExpense)}
+                  onChange={(e) => {
+                    const amount = parseFloat(e.target.value) || 0
+                    onMonthlyExpenseChange?.(amount)
+                  }}
+                  className="w-full rounded-lg border border-rose-500/30 bg-black/40 p-2 text-sm text-rose-300"
+                />
+              </label>
+              <label className="space-y-1 text-[11px]">
+                <span className="text-[#86868b]">Retire at age</span>
+                <input
+                  type="number"
+                  min={currentAge + 1}
+                  max={100}
+                  value={params.target_retirement_age}
+                  onChange={(e) => {
+                    const age = parseInt(e.target.value, 10) || targetRetireAge
+                    onTargetRetireAgeChange?.(age)
+                    updateParam('target_retirement_age', age)
+                  }}
+                  className="w-full rounded-lg border border-amber-500/30 bg-black/40 p-2 text-sm text-amber-300"
+                />
+              </label>
+            </div>
+            <p className="mt-2 text-[10px] text-[#86868b]">
+              Investable surplus: <span className="font-bold text-cyan-300">{formatINR(monthlySurplus)}/mo</span>
+              {' '}· FIRE target updates when expense or retirement age changes
+            </p>
+
+            <div className="mt-4">
+              <span className="text-[11px] text-[#86868b]">Market assumption</span>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {(Object.keys(RISK_PRESETS) as RiskPreset[]).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => applyRiskPreset(key)}
+                    className={`rounded-lg px-3 py-2 text-left text-[11px] font-bold transition-colors ${
+                      riskPreset === key
+                        ? 'bg-cyanAccent text-black'
+                        : 'border border-white/10 bg-black/30 text-white hover:bg-white/[0.08]'
+                    }`}
+                  >
+                    {RISK_PRESETS[key].label}
+                    <span className="mt-0.5 block font-normal opacity-80">{RISK_PRESETS[key].hint}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((v) => !v)}
+              className="mt-3 text-[11px] font-bold text-cyan-300 hover:text-cyan-200"
+            >
+              {showAdvanced ? 'Hide advanced settings ▲' : 'Advanced settings ▼'}
+            </button>
+
+            {showAdvanced && (
+              <div className="mt-3 grid grid-cols-2 gap-3 border-t border-white/10 pt-3 text-[11px] lg:grid-cols-4">
+                <label className="space-y-1">
+                  <span className="text-[#86868b]">Inflation (%)</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={params.inflation_rate}
+                    onChange={(e) => updateParam('inflation_rate', parseFloat(e.target.value) || 0)}
+                    className="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-white"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[#86868b]">Withdrawal rate (%)</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={params.swr_rate}
+                    onChange={(e) => updateParam('swr_rate', parseFloat(e.target.value) || 4)}
+                    className="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-white"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[#86868b]">Return (%)</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={params.expected_return_rate}
+                    onChange={(e) => updateParam('expected_return_rate', parseFloat(e.target.value) || 0)}
+                    className="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-white"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[#86868b]">Volatility (%)</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={params.volatility}
+                    onChange={(e) => updateParam('volatility', parseFloat(e.target.value) || 0)}
+                    className="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-white"
+                  />
+                </label>
+              </div>
+            )}
+
+            <div className="mt-3 flex justify-end">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => runSimulation(params, true)}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-xs font-bold text-white hover:bg-white/[0.1] disabled:opacity-50"
+              >
+                {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                Recalculate
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+              {error}
+            </div>
+          )}
+
+          {/* Results */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="rounded-xl border border-cyan-500/30 bg-black/40 p-4 lg:col-span-1">
+              <p className="text-[10px] font-bold uppercase text-[#86868b]">Chance of reaching FIRE on time</p>
+              <p className="mt-2 text-4xl font-extrabold text-cyan-300">
+                {loading && !result ? '—' : `${probPct ?? 0}%`}
+              </p>
+              <p className="mt-2 text-xs text-[#86868b]">
+                Share of {params.simulation_count.toLocaleString()} scenarios that hit your target before age{' '}
+                {params.target_retirement_age}.
+              </p>
+              {result && (
+                <p className="mt-3 text-[11px] text-slate-300">
+                  Money lasts through retirement in{' '}
+                  <span className="font-bold text-emerald-400">
+                    {Math.round(result.retirement_survival_probability * 100)}%
+                  </span>{' '}
+                  of paths.
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-black/30 p-4 lg:col-span-2">
+              <p className="mb-1 text-xs font-bold text-white">Portfolio over time</p>
+              <p className="mb-3 text-[10px] text-[#86868b]">
+                Shaded band = range of outcomes · Gold line = most likely path
+              </p>
+              <div className="h-52 w-full">
+                {chartData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                      <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+                      <XAxis dataKey="year" tick={{ fill: '#86868b', fontSize: 10 }} />
+                      <YAxis
+                        tickFormatter={(v) => formatINRAxis(v)}
+                        tick={{ fill: '#86868b', fontSize: 10 }}
+                        width={52}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          background: '#111827',
+                          border: '1px solid rgba(255,255,255,0.1)',
+                          borderRadius: 12,
+                          fontSize: 11,
+                        }}
+                        formatter={(value: number, name: string) => {
+                          const labels: Record<string, string> = {
+                            likely: 'Most likely',
+                            low: 'Conservative',
+                            high: 'Optimistic',
+                          }
+                          return [formatINR(value), labels[name] || name]
+                        }}
+                      />
+                      <Area type="monotone" dataKey="floor" stackId="fan" stroke="none" fill="transparent" legendType="none" />
+                      <Area
+                        type="monotone"
+                        dataKey="band"
+                        stackId="fan"
+                        stroke="none"
+                        fill="#22d3ee"
+                        fillOpacity={0.15}
+                        legendType="none"
+                      />
+                      <Line type="monotone" dataKey="likely" stroke="#fbbf24" strokeWidth={2} dot={false} name="likely" />
+                      <Line type="monotone" dataKey="low" stroke="#64748b" strokeWidth={1} strokeDasharray="4 4" dot={false} name="low" />
+                      <Line type="monotone" dataKey="high" stroke="#67e8f9" strokeWidth={1} dot={false} name="high" />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="flex h-full items-center justify-center text-xs text-[#86868b]">
+                    {loading ? 'Calculating…' : 'Adjust your plan above to run the simulation'}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {outcomeCards.length > 0 && (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {outcomeCards.map((card) => (
+                <div key={card.label} className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                  <p className={`text-xs font-bold ${card.tone}`}>{card.label}</p>
+                  <p className="mt-0.5 text-[10px] text-[#86868b]">{card.sub}</p>
+                  <p className="mt-2 text-sm font-bold text-white">
+                    FIRE by {card.year ?? '—'}
+                  </p>
+                  <p className="text-[11px] text-[#86868b]">
+                    Corpus at FIRE: {card.corpus != null ? formatINR(card.corpus) : '—'}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {result && probPct != null && (
+            <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-slate-200">
+              <p className="font-bold text-amber-200">In plain English</p>
+              <p className="mt-1 leading-relaxed">
+                With your current surplus of {formatINR(monthlySurplus)}/month, there is a{' '}
+                <strong>{probPct}%</strong> chance you reach {formatINR(fireTargetBreakdown.target)} before age{' '}
+                {params.target_retirement_age}
+                {result.fire_year.p50 ? (
+                  <>
+                    {' '}
+                    (most likely around <strong>{result.fire_year.p50}</strong>)
+                  </>
+                ) : null}
+                .
+              </p>
+            </div>
+          )}
+
+          {/* What-if */}
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <p className="mb-2 text-xs font-bold text-white">Quick what-if checks</p>
+            <p className="mb-3 text-[10px] text-[#86868b]">See how small plan changes affect your odds.</p>
+            <div className="flex flex-wrap gap-2">
+              {WHAT_IF_SCENARIOS.map((scenario) => (
+                <button
+                  key={scenario.id}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    const next = scenario.apply(params)
+                    setActiveWhatIf(scenario.id)
+                    runSimulation(next, false)
+                  }}
+                  className={`rounded-lg px-3 py-1.5 text-[11px] font-bold transition-colors disabled:opacity-50 ${
+                    activeWhatIf === scenario.id
+                      ? 'bg-cyanAccent text-black'
+                      : 'border border-white/10 bg-black/30 text-white hover:bg-white/[0.08]'
+                  }`}
+                >
+                  {scenario.label}
+                </button>
+              ))}
+              {activeWhatIf && baselineProb != null && probPct != null && (
+                <span className="self-center text-[11px] text-emerald-300">
+                  {baselineProb}% → {probPct}%
+                </span>
+              )}
+            </div>
+          </div>
+
+          {result?.arthur_take && (
+            <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 p-4">
+              <p className="mb-2 flex items-center gap-2 text-xs font-bold text-purple-200">
+                <Sparkles className="h-4 w-4" /> Arthur&apos;s take
+              </p>
+              <p className="text-xs leading-relaxed text-slate-200">{result.arthur_take}</p>
+            </div>
+          )}
+
+          {result?.disclaimer && (
+            <p className="text-[10px] italic text-[#86868b]">{result.disclaimer}</p>
+          )}
+        </div>
+      )}
+    </GlassCard>
+  )
+}

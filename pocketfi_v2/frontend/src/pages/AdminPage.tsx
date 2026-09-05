@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import { GlassCard } from '../components/GlassCard'
-import { ShieldCheck, Users, Activity, Database, RotateCcw, AlertTriangle, CheckCircle2, LifeBuoy, Mail, Send, MessageSquare, Trash2 } from 'lucide-react'
+import { AdminBillingPanel } from '../components/admin/AdminBillingPanel'
+import { ShieldCheck, Users, Activity, Database, RotateCcw, AlertTriangle, CheckCircle2, LifeBuoy, Mail, Send, MessageSquare, Trash2, Banknote } from 'lucide-react'
 import { fetchAdminUsers, fetchSystemHealth, resetUserDataAdmin, fetchAdminTickets, replySupportTicket, deleteAdminUser } from '../services/api'
 import { UserProfile, SystemHealth } from '../types'
 
 export const AdminPage: React.FC = () => {
+  const [adminTab, setAdminTab] = useState<'support' | 'users' | 'billing'>('billing')
   const [users, setUsers] = useState<UserProfile[]>([])
   const [health, setHealth] = useState<SystemHealth | null>(null)
   const [loading, setLoading] = useState(true)
@@ -114,10 +116,37 @@ export const AdminPage: React.FC = () => {
           </div>
           <div>
             <h2 className="text-lg font-bold text-white">System Admin Console</h2>
-            <p className="text-xs text-[#86868b]">User Management, User Support Tickets & System Health Engine</p>
+            <p className="text-xs text-[#86868b]">User Management, Billing & Revenue, Support Tickets & System Health</p>
           </div>
         </div>
       </GlassCard>
+
+      <div className="flex flex-wrap gap-2">
+        {[
+          { id: 'billing' as const, label: 'Billing & P&L', icon: Banknote },
+          { id: 'support' as const, label: 'Support Tickets', icon: LifeBuoy },
+          { id: 'users' as const, label: 'Users & Reset', icon: Users },
+        ].map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setAdminTab(id)}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
+              adminTab === id
+                ? 'bg-purple-500/20 text-purple-200 border border-purple-500/30'
+                : 'bg-white/[0.03] text-[#86868b] border border-white/10 hover:text-white'
+            }`}
+          >
+            <Icon className="h-4 w-4" />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {adminTab === 'billing' && <AdminBillingPanel />}
+
+      {adminTab === 'support' && (
+        <>
 
       {/* System Health & Ticket Metric Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 font-mono">
@@ -285,6 +314,11 @@ export const AdminPage: React.FC = () => {
         </div>
       )}
 
+        </>
+      )}
+
+      {adminTab === 'users' && (
+        <>
       {/* USER MANAGEMENT & DATA RESET LIST */}
       <GlassCard elevated>
         <div className="border-b border-white/10 pb-4 mb-4">
@@ -399,6 +433,8 @@ export const AdminPage: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   )

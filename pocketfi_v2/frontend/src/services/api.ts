@@ -1,6 +1,8 @@
 import axios from 'axios'
 import { UserProfile, SystemHealth } from '../types'
 import { getCached, setCached, invalidateCache, cacheKey } from '../utils/requestCache'
+import { openPaywall } from '../core/billing/paywallStore'
+import { parsePaywallError } from '../core/billing/paywall.types'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
 
@@ -114,6 +116,21 @@ apiClient.interceptors.response.use(
         url.includes('/auth/verify-otp')
       if (!isPublicAuthRoute) {
         clearAuthSession()
+      }
+    }
+    if (error.response?.status === 402) {
+      const detail = error.response?.data?.detail
+      const parsed = parsePaywallError(detail)
+      if (parsed) {
+        openPaywall(parsed)
+      } else {
+        openPaywall({
+          code: 'PLAN_LIMIT_REACHED',
+          message: typeof detail === 'string' ? detail : 'Upgrade to PocketFi Wealth to continue.',
+          feature: 'subscription',
+          plan: 'free',
+          required_plan: 'wealth',
+        })
       }
     }
     return Promise.reject(error)
@@ -385,6 +402,113 @@ export const simulateFIRE = async (payload: any) => {
   return response.data
 }
 
+export const simulateMonteCarloFIRE = async (payload: any) => {
+  const response = await apiClient.post('/fire/monte-carlo', payload)
+  return response.data
+}
+
+export const fetchHealthScore = async () => {
+  const response = await apiClient.get('/dashboard/health-score')
+  return response.data
+}
+
+export const fetchFinancialSnapshot = async () => {
+  const response = await apiClient.get('/dashboard/financial-snapshot')
+  return response.data
+}
+
+export const fetchProactiveInsights = async () => {
+  const response = await apiClient.get('/dashboard/insights')
+  return response.data
+}
+
+export const fetchBillingPlans = async () => {
+  const response = await apiClient.get('/billing/plans')
+  return response.data
+}
+
+export const fetchBillingStatus = async () => {
+  const response = await apiClient.get('/billing/status')
+  return response.data
+}
+
+export const upgradeBillingPlan = async (planId: string, founderCode?: string, promoCode?: string) => {
+  const response = await apiClient.post('/billing/upgrade', {
+    plan_id: planId,
+    founder_code: founderCode,
+    promo_code: promoCode,
+  })
+  return response.data
+}
+
+export const redeemBillingPromo = async (promoCode: string) => {
+  const response = await apiClient.post('/billing/redeem-promo', {
+    promo_code: promoCode,
+  })
+  return response.data
+}
+
+export const fetchBillingManage = async () => {
+  const response = await apiClient.get('/billing/manage')
+  return response.data
+}
+
+export const changeBillingPlan = async (planId: string) => {
+  const response = await apiClient.post('/billing/change-plan', { plan_id: planId })
+  return response.data
+}
+
+export const cancelBillingSubscription = async (immediate = false) => {
+  const response = await apiClient.post('/billing/cancel', { immediate })
+  return response.data
+}
+
+export const reactivateBillingSubscription = async () => {
+  const response = await apiClient.post('/billing/reactivate')
+  return response.data
+}
+
+export const createBillingCheckout = async (planId: string, founderCode?: string) => {
+  const response = await apiClient.post('/billing/checkout', {
+    plan_id: planId,
+    founder_code: founderCode,
+  })
+  return response.data
+}
+
+export const verifyBillingPayment = async (payload: Record<string, string | undefined>) => {
+  const response = await apiClient.post('/billing/verify', payload)
+  return response.data
+}
+
+export const fetchBillingPaymentStatus = async (txnid: string) => {
+  const response = await apiClient.get(`/billing/payment-status/${encodeURIComponent(txnid)}`)
+  return response.data
+}
+
+export const fetchBillingMe = async () => {
+  const response = await apiClient.get('/billing/me')
+  return response.data
+}
+
+export const fetchBillingEntitlements = async () => {
+  const response = await apiClient.get('/billing/entitlements')
+  return response.data
+}
+
+export const exportAccountData = async () => {
+  const response = await apiClient.get('/account/export', { responseType: 'blob' })
+  const blob = new Blob([response.data], { type: 'application/json' })
+  const url = window.URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `pocketfi-export-${new Date().toISOString().slice(0, 10)}.json`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.URL.revokeObjectURL(url)
+}
+
 export const chatArthurAI = async (prompt: string) => {
   const response = await apiClient.post('/ai/arthur-chat', { prompt })
   return response.data
@@ -406,6 +530,14 @@ export const saveBudget = async (category: string, allocated_amount: number) => 
 
 export const deleteBudget = async (id: string) => {
   const response = await apiClient.delete(`/budget/${id}`)
+  invalidateCache('budget:')
+  return response.data
+}
+
+export const autoAllocateBudgets = async (monthlyIncome?: number) => {
+  const response = await apiClient.post('/budget/auto-allocate', null, {
+    params: monthlyIncome != null ? { monthly_income: monthlyIncome } : {},
+  })
   invalidateCache('budget:')
   return response.data
 }
@@ -545,5 +677,66 @@ export const deleteUserAccount = async () => {
 
 export const deleteAdminUser = async (userId: string) => {
   const response = await apiClient.delete(`/admin/users/${encodeURIComponent(userId)}`)
+  return response.data
+}
+
+export const fetchAdminBillingOverview = async () => {
+  const response = await apiClient.get('/admin/billing/overview')
+  return response.data
+}
+
+export const fetchAdminBillingPayments = async (limit = 100) => {
+  const response = await apiClient.get('/admin/billing/payments', { params: { limit } })
+  return response.data
+}
+
+export const fetchAdminBillingUsers = async () => {
+  const response = await apiClient.get('/admin/billing/users')
+  return response.data
+}
+
+export const adminSetUserPlan = async (
+  userId: string,
+  payload: {
+    action: 'grant_wealth' | 'revoke_wealth' | 'set_free' | 'grant_trial'
+    plan_id?: string
+    note?: string
+  },
+) => {
+  const response = await apiClient.post(`/admin/billing/users/${encodeURIComponent(userId)}/plan`, payload)
+  return response.data
+}
+
+export const fetchAdminBillingPricing = async () => {
+  const response = await apiClient.get('/admin/billing/pricing')
+  return response.data
+}
+
+export const updateAdminBillingPricing = async (payload: {
+  wealth_monthly_inr?: number | null
+  wealth_annual_inr?: number | null
+  founder_annual_inr?: number | null
+  founder_lifetime_inr?: number | null
+}) => {
+  const response = await apiClient.put('/admin/billing/pricing', payload)
+  return response.data
+}
+
+export const updateAdminUserPricing = async (
+  userId: string,
+  payload: {
+    wealth_monthly_inr?: number | null
+    wealth_annual_inr?: number | null
+    founder_annual_inr?: number | null
+    founder_lifetime_inr?: number | null
+    note?: string | null
+  },
+) => {
+  const response = await apiClient.post(`/admin/billing/users/${encodeURIComponent(userId)}/pricing`, payload)
+  return response.data
+}
+
+export const fetchAdminBillingInsights = async () => {
+  const response = await apiClient.post('/admin/billing/insights')
   return response.data
 }

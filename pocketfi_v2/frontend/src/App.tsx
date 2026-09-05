@@ -24,7 +24,12 @@ import {
 } from './services/api'
 import { ArthurAIChatbotWidget } from './components/ArthurAIChatbotWidget'
 import { GlobalQuickActionsFab } from './components/GlobalQuickActionsFab'
+import { BillingShell, openUpgradeModal } from './components/billing/BillingShell'
+import { BillingResultPage } from './pages/BillingResultPage'
 import { PocketFiLogo } from './components/PocketFiLogo'
+import { refreshBilling, resetBillingStore } from './core/billing/billingStore'
+
+const LOGIN_UPGRADE_KEY = 'pocketfi_login_upgrade_prompted'
 
 const getInitialPath = (): string => {
   const saved = sessionStorage.getItem('pocketfi_current_path')
@@ -137,6 +142,21 @@ export const App: React.FC = () => {
     localStorage.setItem('pocketfi_density', density)
   }, [density])
 
+  useEffect(() => {
+    if (isAuthenticated) {
+      refreshBilling()
+        .then((billing) => {
+          if (billing.premium || billing.plan === 'wealth') return
+          if (sessionStorage.getItem(LOGIN_UPGRADE_KEY)) return
+          sessionStorage.setItem(LOGIN_UPGRADE_KEY, '1')
+          openUpgradeModal()
+        })
+        .catch(() => null)
+    } else {
+      resetBillingStore()
+    }
+  }, [isAuthenticated, userProfile?.user_id])
+
   const handleLoginSuccess = (prof?: UserProfile) => {
     sessionStorage.removeItem('pocketfi_onboarding_prompted')
     clearPendingOtp()
@@ -155,7 +175,9 @@ export const App: React.FC = () => {
 
   const handleSignOut = async () => {
     clearAuthSession()
+    resetBillingStore()
     sessionStorage.removeItem('pocketfi_onboarding_prompted')
+    sessionStorage.removeItem(LOGIN_UPGRADE_KEY)
     sessionStorage.removeItem('pocketfi_current_path')
     setIsAuthenticated(false)
     setUserProfile(null)
@@ -253,6 +275,10 @@ export const App: React.FC = () => {
             onProfileSaved={handleProfileSaved}
           />
         )
+      case '/billing/success':
+        return <BillingResultPage mode="success" onNavigate={navigate} />
+      case '/billing/failure':
+        return <BillingResultPage mode="failure" onNavigate={navigate} />
       default:
         return <DashboardPage key={sessionKey} profile={userProfile} theme={theme} onNavigate={navigate} />
     }
@@ -303,6 +329,7 @@ export const App: React.FC = () => {
 
       <ArthurAIChatbotWidget key={sessionKey} theme={theme} />
       <GlobalQuickActionsFab navigate={navigate} currentPath={currentPath} />
+      <BillingShell />
     </div>
   )
 }

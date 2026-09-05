@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { GlassCard } from '../components/GlassCard'
 import { WealthSummaryCard } from '../components/WealthSummaryCard'
 import { GoalsProgressCard } from '../components/GoalsProgressCard'
-import { TrendingUp, TrendingDown, Briefcase, Lightbulb, ChevronRight, Loader2 } from 'lucide-react'
+import { TrendingUp, TrendingDown, Briefcase, Lightbulb, Loader2, Sparkles, Target } from 'lucide-react'
 import { ResponsiveContainer, PieChart, Pie, Cell, Sector, BarChart, Bar, XAxis, YAxis, Tooltip, AreaChart, Area } from 'recharts'
 import { UserProfile, ThemePreset } from '../types'
 import { fetchDashboardSummary } from '../services/api'
@@ -11,6 +11,9 @@ import {
   getRechartsTooltipProps,
   seriesTooltipFormatter,
 } from '../utils/chartTheme'
+import { formatINR, formatINRAxis } from '../utils/formatCurrency'
+import { PremiumGate } from '../components/billing/PremiumGate'
+import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 
 interface DashboardPageProps {
   profile: UserProfile | null
@@ -61,9 +64,9 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 const colorPalette = ['#3b82f6', '#10b981', '#f59e0b', '#a855f7', '#ef4444', '#06b6d4', '#6366f1', '#f97316', '#14b8a6', '#ec4899']
 
-const CHART_HEIGHT = 256
-const DONUT_SIZE = 176
-const LEGEND_MAX_HEIGHT = 192
+const CHART_HEIGHT = 220
+const DONUT_SIZE = 160
+const LEGEND_MAX_HEIGHT = 168
 
 interface CategoryLegendItem {
   name: string
@@ -166,11 +169,11 @@ const DonutChartPanel: React.FC<{
   }, [data])
 
   return (
-  <GlassCard elevated className="h-full flex flex-col min-h-[22rem] overflow-hidden">
-    <div className={`flex items-center justify-between border-b ${headerBorderClass} pb-3 mb-4 flex-shrink-0`}>
+  <GlassCard elevated className="h-full flex flex-col min-h-[18rem] overflow-hidden">
+    <div className={`flex items-center justify-between border-b ${headerBorderClass} pb-2 mb-3 flex-shrink-0`}>
       <h3 className={`text-sm font-bold uppercase tracking-wider font-mono truncate pr-2 ${titleClass}`}>{title}</h3>
       <span className={`text-xs font-mono font-bold flex-shrink-0 ${totalColorClass}`}>
-        Total ₹{formatIndianLakhs(totalValue)}
+        Total {formatINR(totalValue)}
       </span>
     </div>
 
@@ -216,14 +219,14 @@ const DonutChartPanel: React.FC<{
                   {focusedCategory.name}
                 </span>
                 <span className={`text-xs font-extrabold ${centerTextClass}`}>
-                  ₹{formatIndianLakhs(focusedCategory.value)}
+                  {formatINR(focusedCategory.value)}
                 </span>
                 <span className={`text-[9px] ${centerMutedClass}`}>{focusedCategory.sharePct}%</span>
               </>
             ) : (
               <>
                 <span className={`text-[10px] uppercase ${centerMutedClass}`}>{totalLabel}</span>
-                <span className={`text-xs font-extrabold ${centerTextClass}`}>₹{formatIndianLakhs(totalValue)}</span>
+                <span className={`text-xs font-extrabold ${centerTextClass}`}>{formatINR(totalValue)}</span>
               </>
             )}
           </div>
@@ -261,7 +264,7 @@ const DonutChartPanel: React.FC<{
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
                 <span className={`${mutedPctClass} text-[11px]`}>{cat.sharePct}%</span>
-                <span className={`font-bold text-xs ${resolvedValueColorClass}`}>₹{formatIndianLakhs(cat.value)}</span>
+                <span className={`font-bold text-xs ${resolvedValueColorClass}`}>{formatINR(cat.value)}</span>
               </div>
             </div>
             )
@@ -285,7 +288,7 @@ const FixedHeightChartCard: React.FC<{
 
   return (
   <GlassCard className="overflow-hidden">
-    <div className={`border-b ${headerBorderClass} pb-3 mb-4 gap-3`}>
+    <div className={`border-b ${headerBorderClass} pb-2 mb-3 gap-2`}>
       <div className="flex items-center justify-between gap-3">
         <h3 className={`text-sm font-bold uppercase tracking-wider font-mono ${titleClass}`}>{title}</h3>
         {headerRight}
@@ -299,7 +302,77 @@ const FixedHeightChartCard: React.FC<{
   )
 }
 
+const CompactMetricTile: React.FC<{
+  label: string
+  value: string
+  subtext?: string
+  icon: React.ReactNode
+  iconShellClass: string
+  valueClass: string
+  theme: ThemePreset
+  footer?: React.ReactNode
+}> = ({ label, value, subtext, icon, iconShellClass, valueClass, theme, footer }) => {
+  const isLight = theme === 'light'
+  const labelClass = isLight ? 'text-slate-500' : 'text-[#86868b]'
+  const subtextClass = isLight ? 'text-slate-600' : 'text-[#86868b]'
+
+  return (
+    <GlassCard elevated className="p-3">
+      <div className="flex items-start gap-2.5">
+        <div className={`p-2 rounded-lg border flex-shrink-0 ${iconShellClass}`}>{icon}</div>
+        <div className="min-w-0 flex-1">
+          <p className={`text-[10px] uppercase font-bold font-mono truncate ${labelClass}`}>{label}</p>
+          <p className={`text-lg font-extrabold font-mono truncate ${valueClass}`}>{value}</p>
+          {subtext && <p className={`text-[10px] font-sans mt-0.5 truncate ${subtextClass}`}>{subtext}</p>}
+          {footer}
+        </div>
+      </div>
+    </GlassCard>
+  )
+}
+
+const DashboardInfoBanner: React.FC<{
+  icon: React.ReactNode
+  title: string
+  children: React.ReactNode
+  tone: 'amber' | 'purple'
+  theme: ThemePreset
+}> = ({ icon, title, children, tone, theme }) => {
+  const isLight = theme === 'light'
+  const shellClass =
+    tone === 'amber'
+      ? isLight
+        ? 'bg-amber-50 border-amber-200 text-amber-900'
+        : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+      : isLight
+        ? 'bg-violet-50 border-violet-200 text-violet-900'
+        : 'bg-purple-500/10 border-purple-500/30 text-purple-200'
+  const titleClass = isLight ? (tone === 'amber' ? 'text-amber-950' : 'text-violet-950') : 'text-white'
+  const iconClass =
+    tone === 'amber'
+      ? isLight
+        ? 'text-amber-600'
+        : 'text-amber-400'
+      : isLight
+        ? 'text-violet-600'
+        : 'text-purple-300'
+
+  return (
+    <div className={`p-3 rounded-xl border text-xs font-sans flex items-start gap-2.5 ${shellClass}`}>
+      <div className={`mt-0.5 flex-shrink-0 ${iconClass}`}>{icon}</div>
+      <div className="min-w-0 flex-1">
+        <p className="leading-relaxed">
+          <strong className={`font-bold ${titleClass}`}>{title}:</strong>{' '}
+          <span className={isLight ? 'text-slate-700' : 'text-slate-200'}>{children}</span>
+        </p>
+      </div>
+    </div>
+  )
+}
+
 export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = 'dark', onNavigate }) => {
+  const { canAccess } = usePremiumAccess()
+  const hasArthurInsights = canAccess('proactive_insights')
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('YTD')
   const [summary, setSummary] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -394,6 +467,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
   const filterIdleClass = isLight
     ? 'text-slate-600 hover:text-slate-900 border border-transparent'
     : 'text-[#86868b] hover:text-white border border-transparent'
+  const scoreTrackClass = isLight ? 'bg-slate-200' : 'bg-white/10'
+  const netWorthColorClass =
+    netWorthValue >= 0
+      ? isLight
+        ? 'text-emerald-700'
+        : 'text-emerald-400'
+      : isLight
+        ? 'text-rose-700'
+        : 'text-rose-400'
 
   const monthlyAreaSpendingData = useMemo(
     () =>
@@ -407,6 +489,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
     [summary, topExpenseCategories],
   )
 
+  const healthScore = summary?.health_score
+  const healthScoreValue = healthScore?.score ?? 0
+  const arthurInsightText =
+    (summary?.insights && summary.insights[0]?.message)
+    || (healthScore
+      ? `Savings rate is ${healthScore.inputs?.savings_rate_pct ?? 0}%. Keep tracking goals and cash flow weekly.`
+      : 'Add transactions and portfolio data to unlock personalized insights.')
+
   if (loading && !summary) {
     return (
       <div className="min-h-[50vh] flex items-center justify-center text-[#86868b] text-sm gap-2">
@@ -417,23 +507,25 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
   }
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-4 font-sans">
       {/* HEADER TITLE & FILTER PILLS STRIP */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h1 className={`text-2xl font-extrabold tracking-tight flex items-center gap-2 ${pageTitleClass}`}>
-            <span>Money Insights & Portfolio Dashboard</span>
+          <h1 className={`text-xl font-extrabold tracking-tight ${pageTitleClass}`}>
+            Your Financial Command Center
           </h1>
-          <p className={`text-xs ${pageMutedClass}`}>Dynamic User Metrics, Income/Expense Trends & Portfolio Distribution</p>
+          <p className={`text-[11px] ${pageMutedClass}`}>
+            Net worth, income, expenses, and PocketFi Score for {timeFilter}
+          </p>
         </div>
 
         {/* TIME HORIZON FILTER PILLS */}
-        <div className={`flex flex-wrap items-center gap-1.5 p-1 rounded-xl text-xs font-mono ${filterShellClass}`}>
+        <div className={`flex flex-wrap items-center gap-1 p-1 rounded-xl text-[11px] font-mono ${filterShellClass}`}>
           {(['This Month', 'Last Month', '3M', '6M', '12M', 'YTD'] as const).map(tf => (
             <button
               key={tf}
               onClick={() => setTimeFilter(tf)}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
+              className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
                 timeFilter === tf ? filterActiveClass : filterIdleClass
               }`}
             >
@@ -450,81 +542,113 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
       )}
 
       {!loading && transactionCount === 0 && totalAssetsValue === 0 && (
-        <div className="p-4 rounded-xl bg-white/[0.04] border border-white/10 text-[#86868b] text-xs">
+        <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 text-[#86868b] text-xs">
           No transactions or portfolio data yet. Add accounts in Portfolio, import CSV in Ledger, or complete onboarding to populate this dashboard.
         </div>
       )}
 
-      {/* TOP 3 SUMMARY METRIC CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-mono">
-        {/* TOTAL INCOME CARD */}
-        <GlassCard elevated className="bg-gradient-to-br from-emerald-500/10 via-white/[0.02] to-transparent">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-              <TrendingUp className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] text-[#86868b] uppercase font-bold">Total Income ({timeFilter})</p>
-              <p className="text-2xl font-extrabold text-emerald-400">
-                ₹{formatIndianLakhs(totalRealIncomeSum)}
-              </p>
-            </div>
-          </div>
-          <p className="text-xs text-[#86868b] font-sans">
-            Monthly Inflow: ₹{Math.round(monthlyInflow).toLocaleString('en-IN')}/mo
-          </p>
-        </GlassCard>
-
-        {/* TOTAL EXPENSES CARD */}
-        <GlassCard elevated className="bg-gradient-to-br from-rose-500/10 via-white/[0.02] to-transparent">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2.5 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30">
-              <TrendingDown className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] text-[#86868b] uppercase font-bold">Total Expenses ({timeFilter})</p>
-              <p className="text-2xl font-extrabold text-rose-400">
-                ₹{formatIndianLakhs(totalRealExpenseSum)}
-              </p>
-            </div>
-          </div>
-          <p className="text-xs text-[#86868b] font-sans">
-            Across {expenseCategoryData.length} User Categories
-          </p>
-        </GlassCard>
-
-        {/* TOTAL INVESTED / ASSET PORTFOLIO CARD */}
-        <GlassCard elevated className="bg-gradient-to-br from-cyan-500/10 via-purple-500/10 to-transparent border-cyan-500/20">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-              <Briefcase className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] text-[#86868b] uppercase font-bold">Net Worth (Portfolio)</p>
-              <p className="text-2xl font-extrabold text-cyanAccent">
-                ₹{formatIndianLakhs(netWorthValue)}
-              </p>
-            </div>
-          </div>
-          <p className="text-xs text-cyan-300 font-sans">
-            Assets ₹{formatIndianLakhs(totalAssetsValue)} • Liabilities ₹{formatIndianLakhs(floatVal(summary?.total_liabilities))}
-          </p>
-        </GlassCard>
+      {/* COMPACT METRIC TILES */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono">
+        <CompactMetricTile
+          label="Net Worth"
+          value={formatINR(netWorthValue)}
+          subtext={`Assets ${formatINR(totalAssetsValue)} · Liab ${formatINR(floatVal(summary?.total_liabilities))}`}
+          icon={<Briefcase className="w-4 h-4" />}
+          iconShellClass={isLight ? 'bg-primary/10 text-primary border-primary/25' : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30'}
+          valueClass={netWorthColorClass}
+          theme={theme}
+        />
+        <CompactMetricTile
+          label={`Income (${timeFilter})`}
+          value={formatINR(totalRealIncomeSum)}
+          subtext={`Inflow ₹${Math.round(monthlyInflow).toLocaleString('en-IN')}/mo`}
+          icon={<TrendingUp className="w-4 h-4" />}
+          iconShellClass="bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+          valueClass={isLight ? 'text-emerald-700' : 'text-emerald-400'}
+          theme={theme}
+        />
+        <CompactMetricTile
+          label={`Expenses (${timeFilter})`}
+          value={formatINR(totalRealExpenseSum)}
+          subtext={`${expenseCategoryData.length} categories tracked`}
+          icon={<TrendingDown className="w-4 h-4" />}
+          iconShellClass="bg-rose-500/20 text-rose-400 border-rose-500/30"
+          valueClass={isLight ? 'text-rose-700' : 'text-rose-400'}
+          theme={theme}
+        />
+        <CompactMetricTile
+          label="PocketFi Score"
+          value={healthScore ? `${healthScoreValue}/100` : '—'}
+          subtext={healthScore ? `${healthScore.grade} · Financial health` : 'Score pending data'}
+          icon={<Target className="w-4 h-4" />}
+          iconShellClass={isLight ? 'bg-primary/10 text-primary border-primary/25' : 'bg-primary/20 text-primary border-primary/30'}
+          valueClass="text-primary"
+          theme={theme}
+          footer={
+            healthScore ? (
+              <div className={`w-full h-1.5 rounded-full overflow-hidden mt-2 ${scoreTrackClass}`}>
+                <div
+                  className="h-full bg-primary transition-all"
+                  style={{ width: `${Math.min(100, healthScoreValue)}%` }}
+                />
+              </div>
+            ) : undefined
+          }
+        />
       </div>
 
-      {/* INSIGHT WARNING CALLOUT BANNER */}
-      <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-sans flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <Lightbulb className="w-5 h-5 text-amber-400 flex-shrink-0" />
-          <span>
-            <strong className="font-bold text-white">Live Data Synced:</strong> Metrics computed from your ledger and portfolio for {timeFilter}.
-          </span>
-        </div>
-        <ChevronRight className="w-4 h-4 text-amber-400 cursor-pointer" />
+      {/* COMPACT INFO BANNERS */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
+        <DashboardInfoBanner
+          tone="amber"
+          theme={theme}
+          icon={<Lightbulb className="w-4 h-4" />}
+          title="Live Data Synced"
+        >
+          Metrics computed from your ledger and portfolio for {timeFilter}.
+        </DashboardInfoBanner>
+
+        <DashboardInfoBanner
+          tone="purple"
+          theme={theme}
+          icon={<Sparkles className="w-4 h-4" />}
+          title="Arthur Insight"
+        >
+          {hasArthurInsights ? (
+            <>
+              {arthurInsightText}
+              {summary?.insights && summary.insights.length > 1 && (
+                <>
+                  {' '}
+                  {summary.insights
+                    .slice(1)
+                    .map((insight: { message?: string }) => insight.message)
+                    .filter(Boolean)
+                    .join(' ')}
+                </>
+              )}
+            </>
+          ) : (
+            arthurInsightText
+          )}
+        </DashboardInfoBanner>
       </div>
+
+      {healthScore?.top_opportunity && (
+        <PremiumGate feature="advanced_health_score" layout="inline">
+          <DashboardInfoBanner
+            tone="amber"
+            theme={theme}
+            icon={<Target className="w-4 h-4" />}
+            title="Score Opportunity"
+          >
+            {healthScore.top_opportunity.title}: {healthScore.top_opportunity.detail}
+          </DashboardInfoBanner>
+        </PremiumGate>
+      )}
 
       {/* DOUGHNUT CHARTS ROW: EXPENSES BY CATEGORY & INCOME BY CATEGORY */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
         <DonutChartPanel
           title="Expenses by Category"
           totalLabel="Total"
@@ -548,7 +672,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
       </div>
 
       {/* WEALTH & GOALS ROW */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
         <WealthSummaryCard
           wealth={summary?.wealth_summary || null}
           theme={theme}
@@ -575,7 +699,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={monthlyTrendData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
             <XAxis dataKey="month" stroke={axisStroke} fontSize={11} tickLine={false} />
-            <YAxis stroke={axisStroke} fontSize={11} tickFormatter={(val) => `₹${formatIndianShort(val)}`} tickLine={false} width={48} />
+            <YAxis stroke={axisStroke} fontSize={11} tickFormatter={(val) => formatINRAxis(val)} tickLine={false} width={48} />
             <Tooltip {...chartTooltip} formatter={seriesTooltipFormatter} />
             <Bar dataKey="income" name="Income" fill="#10b981" radius={[6, 6, 0, 0]} />
             <Bar dataKey="expenses" name="Expenses" fill="#f43f5e" radius={[6, 6, 0, 0]} />
@@ -611,7 +735,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={monthlyAreaSpendingData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
             <XAxis dataKey="month" stroke={axisStroke} fontSize={11} tickLine={false} />
-            <YAxis stroke={axisStroke} fontSize={11} tickFormatter={(val) => `₹${formatIndianShort(val)}`} tickLine={false} width={48} />
+            <YAxis stroke={axisStroke} fontSize={11} tickFormatter={(val) => formatINRAxis(val)} tickLine={false} width={48} />
             <Tooltip {...chartTooltip} formatter={seriesTooltipFormatter} />
             {trajectoryCategoryLegend.map((item) => (
               <Area
@@ -634,26 +758,4 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
 
 function floatVal(v: any) {
   return parseFloat(v || 0)
-}
-
-function formatIndianLakhs(val: number) {
-  if (val >= 10000000) {
-    return `${(val / 10000000).toFixed(2)}Cr`
-  } else if (val >= 100000) {
-    return `${(val / 100000).toFixed(2)}L`
-  } else if (val >= 1000) {
-    return `${(val / 1000).toFixed(1)}K`
-  }
-  return val.toFixed(0)
-}
-
-function formatIndianShort(val: number) {
-  if (val >= 10000000) {
-    return `${(val / 10000000).toFixed(1)}Cr`
-  } else if (val >= 100000) {
-    return `${(val / 100000).toFixed(1)}L`
-  } else if (val >= 1000) {
-    return `${(val / 1000).toFixed(0)}K`
-  }
-  return val.toFixed(0)
 }
