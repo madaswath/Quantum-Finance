@@ -5,7 +5,6 @@ import { getCategoryGroupBadge } from '../../utils/budget503020'
 import {
   MobileActionRow,
   MobileEmptyState,
-  MobilePageHeader,
   MobileSection,
   mobileActionBtn,
   mobileCard,
@@ -83,32 +82,27 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
 
   return (
     <div className="mobile-page space-y-4 font-sans">
-      <MobilePageHeader
-        title="Budgeting"
-        subtitle={`Take-home ${fmt(monthlyTakeHome)}/mo · 50/30/20`}
-      />
-
       <div className="grid grid-cols-3 gap-2 text-[10px] font-mono">
-        <div className={`${mobileCard(false)} border-emerald-500/20`}>
+        <div className={`${mobileCard()} border-emerald-500/20`}>
           <p className="text-emerald-300 font-bold uppercase">{needLabel.replace(' (50%)', '')}</p>
-          <p className="mt-1 text-sm font-extrabold text-white">{fmt(needPool)}</p>
-          <p className="text-[#86868b]">{Math.round((needsAllocated / Math.max(1, needPool)) * 100)}% set</p>
+          <p className="mt-1 text-sm font-extrabold pf-text">{fmt(needPool)}</p>
+          <p className="pf-text-muted">{Math.round((needsAllocated / Math.max(1, needPool)) * 100)}% set</p>
         </div>
-        <div className={`${mobileCard(false)} border-purple-500/20`}>
+        <div className={`${mobileCard()} border-purple-500/20`}>
           <p className="text-purple-300 font-bold uppercase">{wantLabel.replace(' (30%)', '')}</p>
-          <p className="mt-1 text-sm font-extrabold text-white">{fmt(wantPool)}</p>
-          <p className="text-[#86868b]">{Math.round((wantsAllocated / Math.max(1, wantPool)) * 100)}% set</p>
+          <p className="mt-1 text-sm font-extrabold pf-text">{fmt(wantPool)}</p>
+          <p className="pf-text-muted">{Math.round((wantsAllocated / Math.max(1, wantPool)) * 100)}% set</p>
         </div>
-        <div className={`${mobileCard(false)} border-cyan-500/20`}>
+        <div className={`${mobileCard()} border-cyan-500/20`}>
           <p className="text-cyan-300 font-bold uppercase">Invest</p>
-          <p className="mt-1 text-sm font-extrabold text-white">{fmt(investPool)}</p>
-          <p className="text-[#86868b]">{fmt(investAllocated)} SIP</p>
+          <p className="mt-1 text-sm font-extrabold pf-text">{fmt(investPool)}</p>
+          <p className="pf-text-muted">{fmt(investAllocated)} SIP</p>
         </div>
       </div>
 
       <MobileActionRow>
         {isPremium ? (
-          <button type="button" onClick={onAutoAllocate} disabled={autoAllocating} className={`${mobileActionBtn} bg-purple-600/80 text-white border border-purple-500/40`}>
+          <button type="button" onClick={onAutoAllocate} disabled={autoAllocating} className={`${mobileActionBtn} bg-purple-600/80 pf-text border border-purple-500/40`}>
             <Zap className="w-4 h-4" /> {autoAllocating ? 'Allocating…' : 'Auto-Allocate'}
           </button>
         ) : (
@@ -119,11 +113,11 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
         </button>
       </MobileActionRow>
 
-      {freePlanHint && <p className="text-[10px] text-[#86868b] font-mono">{freePlanHint}</p>}
+      {freePlanHint && <p className="text-[10px] pf-text-muted font-mono">{freePlanHint}</p>}
 
-      <MobileSection title="Category caps">
+      <MobileSection title="Categories">
         {mainKeys.length === 0 ? (
-          <MobileEmptyState title="No budgets yet" hint="Add caps or run Auto-Allocate" actionLabel="+ Add category cap" onAction={onAdd} />
+          <MobileEmptyState title="No budgets yet" hint="Add caps or auto-allocate" actionLabel="+ Add cap" onAction={onAdd} />
         ) : (
           <div className="space-y-2">
             {mainKeys.map((catName) => {
@@ -137,20 +131,20 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
               const expanded = !!expandedCategories[catName]
 
               return (
-                <div key={b.id || catName} className={`${mobileCard(false)} space-y-2`}>
+                <div key={b.id || catName} className={`${mobileCard()} space-y-2`}>
                   <button type="button" onClick={() => onToggleExpand(catName)} className="w-full flex items-center justify-between gap-2 touch-manipulation min-h-[44px]">
                     <div className="flex items-center gap-2 min-w-0">
-                      {expanded ? <ChevronDown className="w-4 h-4 text-cyan-300" /> : <ChevronRight className="w-4 h-4 text-[#86868b]" />}
+                      {expanded ? <ChevronDown className="w-4 h-4 text-cyan-300" /> : <ChevronRight className="w-4 h-4 pf-text-muted" />}
                       <div className="text-left min-w-0">
-                        <p className="text-sm font-bold text-white truncate">{catName}</p>
+                        <p className="text-sm font-bold pf-text truncate">{catName}</p>
                         <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${badge.cls}`}>{badge.label}</span>
                       </div>
                     </div>
                     <div className="text-right font-mono text-xs flex-shrink-0">
-                      <p className={isOver ? 'text-rose-400 font-bold' : 'text-white font-bold'}>
+                      <p className={isOver ? 'text-rose-400 font-bold' : 'pf-text font-bold'}>
                         {fmt(spent)} / {fmt(alloc)}
                       </p>
-                      <p className="text-[#86868b]">{pct}%</p>
+                      <p className="pf-text-muted">{pct}%</p>
                     </div>
                   </button>
                   <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
@@ -165,7 +159,7 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
                         className="pf-field flex-1 h-9 text-xs"
                       />
                       <button type="button" onClick={() => onSaveEdit(catName)} className="text-xs font-bold text-primary min-h-[44px] px-2">Save</button>
-                      <button type="button" onClick={onCancelEdit} className="text-xs text-[#86868b] min-h-[44px] px-2">Cancel</button>
+                      <button type="button" onClick={onCancelEdit} className="text-xs pf-text-muted min-h-[44px] px-2">Cancel</button>
                     </div>
                   ) : (
                     <button type="button" onClick={() => onEditCategory(catName, alloc)} className="text-[11px] text-cyanAccent font-bold touch-manipulation min-h-[44px]">

@@ -4,7 +4,6 @@ import { formatINRCompact } from '../../utils/formatCurrency'
 import {
   MobileChipBar,
   MobileEmptyState,
-  MobilePageHeader,
   MobileSection,
   mobileActionBtn,
   mobileCard,
@@ -45,10 +44,8 @@ export const MobilePortfolio: React.FC<MobilePortfolioProps> = ({
 
   return (
     <div className="mobile-page space-y-4 font-sans">
-      <MobilePageHeader title="Portfolio & Debt" subtitle="Holdings, loans, and cash accounts" />
-
-      <section className={mobileCard(false)}>
-        <p className={mobileSectionTitle(false)}>Net Worth</p>
+      <section className={mobileCard()}>
+        <p className={mobileSectionTitle()}>Net Worth</p>
         <p className={`mt-1 text-3xl font-extrabold font-mono ${netWorth >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
           ₹{formatINRCompact(netWorth)}
         </p>
@@ -87,13 +84,13 @@ export const MobilePortfolio: React.FC<MobilePortfolioProps> = ({
                   key={row.id}
                   type={onRowClick ? 'button' : undefined}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={`w-full text-left ${mobileCard(false)} touch-manipulation min-h-[52px]`}
+                  className={`w-full text-left ${mobileCard()} touch-manipulation min-h-[52px]`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">{row.name}</p>
+                      <p className="text-sm font-semibold pf-text truncate">{row.name}</p>
                       {(row.subtitle || row.type) && (
-                        <p className="text-[10px] text-[#86868b] font-mono truncate">{row.subtitle || row.type}</p>
+                        <p className="text-[10px] pf-text-muted font-mono truncate">{row.subtitle || row.type}</p>
                       )}
                     </div>
                     <p className={`text-sm font-bold font-mono flex-shrink-0 ${activeTab === 'liabilities' ? 'text-rose-400' : 'text-emerald-400'}`}>
@@ -104,7 +101,7 @@ export const MobilePortfolio: React.FC<MobilePortfolioProps> = ({
               )
             })}
             {rows.length > 12 && (
-              <p className="text-[10px] text-center text-[#86868b] font-mono">+{rows.length - 12} more on desktop</p>
+              <p className="text-[10px] text-center pf-text-muted font-mono">+{rows.length - 12} more on desktop</p>
             )}
           </div>
         )}

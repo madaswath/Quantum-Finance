@@ -4,10 +4,8 @@ import {
   ArrowUpDown,
   PieChart,
   Target,
-  Bot,
   Menu,
   Sliders,
-  Settings,
   ShieldCheck,
   X,
   type LucideIcon,
@@ -15,7 +13,6 @@ import {
 import { cn } from '../utils/cn'
 import { ThemePreset, UserProfile } from '../types'
 import { PocketFiLogoMark } from './PocketFiLogo'
-import { openArthurChat } from '../utils/arthurEvents'
 
 interface MobileNavProps {
   currentPath: string
@@ -29,7 +26,6 @@ type TabItem = {
   label: string
   icon: LucideIcon
   match: (path: string) => boolean
-  action?: 'arthur'
 }
 
 const PRIMARY_TABS: TabItem[] = [
@@ -37,10 +33,10 @@ const PRIMARY_TABS: TabItem[] = [
   { path: '/ledger', label: 'Ledger', icon: ArrowUpDown, match: (p) => p === '/ledger' },
   { path: '/assets', label: 'Portfolio', icon: PieChart, match: (p) => p === '/assets' },
   { path: '/goals', label: 'Goals', icon: Target, match: (p) => p === '/goals' },
-  { path: '/overview', label: 'Arthur', icon: Bot, match: () => false, action: 'arthur' },
+  { path: '/budget', label: 'Budget', icon: Sliders, match: (p) => p === '/budget' },
 ]
 
-const MORE_PATHS = ['/budget', '/settings', '/admin']
+const MORE_PATHS = ['/admin']
 
 export const MobileNav: React.FC<MobileNavProps> = ({
   currentPath,
@@ -68,18 +64,13 @@ export const MobileNav: React.FC<MobileNavProps> = ({
   }
 
   const handleTab = (item: TabItem) => {
-    if (item.action === 'arthur') {
-      openArthurChat()
-      return
-    }
     go(item.path)
   }
 
   const moreItems: { path: string; label: string; icon: LucideIcon; adminOnly?: boolean }[] = [
-    { path: '/budget', label: 'Budget & Rules', icon: Sliders },
-    { path: '/settings', label: 'Settings', icon: Settings },
-    { path: '/admin', label: 'Admin Console', icon: ShieldCheck, adminOnly: true },
+    { path: '/admin', label: 'Admin', icon: ShieldCheck, adminOnly: true },
   ]
+  const visibleMoreItems = moreItems.filter((item) => !item.adminOnly || isAdmin)
 
   return (
     <>
@@ -92,22 +83,24 @@ export const MobileNav: React.FC<MobileNavProps> = ({
         />
       )}
 
-      <button
-        type="button"
-        aria-label="More navigation"
-        className={cn(
-          'lg:hidden fixed z-[45] p-2.5 rounded-full border shadow-lg touch-manipulation mobile-more-fab',
-          isLight
-            ? 'bg-white border-slate-200 text-slate-700'
-            : 'bg-[#1c1c1e] border-white/15 text-white',
-          moreActive || moreOpen ? 'ring-2 ring-primary/40' : '',
-        )}
-        onClick={() => setMoreOpen((open) => !open)}
-      >
-        <Menu className="w-5 h-5" />
-      </button>
+      {visibleMoreItems.length > 0 && (
+        <button
+          type="button"
+          aria-label="More navigation"
+          className={cn(
+            'lg:hidden fixed z-[45] p-2.5 rounded-full border shadow-lg touch-manipulation mobile-more-fab',
+            isLight
+              ? 'bg-white border-slate-200 text-slate-700'
+              : 'bg-[#1c1c1e] border-white/15 text-white',
+            moreActive || moreOpen ? 'ring-2 ring-primary/40' : '',
+          )}
+          onClick={() => setMoreOpen((open) => !open)}
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+      )}
 
-      {moreOpen && (
+      {moreOpen && visibleMoreItems.length > 0 && (
         <div
           className={cn(
             'lg:hidden fixed inset-x-3 z-50 rounded-2xl border shadow-2xl p-3 space-y-1 mobile-more-sheet',
@@ -128,8 +121,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
               <X className="w-4 h-4" />
             </button>
           </div>
-          {moreItems.map((item) => {
-            if (item.adminOnly && !isAdmin) return null
+          {visibleMoreItems.map((item) => {
             const Icon = item.icon
             const active = currentPath === item.path
             return (
@@ -165,7 +157,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
       >
         {PRIMARY_TABS.map((item) => {
           const Icon = item.icon
-          const isActive = item.action !== 'arthur' && item.match(currentPath)
+          const isActive = item.match(currentPath)
           return (
             <button
               key={item.label}

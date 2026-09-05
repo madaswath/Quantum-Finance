@@ -8,7 +8,6 @@ import {
   MobileActionRow,
   MobileChipBar,
   MobileEmptyState,
-  MobilePageHeader,
   MobileSection,
   mobileActionBtn,
   mobileCard,
@@ -81,8 +80,6 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
 
   return (
     <div className="mobile-page space-y-4 font-sans">
-      <MobilePageHeader title="Transaction Ledger" subtitle={monthLabel} />
-
       <MobileActionRow>
         <button type="button" onClick={onAdd} className={`${mobileActionBtn} bg-cyanAccent text-black`}>
           <Plus className="w-4 h-4" /> Add
@@ -98,20 +95,20 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
       </MobileActionRow>
 
       {!isPremium && csvUsageLabel && (
-        <p className="text-[10px] text-[#86868b] font-mono">{csvUsageLabel}</p>
+        <p className="text-[10px] pf-text-muted font-mono">{csvUsageLabel}</p>
       )}
 
       <div className="grid grid-cols-3 gap-2 font-mono text-center text-[10px]">
-        <div className={`${mobileCard(false)} border-emerald-500/20`}>
-          <p className={mobileSectionTitle(false)}>Income</p>
+        <div className={`${mobileCard()} border-emerald-500/20`}>
+          <p className={mobileSectionTitle()}>Income</p>
           <p className="mt-1 text-sm font-extrabold text-emerald-400">+{formatINR(monthlySummary.total_income)}</p>
         </div>
-        <div className={`${mobileCard(false)} border-rose-500/20`}>
-          <p className={mobileSectionTitle(false)}>Expense</p>
+        <div className={`${mobileCard()} border-rose-500/20`}>
+          <p className={mobileSectionTitle()}>Expense</p>
           <p className="mt-1 text-sm font-extrabold text-rose-400">-{formatINR(monthlySummary.total_expense)}</p>
         </div>
-        <div className={mobileCard(false)}>
-          <p className={mobileSectionTitle(false)}>Net</p>
+        <div className={mobileCard()}>
+          <p className={mobileSectionTitle()}>Net</p>
           <p className={`mt-1 text-sm font-extrabold ${netFlow >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
             {formatINR(netFlow)}
           </p>
@@ -131,7 +128,7 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
-        <span className="text-[10px] text-[#86868b] font-mono">{total} total</span>
+        <span className="text-[10px] pf-text-muted font-mono">{total} total</span>
       </div>
 
       <MobileChipBar
@@ -145,14 +142,14 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
 
       <MobileSection title="Transactions">
         {loading ? (
-          <div className="flex items-center justify-center py-8 text-[#86868b] text-sm gap-2">
+          <div className="flex items-center justify-center py-8 pf-text-muted text-sm gap-2">
             <Loader2 className="w-4 h-4 animate-spin" /> Loading…
           </div>
         ) : transactions.length === 0 ? (
           <MobileEmptyState
             title={formatINR(0)}
             hint={`No transactions in ${monthLabel}`}
-            actionLabel="Add your first transaction →"
+            actionLabel="Add transaction →"
             onAction={onAdd}
           />
         ) : (
@@ -168,14 +165,14 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
                   key={tx.id}
                   type="button"
                   onClick={() => onEdit(tx)}
-                  className={`w-full text-left ${mobileCard(false)} touch-manipulation min-h-[56px]`}
+                  className={`w-full text-left ${mobileCard()} touch-manipulation min-h-[56px]`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-white truncate">
                         {tx.merchant || tx.description || cat}
                       </p>
-                      <p className="text-[10px] text-[#86868b] font-mono truncate">
+                      <p className="text-[10px] pf-text-muted font-mono truncate">
                         {cat}
                         {tx.subcategory ? ` · ${tx.subcategory}` : ''}
                         {tx.transaction_date ? ` · ${tx.transaction_date}` : ''}
@@ -190,7 +187,7 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
                         {isIncome ? '+' : isExpense ? '-' : ''}
                         {formatINR(amount)}
                       </p>
-                      <p className="text-[9px] uppercase text-[#86868b]">{tx.type}</p>
+                      <p className="text-[9px] uppercase pf-text-muted">{tx.type}</p>
                     </div>
                   </div>
                 </button>
@@ -201,7 +198,7 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
       </MobileSection>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between text-xs font-mono text-[#86868b]">
+        <div className="flex items-center justify-between text-xs font-mono pf-text-muted">
           <button type="button" disabled={page <= 1} onClick={onPrevPage} className="touch-manipulation min-h-[44px] px-2 disabled:opacity-40">
             Previous
           </button>

@@ -62,10 +62,10 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = ({ theme = 'dark'
             <Bot className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white">Arthur AI Advisor</h2>
-            <p className="text-xs text-[#86868b]">
-              Groq-powered · Context: {displayName}
-              {monthlyInflow ? ` · ₹${Number(monthlyInflow).toLocaleString('en-IN')}/mo inflow` : ''}
+            <h2 className="text-lg font-bold text-white">Arthur AI</h2>
+            <p className="text-xs text-[#86868b] hidden sm:block">
+              Groq-powered · {displayName}
+              {monthlyInflow ? ` · ₹${Number(monthlyInflow).toLocaleString('en-IN')}/mo` : ''}
             </p>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Bell, ChevronDown, UserCheck, Sun, Moon, Check, Trash2, AlertTriangle, LogOut, ArrowRight, PanelLeftClose, PanelLeftOpen, CalendarClock } from 'lucide-react'
+import { Bell, ChevronDown, UserCheck, Sun, Moon, Check, Trash2, AlertTriangle, LogOut, ArrowRight, PanelLeftClose, PanelLeftOpen, CalendarClock, Settings } from 'lucide-react'
 import { UserProfile, ThemePreset } from '../types'
 import { fetchNotifications, resolveNotification } from '../services/api'
 import { PocketFiLogoMark } from './PocketFiLogo'
@@ -12,10 +12,11 @@ interface TopBarProps {
   sidebarCollapsed?: boolean
   onSidebarToggle?: () => void
   currentPath?: string
+  onNavigate?: (path: string) => void
 }
 
 const PAGE_TITLES: Record<string, string> = {
-  '/overview': 'Overview',
+  '/overview': 'Home',
   '/assets': 'Portfolio',
   '/ledger': 'Ledger',
   '/budget': 'Budget',
@@ -32,6 +33,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   sidebarCollapsed = false,
   onSidebarToggle,
   currentPath = '/overview',
+  onNavigate,
 }) => {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false)
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false)
@@ -94,15 +96,29 @@ export const TopBar: React.FC<TopBarProps> = ({
         )}
         <div className="flex lg:hidden items-center gap-2 min-w-0">
           <PocketFiLogoMark size="sm" />
-          {currentPath !== '/overview' && (
-            <span className="truncate text-sm font-bold text-white">
-              {PAGE_TITLES[currentPath] || 'PocketFi'}
-            </span>
-          )}
+          <span className="truncate text-sm font-bold pf-text lg:text-white">
+            {PAGE_TITLES[currentPath] || 'PocketFi'}
+          </span>
         </div>
       </div>
 
       <div className="flex items-center gap-1.5 sm:gap-3 font-sans flex-shrink-0">
+        {onNavigate && (
+          <button
+            type="button"
+            onClick={() => onNavigate('/settings')}
+            title="Settings"
+            aria-label="Settings"
+            className={`lg:hidden p-2 rounded-xl border transition-all touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center ${
+              currentPath === '/settings'
+                ? 'bg-primary/20 border-primary/40 text-primary'
+                : 'bg-white/[0.06] hover:bg-white/10 border-white/10 text-[#86868b] hover:text-white'
+            }`}
+          >
+            <Settings className="w-4 h-4" />
+          </button>
+        )}
+
         {/* Quick Dark Mode / Light Mode Switcher Icon */}
         <button
           onClick={toggleTheme}

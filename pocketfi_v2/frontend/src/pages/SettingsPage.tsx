@@ -1104,13 +1104,23 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     { id: 'feedback', label: 'Feedback & Support', icon: LifeBuoy },
   ]
 
+  const MOBILE_SETTINGS_TAB_LABELS: Record<SettingsTab, string> = {
+    profile: 'Profile',
+    wealth: 'Wealth',
+    appearance: 'Theme',
+    recurring: 'Recurring',
+    categories: 'Categories',
+    rules: 'Rules',
+    feedback: 'Support',
+  }
+
   return (
     <div className="flex flex-col md:flex-row gap-6 font-sans text-sm">
       <div className="lg:hidden space-y-3">
         <MobileChipBar
-          items={settingsTabs.map(({ id, label }) => ({
+          items={settingsTabs.map(({ id }) => ({
             id,
-            label: id === 'wealth' ? 'Wealth' : label.split(' ')[0],
+            label: MOBILE_SETTINGS_TAB_LABELS[id],
             active: activeTab === id,
             onClick: () => setActiveTab(id),
           }))}

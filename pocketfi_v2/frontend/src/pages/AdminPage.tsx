@@ -116,8 +116,8 @@ export const AdminPage: React.FC = () => {
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white">System Admin Console</h2>
-            <p className="text-xs text-[#86868b]">User Management, Billing & Revenue, Support Tickets & System Health</p>
+            <h2 className="text-lg font-bold text-white">Admin</h2>
+            <p className="text-xs text-[#86868b] hidden lg:block">User Management, Billing & Revenue, Support Tickets & System Health</p>
           </div>
         </div>
       </GlassCard>
@@ -197,9 +197,9 @@ export const AdminPage: React.FC = () => {
         <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
           <div className="flex items-center gap-2">
             <LifeBuoy className="w-5 h-5 text-amber-400" />
-            <h3 className="text-base font-bold text-white">User Support Tickets & Feedback Console</h3>
+            <h3 className="text-base font-bold text-white">Support</h3>
           </div>
-          <span className="text-xs font-mono text-[#86868b]">Email Responses sent via support@pocketfi.in</span>
+          <span className="text-xs font-mono text-[#86868b] hidden sm:inline">support@pocketfi.in</span>
         </div>
 
         {ticketsData.tickets.length === 0 ? (
@@ -208,7 +208,7 @@ export const AdminPage: React.FC = () => {
           <>
           <div className="lg:hidden space-y-2">
             {ticketsData.tickets.map((t: any) => (
-              <div key={t.id} className={`${mobileCard(false)} space-y-2`}>
+              <div key={t.id} className={`${mobileCard()} space-y-2`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-white truncate">{t.subject}</p>
@@ -357,12 +357,12 @@ export const AdminPage: React.FC = () => {
       {/* USER MANAGEMENT & DATA RESET LIST */}
       <GlassCard elevated>
         <div className="border-b border-white/10 pb-4 mb-4">
-          <h3 className="text-base font-bold text-white">Registered Users & Data Reset Controls</h3>
+          <h3 className="text-base font-bold text-white">Users</h3>
         </div>
 
         <div className="lg:hidden space-y-2">
           {users.map((u) => (
-            <div key={u.id} className={`${mobileCard(false)} space-y-2`}>
+            <div key={u.id} className={`${mobileCard()} space-y-2`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-white truncate">{u.name}</p>

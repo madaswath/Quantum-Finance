@@ -288,7 +288,7 @@ export const App: React.FC = () => {
   return (
     <div
       className={`min-h-screen flex flex-col font-sans ${
-        theme === 'light' ? 'light-mode text-slate-900' : 'theme-dark bg-[#121212] text-white'
+        theme === 'light' ? 'light-mode pf-text bg-[#f8fafc]' : 'theme-dark bg-[#121212] pf-text'
       } ${density === 'compact' ? 'density-compact' : 'density-cozy'}`}
     >
       {showOnboarding && userProfile && (
@@ -322,6 +322,7 @@ export const App: React.FC = () => {
           sidebarCollapsed={sidebarCollapsed}
           onSidebarToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
           currentPath={currentPath}
+          onNavigate={navigate}
         />
 
         <main

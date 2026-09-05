@@ -4,7 +4,6 @@ import { PremiumGate } from '../billing/PremiumGate'
 import { formatINR } from '../../utils/formatCurrency'
 import {
   MobileEmptyState,
-  MobilePageHeader,
   MobileSection,
   mobileCard,
   mobileSectionTitle,
@@ -62,15 +61,13 @@ export const MobileGoals: React.FC<MobileGoalsProps> = ({
   onExpenseChange,
 }) => (
   <div className="mobile-page space-y-4 font-sans">
-    <MobilePageHeader title="Goals & FIRE" subtitle="Standard FIRE · 25× expenses" />
-
-    <section className={`${mobileCard(false)} border-amber-500/30 space-y-3`}>
+    <section className={`${mobileCard()} border-amber-500/30 space-y-3`}>
       <div className="flex items-center gap-2">
         <Flame className="w-5 h-5 text-amber-300" />
-        <p className="text-sm font-bold text-white">FIRE snapshot</p>
+        <p className="text-sm font-bold pf-text">FIRE</p>
       </div>
       <p className="text-2xl font-extrabold font-mono text-amber-300">{formatINR(standardFireNumber)}</p>
-      <p className="text-[11px] text-[#86868b]">
+      <p className="text-[11px] pf-text-muted">
         Portfolio {formatINR(totalCurrentPortfolio)} · {fireAchievedPct}% of target · {yearsToFIRE}y timeline
       </p>
       <div className="h-2 rounded-full bg-white/10 overflow-hidden">
@@ -78,29 +75,29 @@ export const MobileGoals: React.FC<MobileGoalsProps> = ({
       </div>
       <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
         <label className="space-y-1">
-          <span className={mobileSectionTitle(false)}>Age</span>
+          <span className={mobileSectionTitle()}>Age</span>
           <input type="number" value={currentAge} onChange={(e) => onAgeChange(parseInt(e.target.value, 10) || currentAge)} className="pf-field h-9 text-center text-xs" />
         </label>
         <label className="space-y-1">
-          <span className={mobileSectionTitle(false)}>Retire at</span>
+          <span className={mobileSectionTitle()}>Retire at</span>
           <input type="number" value={targetRetireAge} onChange={(e) => onRetireAgeChange(parseInt(e.target.value, 10) || targetRetireAge)} className="pf-field h-9 text-center text-xs" />
         </label>
         <label className="space-y-1">
-          <span className={mobileSectionTitle(false)}>Inflow/mo</span>
+          <span className={mobileSectionTitle()}>Inflow/mo</span>
           <input type="number" value={Math.round(fireMonthlyInflow)} onChange={(e) => onInflowChange(parseFloat(e.target.value) || 0)} className="pf-field h-9 text-center text-xs text-emerald-300" />
         </label>
         <label className="space-y-1">
-          <span className={mobileSectionTitle(false)}>Expense/mo</span>
+          <span className={mobileSectionTitle()}>Expense/mo</span>
           <input type="number" value={Math.round(fireMonthlyExpense)} onChange={(e) => onExpenseChange(parseFloat(e.target.value) || 0)} className="pf-field h-9 text-center text-xs text-rose-300" />
         </label>
       </div>
-      <p className="text-[10px] text-[#86868b] flex items-center gap-1">
+      <p className="text-[10px] pf-text-muted flex items-center gap-1">
         <Clock className="w-3 h-3" /> Surplus {formatINR(Math.max(0, fireMonthlyInflow - fireMonthlyExpense))}/mo
       </p>
     </section>
 
     <MobileSection
-      title="Your goals"
+      title="Goals"
       action={
         atGoalLimit && !isPremium ? (
           <PremiumGate feature="goals" layout="inline" />
@@ -123,25 +120,25 @@ export const MobileGoals: React.FC<MobileGoalsProps> = ({
             const futureTarget = targetVal * Math.pow(1 + inflRate / 100, yearsLeft)
             const achievedPct = Math.min(100, Math.round((currentVal / Math.max(1, futureTarget)) * 100))
             return (
-              <div key={g.id} className={`${mobileCard(false)} space-y-2`}>
+              <div key={g.id} className={`${mobileCard()} space-y-2`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-white truncate">{g.title}</p>
-                    <p className="text-[10px] text-[#86868b] font-mono">Target {g.target_year}</p>
+                    <p className="text-sm font-bold pf-text truncate">{g.title}</p>
+                    <p className="text-[10px] pf-text-muted font-mono">Target {g.target_year}</p>
                   </div>
                   <div className="flex gap-1 flex-shrink-0">
                     <button type="button" onClick={() => onEditGoal(g)} className="p-2 rounded-lg bg-white/[0.06] touch-manipulation min-h-[44px] min-w-[44px]">
-                      <Edit2 className="w-3.5 h-3.5 text-[#86868b]" />
+                      <Edit2 className="w-3.5 h-3.5 pf-text-muted" />
                     </button>
                     <button type="button" onClick={() => onDeleteGoal(g.id)} className="p-2 rounded-lg bg-white/[0.06] touch-manipulation min-h-[44px] min-w-[44px]">
-                      <Trash2 className="w-3.5 h-3.5 text-[#86868b]" />
+                      <Trash2 className="w-3.5 h-3.5 pf-text-muted" />
                     </button>
                   </div>
                 </div>
                 <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
                   <div className="h-full bg-primary" style={{ width: `${achievedPct}%` }} />
                 </div>
-                <div className="flex justify-between text-[10px] font-mono text-[#86868b]">
+                <div className="flex justify-between text-[10px] font-mono pf-text-muted">
                   <span>{formatINR(currentVal)} saved</span>
                   <span className="text-primary font-bold">{achievedPct}%</span>
                   <span>{formatINR(futureTarget)} target</span>
