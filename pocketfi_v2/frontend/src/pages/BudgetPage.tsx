@@ -2,19 +2,34 @@ import React, { useState, useEffect } from 'react'
 import { GlassCard } from '../components/GlassCard'
 import { Edit2, Trash2, Plus, AlertCircle, Zap, ListFilter, ChevronRight, ChevronDown } from 'lucide-react'
 import {
-  fetchBudgets, saveBudget, deleteBudget,
+  fetchBudgets, saveBudget, deleteBudget, autoAllocateBudgets,
   fetchTransactions,
 } from '../services/api'
 import { UserProfile } from '../types'
 import { EXPENSE_TAXONOMY, getExpenseSubcategoryGroups, getExpenseSubcategories, resolveExpenseCategoryKey } from '../utils/taxonomy'
 import { GroupedSelectOptions } from '../components/TaxonomySelectOptions'
 import { PF_FIELD, PF_SELECT, PF_LABEL, PF_BTN_SECONDARY, PF_BTN_PRIMARY } from '../utils/formClasses'
+import { PremiumGate } from '../components/billing/PremiumGate'
+import { usePremiumAccess } from '../core/billing/usePremiumAccess'
+import { openUpgradeModal } from '../components/billing/BillingShell'
+import {
+  buildDefaultCategoryCaps,
+  get503020Summary,
+  getCategoryGroupBadge,
+  getRecommendedCategoryCap,
+  sumAllocatedByBucket,
+  INVESTMENT_ALLOCATION_PLAN,
+  getMonthlyInvestSurplus,
+} from '../utils/budget503020'
 
 interface BudgetPageProps {
   profile?: UserProfile | null
 }
 
 export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
+  const { isPremium } = usePremiumAccess()
+  const FREE_MAIN_CATEGORY_LIMIT = 7
+  const FREE_SUBCATEGORY_PER_MAIN = 3
   // Main Budget State
   const [budgets, setBudgets] = useState<any[]>([])
   const [editingCategory, setEditingCategory] = useState<string | null>(null)
@@ -65,23 +80,12 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
         })
       }
 
-      // Calculate default formula amounts for ALL taxonomy categories based on profile inflow
       const needs = userInflow * 0.50
       const wants = userInflow * 0.30
-      const savings = userInflow * 0.20
-
-      const defaultCategoryCaps: Record<string, number> = {
-        'Food & Dining': Math.round(needs * 0.30),
-        'Household & Utilities': Math.round(needs * 0.45),
-        'Travel & Transport': Math.round(needs * 0.15),
-        'Health & Medical': Math.round(needs * 0.10),
-        'Social Life & Entertainment': Math.round(wants * 0.35),
-        'Shopping & Clothes': Math.round(wants * 0.35),
-        'Bills & Subscriptions': Math.round(wants * 0.30),
-        'Investments & Savings': Math.round(savings * 0.80),
-        'Education & Learning': Math.round(savings * 0.20),
-        'Miscellaneous': 15000
-      }
+      const defaultCategoryCaps = buildDefaultCategoryCaps(userInflow)
+      // legacy aliases kept for any stale category names in DB
+      void needs
+      void wants
 
       let initialBudgets = bData
       if (!initialBudgets || initialBudgets.length === 0) {
@@ -112,31 +116,17 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
   }
 
   const handleApply50_30_20_Allocations = async () => {
+    if (!isPremium) {
+      openUpgradeModal()
+      return
+    }
     setAutoAllocating(true)
-    const needs = monthlyTakeHome * 0.50
-    const wants = monthlyTakeHome * 0.30
-    const savings = monthlyTakeHome * 0.20
-
-    const autoPlan = [
-      { category: 'Food & Dining', amount: Math.round(needs * 0.30) },
-      { category: 'Household & Utilities', amount: Math.round(needs * 0.45) },
-      { category: 'Travel & Transport', amount: Math.round(needs * 0.15) },
-      { category: 'Health & Medical', amount: Math.round(needs * 0.10) },
-      { category: 'Social Life & Entertainment', amount: Math.round(wants * 0.35) },
-      { category: 'Shopping & Clothes', amount: Math.round(wants * 0.35) },
-      { category: 'Bills & Subscriptions', amount: Math.round(wants * 0.30) },
-      { category: 'Investments & Savings', amount: Math.round(savings * 0.80) },
-      { category: 'Education & Learning', amount: Math.round(savings * 0.20) },
-      { category: 'Miscellaneous', amount: 15000 }
-    ]
-
     try {
-      for (const item of autoPlan) {
-        await saveBudget(item.category, item.amount)
-      }
+      await autoAllocateBudgets(monthlyTakeHome)
       await loadData({ silent: true })
-    } catch (e) {
+    } catch (e: any) {
       console.error(e)
+      alert(e.response?.data?.detail?.error?.message || e.response?.data?.detail || 'Auto-allocate failed.')
     } finally {
       setAutoAllocating(false)
     }
@@ -155,7 +145,17 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
     }
   }
 
+  const countMainCategories = (rows: any[] = budgets) =>
+    rows.filter((b) => !String(b.category).includes(' - ')).length
+
+  const countSubcategoriesForMain = (main: string, rows: any[] = budgets) =>
+    rows.filter((b) => String(b.category).startsWith(`${main} - `)).length
+
   const openAddBudgetModal = () => {
+    if (!isPremium && countMainCategories() >= FREE_MAIN_CATEGORY_LIMIT) {
+      openUpgradeModal()
+      return
+    }
     setNewMainCategory('Food & Dining')
     setNewSubcategory('')
     setNewAllocatedAmount('')
@@ -163,6 +163,12 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
   }
 
   const openEditSubCapModal = (catName: string, subName: string, existingAmount?: number) => {
+    const subKey = `${catName} - ${subName}`
+    const hasExisting = budgets.some((b) => b.category === subKey)
+    if (!isPremium && !hasExisting && countSubcategoriesForMain(catName) >= FREE_SUBCATEGORY_PER_MAIN) {
+      openUpgradeModal()
+      return
+    }
     setNewMainCategory(catName)
     setNewSubcategory(subName)
     setNewAllocatedAmount(existingAmount != null ? String(existingAmount) : '')
@@ -188,6 +194,19 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
     // Only attach subcategory when explicitly selected and valid for this main category
     if (sub && validSubs.includes(sub)) {
       categoryKey = `${newMainCategory} - ${sub}`
+    }
+
+    const isSubBudget = categoryKey.includes(' - ')
+    const existing = budgets.find((b) => b.category === categoryKey)
+    if (!isPremium && !existing) {
+      if (isSubBudget && countSubcategoriesForMain(newMainCategory) >= FREE_SUBCATEGORY_PER_MAIN) {
+        openUpgradeModal()
+        return
+      }
+      if (!isSubBudget && countMainCategories() >= FREE_MAIN_CATEGORY_LIMIT) {
+        openUpgradeModal()
+        return
+      }
     }
 
     try {
@@ -225,17 +244,51 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
     }
   })
 
-  const needsCategories = ['Food & Dining', 'Groceries & Essentials', 'Housing & Utilities', 'Travel & Transport', 'Health & Medical', 'Education & Learning']
-  const wantsCategories = ['Entertainment & Social', 'Shopping & Personal', 'Bills & Subscriptions', 'Miscellaneous']
+  const plan503020 = get503020Summary(monthlyTakeHome)
+  const needsAllocated = sumAllocatedByBucket(budgets, 'need', monthlyTakeHome)
+  const wantsAllocated = sumAllocatedByBucket(budgets, 'want', monthlyTakeHome)
+  const investAllocated = sumAllocatedByBucket(budgets, 'invest', monthlyTakeHome)
+  const investSurplusTarget = getMonthlyInvestSurplus(monthlyTakeHome)
 
-  const getCategoryGroupBadge = (catName: string) => {
-    if (needsCategories.includes(catName)) return { label: 'Needs (50%)', cls: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' }
-    if (wantsCategories.includes(catName)) return { label: 'Wants (30%)', cls: 'bg-purple-500/20 text-purple-400 border-purple-500/30' }
-    return { label: 'Savings & Debt (20%)', cls: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' }
-  }
+  const newCategoryRecommendedCap = getRecommendedCategoryCap(newMainCategory, monthlyTakeHome)
 
   return (
     <div className="space-y-6 font-sans">
+      {/* 50/30/20 pool summary */}
+      <GlassCard elevated className="border-primary/20">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3 font-mono text-xs">
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+            <p className="text-[10px] uppercase font-bold text-emerald-300">{plan503020.needLabel}</p>
+            <p className="mt-1 text-lg font-extrabold text-white">₹{plan503020.needPool.toLocaleString('en-IN')}</p>
+            <p className="mt-1 text-[10px] text-[#86868b]">
+              Allocated: ₹{needsAllocated.toLocaleString('en-IN')} ({Math.round((needsAllocated / Math.max(1, plan503020.needPool)) * 100)}%)
+            </p>
+          </div>
+          <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 p-3">
+            <p className="text-[10px] uppercase font-bold text-purple-300">{plan503020.wantLabel}</p>
+            <p className="mt-1 text-lg font-extrabold text-white">₹{plan503020.wantPool.toLocaleString('en-IN')}</p>
+            <p className="mt-1 text-[10px] text-[#86868b]">
+              Allocated: ₹{wantsAllocated.toLocaleString('en-IN')} ({Math.round((wantsAllocated / Math.max(1, plan503020.wantPool)) * 100)}%)
+            </p>
+          </div>
+          <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3">
+            <p className="text-[10px] uppercase font-bold text-cyan-300">{plan503020.investLabel}</p>
+            <p className="mt-1 text-lg font-extrabold text-white">₹{investSurplusTarget.toLocaleString('en-IN')}</p>
+            <p className="mt-1 text-[10px] text-[#86868b]">
+              SIP caps set: ₹{investAllocated.toLocaleString('en-IN')} · split on Goals page
+            </p>
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4 text-[10px] text-[#86868b]">
+          {INVESTMENT_ALLOCATION_PLAN.map((row) => (
+            <div key={row.id} className="rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5">
+              <span className="font-bold text-slate-300">{row.sharePct}%</span> {row.type.split('&')[0].trim()} · ₹
+              {Math.round(investSurplusTarget * (row.sharePct / 100)).toLocaleString('en-IN')}
+            </div>
+          ))}
+        </div>
+      </GlassCard>
+
       {/* LIST FORMAT: Major Categories with Expandable Subcategory List Rows */}
       <GlassCard elevated>
         <div className="flex items-center justify-between gap-4 mb-4 border-b border-white/10 pb-3">
@@ -245,26 +298,40 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={handleApply50_30_20_Allocations}
-              disabled={autoAllocating}
-              className="p-2.5 rounded-xl bg-purple-600/80 hover:bg-purple-500 text-white font-bold text-xs transition-all shadow-lg flex items-center gap-1.5 border border-purple-500/40"
-              title="Auto-Allocate budget limits based on monthly take-home salary"
-            >
-              <Zap className="w-4 h-4 text-amber-300" />
-              <span className="hidden sm:inline">{autoAllocating ? 'Allocating...' : 'Auto-Allocate'}</span>
-            </button>
+            {isPremium ? (
+              <button
+                onClick={handleApply50_30_20_Allocations}
+                disabled={autoAllocating}
+                className="p-2.5 rounded-xl bg-purple-600/80 hover:bg-purple-500 text-white font-bold text-xs transition-all shadow-lg flex items-center gap-1.5 border border-purple-500/40"
+                title="Auto-Allocate budget limits based on monthly take-home salary"
+              >
+                <Zap className="w-4 h-4 text-amber-300" />
+                <span className="hidden sm:inline">{autoAllocating ? 'Allocating...' : 'Auto-Allocate'}</span>
+              </button>
+            ) : (
+              <PremiumGate feature="budget_auto_allocate" layout="inline" />
+            )}
 
-            <button
-              onClick={openAddBudgetModal}
-              className="p-2.5 rounded-xl bg-cyanAccent text-black font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg flex items-center gap-1.5"
-              title="Add Budget Limit (+)"
-            >
-              <Plus className="w-4 h-4 font-extrabold" />
-              <span className="hidden sm:inline">Add Budget Limit</span>
-            </button>
+            {!isPremium && countMainCategories() >= FREE_MAIN_CATEGORY_LIMIT ? (
+              <PremiumGate feature="budgets" layout="inline" />
+            ) : (
+              <button
+                onClick={openAddBudgetModal}
+                className="p-2.5 rounded-xl bg-cyanAccent text-black font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg flex items-center gap-1.5"
+                title="Add Budget Limit (+)"
+              >
+                <Plus className="w-4 h-4 font-extrabold" />
+                <span className="hidden sm:inline">Add Budget Limit</span>
+              </button>
+            )}
           </div>
         </div>
+
+        {!isPremium && (
+          <p className="text-[10px] text-[#86868b] mb-3 font-mono">
+            Free plan: {countMainCategories()}/{FREE_MAIN_CATEGORY_LIMIT} main categories · up to {FREE_SUBCATEGORY_PER_MAIN} sub-caps per category
+          </p>
+        )}
 
         {/* Collapsible List Format Table */}
         <div className="space-y-3 font-mono">
@@ -283,6 +350,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
               const isOver = spent > alloc
 
               const badge = getCategoryGroupBadge(catName)
+              const recommendedCap = getRecommendedCategoryCap(catName, monthlyTakeHome)
               const matchingKey = resolveExpenseCategoryKey(catName)
               const availableSubcategories = getExpenseSubcategories(matchingKey)
 
@@ -310,7 +378,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                           )}
                         </div>
                         <p className="text-[11px] text-[#86868b] font-sans mt-0.5">
-                          {availableSubcategories.length} subcategories available • Click to expand
+                          50/30/20 cap: ₹{recommendedCap.toLocaleString('en-IN')}/mo · {availableSubcategories.length} subcategories
                         </p>
                       </div>
                     </div>
@@ -321,6 +389,9 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                           ₹{spent.toLocaleString('en-IN')} / ₹{alloc.toLocaleString('en-IN')}
                         </span>
                         <span className="ml-2 text-[#86868b] text-xs">({pct}% spent)</span>
+                        {recommendedCap > 0 && alloc !== recommendedCap && (
+                          <p className="text-[10px] text-amber-300 mt-0.5">Cap target ₹{recommendedCap.toLocaleString('en-IN')}</p>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -400,6 +471,11 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                                 <span className="text-[#86868b] text-[11px]">Calculated inside {catName} cap</span>
                               )}
 
+                              {!isPremium &&
+                              !subBudgetRecord &&
+                              countSubcategoriesForMain(catName) >= FREE_SUBCATEGORY_PER_MAIN ? (
+                                <PremiumGate feature="budgets" layout="inline" />
+                              ) : (
                               <button
                                 onClick={() =>
                                   openEditSubCapModal(
@@ -415,6 +491,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                                 <Plus className="w-3 h-3" />
                                 <span>{subBudgetRecord ? 'Edit Sub-Cap' : 'Set Sub-Cap'}</span>
                               </button>
+                              )}
                             </div>
                           </div>
                         )
@@ -476,6 +553,11 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
 
               <div>
                 <label className={PF_LABEL}>Allocated Monthly Limit (₹) *</label>
+                {newCategoryRecommendedCap > 0 && (
+                  <p className="mb-1 text-[10px] text-cyan-300 font-mono">
+                    50/30/20 recommended cap: ₹{newCategoryRecommendedCap.toLocaleString('en-IN')}/mo
+                  </p>
+                )}
                 <input
                   type="number"
                   step="0.01"
