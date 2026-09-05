@@ -4,6 +4,7 @@ import { AdminBillingPanel } from '../components/admin/AdminBillingPanel'
 import { ShieldCheck, Users, Activity, Database, RotateCcw, AlertTriangle, CheckCircle2, LifeBuoy, Mail, Send, MessageSquare, Trash2, Banknote } from 'lucide-react'
 import { fetchAdminUsers, fetchSystemHealth, resetUserDataAdmin, fetchAdminTickets, replySupportTicket, deleteAdminUser } from '../services/api'
 import { UserProfile, SystemHealth } from '../types'
+import { MobileChipBar, mobileCard } from '../components/mobile/mobileLayout'
 
 export const AdminPage: React.FC = () => {
   const [adminTab, setAdminTab] = useState<'support' | 'users' | 'billing'>('billing')
@@ -107,7 +108,7 @@ export const AdminPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="mobile-page space-y-4 lg:space-y-6 font-sans">
       {/* Header Banner */}
       <GlassCard elevated className="bg-gradient-to-r from-purple-500/10 via-cyan-500/10 to-transparent border-purple-500/20">
         <div className="flex items-center gap-3">
@@ -121,7 +122,15 @@ export const AdminPage: React.FC = () => {
         </div>
       </GlassCard>
 
-      <div className="flex flex-wrap gap-2">
+      <MobileChipBar
+        items={[
+          { id: 'billing', label: 'Billing', active: adminTab === 'billing', onClick: () => setAdminTab('billing') },
+          { id: 'support', label: 'Support', active: adminTab === 'support', onClick: () => setAdminTab('support') },
+          { id: 'users', label: 'Users', active: adminTab === 'users', onClick: () => setAdminTab('users') },
+        ]}
+      />
+
+      <div className="hidden lg:flex flex-wrap gap-2">
         {[
           { id: 'billing' as const, label: 'Billing & P&L', icon: Banknote },
           { id: 'support' as const, label: 'Support Tickets', icon: LifeBuoy },
@@ -149,7 +158,7 @@ export const AdminPage: React.FC = () => {
         <>
 
       {/* System Health & Ticket Metric Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 font-mono">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-6 font-mono">
         <GlassCard className="p-4 flex items-center justify-between">
           <div>
             <p className="text-[10px] text-[#86868b] uppercase font-bold">Total Registered Users</p>
@@ -196,7 +205,32 @@ export const AdminPage: React.FC = () => {
         {ticketsData.tickets.length === 0 ? (
           <p className="text-xs text-[#86868b] font-mono py-6 text-center">No user support tickets raised yet.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="lg:hidden space-y-2">
+            {ticketsData.tickets.map((t: any) => (
+              <div key={t.id} className={`${mobileCard(false)} space-y-2`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-white truncate">{t.subject}</p>
+                    <p className="text-[10px] text-[#86868b] font-mono truncate">{t.user_email}</p>
+                  </div>
+                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${t.status === 'replied' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
+                    {t.status === 'replied' ? 'Replied' : 'Open'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-300 line-clamp-2">{t.message}</p>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTicket(t)}
+                  className="w-full rounded-xl bg-amber-500/20 text-amber-300 font-bold text-xs py-2.5 touch-manipulation min-h-[44px] flex items-center justify-center gap-1.5"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  {t.status === 'replied' ? 'Update reply' : 'Reply'}
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-white/10 text-[#86868b] uppercase font-mono">
                 <tr>
@@ -253,6 +287,7 @@ export const AdminPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </GlassCard>
 
@@ -325,7 +360,51 @@ export const AdminPage: React.FC = () => {
           <h3 className="text-base font-bold text-white">Registered Users & Data Reset Controls</h3>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="lg:hidden space-y-2">
+          {users.map((u) => (
+            <div key={u.id} className={`${mobileCard(false)} space-y-2`}>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-white truncate">{u.name}</p>
+                  <p className="text-[10px] text-[#86868b] font-mono truncate">{u.email}</p>
+                </div>
+                {u.is_admin ? (
+                  <span className="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] border border-purple-500/30">Admin</span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded bg-white/10 text-slate-300 text-[10px]">User</span>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleOpenResetModal(u)}
+                  className="flex-1 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 py-2.5 text-xs font-bold touch-manipulation min-h-[44px] flex items-center justify-center gap-1"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" /> Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!u.user_id) return
+                    if (window.confirm(`Permanently delete user '${u.name}'?`)) {
+                      try {
+                        await deleteAdminUser(u.user_id)
+                        await loadAdminData()
+                      } catch (err: any) {
+                        alert(err.response?.data?.detail || 'Failed to delete user.')
+                      }
+                    }
+                  }}
+                  className="flex-1 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 py-2.5 text-xs font-bold touch-manipulation min-h-[44px] flex items-center justify-center gap-1"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Delete
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-white/10 text-[#86868b] uppercase font-mono">
               <tr>

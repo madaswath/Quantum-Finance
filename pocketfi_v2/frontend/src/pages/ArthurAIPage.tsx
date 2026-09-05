@@ -55,7 +55,7 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = ({ theme = 'dark'
   const monthlyInflow = profile?.monthly_take_home || 0
 
   return (
-    <div className="space-y-6">
+    <div className="mobile-page space-y-4 lg:space-y-6">
       <GlassCard elevated className="bg-gradient-to-r from-purple-500/10 via-cyan-500/10 to-transparent border-purple-500/20">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-2xl bg-purple-500/20 border border-purple-500/30 text-purple-400">

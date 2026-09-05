@@ -66,7 +66,7 @@ export const BillingResultPage: React.FC<BillingResultPageProps> = ({ mode, onNa
   const isSuccess = mode === 'success' && !loading && message.includes('active')
 
   return (
-    <div className="mx-auto max-w-lg rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-center">
+    <div className="mobile-page mx-auto max-w-lg rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-center pb-[max(1rem,env(safe-area-inset-bottom))]">
       {loading ? (
         <Loader2 className="mx-auto h-10 w-10 animate-spin text-primary" />
       ) : isSuccess ? (

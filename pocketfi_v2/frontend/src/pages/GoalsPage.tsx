@@ -13,6 +13,7 @@ import { MonteCarloFirePanel } from '../components/goals/MonteCarloFirePanel'
 import { openUpgradeModal } from '../components/billing/BillingShell'
 import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 import { buildInvestmentAllocations, getMonthlyInvestSurplus } from '../utils/budget503020'
+import { MobileGoals } from '../components/mobile/MobileGoals'
 
 interface GoalsPageProps {
   profile?: UserProfile | null
@@ -230,7 +231,31 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
   const totalAlreadyCommittedInvestments = investmentAllocations.reduce((sum, row) => sum + row.doneAmount, 0)
 
   return (
-    <div className="space-y-6 font-sans">
+    <>
+      <div className="lg:hidden">
+        <MobileGoals
+          currentAge={currentAge}
+          targetRetireAge={targetRetireAge}
+          fireMonthlyExpense={fireMonthlyExpense}
+          fireMonthlyInflow={fireMonthlyInflow}
+          standardFireNumber={standardFireNumber}
+          totalCurrentPortfolio={totalCurrentPortfolio}
+          fireAchievedPct={fireAchievedPct}
+          yearsToFIRE={yearsToFIRE}
+          goals={goals}
+          isPremium={isPremium}
+          atGoalLimit={goals.length >= FREE_GOAL_LIMIT}
+          onAddGoal={handleOpenAddModal}
+          onEditGoal={handleOpenEditModal}
+          onDeleteGoal={handleDeleteGoal}
+          onAgeChange={setCurrentAge}
+          onRetireAgeChange={setTargetRetireAge}
+          onInflowChange={setFireMonthlyInflow}
+          onExpenseChange={setFireMonthlyExpense}
+        />
+      </div>
+
+      <div className="hidden lg:block space-y-6 font-sans">
       {/* STANDARD FIRE TARGET & RETIREMENT AGE WORKSPACE */}
       <GlassCard elevated className="border-amber-500/30 bg-amber-500/5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-white/10 pb-4">
@@ -337,6 +362,7 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
           </div>
         </div>
       </GlassCard>
+      </div>
 
       <MonteCarloFirePanel
         currentAge={currentAge}
@@ -433,6 +459,7 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
           )}
         </GlassCard>
 
+      <div className="hidden lg:block space-y-6 font-sans">
       {/* FINANCIAL GOALS LIST GRID */}
       <GlassCard>
         <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
@@ -536,6 +563,7 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
           </div>
         )}
       </GlassCard>
+      </div>
 
       {/* Add / Edit Goal Modal */}
       {showModal && (
@@ -645,7 +673,7 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
           </GlassCard>
         </div>
       )}
-    </div>
+    </>
   )
 }
 

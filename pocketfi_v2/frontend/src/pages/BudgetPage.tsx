@@ -20,6 +20,7 @@ import {
   sumAllocatedByBucket,
   getMonthlyInvestSurplus,
 } from '../utils/budget503020'
+import { MobileBudget } from '../components/mobile/MobileBudget'
 
 interface BudgetPageProps {
   profile?: UserProfile | null
@@ -243,6 +244,13 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
     }
   })
 
+  const subBudgetsMap: Record<string, any[]> = {}
+  Object.entries(subcategoryBudgetsMap).forEach(([key, row]) => {
+    const main = key.split(' - ')[0]
+    if (!subBudgetsMap[main]) subBudgetsMap[main] = []
+    subBudgetsMap[main].push(row)
+  })
+
   const plan503020 = get503020Summary(monthlyTakeHome)
   const needsAllocated = sumAllocatedByBucket(budgets, 'need', monthlyTakeHome)
   const wantsAllocated = sumAllocatedByBucket(budgets, 'want', monthlyTakeHome)
@@ -250,9 +258,50 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
   const investSurplusTarget = getMonthlyInvestSurplus(monthlyTakeHome)
 
   const newCategoryRecommendedCap = getRecommendedCategoryCap(newMainCategory, monthlyTakeHome)
+  const freePlanHint = !isPremium
+    ? `Free plan: ${countMainCategories()}/${FREE_MAIN_CATEGORY_LIMIT} main categories · up to ${FREE_SUBCATEGORY_PER_MAIN} sub-caps per category`
+    : undefined
 
   return (
-    <div className="space-y-6 font-sans">
+    <>
+      <div className="lg:hidden">
+        <MobileBudget
+          monthlyTakeHome={monthlyTakeHome}
+          needPool={plan503020.needPool}
+          wantPool={plan503020.wantPool}
+          investPool={investSurplusTarget}
+          needLabel={plan503020.needLabel}
+          wantLabel={plan503020.wantLabel}
+          investLabel={plan503020.investLabel}
+          needsAllocated={needsAllocated}
+          wantsAllocated={wantsAllocated}
+          investAllocated={investAllocated}
+          mainBudgetsMap={mainBudgetsMap}
+          subBudgetsMap={subBudgetsMap}
+          expandedCategories={expandedCategories}
+          onToggleExpand={toggleCategoryExpand}
+          onAutoAllocate={handleApply50_30_20_Allocations}
+          autoAllocating={autoAllocating}
+          isPremium={isPremium}
+          onAdd={openAddBudgetModal}
+          freePlanHint={freePlanHint}
+          onEditCategory={(category, amount) => {
+            setEditingCategory(category)
+            setEditAmount(String(amount))
+          }}
+          editingCategory={editingCategory}
+          editAmount={editAmount}
+          onEditAmountChange={setEditAmount}
+          onSaveEdit={handleSaveBudgetLimit}
+          onCancelEdit={() => {
+            setEditingCategory(null)
+            setEditAmount('')
+          }}
+          onAddSubCap={openEditSubCapModal}
+        />
+      </div>
+
+      <div className="hidden lg:block space-y-6 font-sans">
       {/* 50/30/20 pool summary */}
       <GlassCard elevated className="border-primary/20">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3 font-mono text-xs">
@@ -495,6 +544,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
           )}
         </div>
       </GlassCard>
+      </div>
 
       {/* ADD / CREATE NEW CATEGORY & SUBCATEGORY BUDGET MODAL */}
       {showAddModal && (
@@ -579,6 +629,6 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
           </GlassCard>
         </div>
       )}
-    </div>
+    </>
   )
 }

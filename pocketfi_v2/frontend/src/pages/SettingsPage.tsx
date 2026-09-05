@@ -38,6 +38,7 @@ import {
   type TaxonomyOverrideRecord,
 } from '../utils/taxonomyOverrides'
 import { PF_FIELD, PF_SELECT, PF_LABEL } from '../utils/formClasses'
+import { MobileChipBar } from '../components/mobile/mobileLayout'
 
 interface SettingsPageProps {
   currentTheme: ThemePreset
@@ -1105,7 +1106,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   return (
     <div className="flex flex-col md:flex-row gap-6 font-sans text-sm">
-      <GlassCard elevated className="w-full md:w-64 flex-shrink-0 p-3 space-y-1 self-start">
+      <div className="lg:hidden space-y-3">
+        <MobileChipBar
+          items={settingsTabs.map(({ id, label }) => ({
+            id,
+            label: id === 'wealth' ? 'Wealth' : label.split(' ')[0],
+            active: activeTab === id,
+            onClick: () => setActiveTab(id),
+          }))}
+        />
+      </div>
+
+      <GlassCard elevated className="hidden lg:block w-full md:w-64 flex-shrink-0 p-3 space-y-1 self-start">
         {settingsTabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}

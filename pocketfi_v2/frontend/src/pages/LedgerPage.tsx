@@ -14,6 +14,7 @@ import { AccountResolutionForm, buildDefaultAccountResolution, AccountResolution
 import { consumeQuickAction, QUICK_ACTION_EVENT, QuickAction } from '../utils/quickActions'
 import { QuotaGate } from '../components/billing/PremiumGate'
 import { usePremiumAccess } from '../core/billing/usePremiumAccess'
+import { MobileLedger } from '../components/mobile/MobileLedger'
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -626,9 +627,13 @@ export const LedgerPage: React.FC = () => {
   }
 
   const totalPages = Math.ceil(total / limit) || 1
+  const csvUsageLabel =
+    !isPremium && csvMeter?.limit != null
+      ? `${csvMeter.used ?? 0}/${csvMeter.limit} CSV imports used this month`
+      : undefined
 
   return (
-    <div className="space-y-6">
+    <>
       {/* Hidden CSV File Input */}
       <input
         type="file"
@@ -638,6 +643,35 @@ export const LedgerPage: React.FC = () => {
         className="hidden"
       />
 
+      <div className="lg:hidden">
+        <MobileLedger
+          loading={loading}
+          selectedMonth={selectedMonth}
+          selectedYear={selectedYear}
+          onPrevMonth={handlePrevMonth}
+          onNextMonth={handleNextMonth}
+          monthlySummary={monthlySummary}
+          transactions={transactions}
+          total={total}
+          page={page}
+          totalPages={totalPages}
+          onPrevPage={() => setPage((p) => Math.max(1, p - 1))}
+          onNextPage={() => setPage((p) => Math.min(totalPages, p + 1))}
+          filterType={filterType}
+          onFilterType={(type) => {
+            setFilterType(type)
+            setPage(1)
+          }}
+          onAdd={() => setShowModal(true)}
+          onImportCsv={() => fileInputRef.current?.click()}
+          onParseSms={() => setShowSMSModal(true)}
+          onEdit={handleOpenEditModal}
+          isPremium={isPremium}
+          csvUsageLabel={csvUsageLabel}
+        />
+      </div>
+
+      <div className="hidden lg:block space-y-6">
       <GlassCard className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-purple-500/20 bg-purple-500/5">
         <div>
           <p className="text-sm font-bold text-white">Import & capture transactions</p>
@@ -992,6 +1026,7 @@ export const LedgerPage: React.FC = () => {
           </table>
         </div>
       </GlassCard>
+      </div>
 
       {/* CSV CONFLICT RESOLUTION WIZARD MODAL */}
       {showCSVWizard && csvPreviewData && (
@@ -1586,7 +1621,7 @@ export const LedgerPage: React.FC = () => {
         </div>
       )}
 
-    </div>
+    </>
   )
 }
 

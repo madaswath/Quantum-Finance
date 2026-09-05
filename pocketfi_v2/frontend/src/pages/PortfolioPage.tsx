@@ -17,6 +17,7 @@ import { CASH_ACCOUNT_TYPES, computePortfolioTotals, buildAssetTabRows, buildLia
 import { formatINRCompact } from '../utils/formatCurrency'
 import { GroupedSelectOptions } from '../components/TaxonomySelectOptions'
 import { consumeQuickAction, QUICK_ACTION_EVENT, QuickAction } from '../utils/quickActions'
+import { MobilePortfolio } from '../components/mobile/MobilePortfolio'
 
 export const PortfolioPage: React.FC = () => {
   const [assets, setAssets] = useState<any[]>([])
@@ -525,8 +526,56 @@ export const PortfolioPage: React.FC = () => {
   const totalAccountPages = Math.ceil(accounts.length / ITEMS_PER_PAGE) || 1
   const paginatedAccounts = accounts.slice((accountPage - 1) * ITEMS_PER_PAGE, accountPage * ITEMS_PER_PAGE)
 
+  const mobilePortfolioRows =
+    activeSubTab === 'assets'
+      ? assetTabRows.map((r) => ({
+          id: String(r.id),
+          name: r.name,
+          value: parseFloat(String(r.current_value || 0)),
+          subtitle: r.asset_class,
+        }))
+      : activeSubTab === 'liabilities'
+        ? liabilityTabRows.map((r) => ({
+            id: String(r.id),
+            name: r.name,
+            value: parseFloat(String(r.outstanding_amount || r.original_amount || 0)),
+            subtitle: r.liability_type,
+          }))
+        : accounts.map((a) => ({
+            id: String(a.id),
+            name: a.name,
+            value: parseFloat(String(a.balance || 0)),
+            subtitle: a.type,
+          }))
+
   return (
-    <div className="space-y-6">
+    <>
+      <div className="lg:hidden">
+        <MobilePortfolio
+          netWorth={netWorthVal}
+          totalAssets={totalAssetVal}
+          totalLiabilities={totalLiabVal}
+          activeTab={activeSubTab}
+          onTabChange={(tab) => {
+            setActiveSubTab(tab)
+            if (tab === 'assets') setAssetPage(1)
+            else if (tab === 'liabilities') setLiabilityPage(1)
+            else setAccountPage(1)
+          }}
+          rows={mobilePortfolioRows}
+          onAdd={() => openAddHoldingWizard(activeSubTab === 'liabilities' ? 'liability' : 'asset')}
+          onRowClick={
+            activeSubTab === 'accounts'
+              ? (row) => {
+                  const acc = accounts.find((a) => String(a.id) === row.id)
+                  if (acc) handleOpenEditAccountModal(acc)
+                }
+              : undefined
+          }
+        />
+      </div>
+
+      <div className="hidden lg:block space-y-6">
       {/* Net Worth Summary Metric Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-mono">
         <GlassCard className="p-5 flex items-center justify-between border-cyan-500/30 bg-cyan-500/5">
@@ -1112,6 +1161,7 @@ export const PortfolioPage: React.FC = () => {
           )}
         </GlassCard>
       )}
+      </div>
 
       {/* 2-STEP MULTI-STEP WIZARD MODAL (ADD ASSET & ADD LIABILITY) */}
       {showAddModal && (
@@ -1862,7 +1912,7 @@ export const PortfolioPage: React.FC = () => {
           </GlassCard>
         </div>
       )}
-    </div>
+    </>
   )
 }
 
