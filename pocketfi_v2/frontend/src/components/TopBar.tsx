@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Bell, ChevronDown, UserCheck, Sun, Moon, Check, Trash2, AlertTriangle, LogOut, ArrowRight, PanelLeftClose, PanelLeftOpen, CalendarClock } from 'lucide-react'
 import { UserProfile, ThemePreset } from '../types'
 import { fetchNotifications, resolveNotification } from '../services/api'
+import { PocketFiLogoMark } from './PocketFiLogo'
 
 interface TopBarProps {
   profile: UserProfile | null
@@ -10,6 +11,17 @@ interface TopBarProps {
   onSignOut?: () => void
   sidebarCollapsed?: boolean
   onSidebarToggle?: () => void
+  currentPath?: string
+}
+
+const PAGE_TITLES: Record<string, string> = {
+  '/overview': 'Overview',
+  '/assets': 'Portfolio',
+  '/ledger': 'Ledger',
+  '/budget': 'Budget',
+  '/goals': 'Goals',
+  '/settings': 'Settings',
+  '/admin': 'Admin',
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -19,6 +31,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSignOut,
   sidebarCollapsed = false,
   onSidebarToggle,
+  currentPath = '/overview',
 }) => {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false)
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false)
@@ -67,21 +80,29 @@ export const TopBar: React.FC<TopBarProps> = ({
   }
 
   return (
-    <header className="sticky top-0 z-40 flex items-center justify-between h-14 px-4 lg:px-8 bg-[#18181c]/80 backdrop-blur-xl border-b border-white/[0.06]">
-      <div className="flex items-center gap-3 font-sans">
+    <header className="sticky top-0 z-40 flex items-center justify-between h-14 px-3 sm:px-4 lg:px-8 bg-[#18181c]/80 backdrop-blur-xl border-b border-white/[0.06] app-topbar safe-top">
+      <div className="flex items-center gap-2 sm:gap-3 font-sans min-w-0">
         {onSidebarToggle && (
           <button
             type="button"
             onClick={onSidebarToggle}
-            className="p-2 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 transition-all text-cyan-300 hover:text-white flex-shrink-0"
+            className="hidden lg:flex p-2 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 transition-all text-cyan-300 hover:text-white flex-shrink-0"
             title={sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
           >
             {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
           </button>
         )}
+        <div className="flex lg:hidden items-center gap-2 min-w-0">
+          <PocketFiLogoMark size="sm" />
+          {currentPath !== '/overview' && (
+            <span className="truncate text-sm font-bold text-white">
+              {PAGE_TITLES[currentPath] || 'PocketFi'}
+            </span>
+          )}
+        </div>
       </div>
 
-      <div className="flex items-center gap-3 font-sans">
+      <div className="flex items-center gap-1.5 sm:gap-3 font-sans flex-shrink-0">
         {/* Quick Dark Mode / Light Mode Switcher Icon */}
         <button
           onClick={toggleTheme}
@@ -185,13 +206,13 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="relative">
           <button
             onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-all text-xs font-medium text-white"
+            className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-all text-xs font-medium text-white max-w-[9rem] sm:max-w-none"
           >
-            <div className="w-6 h-6 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 flex items-center justify-center font-bold text-[10px]">
+            <div className="w-6 h-6 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 flex items-center justify-center font-bold text-[10px] flex-shrink-0">
               {profile?.name?.charAt(0) || 'U'}
             </div>
-            <span className="truncate max-w-[120px] font-bold text-slate-200">{profile?.name || 'User'}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-[#86868b]" />
+            <span className="truncate max-w-[72px] sm:max-w-[120px] font-bold text-slate-200 hidden sm:inline">{profile?.name || 'User'}</span>
+            <ChevronDown className="w-3.5 h-3.5 text-[#86868b] hidden sm:block" />
           </button>
 
           {profileDropdownOpen && (

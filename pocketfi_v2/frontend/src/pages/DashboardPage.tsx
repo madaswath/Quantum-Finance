@@ -14,6 +14,7 @@ import {
 import { formatINR, formatINRAxis } from '../utils/formatCurrency'
 import { PremiumGate } from '../components/billing/PremiumGate'
 import { usePremiumAccess } from '../core/billing/usePremiumAccess'
+import { MobileDashboard } from '../components/dashboard/MobileDashboard'
 
 interface DashboardPageProps {
   profile: UserProfile | null
@@ -507,7 +508,34 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
   }
 
   return (
-    <div className="space-y-4 font-sans">
+    <>
+      {/* Mobile-first command center (< lg) */}
+      <div className="lg:hidden">
+        <MobileDashboard
+          theme={theme}
+          timeFilter={timeFilter}
+          onTimeFilterChange={setTimeFilter}
+          onNavigate={onNavigate}
+          loadError={loadError}
+          netWorthValue={netWorthValue}
+          totalIncome={totalRealIncomeSum}
+          totalExpenses={totalRealExpenseSum}
+          monthlyInflow={monthlyInflow}
+          totalAssets={totalAssetsValue}
+          totalLiabilities={floatVal(summary?.total_liabilities)}
+          expenseCategories={expenseCategoryData}
+          monthlyTrend={monthlyTrendData}
+          healthScore={healthScore}
+          healthScoreValue={healthScoreValue}
+          arthurInsightText={arthurInsightText}
+          scoreOpportunity={healthScore?.top_opportunity}
+          wealth={summary?.wealth_summary || null}
+          goalsSummary={summary?.goals_summary || null}
+        />
+      </div>
+
+      {/* Desktop dashboard (unchanged composition) */}
+      <div className="hidden lg:block space-y-4 font-sans">
       {/* HEADER TITLE & FILTER PILLS STRIP */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
@@ -752,7 +780,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
           </AreaChart>
         </ResponsiveContainer>
       </FixedHeightChartCard>
-    </div>
+      </div>
+    </>
   )
 }
 

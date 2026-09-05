@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useClerk } from '@clerk/clerk-react'
 import { Sidebar } from './components/Sidebar'
+import { MobileNav } from './components/MobileNav'
 import { TopBar } from './components/TopBar'
 import { DashboardPage } from './pages/DashboardPage'
 import { PortfolioPage } from './pages/PortfolioPage'
@@ -228,7 +229,7 @@ export const App: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#09090b] text-white flex flex-col items-center justify-center gap-4 font-sans">
+      <div className="min-h-screen min-h-[100dvh] bg-[#09090b] text-white flex flex-col items-center justify-center gap-4 font-sans safe-top">
         <PocketFiLogo size="lg" showWordmark tagline="financial operating system" />
         <p className="text-sm text-[#86868b]">Loading PocketFi…</p>
       </div>
@@ -309,8 +310,8 @@ export const App: React.FC = () => {
       />
 
       <div
-        className={`flex flex-1 flex-col min-w-0 transition-all duration-300 ${
-          sidebarCollapsed ? 'ml-20' : 'ml-64'
+        className={`flex flex-1 flex-col min-w-0 transition-all duration-300 ml-0 ${
+          sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'
         }`}
       >
         <TopBar
@@ -320,13 +321,24 @@ export const App: React.FC = () => {
           onSignOut={handleSignOut}
           sidebarCollapsed={sidebarCollapsed}
           onSidebarToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+          currentPath={currentPath}
         />
 
-        <main className={`flex-1 ${density === 'compact' ? 'p-4' : 'p-6'}`}>
+        <main
+          className={`flex-1 min-w-0 overflow-x-hidden app-main-shell ${
+            density === 'compact' ? 'p-4 lg:p-4' : 'p-4 lg:p-6'
+          }`}
+        >
           {renderContent()}
         </main>
       </div>
 
+      <MobileNav
+        currentPath={currentPath}
+        navigate={navigate}
+        profile={userProfile}
+        theme={theme}
+      />
       <ArthurAIChatbotWidget key={sessionKey} theme={theme} />
       <GlobalQuickActionsFab navigate={navigate} currentPath={currentPath} />
       <BillingShell />

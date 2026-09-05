@@ -231,7 +231,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-white flex flex-col items-center justify-center p-4 relative overflow-hidden font-sans">
+    <div className="min-h-screen min-h-[100dvh] bg-[#09090b] text-white flex flex-col items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] relative overflow-hidden font-sans">
       {/* Background Glow Orbs */}
       <div className="absolute top-1/4 left-1/3 w-96 h-96 bg-cyanAccent/15 rounded-full blur-[128px] pointer-events-none" />
       <div className="absolute bottom-1/4 right-1/3 w-96 h-96 bg-purple-500/15 rounded-full blur-[128px] pointer-events-none" />

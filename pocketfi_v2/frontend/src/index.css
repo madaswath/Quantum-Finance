@@ -18,6 +18,9 @@
   body {
     @apply bg-[#121212] text-white antialiased font-sans;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
   }
 
   ::selection {
@@ -92,7 +95,7 @@
   }
 
   .pf-form-grid {
-    @apply grid grid-cols-2 gap-3;
+    @apply grid grid-cols-1 sm:grid-cols-2 gap-3;
   }
 
   .pf-btn-secondary {
@@ -766,4 +769,99 @@
 .recharts-default-tooltip .recharts-tooltip-label,
 .recharts-default-tooltip .recharts-tooltip-item {
   color: #f8fafc;
+}
+
+/* --- Mobile browser + Add to Home Screen (PWA) --- */
+:root {
+  --app-safe-top: env(safe-area-inset-top, 0px);
+  --app-safe-right: env(safe-area-inset-right, 0px);
+  --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-safe-left: env(safe-area-inset-left, 0px);
+  --mobile-nav-height: calc(4.25rem + var(--app-safe-bottom));
+  --mobile-fab-bottom: calc(var(--mobile-nav-height) + 0.75rem);
+  --mobile-page-padding: 16px;
+  --mobile-section-gap: 16px;
+  --mobile-card-padding: 14px;
+  --mobile-card-radius: 14px;
+  --mobile-header-height: 56px;
+  --mobile-chart-height: 180px;
+  --mobile-empty-height: 100px;
+}
+
+.safe-top {
+  padding-top: var(--app-safe-top);
+}
+
+.app-main-shell {
+  padding-bottom: var(--mobile-nav-height);
+}
+
+@media (min-width: 1024px) {
+  .app-main-shell {
+    padding-bottom: 0;
+  }
+}
+
+.mobile-bottom-nav {
+  padding-bottom: max(0.35rem, var(--app-safe-bottom));
+  padding-left: max(0.25rem, var(--app-safe-left));
+  padding-right: max(0.25rem, var(--app-safe-right));
+}
+
+.mobile-more-sheet {
+  bottom: var(--mobile-nav-height);
+}
+
+.mobile-more-fab {
+  bottom: calc(var(--mobile-nav-height) + 0.35rem);
+  left: max(1rem, var(--app-safe-left));
+}
+
+.mobile-dashboard {
+  gap: var(--mobile-section-gap);
+}
+
+@media (min-width: 1024px) {
+  .mobile-more-fab {
+    display: none;
+  }
+}
+
+.pocketfi-fab-stack,
+.pocketfi-arthur-stack {
+  bottom: var(--mobile-fab-bottom);
+}
+
+@media (min-width: 1024px) {
+  .pocketfi-fab-stack,
+  .pocketfi-arthur-stack {
+    bottom: 1.5rem;
+  }
+}
+
+.pwa-standalone .app-topbar {
+  padding-top: max(0.25rem, var(--app-safe-top));
+}
+
+html.pwa-standalone,
+html.pwa-standalone body,
+html.pwa-standalone #root {
+  min-height: 100%;
+  min-height: 100dvh;
+}
+
+.touch-manipulation {
+  touch-action: manipulation;
+}
+
+@media (max-width: 640px) {
+  .light-mode .mobile-bottom-nav {
+    background: rgba(255, 255, 255, 0.96);
+    border-color: rgb(226 232 240);
+  }
+
+  .light-mode .mobile-more-sheet {
+    background: #ffffff;
+    border-color: rgb(226 232 240);
+  }
 }

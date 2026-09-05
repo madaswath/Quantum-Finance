@@ -49,7 +49,7 @@ export const GlobalQuickActionsFab: React.FC<GlobalQuickActionsFabProps> = ({ na
   }
 
   return (
-    <div className="fixed bottom-[5.75rem] right-6 z-40 flex flex-col items-end space-y-2 font-sans">
+    <div className="fixed z-40 flex flex-col items-end space-y-2 font-sans pocketfi-fab-stack right-4 sm:right-6">
       {open && (
         <div className="flex flex-col items-end space-y-2 mb-2">
           {MENU.map((item) => (

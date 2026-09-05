@@ -50,9 +50,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`${
+      className={`hidden lg:flex ${
         collapsed ? 'w-20' : 'w-64'
-      } h-screen fixed left-0 top-0 z-30 flex flex-col p-4 bg-[#09090b]/90 backdrop-blur-2xl border-r border-white/[0.08] transition-all duration-300 overflow-hidden font-sans`}
+      } h-screen fixed left-0 top-0 z-30 flex-col p-4 bg-[#09090b]/90 backdrop-blur-2xl border-r border-white/[0.08] transition-all duration-300 overflow-hidden font-sans`}
     >
       {/* Brand Header */}
       <div className={`flex items-center ${collapsed ? 'justify-center' : 'px-1'} py-4 mb-4`}>

@@ -6,6 +6,7 @@ import { cn } from '../utils/cn'
 import { FormattedMarkdown } from './FormattedMarkdown'
 import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 import { openUpgradeModal } from './billing/BillingShell'
+import { OPEN_ARTHUR_EVENT } from '../utils/arthurEvents'
 
 interface Message {
   id: string
@@ -52,6 +53,12 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
       chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
     }
   }, [messages, isOpen])
+
+  useEffect(() => {
+    const openFromNav = () => setIsOpen(true)
+    window.addEventListener(OPEN_ARTHUR_EVENT, openFromNav)
+    return () => window.removeEventListener(OPEN_ARTHUR_EVENT, openFromNav)
+  }, [])
 
   const handleSendPrompt = async (textToSend: string) => {
     if (!textToSend.trim() || sending) return
@@ -114,11 +121,14 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
 
   return (
     <div
-      className={cn('arthur-chat-root fixed bottom-6 right-6 z-50 font-sans', isLight && 'arthur-chat-root--light')}
+      className={cn(
+        'arthur-chat-root fixed z-50 font-sans pocketfi-arthur-stack right-4 sm:right-6',
+        isLight && 'arthur-chat-root--light',
+      )}
       data-theme={theme}
     >
       {isOpen && (
-        <div className="arthur-chat-panel mb-4 w-[380px] sm:w-[420px] h-[520px] rounded-3xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-200 border shadow-2xl">
+        <div className="arthur-chat-panel mb-4 w-[calc(100vw-2rem)] max-w-[420px] sm:w-[420px] h-[min(70vh,520px)] rounded-3xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-200 border shadow-2xl">
           <div className="arthur-chat-panel-header p-4 border-b flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="arthur-chat-avatar p-2 rounded-xl border">
