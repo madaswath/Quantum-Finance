@@ -16,8 +16,13 @@
   }
 
   body {
-    @apply bg-[#121212] text-white antialiased selection:bg-primary selection:text-black font-sans;
+    @apply bg-[#121212] text-white antialiased font-sans;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  ::selection {
+    background-color: var(--pf-primary);
+    color: #000000;
   }
 
   body:has(.light-mode) {
