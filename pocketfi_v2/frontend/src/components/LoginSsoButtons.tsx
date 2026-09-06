@@ -42,8 +42,8 @@ export const LoginSsoButtons: React.FC<LoginSsoButtonsProps> = (props) => (
 
 export const SsoDivider: React.FC = () => (
   <div className="flex items-center gap-3 mb-5">
-    <div className="flex-1 h-[1px] bg-white/10" />
-    <span className="text-[10px] font-mono pf-text-muted uppercase">Or login with credentials</span>
-    <div className="flex-1 h-[1px] bg-white/10" />
+    <div className="pf-auth-divider-line flex-1 h-px" />
+    <span className="pf-auth-divider-text text-[10px] font-mono uppercase tracking-wide">Or login with credentials</span>
+    <div className="pf-auth-divider-line flex-1 h-px" />
   </div>
 )

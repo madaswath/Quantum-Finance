@@ -61,8 +61,8 @@ const LABEL_CLASS = PF_LABEL
 const navButtonClass = (active: boolean) =>
   `w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all text-left ${
     active
-      ? 'bg-brand text-brand-foreground text-black shadow-md shadow-brand/20'
-      : 'text-slate-300 hover:text-white hover:bg-surface-muted'
+      ? 'pf-nav-active font-bold'
+      : 'pf-text-secondary hover:pf-text hover:bg-surface-muted'
   }`
 
 const wealthSubTabClass = (active: boolean) =>
@@ -1196,11 +1196,19 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   </div>
                 </div>
                 <div>
-                  <label className={`${LABEL_CLASS} text-brand font-bold`}>Monthly Take-Home Salary (₹ Inflow) *</label>
+                 <label className={`${LABEL_CLASS} font-semibold text-brand`}>Monthly Take-Home Salary (₹ Inflow) *</label>
                   <div className="relative">
                     <DollarSign className="w-4 h-4 text-brand absolute left-3 top-3" />
-                    <input type="number" required value={monthlyTakeHome} onChange={(e) => setMonthlyTakeHome(e.target.value)} placeholder="350000" className="w-full pl-9 p-2.5 rounded-xl bg-brand text-brand-foreground/10 border border-brand/40 text-brand font-mono font-bold text-sm" />
+                    <input
+                      type="number"
+                      required
+                      value={monthlyTakeHome}
+                      onChange={(e) => setMonthlyTakeHome(e.target.value)}
+                      placeholder="350000"
+                      className={`${FIELD_CLASS} pl-9 font-mono font-semibold`}
+                    />
                   </div>
+
                 </div>
               </div>
               <div className="pt-2 flex flex-wrap items-center justify-end gap-2">
@@ -1210,7 +1218,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     disabled={exporting}
                     onClick={handleExportData}
                     title="Download profile, accounts, transactions, goals, and budgets as JSON"
-                    className="px-4 py-2 rounded-xl border border-border-subtle bg-surface-muted text-xs font-semibold text-slate-300 hover:bg-surface-muted hover:pf-text transition-all flex items-center gap-1.5 disabled:opacity-60"
+                    className="px-4 py-2 rounded-xl border border-border-subtle bg-surface-muted text-xs font-semibold pf-text-secondary hover:pf-text transition-all flex items-center gap-1.5 disabled:opacity-60"
                   >
                     {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                     <span>{exporting ? 'Exporting…' : 'Export JSON'}</span>
@@ -1231,12 +1239,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-sans">
                 <div className="p-4 rounded-xl bg-warning-muted border border-warning-border space-y-2">
                   <p className="font-bold text-warning">Suspend Account</p>
-                  <p className="text-[11px] text-slate-300">Temporarily suspends your account and logs you out.</p>
+                  <p className="text-[11px] pf-text-secondary">Temporarily suspends your account and logs you out.</p>
                   <button type="button" onClick={async () => { if (window.confirm('Suspend your account?')) { await suspendUserAccount(); window.location.reload() } }} className="px-4 py-2 rounded-xl bg-amber-500 text-black font-bold hover:bg-amber-400 transition-all shadow cursor-pointer text-sm">Suspend Account</button>
                 </div>
                 <div className="p-4 rounded-xl bg-danger-muted border border-danger-border space-y-2">
                   <p className="font-bold text-danger">Delete Account & Reset Data</p>
-                  <p className="text-[11px] text-slate-300">Permanently deletes your account and all financial data.</p>
+                  <p className="text-[11px] pf-text-secondary">Permanently deletes your account and all financial data.</p>
                   <button type="button" onClick={async () => { if (window.confirm('PERMANENTLY DELETE your account and all data?')) { await deleteUserAccount(); window.location.reload() } }} className="px-4 py-2 rounded-xl bg-rose-600 text-white font-bold hover:bg-rose-500 transition-all shadow cursor-pointer text-sm">Delete Account Permanently</button>
                 </div>
               </div>
@@ -1715,7 +1723,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 </div>
 
                 {catMainKey && catMainKey !== CUSTOM_MAIN_KEY && (
-                  <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs pf-text-secondary cursor-pointer">
                     <input
                       type="checkbox"
                       checked={useCustomSub}
@@ -1822,7 +1830,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                             )}
                           </div>
                           {editCatMainKey && editCatMainKey !== CUSTOM_MAIN_KEY && (
-                            <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                            <label className="flex items-center gap-2 text-xs pf-text-secondary cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={editUseCustomSub}
@@ -2034,7 +2042,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                           {t.status === 'replied' ? 'Replied' : 'Open'}
                         </span>
                       </div>
-                      <p className="text-slate-300 text-xs">{t.message}</p>
+                      <p className="pf-text-secondary text-xs">{t.message}</p>
                       {t.admin_response && (
                         <div className="p-3 rounded-xl bg-success-muted border border-success-border text-success space-y-1">
                           <p className="font-bold text-[11px] flex items-center gap-1.5">

@@ -207,6 +207,18 @@ def start_wealth_trial(db: Session, user_id: str, *, days: int = TRIAL_DAYS) -> 
     profile.plan_tier = "wealth"
     db.commit()
     db.refresh(sub)
+
+    if profile.email:
+        try:
+            from app.services.email import send_trial_started_email
+            send_trial_started_email(
+                to_email=profile.email,
+                name=profile.name or "PocketFi Member",
+                end_date=end,
+            )
+        except Exception:
+            pass
+
     return sub
 
 

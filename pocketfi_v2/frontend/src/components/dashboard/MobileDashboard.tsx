@@ -1,10 +1,12 @@
 import React from 'react'
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts'
-import { ChevronRight, Sparkles, Target, TrendingDown, TrendingUp } from 'lucide-react'
+import { ChevronRight, Sparkles, Target, TrendingDown, TrendingUp, Lock } from 'lucide-react'
 import { ThemePreset } from '../../types'
 import { formatINR, formatINRAxis } from '../../utils/formatCurrency'
 import { getRechartsAxisStroke, getRechartsTooltipProps, seriesTooltipFormatter } from '../../utils/chartTheme'
 import { openArthurChat } from '../../utils/arthurEvents'
+import { usePremiumAccess } from '../../core/billing/usePremiumAccess'
+import { openUpgradeModal } from '../billing/BillingShell'
 import type { GoalsSummaryData } from '../GoalsProgressCard'
 import type { WealthSummaryData } from '../WealthSummaryCard'
 
@@ -64,6 +66,8 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
   wealth,
   goalsSummary,
 }) => {
+  const { canAccess } = usePremiumAccess()
+  const hasHealthScoreAccess = canAccess('advanced_health_score')
   const isLight = theme === 'light'
   const chartTooltip = getRechartsTooltipProps(theme)
   const axisStroke = getRechartsAxisStroke(theme)
@@ -148,24 +152,55 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
       </section>
 
       {/* Financial health */}
-      <section className={`rounded-xl border px-4 py-3 ${isLight ? 'border-slate-200 bg-white' : 'border-border-subtle bg-surface-muted'}`}>
-        <div className="flex items-center justify-between gap-2">
-          <p className="pf-section-label">Health</p>
-          <span className="text-sm font-extrabold font-mono text-primary">
-            {healthScore ? `${healthScoreValue}/100` : '—'}
-          </span>
-        </div>
-        {healthScore ? (
-          <>
-            <div className={`mt-2 h-2 rounded-full overflow-hidden ${isLight ? 'bg-slate-200' : 'bg-white/10'}`}>
-              <div className="h-full bg-primary" style={{ width: `${Math.min(100, healthScoreValue)}%` }} />
+      {hasHealthScoreAccess ? (
+        <section className={`rounded-xl border px-4 py-3 ${isLight ? 'border-slate-200 bg-white' : 'border-border-subtle bg-surface-muted'}`}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="pf-section-label">Health</p>
+            <span className="text-sm font-extrabold font-mono text-primary">
+              {healthScore ? `${healthScoreValue}/100` : '—'}
+            </span>
+          </div>
+          {healthScore ? (
+            <>
+              <div className={`mt-2 h-2 rounded-full overflow-hidden ${isLight ? 'bg-slate-200' : 'bg-white/10'}`}>
+                <div className="h-full bg-primary" style={{ width: `${Math.min(100, healthScoreValue)}%` }} />
+              </div>
+              <p className={`mt-1 text-xs ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>{healthScore.grade}</p>
+            </>
+          ) : (
+            <p className={`mt-2 text-xs ${isLight ? 'text-slate-500' : 'pf-text-muted'}`}>Add data to calculate score</p>
+          )}
+        </section>
+      ) : (
+        <section
+          onClick={openUpgradeModal}
+          className={`rounded-xl border px-4 py-3 cursor-pointer transition-all ${
+            isLight ? 'border-amber-200 bg-amber-50/60' : 'border-warning-border bg-warning-muted'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Lock className={`w-3.5 h-3.5 ${isLight ? 'text-amber-800' : 'text-warning'}`} />
+              <p className={`text-xs font-bold uppercase tracking-wider ${isLight ? 'text-amber-800' : 'text-warning'}`}>
+                PocketFi Score · Wealth
+              </p>
             </div>
-            <p className={`mt-1 text-xs ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>{healthScore.grade}</p>
-          </>
-        ) : (
-          <p className={`mt-2 text-xs ${isLight ? 'text-slate-500' : 'pf-text-muted'}`}>Add data to calculate score</p>
-        )}
-      </section>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                openUpgradeModal()
+              }}
+              className="text-[11px] font-bold text-primary hover:underline"
+            >
+              Unlock →
+            </button>
+          </div>
+          <p className={`mt-1.5 text-xs ${isLight ? 'text-slate-700' : 'pf-text-secondary'}`}>
+            Unlock your 5-pillar financial health score & priority recommendations.
+          </p>
+        </section>
+      )}
 
       {/* Arthur briefing */}
       <section

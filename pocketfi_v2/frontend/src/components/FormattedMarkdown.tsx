@@ -42,7 +42,7 @@ function parseItalic(text: string): React.ReactNode {
       parts.push(text.slice(lastIndex, match.index))
     }
     parts.push(
-      <em key={`i-${match.index}`} className="italic text-slate-300">
+      <em key={`i-${match.index}`} className="italic pf-text-secondary">
         {match[2]}
       </em>
     )
@@ -103,7 +103,7 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
               {dataRows.map((row, rowIdx) => (
                 <tr key={rowIdx} className="border-b border-border-subtle hover:bg-surface-muted transition-colors">
                   {row.map((cell, cellIdx) => (
-                    <td key={cellIdx} className="p-2 text-slate-200 text-[11px] leading-snug">
+                    <td key={cellIdx} className="p-2 pf-text text-[11px] leading-snug">
                       {parseInlineFormatting(cell)}
                     </td>
                   ))}
@@ -182,7 +182,7 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
         i++
       }
       elements.push(
-        <ul key={`ul-${i}`} className="my-1.5 space-y-1 pl-4 list-disc text-slate-200">
+        <ul key={`ul-${i}`} className="my-1.5 space-y-1 pl-4 list-disc pf-text">
           {listItems.map((li, lIdx) => (
             <li key={lIdx} className="text-xs leading-relaxed">
               {parseInlineFormatting(li)}
@@ -201,7 +201,7 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
         i++
       }
       elements.push(
-        <ol key={`ol-${i}`} className="my-1.5 space-y-1 pl-4 list-decimal text-slate-200">
+        <ol key={`ol-${i}`} className="my-1.5 space-y-1 pl-4 list-decimal pf-text">
           {listItems.map((li, lIdx) => (
             <li key={lIdx} className="text-xs leading-relaxed">
               {parseInlineFormatting(li)}
@@ -215,7 +215,7 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
     // 7. Regular Paragraphs
     if (line.trim()) {
       elements.push(
-        <p key={`p-${i}`} className="my-1 leading-relaxed text-slate-200">
+        <p key={`p-${i}`} className="my-1 leading-relaxed pf-text">
           {parseInlineFormatting(line)}
         </p>
       )

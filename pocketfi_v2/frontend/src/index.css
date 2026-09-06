@@ -93,7 +93,7 @@
     --pf-text: #102018;
     --pf-text-primary: #102018;
     --pf-text-secondary: #405248;
-    --pf-text-muted: #687970;
+    --pf-text-muted: #526259;
     --pf-text-disabled: #94a3b8;
     --pf-brand: #2d5a41;
     --pf-brand-hover: #234a34;
@@ -389,6 +389,76 @@
   }
 
   .pf-btn-ai:hover { filter: brightness(1.08); }
+
+  /* Auth / login — high contrast on dark glow backgrounds */
+  .pf-auth-label {
+    @apply block mb-1 text-xs font-semibold;
+    color: var(--pf-text-secondary);
+  }
+
+  .pf-auth-field {
+    @apply w-full rounded-xl text-sm font-sans box-border;
+    background-color: var(--pf-control-bg);
+    border: 1px solid var(--pf-border-strong);
+    color: var(--pf-text);
+    caret-color: var(--pf-text);
+  }
+
+  .pf-auth-field::placeholder {
+    color: var(--pf-text-disabled);
+    opacity: 1;
+  }
+
+  .pf-auth-field:focus {
+    outline: none;
+    border-color: var(--pf-brand);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--pf-brand) 25%, transparent);
+  }
+
+  .pf-auth-field:-webkit-autofill,
+  .pf-auth-field:-webkit-autofill:hover,
+  .pf-auth-field:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--pf-text) !important;
+    caret-color: var(--pf-text);
+    -webkit-box-shadow: 0 0 0 1000px color-mix(in srgb, var(--pf-control-bg) 92%, var(--pf-text) 8%) inset !important;
+    box-shadow: 0 0 0 1000px color-mix(in srgb, var(--pf-control-bg) 92%, var(--pf-text) 8%) inset !important;
+  }
+
+  .pf-auth-subtitle {
+    color: var(--pf-text-secondary);
+  }
+
+  .pf-auth-divider-line {
+    background: var(--pf-border-strong);
+  }
+
+  .pf-auth-divider-text {
+    color: var(--pf-text-secondary);
+    font-weight: 600;
+  }
+}
+
+/* Dark login: stronger field surfaces over glass card + glow */
+:root .pf-auth-field,
+.theme-dark .pf-auth-field {
+  background-color: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.theme-dark .pf-banner-danger {
+  color: var(--pf-text);
+}
+
+.theme-dark .pf-banner-danger svg {
+  color: var(--pf-danger);
+}
+
+.theme-dark .pf-banner-success {
+  color: var(--pf-text);
+}
+
+.theme-dark .pf-banner-success svg {
+  color: var(--pf-success);
 }
 
 .light-mode header,
@@ -455,6 +525,24 @@
   color: var(--pf-brand-fg) !important;
 }
 
+.light-mode .text-slate-400,
+.light-mode .text-slate-300,
+.light-mode .text-zinc-400,
+.light-mode .text-zinc-300,
+.light-mode .text-gray-400,
+.light-mode .text-gray-300 {
+  color: #475569 !important;
+}
+
+.light-mode .text-slate-200,
+.light-mode .text-slate-100,
+.light-mode .text-zinc-200,
+.light-mode .text-zinc-100,
+.light-mode .text-gray-200,
+.light-mode .text-gray-100 {
+  color: #1e293b !important;
+}
+
 .recharts-default-tooltip { z-index: 50 !important; }
 
 .recharts-default-tooltip .recharts-tooltip-label,
@@ -500,7 +588,9 @@
   border-color: var(--pf-ai-border) !important;
 }
 
-.arthur-chat-subtitle { color: var(--pf-text-muted) !important; }
+.arthur-chat-subtitle { color: var(--pf-text-secondary) !important; }
+
+.light-mode .arthur-chat-subtitle { color: var(--pf-text) !important; }
 
 .arthur-chat-close {
   background: var(--pf-control-bg) !important;
@@ -526,11 +616,29 @@
   color: var(--pf-text) !important;
 }
 
+.light-mode .arthur-chat-bubble--arthur {
+  background: #ffffff !important;
+  border: 1px solid var(--pf-ai-border) !important;
+  color: #102018 !important;
+}
+
+.light-mode .arthur-chat-bubble--arthur .pf-text,
+.light-mode .arthur-chat-bubble--arthur p,
+.light-mode .arthur-chat-bubble--arthur li,
+.light-mode .arthur-chat-bubble--arthur td {
+  color: #102018 !important;
+}
+
 .arthur-chat-bubble--user {
   background: var(--pf-info-bg) !important;
   border: 1px solid var(--pf-info-border) !important;
   color: var(--pf-text) !important;
 }
+
+.light-mode .arthur-chat-bubble--user {
+  color: #102018 !important;
+}
+
 
 .arthur-chat-time { color: var(--pf-text-muted) !important; }
 .arthur-chat-thinking { color: var(--pf-ai) !important; }

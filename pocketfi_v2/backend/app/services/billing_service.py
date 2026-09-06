@@ -277,6 +277,20 @@ def activate_subscription_from_plan(
     _sync_entitlement(db, user_id, plan, period_end, founder=founder)
     db.commit()
     db.refresh(sub)
+
+    if profile.email:
+        try:
+            from app.services.email import send_subscription_activated_email
+            send_subscription_activated_email(
+                to_email=profile.email,
+                name=profile.name or "PocketFi Member",
+                plan_name=plan.get("name") or "PocketFi Wealth",
+                billing_cycle=cycle,
+                period_end_date=period_end,
+            )
+        except Exception:
+            pass
+
     return sub
 
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { GlassCard } from '../components/GlassCard'
 import { WealthSummaryCard } from '../components/WealthSummaryCard'
 import { GoalsProgressCard } from '../components/GoalsProgressCard'
-import { TrendingUp, TrendingDown, Briefcase, Lightbulb, Loader2, Sparkles, Target } from 'lucide-react'
+import { TrendingUp, TrendingDown, Briefcase, Lightbulb, Loader2, Sparkles, Target, Lock } from 'lucide-react'
 import { ResponsiveContainer, PieChart, Pie, Cell, Sector, BarChart, Bar, XAxis, YAxis, Tooltip, AreaChart, Area } from 'recharts'
 import { UserProfile, ThemePreset } from '../types'
 import { fetchDashboardSummary } from '../services/api'
@@ -14,6 +14,7 @@ import {
 import { formatINR, formatINRAxis } from '../utils/formatCurrency'
 import { PremiumGate } from '../components/billing/PremiumGate'
 import { usePremiumAccess } from '../core/billing/usePremiumAccess'
+import { openUpgradeModal } from '../components/billing/BillingShell'
 import { MobileDashboard } from '../components/dashboard/MobileDashboard'
 
 interface DashboardPageProps {
@@ -312,13 +313,18 @@ const CompactMetricTile: React.FC<{
   valueClass: string
   theme: ThemePreset
   footer?: React.ReactNode
-}> = ({ label, value, subtext, icon, iconShellClass, valueClass, theme, footer }) => {
+  onClick?: () => void
+}> = ({ label, value, subtext, icon, iconShellClass, valueClass, theme, footer, onClick }) => {
   const isLight = theme === 'light'
   const labelClass = isLight ? 'text-slate-500' : 'pf-text-muted'
   const subtextClass = isLight ? 'text-slate-600' : 'pf-text-muted'
 
   return (
-    <GlassCard elevated className="p-3">
+    <GlassCard
+      elevated
+      className={`p-3 ${onClick ? 'cursor-pointer hover:border-brand/40 transition-all' : ''}`}
+      onClick={onClick}
+    >
       <div className="flex items-start gap-2.5">
         <div className={`p-2 rounded-lg border flex-shrink-0 ${iconShellClass}`}>{icon}</div>
         <div className="min-w-0 flex-1">
@@ -374,6 +380,7 @@ const DashboardInfoBanner: React.FC<{
 export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = 'dark', onNavigate }) => {
   const { canAccess } = usePremiumAccess()
   const hasArthurInsights = canAccess('proactive_insights')
+  const hasHealthScoreAccess = canAccess('advanced_health_score')
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('YTD')
   const [summary, setSummary] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -604,25 +611,50 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
           valueClass={isLight ? 'text-rose-700' : 'text-danger'}
           theme={theme}
         />
-        <CompactMetricTile
-          label="PocketFi Score"
-          value={healthScore ? `${healthScoreValue}/100` : '—'}
-          subtext={healthScore ? `${healthScore.grade} · Financial health` : 'Score pending data'}
-          icon={<Target className="w-4 h-4" />}
-          iconShellClass={isLight ? 'bg-primary/10 text-primary border-primary/25' : 'bg-primary/20 text-primary border-primary/30'}
-          valueClass="text-primary"
-          theme={theme}
-          footer={
-            healthScore ? (
-              <div className={`w-full h-1.5 rounded-full overflow-hidden mt-2 ${scoreTrackClass}`}>
-                <div
-                  className="h-full bg-primary transition-all"
-                  style={{ width: `${Math.min(100, healthScoreValue)}%` }}
-                />
-              </div>
-            ) : undefined
-          }
-        />
+        {hasHealthScoreAccess ? (
+          <CompactMetricTile
+            label="PocketFi Score"
+            value={healthScore ? `${healthScoreValue}/100` : '—'}
+            subtext={healthScore ? `${healthScore.grade} · Financial health` : 'Score pending data'}
+            icon={<Target className="w-4 h-4" />}
+            iconShellClass={isLight ? 'bg-primary/10 text-primary border-primary/25' : 'bg-primary/20 text-primary border-primary/30'}
+            valueClass="text-primary"
+            theme={theme}
+            footer={
+              healthScore ? (
+                <div className={`w-full h-1.5 rounded-full overflow-hidden mt-2 ${scoreTrackClass}`}>
+                  <div
+                    className="h-full bg-primary transition-all"
+                    style={{ width: `${Math.min(100, healthScoreValue)}%` }}
+                  />
+                </div>
+              ) : undefined
+            }
+          />
+        ) : (
+          <CompactMetricTile
+            label="PocketFi Score"
+            value="🔒 Wealth"
+            subtext="Tap to unlock Score"
+            icon={<Lock className="w-4 h-4" />}
+            iconShellClass={isLight ? 'bg-amber-500/10 text-amber-800 border-amber-500/25' : 'bg-warning-muted border border-warning-border text-warning'}
+            valueClass={isLight ? 'text-amber-800 text-sm font-bold' : 'text-amber-400 text-sm font-bold'}
+            theme={theme}
+            onClick={openUpgradeModal}
+            footer={
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  openUpgradeModal()
+                }}
+                className="mt-2 text-[10px] font-bold text-primary hover:underline block"
+              >
+                Unlock Score →
+              </button>
+            }
+          />
+        )}
       </div>
 
       {/* COMPACT INFO BANNERS */}
