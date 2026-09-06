@@ -142,23 +142,23 @@ const DonutChartPanel: React.FC<{
   const focusedCategory = activeIndex !== undefined ? data[activeIndex] : null
 
   const resolvedValueColorClass =
-    valueColorClass ?? (theme === 'light' ? 'text-slate-800' : 'text-white')
-  const centerTextClass = theme === 'light' ? 'text-slate-900' : 'text-white'
-  const centerMutedClass = theme === 'light' ? 'text-slate-600' : 'text-[#86868b]'
-  const headerBorderClass = theme === 'light' ? 'border-slate-200' : 'border-white/10'
-  const titleClass = theme === 'light' ? 'text-slate-900' : 'text-white'
+    valueColorClass ?? (theme === 'light' ? 'text-slate-800' : 'pf-text')
+  const centerTextClass = theme === 'light' ? 'text-slate-900' : 'pf-text'
+  const centerMutedClass = theme === 'light' ? 'text-slate-600' : 'pf-text-muted'
+  const headerBorderClass = theme === 'light' ? 'border-slate-200' : 'border-border-subtle'
+  const titleClass = theme === 'light' ? 'text-slate-900' : 'pf-text'
   const legendTextClass = theme === 'light' ? 'text-slate-800' : 'text-slate-200'
   const legendRowClass =
     theme === 'light'
       ? 'bg-slate-50 border border-slate-200'
-      : 'bg-white/[0.02] border border-white/5'
-  const emptyBorderClass = theme === 'light' ? 'border-slate-300' : 'border-white/10'
-  const emptyTextClass = theme === 'light' ? 'text-slate-600' : 'text-[#86868b]'
-  const mutedPctClass = theme === 'light' ? 'text-slate-500' : 'text-[#86868b]'
+      : 'bg-surface-muted border border-border-subtle'
+  const emptyBorderClass = theme === 'light' ? 'border-slate-300' : 'border-border-subtle'
+  const emptyTextClass = theme === 'light' ? 'text-slate-600' : 'pf-text-muted'
+  const mutedPctClass = theme === 'light' ? 'text-slate-500' : 'pf-text-muted'
   const legendHighlightClass =
     theme === 'light'
-      ? 'ring-2 ring-cyan-500/40 bg-white border-cyan-400 shadow-sm'
-      : 'ring-2 ring-cyanAccent/40 bg-white/[0.08] border-cyanAccent/40'
+      ? 'ring-2 ring-cyan-500/40 bg-white border-brand shadow-sm'
+      : 'ring-2 ring-brand/40 bg-surface-muted border-brand/40'
 
   const handleCategorySelect = (index: number) => {
     setSelectedIndex((prev) => (prev === index ? null : index))
@@ -284,8 +284,8 @@ const FixedHeightChartCard: React.FC<{
   children: React.ReactNode
   theme?: ThemePreset
 }> = ({ title, headerRight, legend, children, theme = 'dark' }) => {
-  const headerBorderClass = theme === 'light' ? 'border-slate-200' : 'border-white/10'
-  const titleClass = theme === 'light' ? 'text-slate-900' : 'text-white'
+  const headerBorderClass = theme === 'light' ? 'border-slate-200' : 'border-border-subtle'
+  const titleClass = theme === 'light' ? 'text-slate-900' : 'pf-text'
 
   return (
   <GlassCard className="overflow-hidden">
@@ -314,8 +314,8 @@ const CompactMetricTile: React.FC<{
   footer?: React.ReactNode
 }> = ({ label, value, subtext, icon, iconShellClass, valueClass, theme, footer }) => {
   const isLight = theme === 'light'
-  const labelClass = isLight ? 'text-slate-500' : 'text-[#86868b]'
-  const subtextClass = isLight ? 'text-slate-600' : 'text-[#86868b]'
+  const labelClass = isLight ? 'text-slate-500' : 'pf-text-muted'
+  const subtextClass = isLight ? 'text-slate-600' : 'pf-text-muted'
 
   return (
     <GlassCard elevated className="p-3">
@@ -344,19 +344,19 @@ const DashboardInfoBanner: React.FC<{
     tone === 'amber'
       ? isLight
         ? 'bg-amber-50 border-amber-200 text-amber-900'
-        : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+        : 'bg-warning-muted border-warning-border text-warning'
       : isLight
         ? 'bg-violet-50 border-violet-200 text-violet-900'
-        : 'bg-purple-500/10 border-purple-500/30 text-purple-200'
-  const titleClass = isLight ? (tone === 'amber' ? 'text-amber-950' : 'text-violet-950') : 'text-white'
+        : 'bg-ai-muted border-ai-border text-ai'
+  const titleClass = isLight ? (tone === 'amber' ? 'text-amber-950' : 'text-violet-950') : 'pf-text'
   const iconClass =
     tone === 'amber'
       ? isLight
         ? 'text-amber-600'
-        : 'text-amber-400'
+        : 'text-warning'
       : isLight
         ? 'text-violet-600'
-        : 'text-purple-300'
+        : 'text-ai'
 
   return (
     <div className={`p-3 rounded-xl border text-xs font-sans flex items-start gap-2.5 ${shellClass}`}>
@@ -457,26 +457,26 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
   const chartTooltip = getRechartsTooltipProps(theme)
   const axisStroke = getRechartsAxisStroke(theme)
   const isLight = theme === 'light'
-  const pageTitleClass = isLight ? 'text-slate-900' : 'text-white'
-  const pageMutedClass = isLight ? 'text-slate-600' : 'text-[#86868b]'
+  const pageTitleClass = isLight ? 'text-slate-900' : 'pf-text'
+  const pageMutedClass = isLight ? 'text-slate-600' : 'pf-text-muted'
   const filterShellClass = isLight
     ? 'bg-slate-100 border border-slate-300'
-    : 'bg-black/40 border border-white/10'
+    : 'bg-surface-muted border border-border-subtle'
   const filterActiveClass = isLight
     ? 'bg-white text-slate-900 shadow-sm border border-slate-300 font-bold'
-    : 'bg-white/20 text-white shadow border border-white/20'
+    : 'bg-white/20 text-white shadow border border-border'
   const filterIdleClass = isLight
     ? 'text-slate-600 hover:text-slate-900 border border-transparent'
-    : 'text-[#86868b] hover:text-white border border-transparent'
+    : 'pf-text-muted hover:pf-text border border-transparent'
   const scoreTrackClass = isLight ? 'bg-slate-200' : 'bg-white/10'
   const netWorthColorClass =
     netWorthValue >= 0
       ? isLight
         ? 'text-emerald-700'
-        : 'text-emerald-400'
+        : 'text-success'
       : isLight
         ? 'text-rose-700'
-        : 'text-rose-400'
+        : 'text-danger'
 
   const monthlyAreaSpendingData = useMemo(
     () =>
@@ -500,7 +500,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
 
   if (loading && !summary) {
     return (
-      <div className="min-h-[50vh] flex items-center justify-center text-[#86868b] text-sm gap-2">
+      <div className="min-h-[50vh] flex items-center justify-center pf-text-muted text-sm gap-2">
         <Loader2 className="w-4 h-4 animate-spin" />
         <span>Loading dashboard from your database…</span>
       </div>
@@ -564,13 +564,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
       </div>
 
       {loadError && (
-        <div className="p-3 rounded-xl bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs">
+        <div className="p-3 rounded-xl bg-danger-muted border border-danger-border border border-danger-border text-danger text-xs">
           {loadError}
         </div>
       )}
 
       {!loading && transactionCount === 0 && totalAssetsValue === 0 && (
-        <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 text-[#86868b] text-xs">
+        <div className="p-3 rounded-xl bg-surface-muted border border-border-subtle pf-text-muted text-xs">
           No transactions or portfolio data yet. Add accounts in Portfolio, import CSV in Ledger, or complete onboarding to populate this dashboard.
         </div>
       )}
@@ -582,7 +582,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
           value={formatINR(netWorthValue)}
           subtext={`Assets ${formatINR(totalAssetsValue)} · Liab ${formatINR(floatVal(summary?.total_liabilities))}`}
           icon={<Briefcase className="w-4 h-4" />}
-          iconShellClass={isLight ? 'bg-primary/10 text-primary border-primary/25' : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30'}
+          iconShellClass={isLight ? 'bg-primary/10 text-primary border-primary/25' : 'bg-brand-muted border border-brand-border text-brand border-brand/30'}
           valueClass={netWorthColorClass}
           theme={theme}
         />
@@ -591,8 +591,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
           value={formatINR(totalRealIncomeSum)}
           subtext={`Inflow ₹${Math.round(monthlyInflow).toLocaleString('en-IN')}/mo`}
           icon={<TrendingUp className="w-4 h-4" />}
-          iconShellClass="bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
-          valueClass={isLight ? 'text-emerald-700' : 'text-emerald-400'}
+          iconShellClass="bg-success-muted border border-success-border text-success border-success-border"
+          valueClass={isLight ? 'text-emerald-700' : 'text-success'}
           theme={theme}
         />
         <CompactMetricTile
@@ -600,8 +600,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
           value={formatINR(totalRealExpenseSum)}
           subtext={`${expenseCategoryData.length} categories tracked`}
           icon={<TrendingDown className="w-4 h-4" />}
-          iconShellClass="bg-rose-500/20 text-rose-400 border-rose-500/30"
-          valueClass={isLight ? 'text-rose-700' : 'text-rose-400'}
+          iconShellClass="bg-danger-muted border border-danger-border text-danger border-danger-border"
+          valueClass={isLight ? 'text-rose-700' : 'text-danger'}
           theme={theme}
         />
         <CompactMetricTile
@@ -681,20 +681,20 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
           title="Expenses by Category"
           totalLabel="Total"
           totalValue={totalRealExpenseSum}
-          totalColorClass="text-rose-400"
+          totalColorClass="text-danger"
           data={expenseCategoryData}
           emptyMessage="No expense data in this period"
-          valueColorClass={isLight ? 'text-rose-600' : 'text-white'}
+          valueColorClass={isLight ? 'text-rose-600' : 'pf-text'}
           theme={theme}
         />
         <DonutChartPanel
           title="Income by Category"
           totalLabel="Total"
           totalValue={totalRealIncomeSum}
-          totalColorClass="text-emerald-400"
+          totalColorClass="text-success"
           data={incomeCategoryData}
           emptyMessage="No income data in this period"
-          valueColorClass="text-emerald-400"
+          valueColorClass="text-success"
           theme={theme}
         />
       </div>

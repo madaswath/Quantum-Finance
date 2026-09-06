@@ -78,12 +78,22 @@ app = FastAPI(
 )
 
 # CORS Middleware setup
-origins = [
+# CORS — FRONTEND_URL from .env plus local dev origins
+_origins = {
     "http://localhost:3000",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-    "*"
-]
+    "https://pocketfi.in",
+    "https://www.pocketfi.in",
+    "http://pocketfi.in",
+    "http://www.pocketfi.in",
+}
+if settings.FRONTEND_URL:
+    _fe = settings.FRONTEND_URL.rstrip("/")
+    _origins.add(_fe)
+    if _fe.startswith("https://"):
+        _origins.add(_fe.replace("https://", "http://", 1))
+origins = sorted(_origins)
 
 app.add_middleware(
     CORSMiddleware,

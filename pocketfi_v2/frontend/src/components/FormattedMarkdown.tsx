@@ -17,7 +17,7 @@ function parseInlineFormatting(text: string): React.ReactNode[] {
       parts.push(parseItalic(text.slice(lastIndex, match.index)))
     }
     parts.push(
-      <strong key={`b-${match.index}`} className="font-semibold text-cyan-300">
+      <strong key={`b-${match.index}`} className="font-semibold text-brand">
         {match[2]}
       </strong>
     )
@@ -86,13 +86,13 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
       const dataRows = rows.slice(1).filter((r) => !r.every((cell) => /^[:\-\s]+$/.test(cell)))
 
       elements.push(
-        <div key={`table-${i}`} className="my-2.5 overflow-x-auto rounded-xl border border-white/10 bg-black/40">
+        <div key={`table-${i}`} className="my-2.5 overflow-x-auto rounded-xl border border-border-subtle bg-surface-muted">
           <table className="w-full text-left text-xs border-collapse">
             {headerRow && (
               <thead>
-                <tr className="border-b border-white/15 bg-white/[0.06]">
+                <tr className="border-b border-border-subtle bg-surface-muted">
                   {headerRow.map((cell, cellIdx) => (
-                    <th key={cellIdx} className="p-2 font-mono font-bold text-cyan-300 text-[11px]">
+                    <th key={cellIdx} className="p-2 font-mono font-bold text-brand text-[11px]">
                       {parseInlineFormatting(cell)}
                     </th>
                   ))}
@@ -101,7 +101,7 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
             )}
             <tbody>
               {dataRows.map((row, rowIdx) => (
-                <tr key={rowIdx} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
+                <tr key={rowIdx} className="border-b border-border-subtle hover:bg-surface-muted transition-colors">
                   {row.map((cell, cellIdx) => (
                     <td key={cellIdx} className="p-2 text-slate-200 text-[11px] leading-snug">
                       {parseInlineFormatting(cell)}
@@ -118,7 +118,7 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
 
     // 2. Horizontal Divider (--- or ***)
     if (/^(---|---|\*\*\*)$/.test(line.trim())) {
-      elements.push(<hr key={`hr-${i}`} className="my-3 border-t border-white/15" />)
+      elements.push(<hr key={`hr-${i}`} className="my-3 border-t border-border-subtle" />)
       i++
       continue
     }
@@ -126,7 +126,7 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
     // 3. Headings (###, ##, #)
     if (line.startsWith('### ')) {
       elements.push(
-        <h4 key={`h3-${i}`} className="text-xs font-bold text-cyan-300 mt-2 mb-1">
+        <h4 key={`h3-${i}`} className="text-xs font-bold text-brand mt-2 mb-1">
           {parseInlineFormatting(line.slice(4))}
         </h4>
       )
@@ -136,7 +136,7 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
 
     if (line.startsWith('## ')) {
       elements.push(
-        <h3 key={`h2-${i}`} className="text-sm font-extrabold text-white mt-3 mb-1.5 border-b border-white/10 pb-1">
+        <h3 key={`h2-${i}`} className="text-sm font-extrabold pf-text mt-3 mb-1.5 border-b border-border-subtle pb-1">
           {parseInlineFormatting(line.slice(3))}
         </h3>
       )
@@ -146,7 +146,7 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
 
     if (line.startsWith('# ')) {
       elements.push(
-        <h2 key={`h1-${i}`} className="text-base font-extrabold text-white mt-3 mb-2">
+        <h2 key={`h1-${i}`} className="text-base font-extrabold pf-text mt-3 mb-2">
           {parseInlineFormatting(line.slice(2))}
         </h2>
       )
@@ -164,7 +164,7 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
       elements.push(
         <blockquote
           key={`quote-${i}`}
-          className="my-2 p-2.5 rounded-r-xl border-l-2 border-cyan-400 bg-cyan-500/10 text-cyan-200 text-xs italic font-sans"
+          className="my-2 p-2.5 rounded-r-xl border-l-2 border-brand bg-brand-muted text-brand text-xs italic font-sans"
         >
           {quoteLines.map((ql, qIdx) => (
             <p key={qIdx}>{parseInlineFormatting(ql)}</p>

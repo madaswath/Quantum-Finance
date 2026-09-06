@@ -29,20 +29,20 @@ const LockCard: React.FC<{
   const meta = getFeatureMeta(feature)
   const shellClass =
     layout === 'section'
-      ? 'pf-lock-card rounded-2xl border border-white/10 bg-white/[0.02] p-6 min-h-[12rem] flex items-center justify-center'
+      ? 'pf-lock-card rounded-2xl border border-border-subtle bg-surface-muted p-6 min-h-[12rem] flex items-center justify-center'
       : layout === 'inline'
-        ? 'pf-lock-card rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2'
-        : 'pf-lock-card rounded-xl border border-white/10 bg-white/[0.02] p-4'
+        ? 'pf-lock-card rounded-lg border border-border-subtle bg-surface-muted px-3 py-2'
+        : 'pf-lock-card rounded-xl border border-border-subtle bg-surface-muted p-4'
 
   return (
     <div className={`${shellClass} ${className}`}>
       <div className={`flex items-start gap-3 ${layout === 'section' ? 'max-w-md w-full' : 'w-full'}`}>
-        <div className="rounded-lg bg-white/[0.04] p-2 text-[#86868b] flex-shrink-0">
+        <div className="rounded-lg bg-surface-muted p-2 pf-text-muted flex-shrink-0">
           <Lock className="h-4 w-4" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-bold text-white">{meta.title || meta.subtitle}</p>
-          <p className="mt-1 text-xs text-[#86868b]">{meta.benefit}</p>
+          <p className="text-sm font-bold pf-text">{meta.title || meta.subtitle}</p>
+          <p className="mt-1 text-xs pf-text-muted">{meta.benefit}</p>
           {meta.priceHint && <p className="mt-1 text-[10px] text-primary/80">{meta.priceHint}</p>}
           <button
             type="button"

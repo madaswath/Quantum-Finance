@@ -215,7 +215,7 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
               <button
                 type="button"
                 onClick={openUpgradeModal}
-                className="w-full rounded-xl border border-purple-500/30 bg-purple-500/10 px-3 py-3 text-xs font-bold text-purple-200 flex items-center justify-center gap-2"
+                className="w-full rounded-xl border border-ai-border bg-ai-muted px-3 py-3 text-xs font-bold text-ai flex items-center justify-center gap-2"
               >
                 <Lock className="w-4 h-4" />
                 Monthly Arthur limit reached — upgrade for 100+ chats
@@ -252,17 +252,17 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
           isLight
             ? isOpen
               ? 'border-violet-400 ring-2 ring-violet-300/60 shadow-[0_8px_24px_-4px_rgba(124,58,237,0.5)]'
-              : 'border-white/80 hover:border-cyan-200 hover:scale-110 shadow-[0_8px_28px_-4px_rgba(124,58,237,0.45)] hover:shadow-[0_12px_32px_-4px_rgba(6,182,212,0.4)]'
+              : 'border-white/80 hover:border-brand hover:scale-110 shadow-[0_8px_28px_-4px_rgba(124,58,237,0.45)] hover:shadow-[0_12px_32px_-4px_rgba(6,182,212,0.4)]'
             : isOpen
               ? 'bg-purple-600 border-purple-400 ring-2 ring-purple-400/50 shadow-2xl'
-              : 'bg-gradient-to-tr from-purple-900 via-cyan-900 to-purple-950 border-purple-500/40 hover:border-cyan-400 hover:scale-110 shadow-2xl',
+              : 'bg-gradient-to-tr from-purple-900 via-cyan-900 to-purple-950 border-ai-border hover:border-brand hover:scale-110 shadow-2xl',
         )}
       >
         <div className="relative flex items-center justify-center">
           <Bot
             className={cn(
               'arthur-chat-fab-icon w-6 h-6 transition-colors',
-              isLight ? 'text-white group-hover:text-cyan-50' : 'text-cyan-300 group-hover:text-white',
+              isLight ? 'text-white group-hover:text-cyan-50' : 'text-brand group-hover:pf-text',
             )}
           />
           <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-500 rounded-full animate-ping opacity-75" />

@@ -24,10 +24,10 @@ export class AppErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#09090b] text-white flex flex-col items-center justify-center p-6 font-sans gap-4">
+        <div className="min-h-screen bg-[#09090b] pf-text flex flex-col items-center justify-center p-6 font-sans gap-4">
           <PocketFiLogo size="md" />
           <h1 className="text-lg font-bold mb-2">Something went wrong</h1>
-          <p className="text-sm text-[#86868b] mb-4 text-center max-w-md">{this.state.message}</p>
+          <p className="text-sm pf-text-muted mb-4 text-center max-w-md">{this.state.message}</p>
           <button
             type="button"
             onClick={() => window.location.assign('/')}

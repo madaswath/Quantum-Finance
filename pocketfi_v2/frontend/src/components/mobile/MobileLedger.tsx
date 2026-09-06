@@ -81,15 +81,15 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
   return (
     <div className="mobile-page space-y-4 font-sans">
       <MobileActionRow>
-        <button type="button" onClick={onAdd} className={`${mobileActionBtn} bg-cyanAccent text-black`}>
+        <button type="button" onClick={onAdd} className={`${mobileActionBtn} bg-brand text-brand-foreground text-black`}>
           <Plus className="w-4 h-4" /> Add
         </button>
         <QuotaGate feature="csv_import">
-          <button type="button" onClick={onImportCsv} className={`${mobileActionBtn} bg-purple-500/20 text-purple-200 border border-purple-500/30`}>
+          <button type="button" onClick={onImportCsv} className={`${mobileActionBtn} bg-ai-muted border border-ai-border text-ai border border-ai-border`}>
             <Upload className="w-4 h-4" /> CSV
           </button>
         </QuotaGate>
-        <button type="button" onClick={onParseSms} className={`${mobileActionBtn} bg-white/[0.04] text-slate-300 border border-white/10`}>
+        <button type="button" onClick={onParseSms} className={`${mobileActionBtn} bg-surface-muted text-slate-300 border border-border-subtle`}>
           <Sparkles className="w-4 h-4" /> SMS
         </button>
       </MobileActionRow>
@@ -99,29 +99,29 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
       )}
 
       <div className="grid grid-cols-3 gap-2 font-mono text-center text-[10px]">
-        <div className={`${mobileCard()} border-emerald-500/20`}>
+        <div className={`${mobileCard()} border-success-border`}>
           <p className={mobileSectionTitle()}>Income</p>
-          <p className="mt-1 text-sm font-extrabold text-emerald-400">+{formatINR(monthlySummary.total_income)}</p>
+          <p className="mt-1 text-sm font-extrabold text-success">+{formatINR(monthlySummary.total_income)}</p>
         </div>
-        <div className={`${mobileCard()} border-rose-500/20`}>
+        <div className={`${mobileCard()} border-danger-border`}>
           <p className={mobileSectionTitle()}>Expense</p>
-          <p className="mt-1 text-sm font-extrabold text-rose-400">-{formatINR(monthlySummary.total_expense)}</p>
+          <p className="mt-1 text-sm font-extrabold text-danger">-{formatINR(monthlySummary.total_expense)}</p>
         </div>
         <div className={mobileCard()}>
           <p className={mobileSectionTitle()}>Net</p>
-          <p className={`mt-1 text-sm font-extrabold ${netFlow >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+          <p className={`mt-1 text-sm font-extrabold ${netFlow >= 0 ? 'text-success' : 'text-danger'}`}>
             {formatINR(netFlow)}
           </p>
         </div>
       </div>
 
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/40 p-1">
+        <div className="flex items-center gap-1 rounded-xl border border-border-subtle bg-surface-muted p-1">
           <button type="button" onClick={onPrevMonth} className="p-2 rounded-lg touch-manipulation min-h-[44px] min-w-[44px]">
             <ChevronLeft className="w-4 h-4" />
           </button>
           <span className="flex items-center gap-1 px-1 text-xs font-bold font-mono">
-            <Calendar className="w-3.5 h-3.5 text-cyanAccent" />
+            <Calendar className="w-3.5 h-3.5 text-brand" />
             {monthLabel}
           </span>
           <button type="button" onClick={onNextMonth} className="p-2 rounded-lg touch-manipulation min-h-[44px] min-w-[44px]">
@@ -169,7 +169,7 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-white truncate">
+                      <p className="text-sm font-semibold pf-text truncate">
                         {tx.merchant || tx.description || cat}
                       </p>
                       <p className="text-[10px] pf-text-muted font-mono truncate">
@@ -181,7 +181,7 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
                     <div className="text-right flex-shrink-0">
                       <p
                         className={`text-sm font-extrabold font-mono ${
-                          isIncome ? 'text-emerald-400' : isExpense ? 'text-rose-400' : 'text-blue-300'
+                          isIncome ? 'text-success' : isExpense ? 'text-danger' : 'text-investment'
                         }`}
                       >
                         {isIncome ? '+' : isExpense ? '-' : ''}

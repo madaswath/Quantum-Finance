@@ -56,14 +56,14 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = ({ theme = 'dark'
 
   return (
     <div className="mobile-page space-y-4 lg:space-y-6">
-      <GlassCard elevated className="bg-gradient-to-r from-purple-500/10 via-cyan-500/10 to-transparent border-purple-500/20">
+      <GlassCard elevated className="bg-gradient-to-r from-ai-muted via-brand/10 to-transparent border-ai-border">
         <div className="flex items-center gap-3">
-          <div className="p-3 rounded-2xl bg-purple-500/20 border border-purple-500/30 text-purple-400">
+          <div className="p-3 rounded-2xl bg-ai-muted border border-ai-border text-ai">
             <Bot className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white">Arthur AI</h2>
-            <p className="text-xs text-[#86868b] hidden sm:block">
+            <h2 className="text-lg font-bold pf-text">Arthur AI</h2>
+            <p className="text-xs pf-text-muted hidden sm:block">
               Groq-powered · {displayName}
               {monthlyInflow ? ` · ₹${Number(monthlyInflow).toLocaleString('en-IN')}/mo` : ''}
             </p>
@@ -71,9 +71,9 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = ({ theme = 'dark'
         </div>
       </GlassCard>
 
-      <GlassCard className="border-cyan-500/20 bg-cyan-500/5">
-        <div className="flex items-start gap-2 text-xs text-[#86868b]">
-          <ShieldCheck className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
+      <GlassCard className="border-brand/20 bg-brand-muted">
+        <div className="flex items-start gap-2 text-xs pf-text-muted">
+          <ShieldCheck className="w-4 h-4 text-brand flex-shrink-0 mt-0.5" />
           <p>{ARTHUR_DISCLAIMER}</p>
         </div>
       </GlassCard>
@@ -96,8 +96,8 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = ({ theme = 'dark'
               <div
                 className={`p-3.5 rounded-2xl max-w-[80%] text-xs leading-relaxed ${
                   m.sender === 'user'
-                    ? 'bg-cyan-500/20 border border-cyan-500/30 text-white'
-                    : 'bg-white/[0.04] border border-white/10 text-slate-200'
+                    ? 'bg-brand-muted border border-brand-border text-white'
+                    : 'bg-surface-muted border border-border-subtle text-slate-200'
                 }`}
               >
                 <FormattedMarkdown content={m.text} />
@@ -106,25 +106,25 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = ({ theme = 'dark'
           ))}
 
           {sending && (
-            <div className="flex items-center gap-2 text-xs text-purple-300 font-mono italic">
+            <div className="flex items-center gap-2 text-xs text-ai font-mono italic">
               <Sparkles className="w-4 h-4 animate-spin" />
               <span>Arthur is reviewing your profile via Groq...</span>
             </div>
           )}
         </div>
 
-        <form onSubmit={handleSend} className="mt-4 flex gap-2 border-t border-white/10 pt-4">
+        <form onSubmit={handleSend} className="mt-4 flex gap-2 border-t border-border-subtle pt-4">
           <input
             type="text"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Ask Arthur about your budgets, goals, or investments..."
-            className="flex-1 p-3 rounded-xl bg-white/[0.06] border border-white/10 text-xs text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent"
+            className="flex-1 p-3 rounded-xl bg-surface-muted border border-border-subtle text-xs pf-text placeholder:pf-text-muted focus:outline-none focus:border-brand"
           />
           <button
             type="submit"
             disabled={sending || !prompt.trim()}
-            className="px-5 py-3 rounded-xl bg-cyanAccent hover:bg-cyan-300 text-black font-bold text-xs transition-all flex items-center gap-2"
+            className="px-5 py-3 rounded-xl bg-brand text-brand-foreground hover:brightness-110 text-black font-bold text-xs transition-all flex items-center gap-2"
           >
             <Send className="w-4 h-4" />
             <span>Send</span>

@@ -99,7 +99,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
         </div>
 
       {loadError && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+        <div className="rounded-xl border border-danger-border bg-danger-muted px-3 py-2 text-xs text-danger">
           {loadError}
         </div>
       )}
@@ -121,34 +121,34 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
 
       {/* Income / Expenses */}
       <section className="grid grid-cols-2 gap-3">
-        <div className={`rounded-xl border px-3 py-3 min-h-[80px] ${isLight ? 'border-slate-200 bg-white' : 'border-white/10 bg-white/[0.03]'}`}>
+        <div className={`rounded-xl border px-3 py-3 min-h-[80px] ${isLight ? 'border-slate-200 bg-white' : 'border-border-subtle bg-surface-muted'}`}>
           <div className="flex items-center gap-1.5">
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+            <TrendingUp className="w-3.5 h-3.5 text-success" />
             <p className="pf-section-label">Income</p>
           </div>
-          <p className={`mt-1 text-lg font-extrabold font-mono ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>
+          <p className={`mt-1 text-lg font-extrabold font-mono ${isLight ? 'text-emerald-700' : 'text-success'}`}>
             {formatINR(totalIncome)}
           </p>
-          <p className={`text-[10px] font-mono mt-0.5 ${isLight ? 'text-slate-500' : 'text-[#86868b]'}`}>
+          <p className={`text-[10px] font-mono mt-0.5 ${isLight ? 'text-slate-500' : 'pf-text-muted'}`}>
             Inflow ₹{Math.round(monthlyInflow).toLocaleString('en-IN')}/mo
           </p>
         </div>
-        <div className={`rounded-xl border px-3 py-3 min-h-[80px] ${isLight ? 'border-slate-200 bg-white' : 'border-white/10 bg-white/[0.03]'}`}>
+        <div className={`rounded-xl border px-3 py-3 min-h-[80px] ${isLight ? 'border-slate-200 bg-white' : 'border-border-subtle bg-surface-muted'}`}>
           <div className="flex items-center gap-1.5">
-            <TrendingDown className="w-3.5 h-3.5 text-rose-400" />
+            <TrendingDown className="w-3.5 h-3.5 text-danger" />
             <p className="pf-section-label">Expenses</p>
           </div>
-          <p className={`mt-1 text-lg font-extrabold font-mono ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>
+          <p className={`mt-1 text-lg font-extrabold font-mono ${isLight ? 'text-rose-700' : 'text-danger'}`}>
             {formatINR(totalExpenses)}
           </p>
-          <p className={`text-[10px] font-mono mt-0.5 ${isLight ? 'text-slate-500' : 'text-[#86868b]'}`}>
+          <p className={`text-[10px] font-mono mt-0.5 ${isLight ? 'text-slate-500' : 'pf-text-muted'}`}>
             Savings {formatINR(savings)} · {savingsRate}%
           </p>
         </div>
       </section>
 
       {/* Financial health */}
-      <section className={`rounded-xl border px-4 py-3 ${isLight ? 'border-slate-200 bg-white' : 'border-white/10 bg-white/[0.03]'}`}>
+      <section className={`rounded-xl border px-4 py-3 ${isLight ? 'border-slate-200 bg-white' : 'border-border-subtle bg-surface-muted'}`}>
         <div className="flex items-center justify-between gap-2">
           <p className="pf-section-label">Health</p>
           <span className="text-sm font-extrabold font-mono text-primary">
@@ -163,19 +163,19 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
             <p className={`mt-1 text-xs ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>{healthScore.grade}</p>
           </>
         ) : (
-          <p className={`mt-2 text-xs ${isLight ? 'text-slate-500' : 'text-[#86868b]'}`}>Add data to calculate score</p>
+          <p className={`mt-2 text-xs ${isLight ? 'text-slate-500' : 'pf-text-muted'}`}>Add data to calculate score</p>
         )}
       </section>
 
       {/* Arthur briefing */}
       <section
         className={`rounded-xl border px-4 py-3 ${
-          isLight ? 'border-violet-200 bg-violet-50' : 'border-purple-500/30 bg-purple-500/10'
+          isLight ? 'border-violet-200 bg-violet-50' : 'border-ai-border bg-ai-muted'
         }`}
       >
         <div className="flex items-center gap-2 mb-2">
-          <Sparkles className={`w-4 h-4 ${isLight ? 'text-violet-600' : 'text-purple-300'}`} />
-          <p className={`text-xs font-bold uppercase tracking-wide ${isLight ? 'text-violet-900' : 'text-purple-200'}`}>
+          <Sparkles className={`w-4 h-4 ${isLight ? 'text-violet-600' : 'text-ai'}`} />
+          <p className={`text-xs font-bold uppercase tracking-wide ${isLight ? 'text-violet-900' : 'text-ai'}`}>
             Arthur
           </p>
         </div>
@@ -190,7 +190,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
           type="button"
           onClick={openArthurChat}
           className={`mt-3 inline-flex items-center gap-1 text-xs font-bold touch-manipulation min-h-[44px] ${
-            isLight ? 'text-violet-700' : 'text-cyanAccent'
+            isLight ? 'text-violet-700' : 'text-brand'
           }`}
         >
           Ask Arthur <ChevronRight className="w-4 h-4" />
@@ -206,7 +206,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
               type="button"
               onClick={() => onNavigate('/ledger')}
               className={`text-[11px] font-semibold touch-manipulation min-h-[44px] px-1 ${
-                isLight ? 'text-slate-600' : 'text-[#86868b]'
+                isLight ? 'text-slate-600' : 'pf-text-muted'
               }`}
             >
               Ledger →
@@ -217,14 +217,14 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
         {!hasCashFlowData ? (
           <div
             className={`rounded-xl border border-dashed px-3 py-4 text-center ${
-              isLight ? 'border-slate-300 bg-slate-50' : 'border-white/15 bg-white/[0.02]'
+              isLight ? 'border-slate-300 bg-slate-50' : 'border-border-subtle bg-surface-muted'
             }`}
             style={{ minHeight: 100 }}
           >
-            <p className={`text-sm font-mono font-bold ${isLight ? 'text-slate-800' : 'text-white'}`}>
+            <p className={`text-sm font-mono font-bold ${isLight ? 'text-slate-800' : 'pf-text'}`}>
               {formatINR(totalIncome)} income · {formatINR(totalExpenses)} spent
             </p>
-            <p className={`mt-1 text-xs ${isLight ? 'text-slate-500' : 'text-[#86868b]'}`}>No trend data for {timeFilter}</p>
+            <p className={`mt-1 text-xs ${isLight ? 'text-slate-500' : 'pf-text-muted'}`}>No trend data for {timeFilter}</p>
             {onNavigate && (
               <button
                 type="button"
@@ -237,7 +237,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
           </div>
         ) : (
           <div
-            className={`rounded-xl border overflow-hidden ${isLight ? 'border-slate-200 bg-white' : 'border-white/10 bg-white/[0.02]'}`}
+            className={`rounded-xl border overflow-hidden ${isLight ? 'border-slate-200 bg-white' : 'border-border-subtle bg-surface-muted'}`}
             style={{ height: 180 }}
           >
             <ResponsiveContainer width="100%" height="100%">
@@ -275,7 +275,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
               type="button"
               onClick={() => onNavigate('/assets')}
               className={`text-[11px] font-semibold touch-manipulation min-h-[44px] px-1 ${
-                isLight ? 'text-slate-600' : 'text-[#86868b]'
+                isLight ? 'text-slate-600' : 'pf-text-muted'
               }`}
             >
               View →
@@ -284,10 +284,10 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
         </div>
         {!hasWealth ? (
           <div
-            className={`rounded-xl px-3 py-3 ${isLight ? 'bg-slate-50 border border-slate-200' : 'bg-white/[0.02] border border-white/10'}`}
+            className={`rounded-xl px-3 py-3 ${isLight ? 'bg-slate-50 border border-slate-200' : 'bg-surface-muted border border-border-subtle'}`}
             style={{ minHeight: 88 }}
           >
-            <p className={`text-xs ${isLight ? 'text-slate-600' : 'text-[#86868b]'}`}>No investments added yet</p>
+            <p className={`text-xs ${isLight ? 'text-slate-600' : 'pf-text-muted'}`}>No investments added yet</p>
             {onNavigate && (
               <button
                 type="button"
@@ -300,21 +300,21 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs">
-            <div className={`rounded-lg py-2 ${isLight ? 'bg-emerald-50' : 'bg-emerald-500/10'}`}>
+            <div className={`rounded-lg py-2 ${isLight ? 'bg-emerald-50' : 'bg-success-muted'}`}>
               <p className="pf-section-label">Assets</p>
-              <p className={`mt-1 font-bold ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>
+              <p className={`mt-1 font-bold ${isLight ? 'text-emerald-700' : 'text-success'}`}>
                 {formatINR(wealth?.total_assets || totalAssets)}
               </p>
             </div>
-            <div className={`rounded-lg py-2 ${isLight ? 'bg-rose-50' : 'bg-rose-500/10'}`}>
+            <div className={`rounded-lg py-2 ${isLight ? 'bg-rose-50' : 'bg-danger-muted'}`}>
               <p className="pf-section-label">Liabilities</p>
-              <p className={`mt-1 font-bold ${isLight ? 'text-rose-700' : 'text-rose-400'}`}>
+              <p className={`mt-1 font-bold ${isLight ? 'text-rose-700' : 'text-danger'}`}>
                 {formatINR(wealth?.total_liabilities || totalLiabilities)}
               </p>
             </div>
-            <div className={`rounded-lg py-2 ${isLight ? 'bg-slate-50' : 'bg-white/[0.04]'}`}>
+            <div className={`rounded-lg py-2 ${isLight ? 'bg-slate-50' : 'bg-surface-muted'}`}>
               <p className="pf-section-label">Net</p>
-              <p className={`mt-1 font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>{formatINR(netWealth)}</p>
+              <p className={`mt-1 font-bold ${isLight ? 'text-slate-900' : 'pf-text'}`}>{formatINR(netWealth)}</p>
             </div>
           </div>
         )}
@@ -329,7 +329,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
               type="button"
               onClick={() => onNavigate('/goals')}
               className={`text-[11px] font-semibold touch-manipulation min-h-[44px] px-1 ${
-                isLight ? 'text-slate-600' : 'text-[#86868b]'
+                isLight ? 'text-slate-600' : 'pf-text-muted'
               }`}
             >
               All →
@@ -338,10 +338,10 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
         </div>
         {goals.length === 0 ? (
           <div
-            className={`rounded-xl px-3 py-3 ${isLight ? 'bg-slate-50 border border-slate-200' : 'bg-white/[0.02] border border-white/10'}`}
+            className={`rounded-xl px-3 py-3 ${isLight ? 'bg-slate-50 border border-slate-200' : 'bg-surface-muted border border-border-subtle'}`}
             style={{ minHeight: 88 }}
           >
-            <p className={`text-xs ${isLight ? 'text-slate-600' : 'text-[#86868b]'}`}>
+            <p className={`text-xs ${isLight ? 'text-slate-600' : 'pf-text-muted'}`}>
               Start tracking what you&apos;re building toward.
             </p>
             {onNavigate && (
@@ -359,7 +359,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
             {goals.map((goal) => (
               <div key={goal.id} className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className={`text-sm font-semibold truncate ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                  <p className={`text-sm font-semibold truncate ${isLight ? 'text-slate-900' : 'pf-text'}`}>
                     {goal.title}
                   </p>
                   <span className="text-xs font-mono font-bold text-primary">{goal.progress_pct}%</span>
@@ -367,7 +367,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
                 <div className={`h-1.5 rounded-full overflow-hidden ${isLight ? 'bg-slate-200' : 'bg-white/10'}`}>
                   <div className="h-full bg-primary" style={{ width: `${goal.progress_pct}%` }} />
                 </div>
-                <p className={`text-[10px] font-mono ${isLight ? 'text-slate-500' : 'text-[#86868b]'}`}>
+                <p className={`text-[10px] font-mono ${isLight ? 'text-slate-500' : 'pf-text-muted'}`}>
                   {formatINR(goal.current_amount)} / {formatINR(goal.adjusted_target_amount)}
                 </p>
               </div>

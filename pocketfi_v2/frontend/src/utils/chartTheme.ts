@@ -25,27 +25,47 @@ export const seriesTooltipFormatter = (value: number, name: string): [string, st
   return [formatChartCurrency(Number(value)), label]
 }
 
+const chartCssVar = (name: string, fallback: string) => {
+  if (typeof document === 'undefined') return fallback
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return value || fallback
+}
+
+export const getChartColors = () => ({
+  income: chartCssVar('--pf-chart-income', '#34d399'),
+  expense: chartCssVar('--pf-chart-expense', '#fb7185'),
+  investment: chartCssVar('--pf-chart-investment', '#60a5fa'),
+  transfer: chartCssVar('--pf-chart-transfer', '#67e8f9'),
+  grid: chartCssVar('--pf-chart-grid', 'rgba(255,255,255,0.08)'),
+  axis: chartCssVar('--pf-chart-axis', '#86868b'),
+})
+
 export const getRechartsTooltipProps = (theme: ThemePreset) => {
   const isLight = theme === 'light'
+  const tooltipBg = isLight ? '#ffffff' : chartCssVar('--pf-chart-tooltip-bg', '#18181c')
+  const tooltipBorder = isLight
+    ? chartCssVar('--pf-chart-tooltip-border', '#d7e0db')
+    : chartCssVar('--pf-chart-tooltip-border', '#3f3f46')
+  const labelColor = isLight ? '#102018' : chartCssVar('--pf-chart-tooltip-text', '#f8fafc')
+  const itemColor = isLight ? '#405248' : '#e2e8f0'
+
   return {
     contentStyle: {
-      background: isLight
-        ? 'linear-gradient(160deg, #ffffff 0%, #f8fafc 100%)'
-        : '#18181c',
-      border: `1px solid ${isLight ? '#2d5a41' : '#3f3f46'}`,
+      background: tooltipBg,
+      border: `1px solid ${tooltipBorder}`,
       borderRadius: '12px',
       fontSize: '12px',
       boxShadow: isLight
-        ? '0 12px 32px -8px rgba(45, 90, 65, 0.18)'
-        : '0 8px 24px rgba(0, 0, 0, 0.45)',
+        ? 'var(--pf-shadow-elevated, 0 8px 24px rgba(16,32,24,0.08))'
+        : 'var(--pf-shadow-modal, 0 8px 24px rgba(0,0,0,0.45))',
     },
     labelStyle: {
-      color: isLight ? '#0f172a' : '#f8fafc',
+      color: labelColor,
       fontWeight: 600,
       marginBottom: 4,
     },
     itemStyle: {
-      color: isLight ? '#334155' : '#e2e8f0',
+      color: itemColor,
     },
     wrapperStyle: {
       zIndex: 50,
@@ -54,4 +74,12 @@ export const getRechartsTooltipProps = (theme: ThemePreset) => {
   }
 }
 
-export const getRechartsAxisStroke = (theme: ThemePreset) => (theme === 'light' ? '#64748b' : '#86868b')
+export const getRechartsAxisStroke = (theme: ThemePreset) =>
+  theme === 'light'
+    ? chartCssVar('--pf-chart-axis', '#687970')
+    : chartCssVar('--pf-chart-axis', '#86868b')
+
+export const getRechartsGridStroke = (theme: ThemePreset) =>
+  theme === 'light'
+    ? chartCssVar('--pf-chart-grid', '#e6ece8')
+    : chartCssVar('--pf-chart-grid', 'rgba(255,255,255,0.08)')

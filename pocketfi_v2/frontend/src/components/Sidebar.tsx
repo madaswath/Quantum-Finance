@@ -52,7 +52,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside
       className={`hidden lg:flex ${
         collapsed ? 'w-20' : 'w-64'
-      } h-screen fixed left-0 top-0 z-30 flex-col p-4 bg-[#09090b]/90 backdrop-blur-2xl border-r border-white/[0.08] transition-all duration-300 overflow-hidden font-sans`}
+      } h-screen fixed left-0 top-0 z-30 flex-col p-4 bg-[#09090b]/90 backdrop-blur-2xl border-r border-border-subtle transition-all duration-300 overflow-hidden font-sans`}
     >
       {/* Brand Header */}
       <div className={`flex items-center ${collapsed ? 'justify-center' : 'px-1'} py-4 mb-4`}>
@@ -80,16 +80,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 collapsed ? 'justify-center px-0' : 'gap-3 px-3.5'
               } py-3 rounded-2xl text-xs font-medium transition-all duration-200 group relative ${
                 isActive
-                  ? 'bg-white/[0.08] text-white font-bold border border-white/10 shadow-inner'
-                  : 'text-[#86868b] hover:text-white hover:bg-white/[0.04]'
+                  ? 'pf-nav-active font-bold shadow-inner'
+                  : 'pf-text-muted hover:pf-text hover:bg-surface-muted'
               }`}
             >
-              <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-cyanAccent' : 'group-hover:text-cyanAccent transition-colors'}`} />
+              <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-brand' : 'group-hover:text-brand transition-colors'}`} />
               {!collapsed && (
                 <span className="flex items-center gap-1.5">
                   {item.label}
                   {!isPremium && item.wealthSections && (
-                    <Lock className="w-3 h-3 text-amber-400/80" aria-hidden />
+                    <Lock className="w-3 h-3 text-warning/80" aria-hidden />
                   )}
                 </span>
               )}

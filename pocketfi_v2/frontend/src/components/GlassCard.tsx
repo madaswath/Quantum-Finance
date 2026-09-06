@@ -17,7 +17,7 @@ export const GlassCard: React.FC<GlassCardProps> = ({
     <div
       onClick={onClick}
       className={`rounded-3xl p-6 transition-all duration-300 ${
-        elevated ? 'glass-card-elevated' : 'glass-card'
+        elevated ? 'pf-card pf-card-elevated' : 'pf-card'
       } ${className}`}
     >
       {children}

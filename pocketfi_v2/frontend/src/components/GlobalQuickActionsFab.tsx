@@ -27,7 +27,7 @@ const MENU: MenuItem[] = [
 const menuBtnClass =
   'flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs shadow-lg transition-all border ' +
   'bg-white text-[#1a1f1c] border-[#2d5a41]/20 hover:bg-[#e8f2ec] hover:border-[#2d5a41]/40 ' +
-  'dark:bg-[#1e1e22] dark:text-white dark:border-white/12 dark:hover:bg-[#2a2a30] dark:hover:border-white/20'
+  'dark:bg-[#1e1e22] dark:text-white dark:border-border-subtle dark:hover:bg-[#2a2a30] dark:hover:border-border'
 
 export const GlobalQuickActionsFab: React.FC<GlobalQuickActionsFabProps> = ({ navigate, currentPath }) => {
   const [open, setOpen] = useState(false)

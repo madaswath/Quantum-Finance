@@ -9,7 +9,7 @@ All application code lives in this directory. Run commands from here unless note
 ```text
 pocketfi_v2/
 ├── backend/     FastAPI API
-├── frontend/    React + Vite SPA
+├── frontend/    React + Vite SPA (see `frontend/docs/` for UI contract & theme refactor specs)
 ├── db/          Schema + reset script
 ├── scripts/     Deployment helpers
 ├── docker-compose.yml

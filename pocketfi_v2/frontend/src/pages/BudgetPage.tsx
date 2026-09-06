@@ -305,24 +305,24 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
       {/* 50/30/20 pool summary */}
       <GlassCard elevated className="border-primary/20">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3 font-mono text-xs">
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
-            <p className="text-[10px] uppercase font-bold text-emerald-300">{plan503020.needLabel}</p>
-            <p className="mt-1 text-lg font-extrabold text-white">₹{plan503020.needPool.toLocaleString('en-IN')}</p>
-            <p className="mt-1 text-[10px] text-[#86868b]">
+          <div className="rounded-xl border border-success-border bg-success-muted p-3">
+            <p className="text-[10px] uppercase font-bold text-success">{plan503020.needLabel}</p>
+            <p className="mt-1 text-lg font-extrabold pf-text">₹{plan503020.needPool.toLocaleString('en-IN')}</p>
+            <p className="mt-1 text-[10px] pf-text-muted">
               Allocated: ₹{needsAllocated.toLocaleString('en-IN')} ({Math.round((needsAllocated / Math.max(1, plan503020.needPool)) * 100)}%)
             </p>
           </div>
-          <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 p-3">
-            <p className="text-[10px] uppercase font-bold text-purple-300">{plan503020.wantLabel}</p>
-            <p className="mt-1 text-lg font-extrabold text-white">₹{plan503020.wantPool.toLocaleString('en-IN')}</p>
-            <p className="mt-1 text-[10px] text-[#86868b]">
+          <div className="rounded-xl border border-ai-border bg-ai-muted p-3">
+            <p className="text-[10px] uppercase font-bold text-ai">{plan503020.wantLabel}</p>
+            <p className="mt-1 text-lg font-extrabold pf-text">₹{plan503020.wantPool.toLocaleString('en-IN')}</p>
+            <p className="mt-1 text-[10px] pf-text-muted">
               Allocated: ₹{wantsAllocated.toLocaleString('en-IN')} ({Math.round((wantsAllocated / Math.max(1, plan503020.wantPool)) * 100)}%)
             </p>
           </div>
-          <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3">
-            <p className="text-[10px] uppercase font-bold text-cyan-300">{plan503020.investLabel}</p>
-            <p className="mt-1 text-lg font-extrabold text-white">₹{investSurplusTarget.toLocaleString('en-IN')}</p>
-            <p className="mt-1 text-[10px] text-[#86868b]">
+          <div className="rounded-xl border border-brand/30 bg-brand-muted p-3">
+            <p className="text-[10px] uppercase font-bold text-brand">{plan503020.investLabel}</p>
+            <p className="mt-1 text-lg font-extrabold pf-text">₹{investSurplusTarget.toLocaleString('en-IN')}</p>
+            <p className="mt-1 text-[10px] pf-text-muted">
               SIP caps set: ₹{investAllocated.toLocaleString('en-IN')} · split on Goals page
             </p>
           </div>
@@ -331,10 +331,10 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
 
       {/* LIST FORMAT: Major Categories with Expandable Subcategory List Rows */}
       <GlassCard elevated>
-        <div className="flex items-center justify-between gap-4 mb-4 border-b border-white/10 pb-3">
+        <div className="flex items-center justify-between gap-4 mb-4 border-b border-border-subtle pb-3">
           <div className="flex items-center gap-2">
-            <ListFilter className="w-5 h-5 text-cyan-400" />
-            <span className="font-bold text-white text-sm">Budget Allocations</span>
+            <ListFilter className="w-5 h-5 text-brand" />
+            <span className="font-bold pf-text text-sm">Budget Allocations</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -342,10 +342,10 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
               <button
                 onClick={handleApply50_30_20_Allocations}
                 disabled={autoAllocating}
-                className="p-2.5 rounded-xl bg-purple-600/80 hover:bg-purple-500 text-white font-bold text-xs transition-all shadow-lg flex items-center gap-1.5 border border-purple-500/40"
+                className="p-2.5 rounded-xl bg-purple-600/80 hover:bg-purple-500 text-white font-bold text-xs transition-all shadow-lg flex items-center gap-1.5 border border-ai-border"
                 title="Auto-Allocate budget limits based on monthly take-home salary"
               >
-                <Zap className="w-4 h-4 text-amber-300" />
+                <Zap className="w-4 h-4 text-warning" />
                 <span className="hidden sm:inline">{autoAllocating ? 'Allocating...' : 'Auto-Allocate'}</span>
               </button>
             ) : (
@@ -357,7 +357,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
             ) : (
               <button
                 onClick={openAddBudgetModal}
-                className="p-2.5 rounded-xl bg-cyanAccent text-black font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg flex items-center gap-1.5"
+                className="p-2.5 rounded-xl bg-brand text-brand-foreground text-black font-bold text-xs hover:brightness-110 transition-all shadow-lg flex items-center gap-1.5"
                 title="Add Budget Limit (+)"
               >
                 <Plus className="w-4 h-4 font-extrabold" />
@@ -368,7 +368,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
         </div>
 
         {!isPremium && (
-          <p className="text-[10px] text-[#86868b] mb-3 font-mono">
+          <p className="text-[10px] pf-text-muted mb-3 font-mono">
             Free plan: {countMainCategories()}/{FREE_MAIN_CATEGORY_LIMIT} main categories · up to {FREE_SUBCATEGORY_PER_MAIN} sub-caps per category
           </p>
         )}
@@ -376,7 +376,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
         {/* Collapsible List Format Table */}
         <div className="space-y-3 font-mono">
           {Object.keys(mainBudgetsMap).length === 0 ? (
-            <div className="py-8 text-center text-[#86868b] text-xs">
+            <div className="py-8 text-center pf-text-muted text-xs">
               No budgets created yet. Click "+ Add Budget Limit" or "Auto-Allocate 50/30/20" above to begin.
             </div>
           ) : (
@@ -395,29 +395,29 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
               const availableSubcategories = getExpenseSubcategories(matchingKey)
 
               return (
-                <div key={b.id || catName} className="rounded-2xl bg-white/[0.03] border border-white/10 overflow-hidden transition-all">
+                <div key={b.id || catName} className="rounded-2xl bg-surface-muted border border-border-subtle overflow-hidden transition-all">
                   {/* MAJOR CATEGORY HEADER ROW */}
                   <div
                     onClick={() => toggleCategoryExpand(catName)}
-                    className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer hover:bg-white/[0.04] transition-colors"
+                    className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer hover:bg-surface-muted transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="p-1.5 rounded-lg bg-white/10 text-white">
-                        {isExpanded ? <ChevronDown className="w-4 h-4 text-cyan-300" /> : <ChevronRight className="w-4 h-4 text-[#86868b]" />}
+                      <div className="p-1.5 rounded-lg bg-white/10 pf-text">
+                        {isExpanded ? <ChevronDown className="w-4 h-4 text-brand" /> : <ChevronRight className="w-4 h-4 pf-text-muted" />}
                       </div>
                       <div>
                         <div className="flex items-center gap-2 font-sans">
-                          <span className="font-bold text-white text-base">{catName}</span>
+                          <span className="font-bold pf-text text-base">{catName}</span>
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono border ${badge.cls}`}>
                             {badge.label}
                           </span>
                           {isOver && (
-                            <span className="px-2 py-0.5 rounded text-[10px] bg-rose-500/20 text-rose-300 flex items-center gap-1 font-mono">
+                            <span className="px-2 py-0.5 rounded text-[10px] bg-danger-muted border border-danger-border text-danger flex items-center gap-1 font-mono">
                               <AlertCircle className="w-3 h-3" /> Over Budget
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-[#86868b] font-sans mt-0.5">
+                        <p className="text-[11px] pf-text-muted font-sans mt-0.5">
                           50/30/20 cap: ₹{recommendedCap.toLocaleString('en-IN')}/mo · {availableSubcategories.length} subcategories
                         </p>
                       </div>
@@ -425,12 +425,12 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
 
                     <div className="flex items-center gap-4 text-xs font-mono" onClick={(e) => e.stopPropagation()}>
                       <div className="text-right">
-                        <span className="font-extrabold text-white text-sm">
+                        <span className="font-extrabold pf-text text-sm">
                           ₹{spent.toLocaleString('en-IN')} / ₹{alloc.toLocaleString('en-IN')}
                         </span>
-                        <span className="ml-2 text-[#86868b] text-xs">({pct}% spent)</span>
+                        <span className="ml-2 pf-text-muted text-xs">({pct}% spent)</span>
                         {recommendedCap > 0 && alloc !== recommendedCap && (
-                          <p className="text-[10px] text-amber-300 mt-0.5">Cap target ₹{recommendedCap.toLocaleString('en-IN')}</p>
+                          <p className="text-[10px] text-warning mt-0.5">Cap target ₹{recommendedCap.toLocaleString('en-IN')}</p>
                         )}
                       </div>
 
@@ -442,11 +442,11 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                               value={editAmount}
                               onChange={(e) => setEditAmount(e.target.value)}
                               placeholder="New Limit"
-                              className="w-24 p-1 rounded bg-black border border-white/20 text-white text-xs"
+                              className="w-24 p-1 rounded bg-black border border-border pf-text text-xs"
                             />
                             <button
                               onClick={() => handleSaveBudgetLimit(catName)}
-                              className="px-2 py-1 bg-cyanAccent text-black font-bold rounded text-[11px]"
+                              className="px-2 py-1 bg-brand text-brand-foreground text-black font-bold rounded text-[11px]"
                             >
                               Save
                             </button>
@@ -454,7 +454,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                         ) : (
                           <button
                             onClick={() => { setEditingCategory(catName); setEditAmount(alloc.toString()); }}
-                            className="p-1.5 rounded-lg bg-white/[0.06] text-[#86868b] hover:text-white"
+                            className="p-1.5 rounded-lg bg-surface-muted pf-text-muted hover:pf-text"
                             title="Modify budget limit"
                           >
                             <Edit2 className="w-4 h-4" />
@@ -463,7 +463,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
 
                         <button
                           onClick={() => handleDeleteBudgetLimit(b.id)}
-                          className="p-1.5 rounded-lg bg-white/[0.06] text-[#86868b] hover:text-rose-400"
+                          className="p-1.5 rounded-lg bg-surface-muted pf-text-muted hover:text-danger"
                           title="Delete category budget"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -475,15 +475,15 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                   {/* Progress Bar for Major Category */}
                   <div className="w-full bg-white/10 h-1.5 overflow-hidden">
                     <div
-                      className={`h-full transition-all duration-300 ${isOver ? 'bg-rose-500' : 'bg-cyanAccent'}`}
+                      className={`h-full transition-all duration-300 ${isOver ? 'bg-rose-500' : 'bg-brand text-brand-foreground'}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
 
                   {/* EXPANDED SUBCATEGORIES NESTED LIST */}
                   {isExpanded && (
-                    <div className="p-4 bg-black/40 border-t border-white/10 space-y-2 font-sans">
-                      <div className="flex items-center justify-between text-[11px] font-mono text-[#86868b] uppercase pb-1 border-b border-white/10">
+                    <div className="p-4 bg-surface-muted border-t border-border-subtle space-y-2 font-sans">
+                      <div className="flex items-center justify-between text-[11px] font-mono pf-text-muted uppercase pb-1 border-b border-border-subtle">
                         <span>Subcategory Name</span>
                         <span>Subcategory Budget / Custom Cap Status</span>
                       </div>
@@ -495,20 +495,20 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                         return (
                           <div
                             key={subName}
-                            className="p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/5 flex items-center justify-between text-xs transition-colors"
+                            className="p-2.5 rounded-xl bg-surface-muted hover:bg-surface-muted border border-border-subtle flex items-center justify-between text-xs transition-colors"
                           >
                             <div className="flex items-center gap-2">
-                              <span className="text-cyan-400">└</span>
+                              <span className="text-brand">└</span>
                               <span className="font-bold text-slate-200">{subName}</span>
                             </div>
 
                             <div className="flex items-center gap-3 font-mono">
                               {subBudgetRecord ? (
-                                <span className="font-bold text-amber-300">
+                                <span className="font-bold text-warning">
                                   Custom Cap: ₹{parseFloat(subBudgetRecord.allocated_amount || 0).toLocaleString('en-IN')}
                                 </span>
                               ) : (
-                                <span className="text-[#86868b] text-[11px]">Calculated inside {catName} cap</span>
+                                <span className="pf-text-muted text-[11px]">Calculated inside {catName} cap</span>
                               )}
 
                               {!isPremium &&
@@ -526,7 +526,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                                       : undefined,
                                   )
                                 }
-                                className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-cyan-500/20 text-cyan-300 font-bold text-[11px] transition-all flex items-center gap-1"
+                                className="px-2.5 py-1 rounded-lg bg-surface-muted hover:bg-brand-muted border border-brand-border text-brand font-bold text-[11px] transition-all flex items-center gap-1"
                               >
                                 <Plus className="w-3 h-3" />
                                 <span>{subBudgetRecord ? 'Edit Sub-Cap' : 'Set Sub-Cap'}</span>
@@ -549,13 +549,13 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
       {/* ADD / CREATE NEW CATEGORY & SUBCATEGORY BUDGET MODAL */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
-          <GlassCard elevated className="w-full max-w-md p-6 border border-white/20">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Plus className="w-5 h-5 text-cyanAccent" />
+          <GlassCard elevated className="w-full max-w-md p-6 border border-border">
+            <div className="flex items-center justify-between border-b border-border-subtle pb-3 mb-4">
+              <h3 className="text-base font-bold pf-text flex items-center gap-2">
+                <Plus className="w-5 h-5 text-brand" />
                 Add Category / Subcategory Budget Limit
               </h3>
-              <button onClick={closeAddBudgetModal} className="text-[#86868b] hover:text-white">✕</button>
+              <button onClick={closeAddBudgetModal} className="pf-text-muted hover:pf-text">✕</button>
             </div>
 
             <form onSubmit={handleAddBudgetSubmit} className="space-y-4 text-xs font-sans">
@@ -588,14 +588,14 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                     <GroupedSelectOptions groups={currentSubcategoryGroups} />
                   </select>
                 ) : (
-                  <p className="text-[11px] text-[#86868b]">Select a main category to see its available subcategories.</p>
+                  <p className="text-[11px] pf-text-muted">Select a main category to see its available subcategories.</p>
                 )}
               </div>
 
               <div>
                 <label className={PF_LABEL}>Allocated Monthly Limit (₹) *</label>
                 {newCategoryRecommendedCap > 0 && (
-                  <p className="mb-1 text-[10px] text-cyan-300 font-mono">
+                  <p className="mb-1 text-[10px] text-brand font-mono">
                     50/30/20 recommended cap: ₹{newCategoryRecommendedCap.toLocaleString('en-IN')}/mo
                   </p>
                 )}
@@ -610,7 +610,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/10">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border-subtle">
                 <button
                   type="button"
                   onClick={closeAddBudgetModal}

@@ -188,7 +188,7 @@ export const AdminBillingPanel: React.FC = () => {
   if (loading && !overview) {
     return (
       <div className="py-16 flex justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-purple-400" />
+        <Loader2 className="h-8 w-8 animate-spin text-ai" />
       </div>
     )
   }
@@ -197,14 +197,14 @@ export const AdminBillingPanel: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold text-white">Billing & Company P&L</h3>
-          <p className="text-xs text-[#86868b]">Revenue, AI token costs, user plans, and Razorpay transactions</p>
+          <h3 className="text-base font-bold pf-text">Billing & Company P&L</h3>
+          <p className="text-xs pf-text-muted">Revenue, AI token costs, user plans, and Razorpay transactions</p>
         </div>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={loadBilling}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/[0.04]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle px-3 py-2 text-xs font-bold pf-text hover:bg-surface-muted"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
@@ -213,7 +213,7 @@ export const AdminBillingPanel: React.FC = () => {
             type="button"
             disabled={insightsLoading}
             onClick={handleInsights}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-purple-500/20 border border-purple-500/30 px-3 py-2 text-xs font-bold text-purple-200 hover:bg-purple-500/30 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-ai-muted border border-ai-border px-3 py-2 text-xs font-bold text-ai hover:bg-ai-muted disabled:opacity-60"
           >
             {insightsLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
             Arthur Ops Insights
@@ -223,59 +223,59 @@ export const AdminBillingPanel: React.FC = () => {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 font-mono">
         <GlassCard className="p-4">
-          <p className="text-[10px] text-[#86868b] uppercase font-bold">Total Revenue</p>
-          <p className="text-xl font-bold text-emerald-400 mt-1">{formatInr(overview?.revenue?.total_inr || 0)}</p>
-          <p className="text-[10px] text-[#86868b] mt-1">This month: {formatInr(overview?.revenue?.this_month_inr || 0)}</p>
+          <p className="text-[10px] pf-text-muted uppercase font-bold">Total Revenue</p>
+          <p className="text-xl font-bold text-success mt-1">{formatInr(overview?.revenue?.total_inr || 0)}</p>
+          <p className="text-[10px] pf-text-muted mt-1">This month: {formatInr(overview?.revenue?.this_month_inr || 0)}</p>
         </GlassCard>
         <GlassCard className="p-4">
-          <p className="text-[10px] text-[#86868b] uppercase font-bold">MRR / ARR</p>
-          <p className="text-xl font-bold text-cyan-300 mt-1">{formatInr(overview?.revenue?.mrr_estimate_inr || 0)}</p>
-          <p className="text-[10px] text-[#86868b] mt-1">ARR: {formatInr(overview?.revenue?.arr_estimate_inr || 0)}</p>
+          <p className="text-[10px] pf-text-muted uppercase font-bold">MRR / ARR</p>
+          <p className="text-xl font-bold text-brand mt-1">{formatInr(overview?.revenue?.mrr_estimate_inr || 0)}</p>
+          <p className="text-[10px] pf-text-muted mt-1">ARR: {formatInr(overview?.revenue?.arr_estimate_inr || 0)}</p>
         </GlassCard>
         <GlassCard className="p-4">
-          <p className="text-[10px] text-[#86868b] uppercase font-bold">AI Token Cost</p>
-          <p className="text-xl font-bold text-amber-300 mt-1">{formatInr(overview?.costs?.ai_cost_total_inr || 0)}</p>
-          <p className="text-[10px] text-[#86868b] mt-1">
+          <p className="text-[10px] pf-text-muted uppercase font-bold">AI Token Cost</p>
+          <p className="text-xl font-bold text-warning mt-1">{formatInr(overview?.costs?.ai_cost_total_inr || 0)}</p>
+          <p className="text-[10px] pf-text-muted mt-1">
             {overview?.costs?.arthur_messages_this_month || 0} Arthur msgs · {overview?.costs?.ai_tokens_total || 0} tokens
           </p>
         </GlassCard>
         <GlassCard className="p-4">
-          <p className="text-[10px] text-[#86868b] uppercase font-bold">Gross Profit</p>
-          <p className="text-xl font-bold text-white mt-1">{formatInr(overview?.profit?.gross_profit_total_inr || 0)}</p>
-          <p className="text-[10px] text-[#86868b] mt-1">Margin {overview?.profit?.margin_pct || 0}%</p>
+          <p className="text-[10px] pf-text-muted uppercase font-bold">Gross Profit</p>
+          <p className="text-xl font-bold pf-text mt-1">{formatInr(overview?.profit?.gross_profit_total_inr || 0)}</p>
+          <p className="text-[10px] pf-text-muted mt-1">Margin {overview?.profit?.margin_pct || 0}%</p>
         </GlassCard>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <GlassCard className="p-4 flex items-center gap-3">
-          <Users className="h-5 w-5 text-purple-300" />
+          <Users className="h-5 w-5 text-ai" />
           <div>
-            <p className="text-[10px] text-[#86868b] uppercase font-bold">Premium Users</p>
-            <p className="text-lg font-bold text-white">{overview?.users?.premium || 0}</p>
+            <p className="text-[10px] pf-text-muted uppercase font-bold">Premium Users</p>
+            <p className="text-lg font-bold pf-text">{overview?.users?.premium || 0}</p>
           </div>
         </GlassCard>
         <GlassCard className="p-4 flex items-center gap-3">
-          <Banknote className="h-5 w-5 text-emerald-300" />
+          <Banknote className="h-5 w-5 text-success" />
           <div>
-            <p className="text-[10px] text-[#86868b] uppercase font-bold">Captured Payments</p>
-            <p className="text-lg font-bold text-white">{overview?.revenue?.payment_count || 0}</p>
+            <p className="text-[10px] pf-text-muted uppercase font-bold">Captured Payments</p>
+            <p className="text-lg font-bold pf-text">{overview?.revenue?.payment_count || 0}</p>
           </div>
         </GlassCard>
         <GlassCard className="p-4 flex items-center gap-3">
-          <TrendingDown className="h-5 w-5 text-rose-300" />
+          <TrendingDown className="h-5 w-5 text-danger" />
           <div>
-            <p className="text-[10px] text-[#86868b] uppercase font-bold">Gateway Fees (est.)</p>
-            <p className="text-lg font-bold text-white">{formatInr(overview?.costs?.payu_fees_total_inr || 0)}</p>
+            <p className="text-[10px] pf-text-muted uppercase font-bold">Gateway Fees (est.)</p>
+            <p className="text-lg font-bold pf-text">{formatInr(overview?.costs?.payu_fees_total_inr || 0)}</p>
           </div>
         </GlassCard>
       </div>
 
       <GlassCard elevated>
-        <div className="border-b border-white/10 pb-3 mb-4 flex items-center gap-2">
-          <Tag className="h-5 w-5 text-cyan-300" />
+        <div className="border-b border-border-subtle pb-3 mb-4 flex items-center gap-2">
+          <Tag className="h-5 w-5 text-brand" />
           <div>
-            <h4 className="text-sm font-bold text-white">Global Custom Pricing</h4>
-            <p className="text-[10px] text-[#86868b]">
+            <h4 className="text-sm font-bold pf-text">Global Custom Pricing</h4>
+            <p className="text-[10px] pf-text-muted">
               Set discounted checkout prices for all users. Leave blank to use catalog prices. Per-user overrides below take priority.
             </p>
           </div>
@@ -283,7 +283,7 @@ export const AdminBillingPanel: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
           {PRICING_FIELDS.map((field) => (
             <label key={field.key} className="space-y-1">
-              <span className="text-[10px] font-bold uppercase text-[#86868b]">{field.label}</span>
+              <span className="text-[10px] font-bold uppercase pf-text-muted">{field.label}</span>
               <div className="flex items-center gap-2">
                 <input
                   type="number"
@@ -294,9 +294,9 @@ export const AdminBillingPanel: React.FC = () => {
                     setGlobalPricing((prev) => ({ ...prev, [field.key]: e.target.value }))
                   }
                   placeholder={String(CATALOG_PRICES[field.key])}
-                  className="h-9 w-full rounded-lg border border-white/10 bg-[#1c1c1e] px-3 text-xs text-white"
+                  className="h-9 w-full rounded-lg border border-border-subtle bg-[#1c1c1e] px-3 text-xs pf-text"
                 />
-                <span className="text-[10px] text-[#86868b] whitespace-nowrap">
+                <span className="text-[10px] pf-text-muted whitespace-nowrap">
                   was {formatInr(CATALOG_PRICES[field.key])}
                 </span>
               </div>
@@ -308,7 +308,7 @@ export const AdminBillingPanel: React.FC = () => {
             type="button"
             disabled={pricingSaving}
             onClick={handleSaveGlobalPricing}
-            className="rounded-xl bg-cyan-500/20 border border-cyan-500/30 px-4 py-2 text-xs font-bold text-cyan-200 hover:bg-cyan-500/30 disabled:opacity-60"
+            className="rounded-xl bg-brand-muted border border-brand-border px-4 py-2 text-xs font-bold text-brand hover:bg-brand-muted disabled:opacity-60"
           >
             {pricingSaving ? 'Saving…' : 'Save Global Pricing'}
           </button>
@@ -316,23 +316,23 @@ export const AdminBillingPanel: React.FC = () => {
       </GlassCard>
 
       {insights && (
-        <GlassCard elevated className="border-purple-500/20 bg-purple-500/5">
-          <div className="flex items-center gap-2 border-b border-white/10 pb-3 mb-3">
-            <Brain className="h-5 w-5 text-purple-300" />
-            <h4 className="text-sm font-bold text-white">Arthur Ops — Company Performance</h4>
+        <GlassCard elevated className="border-ai-border bg-ai-muted">
+          <div className="flex items-center gap-2 border-b border-border-subtle pb-3 mb-3">
+            <Brain className="h-5 w-5 text-ai" />
+            <h4 className="text-sm font-bold pf-text">Arthur Ops — Company Performance</h4>
           </div>
           <pre className="whitespace-pre-wrap text-xs text-slate-300 font-sans leading-relaxed">{insights}</pre>
         </GlassCard>
       )}
 
       <GlassCard elevated>
-        <div className="border-b border-white/10 pb-3 mb-4 flex items-center gap-2">
-          <TrendingUp className="h-5 w-5 text-emerald-400" />
-          <h4 className="text-sm font-bold text-white">Payment Transactions</h4>
+        <div className="border-b border-border-subtle pb-3 mb-4 flex items-center gap-2">
+          <TrendingUp className="h-5 w-5 text-success" />
+          <h4 className="text-sm font-bold pf-text">Payment Transactions</h4>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/10 text-[#86868b] uppercase font-mono">
+            <thead className="border-b border-border-subtle pf-text-muted uppercase font-mono">
               <tr>
                 <th className="pb-2">User</th>
                 <th className="pb-2">Plan</th>
@@ -345,24 +345,24 @@ export const AdminBillingPanel: React.FC = () => {
             <tbody className="divide-y divide-white/5">
               {payments.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-[#86868b]">No payment records yet.</td>
+                  <td colSpan={6} className="py-6 text-center pf-text-muted">No payment records yet.</td>
                 </tr>
               ) : (
                 payments.map((p) => (
                   <tr key={p.id}>
                     <td className="py-2">
-                      <div className="font-bold text-white">{p.user_name}</div>
-                      <div className="text-[10px] text-[#86868b]">{p.user_email}</div>
+                      <div className="font-bold pf-text">{p.user_name}</div>
+                      <div className="text-[10px] pf-text-muted">{p.user_email}</div>
                     </td>
                     <td className="py-2 font-mono">{p.plan_id}</td>
-                    <td className="py-2 font-bold text-emerald-300">{formatInr(p.amount_inr)}</td>
+                    <td className="py-2 font-bold text-success">{formatInr(p.amount_inr)}</td>
                     <td className="py-2">
                       <span
                         className={`rounded px-2 py-0.5 text-[10px] font-bold ${
                           p.status === 'captured'
-                            ? 'bg-emerald-500/20 text-emerald-300'
+                            ? 'bg-success-muted border border-success-border text-success'
                             : p.status === 'failed'
-                              ? 'bg-rose-500/20 text-rose-300'
+                              ? 'bg-danger-muted border border-danger-border text-danger'
                               : 'bg-white/10 text-slate-300'
                         }`}
                       >
@@ -370,7 +370,7 @@ export const AdminBillingPanel: React.FC = () => {
                       </span>
                     </td>
                     <td className="py-2 font-mono">{p.provider}</td>
-                    <td className="py-2 font-mono text-[#86868b]">
+                    <td className="py-2 font-mono pf-text-muted">
                       {p.paid_at ? new Date(p.paid_at).toLocaleString('en-IN') : '—'}
                     </td>
                   </tr>
@@ -382,13 +382,13 @@ export const AdminBillingPanel: React.FC = () => {
       </GlassCard>
 
       <GlassCard elevated>
-        <div className="border-b border-white/10 pb-3 mb-4 flex items-center gap-2">
-          <Crown className="h-5 w-5 text-amber-400" />
-          <h4 className="text-sm font-bold text-white">User Plans & Controls</h4>
+        <div className="border-b border-border-subtle pb-3 mb-4 flex items-center gap-2">
+          <Crown className="h-5 w-5 text-warning" />
+          <h4 className="text-sm font-bold pf-text">User Plans & Controls</h4>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/10 text-[#86868b] uppercase font-mono">
+            <thead className="border-b border-border-subtle pf-text-muted uppercase font-mono">
               <tr>
                 <th className="pb-2">User</th>
                 <th className="pb-2">Plan</th>
@@ -401,25 +401,25 @@ export const AdminBillingPanel: React.FC = () => {
               {billingUsers.map((u) => (
                 <tr key={u.user_id}>
                   <td className="py-2">
-                    <div className="font-bold text-white">{u.name}</div>
-                    <div className="text-[10px] text-[#86868b]">{u.email}</div>
+                    <div className="font-bold pf-text">{u.name}</div>
+                    <div className="text-[10px] pf-text-muted">{u.email}</div>
                   </td>
                   <td className="py-2">
                     <span
                       className={`rounded px-2 py-0.5 text-[10px] font-bold ${
                         u.plan_tier === 'wealth'
-                          ? 'bg-emerald-500/20 text-emerald-300'
+                          ? 'bg-success-muted border border-success-border text-success'
                           : 'bg-white/10 text-slate-300'
                       }`}
                     >
                       {u.plan_tier}
                     </span>
                     {u.subscription?.billing_cycle && (
-                      <div className="text-[10px] text-[#86868b] mt-0.5 capitalize">{u.subscription.billing_cycle}</div>
+                      <div className="text-[10px] pf-text-muted mt-0.5 capitalize">{u.subscription.billing_cycle}</div>
                     )}
                   </td>
-                  <td className="py-2 font-bold text-emerald-300">{formatInr(u.total_paid_inr || 0)}</td>
-                  <td className="py-2 font-mono text-[#86868b]">
+                  <td className="py-2 font-bold text-success">{formatInr(u.total_paid_inr || 0)}</td>
+                  <td className="py-2 font-mono pf-text-muted">
                     {u.entitlement?.premium_until
                       ? new Date(u.entitlement.premium_until).toLocaleDateString('en-IN')
                       : u.entitlement?.lifetime
@@ -431,7 +431,7 @@ export const AdminBillingPanel: React.FC = () => {
                       <select
                         value={selectedPlans[u.user_id] || 'wealth_annual'}
                         onChange={(e) => setSelectedPlans((prev) => ({ ...prev, [u.user_id]: e.target.value }))}
-                        className="h-8 rounded-lg border border-white/10 bg-[#1c1c1e] px-2 text-[10px] text-white"
+                        className="h-8 rounded-lg border border-border-subtle bg-[#1c1c1e] px-2 text-[10px] pf-text"
                       >
                         {PLAN_OPTIONS.map((plan) => (
                           <option key={plan.id} value={plan.id}>
@@ -443,7 +443,7 @@ export const AdminBillingPanel: React.FC = () => {
                         type="button"
                         disabled={planLoadingId === u.user_id}
                         onClick={() => handlePlanAction(u.user_id, 'grant_wealth')}
-                        className="rounded-lg bg-emerald-500/20 px-2 py-1 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/30 disabled:opacity-60"
+                        className="rounded-lg bg-success-muted border border-success-border px-2 py-1 text-[10px] font-bold text-success hover:bg-success-muted disabled:opacity-60"
                       >
                         Enable
                       </button>
@@ -451,7 +451,7 @@ export const AdminBillingPanel: React.FC = () => {
                         type="button"
                         disabled={planLoadingId === u.user_id}
                         onClick={() => handlePlanAction(u.user_id, 'revoke_wealth')}
-                        className="rounded-lg bg-rose-500/20 px-2 py-1 text-[10px] font-bold text-rose-300 hover:bg-rose-500/30 disabled:opacity-60"
+                        className="rounded-lg bg-danger-muted border border-danger-border px-2 py-1 text-[10px] font-bold text-danger hover:bg-danger-muted disabled:opacity-60"
                       >
                         Reset Free
                       </button>
@@ -459,7 +459,7 @@ export const AdminBillingPanel: React.FC = () => {
                         type="button"
                         disabled={planLoadingId === u.user_id}
                         onClick={() => handlePlanAction(u.user_id, 'grant_trial')}
-                        className="rounded-lg bg-cyan-500/20 px-2 py-1 text-[10px] font-bold text-cyan-300 hover:bg-cyan-500/30 disabled:opacity-60"
+                        className="rounded-lg bg-brand-muted border border-brand-border px-2 py-1 text-[10px] font-bold text-brand hover:bg-brand-muted disabled:opacity-60"
                       >
                         7d Trial
                       </button>
@@ -468,17 +468,17 @@ export const AdminBillingPanel: React.FC = () => {
                         onClick={() =>
                           setExpandedPricingUserId((prev) => (prev === u.user_id ? null : u.user_id))
                         }
-                        className="rounded-lg bg-white/10 px-2 py-1 text-[10px] font-bold text-slate-300 hover:bg-white/[0.08]"
+                        className="rounded-lg bg-white/10 px-2 py-1 text-[10px] font-bold text-slate-300 hover:bg-surface-muted"
                       >
                         {expandedPricingUserId === u.user_id ? 'Hide Price' : 'Custom Price'}
                       </button>
                     </div>
                     {expandedPricingUserId === u.user_id && (
-                      <div className="mt-2 rounded-lg border border-white/10 bg-black/20 p-2 space-y-2">
+                      <div className="mt-2 rounded-lg border border-border-subtle bg-black/20 p-2 space-y-2">
                         <div className="grid grid-cols-2 gap-2">
                           {PRICING_FIELDS.map((field) => (
                             <label key={field.key} className="space-y-1">
-                              <span className="text-[9px] font-bold uppercase text-[#86868b]">{field.label}</span>
+                              <span className="text-[9px] font-bold uppercase pf-text-muted">{field.label}</span>
                               <input
                                 type="number"
                                 min={0}
@@ -499,7 +499,7 @@ export const AdminBillingPanel: React.FC = () => {
                                   }))
                                 }
                                 placeholder={`Default ${CATALOG_PRICES[field.key]}`}
-                                className="h-8 w-full rounded-lg border border-white/10 bg-[#1c1c1e] px-2 text-[10px] text-white"
+                                className="h-8 w-full rounded-lg border border-border-subtle bg-[#1c1c1e] px-2 text-[10px] pf-text"
                               />
                             </label>
                           ))}
@@ -509,7 +509,7 @@ export const AdminBillingPanel: React.FC = () => {
                             type="button"
                             disabled={userPricingSavingId === u.user_id}
                             onClick={() => handleSaveUserPricing(u.user_id)}
-                            className="rounded-lg bg-cyan-500/20 px-2 py-1 text-[10px] font-bold text-cyan-300 hover:bg-cyan-500/30 disabled:opacity-60"
+                            className="rounded-lg bg-brand-muted border border-brand-border px-2 py-1 text-[10px] font-bold text-brand hover:bg-brand-muted disabled:opacity-60"
                           >
                             {userPricingSavingId === u.user_id ? 'Saving…' : 'Save User Pricing'}
                           </button>

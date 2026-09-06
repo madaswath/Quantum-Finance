@@ -30,33 +30,33 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#121212] pf-modal p-5 shadow-2xl">
+      <div className="w-full max-w-lg rounded-2xl border border-border-subtle bg-[#121212] pf-modal p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
-            <div className={`rounded-xl p-2 ${isArthur ? 'bg-purple-500/15 text-purple-300' : 'bg-primary/15 text-primary'}`}>
+            <div className={`rounded-xl p-2 ${isArthur ? 'bg-ai-muted text-ai' : 'bg-primary/15 text-primary'}`}>
               {isArthur ? <Sparkles className="h-5 w-5" /> : <Crown className="h-5 w-5" />}
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">{title}</h3>
-              <p className="text-[11px] text-[#86868b]">{meta.subtitle}</p>
+              <h3 className="text-base font-bold pf-text">{title}</h3>
+              <p className="text-[11px] pf-text-muted">{meta.subtitle}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1 text-[#86868b] hover:text-white">
+          <button type="button" onClick={onClose} className="rounded-lg p-1 pf-text-muted hover:pf-text">
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <p className="mt-4 text-sm text-slate-300">{usageText}</p>
-        <p className="mt-2 text-sm text-[#86868b]">{meta.benefit}</p>
+        <p className="mt-2 text-sm pf-text-muted">{meta.benefit}</p>
 
-        <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-white/10 p-3 text-[11px]">
+        <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-border-subtle p-3 text-[11px]">
           <div>
-            <p className="font-bold uppercase tracking-wide text-[#86868b]">Free</p>
-            <p className="mt-1 text-white">{meta.freeLabel}</p>
+            <p className="font-bold uppercase tracking-wide pf-text-muted">Free</p>
+            <p className="mt-1 pf-text">{meta.freeLabel}</p>
           </div>
           <div>
             <p className="font-bold uppercase tracking-wide text-primary">Wealth</p>
-            <p className="mt-1 text-white">{meta.wealthLabel}</p>
+            <p className="mt-1 pf-text">{meta.wealthLabel}</p>
           </div>
         </div>
 
@@ -76,14 +76,14 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-white/10 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/[0.04]"
+            className="rounded-xl border border-border-subtle px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-surface-muted"
           >
             Maybe later
           </button>
           <button
             type="button"
             onClick={onViewPlans}
-            className="rounded-xl border border-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/[0.04]"
+            className="rounded-xl border border-border-subtle px-4 py-2 text-xs font-semibold pf-text hover:bg-surface-muted"
           >
             View plans
           </button>
@@ -96,7 +96,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
           </button>
         </div>
 
-        <p className="mt-3 text-[10px] text-[#86868b]">Secure payments powered by Razorpay · Your data stays private</p>
+        <p className="mt-3 text-[10px] pf-text-muted">Secure payments powered by Razorpay · Your data stays private</p>
       </div>
     </div>
   )

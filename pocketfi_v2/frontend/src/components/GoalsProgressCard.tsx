@@ -40,12 +40,12 @@ export const GoalsProgressCard: React.FC<GoalsProgressCardProps> = ({
   const [collapsed, setCollapsed] = useState(false)
   const isLight = theme === 'light'
 
-  const titleClass = isLight ? 'text-slate-900' : 'text-white'
-  const mutedClass = isLight ? 'text-slate-500' : 'text-[#86868b]'
-  const rowClass = isLight ? 'bg-slate-50 border border-slate-200' : 'bg-white/[0.02] border border-white/10'
+  const titleClass = isLight ? 'text-slate-900' : 'pf-text'
+  const mutedClass = isLight ? 'text-slate-500' : 'pf-text-muted'
+  const rowClass = isLight ? 'bg-slate-50 border border-slate-200' : 'bg-surface-muted border border-border-subtle'
   const labelClass = isLight ? 'text-slate-800' : 'text-slate-200'
   const trackClass = isLight ? 'bg-slate-200' : 'bg-white/10'
-  const linkClass = isLight ? 'text-slate-600 hover:text-slate-900' : 'text-[#86868b] hover:text-white'
+  const linkClass = isLight ? 'text-slate-600 hover:text-slate-900' : 'pf-text-muted hover:pf-text'
 
   const goals = goalsSummary?.goals || []
   const goalCount = goalsSummary?.goal_count || 0
@@ -60,7 +60,7 @@ export const GoalsProgressCard: React.FC<GoalsProgressCardProps> = ({
         type="button"
         onClick={() => setCollapsed((prev) => !prev)}
         className={`w-full flex items-center gap-2 pb-3 mb-4 border-b flex-shrink-0 ${
-          isLight ? 'border-slate-200' : 'border-white/10'
+          isLight ? 'border-slate-200' : 'border-border-subtle'
         }`}
       >
         {collapsed ? (
@@ -68,7 +68,7 @@ export const GoalsProgressCard: React.FC<GoalsProgressCardProps> = ({
         ) : (
           <ChevronUp className={`w-4 h-4 flex-shrink-0 ${mutedClass}`} />
         )}
-        <Target className="w-4 h-4 text-purple-400 flex-shrink-0" />
+        <Target className="w-4 h-4 text-ai flex-shrink-0" />
         <h3 className={`text-sm font-bold uppercase tracking-wider font-mono ${titleClass}`}>Goals Progress</h3>
       </button>
 
@@ -83,36 +83,36 @@ export const GoalsProgressCard: React.FC<GoalsProgressCardProps> = ({
               <div className={`rounded-2xl p-4 border-l-4 border-purple-500 ${rowClass}`}>
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-2">
-                    <Flame className="w-4 h-4 text-purple-400" />
+                    <Flame className="w-4 h-4 text-ai" />
                     <span className={`text-xs font-bold uppercase tracking-wider font-mono ${titleClass}`}>
                       Overall
                     </span>
                     <span
                       className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${
-                        isLight ? 'bg-slate-200 text-slate-600' : 'bg-white/10 text-[#86868b]'
+                        isLight ? 'bg-slate-200 text-slate-600' : 'bg-white/10 pf-text-muted'
                       }`}
                     >
                       {goalCount}
                     </span>
                   </div>
-                  <span className="text-lg font-mono font-extrabold text-purple-400">{overallPct}%</span>
+                  <span className="text-lg font-mono font-extrabold text-ai">{overallPct}%</span>
                 </div>
 
                 <div className={`h-2 rounded-full overflow-hidden mb-2 ${trackClass}`}>
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-purple-500 via-cyan-400 to-emerald-400 transition-all duration-500"
+                    className="h-full rounded-full bg-gradient-to-r from-purple-500 via-cyan-400 to-success transition-all duration-500"
                     style={{ width: `${overallPct}%` }}
                   />
                 </div>
 
                 <div className="flex items-center justify-between text-[10px] font-mono">
                   <span className={mutedClass}>{formatINR(totalCurrent)} saved</span>
-                  <span className="text-cyanAccent font-bold">{formatINR(totalTarget)} target</span>
+                  <span className="text-brand font-bold">{formatINR(totalTarget)} target</span>
                 </div>
                 <PremiumGate feature="goal_required_sip" layout="inline" className="mt-2">
                   {totalSip > 0 && (
                     <p className={`text-[10px] font-mono ${mutedClass}`}>
-                      Combined SIP: <span className="text-emerald-400 font-bold">{formatINR(totalSip)}/mo</span>
+                      Combined SIP: <span className="text-success font-bold">{formatINR(totalSip)}/mo</span>
                     </p>
                   )}
                 </PremiumGate>
@@ -128,14 +128,14 @@ export const GoalsProgressCard: React.FC<GoalsProgressCardProps> = ({
                           Target {goal.target_year} · {goal.years_left}y left
                         </p>
                       </div>
-                      <span className="text-xs font-mono font-extrabold text-cyanAccent flex-shrink-0">
+                      <span className="text-xs font-mono font-extrabold text-brand flex-shrink-0">
                         {goal.progress_pct}%
                       </span>
                     </div>
 
                     <div className={`h-1.5 rounded-full overflow-hidden ${trackClass}`}>
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-cyanAccent to-emerald-400 transition-all duration-500"
+                        className="h-full rounded-full bg-gradient-to-r from-brand to-success transition-all duration-500"
                         style={{ width: `${goal.progress_pct}%` }}
                       />
                     </div>
@@ -143,7 +143,7 @@ export const GoalsProgressCard: React.FC<GoalsProgressCardProps> = ({
                     <div className="flex items-center justify-between text-[10px] font-mono">
                       <span className={mutedClass}>{formatINR(goal.current_amount)}</span>
                       <span className={mutedClass}>→</span>
-                      <span className="text-cyanAccent">{formatINR(goal.adjusted_target_amount)}</span>
+                      <span className="text-brand">{formatINR(goal.adjusted_target_amount)}</span>
                     </div>
                   </div>
                 ))}

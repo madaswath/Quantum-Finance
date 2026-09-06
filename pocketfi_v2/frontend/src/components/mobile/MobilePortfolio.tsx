@@ -46,12 +46,12 @@ export const MobilePortfolio: React.FC<MobilePortfolioProps> = ({
     <div className="mobile-page space-y-4 font-sans">
       <section className={mobileCard()}>
         <p className={mobileSectionTitle()}>Net Worth</p>
-        <p className={`mt-1 text-3xl font-extrabold font-mono ${netWorth >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+        <p className={`mt-1 text-3xl font-extrabold font-mono ${netWorth >= 0 ? 'text-success' : 'text-danger'}`}>
           ₹{formatINRCompact(netWorth)}
         </p>
         <div className="mt-2 grid grid-cols-2 gap-2 text-[11px] font-mono">
-          <span className="text-emerald-400">Assets ₹{formatINRCompact(totalAssets)}</span>
-          <span className="text-rose-400">Liab ₹{formatINRCompact(totalLiabilities)}</span>
+          <span className="text-success">Assets ₹{formatINRCompact(totalAssets)}</span>
+          <span className="text-danger">Liab ₹{formatINRCompact(totalLiabilities)}</span>
         </div>
       </section>
 
@@ -63,7 +63,7 @@ export const MobilePortfolio: React.FC<MobilePortfolioProps> = ({
         ]}
       />
 
-      <button type="button" onClick={onAdd} className={`${mobileActionBtn} w-full bg-cyanAccent text-black`}>
+      <button type="button" onClick={onAdd} className={`${mobileActionBtn} w-full bg-brand text-brand-foreground text-black`}>
         <Plus className="w-4 h-4" /> Add {activeTab === 'accounts' ? 'account' : activeTab === 'liabilities' ? 'liability' : 'asset'}
       </button>
 
@@ -93,7 +93,7 @@ export const MobilePortfolio: React.FC<MobilePortfolioProps> = ({
                         <p className="text-[10px] pf-text-muted font-mono truncate">{row.subtitle || row.type}</p>
                       )}
                     </div>
-                    <p className={`text-sm font-bold font-mono flex-shrink-0 ${activeTab === 'liabilities' ? 'text-rose-400' : 'text-emerald-400'}`}>
+                    <p className={`text-sm font-bold font-mono flex-shrink-0 ${activeTab === 'liabilities' ? 'text-danger' : 'text-success'}`}>
                       ₹{formatINRCompact(val)}
                     </p>
                   </div>

@@ -46,7 +46,7 @@ export const MobileEmptyState: React.FC<{
       <button
         type="button"
         onClick={onAction}
-        className="mt-2 text-xs font-bold text-primary touch-manipulation min-h-[44px]"
+        className="mt-2 text-xs font-bold text-brand touch-manipulation min-h-[44px]"
       >
         {actionLabel}
       </button>
@@ -71,10 +71,8 @@ export const MobileChipBar: React.FC<{
         type="button"
         onClick={item.onClick}
         className={cn(
-          'flex-shrink-0 rounded-full px-3 py-2 text-xs font-bold border touch-manipulation min-h-[44px]',
-          item.active
-            ? 'bg-primary text-primary-foreground border-primary'
-            : 'pf-surface-card pf-text-muted border-[var(--pf-surface-card-border)]',
+          'pf-chip flex-shrink-0',
+          item.active ? 'pf-chip-active' : '',
         )}
       >
         {item.label}

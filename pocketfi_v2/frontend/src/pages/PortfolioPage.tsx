@@ -491,20 +491,20 @@ export const PortfolioPage: React.FC = () => {
 
   const renderIcon = (iconName: string) => {
     switch (iconName) {
-      case 'TrendingUp': return <TrendingUp className="w-5 h-5 text-blue-400" />
-      case 'PieChart': return <PieChart className="w-5 h-5 text-purple-400" />
-      case 'Coins': return <Coins className="w-5 h-5 text-amber-400" />
+      case 'TrendingUp': return <TrendingUp className="w-5 h-5 text-investment" />
+      case 'PieChart': return <PieChart className="w-5 h-5 text-ai" />
+      case 'Coins': return <Coins className="w-5 h-5 text-warning" />
       case 'Wallet': return <Wallet className="w-5 h-5 text-[#38bdf8]" />
       case 'Landmark': return <Landmark className="w-5 h-5 text-teal-400" />
       case 'Home': return <Home className="w-5 h-5 text-orange-400" />
-      case 'Briefcase': return <Briefcase className="w-5 h-5 text-blue-400" />
+      case 'Briefcase': return <Briefcase className="w-5 h-5 text-investment" />
       case 'ShieldCheck': return <ShieldCheck className="w-5 h-5 text-teal-300" />
-      case 'Car': return <Car className="w-5 h-5 text-rose-400" />
+      case 'Car': return <Car className="w-5 h-5 text-danger" />
       case 'User': return <User className="w-5 h-5 text-[#38bdf8]" />
       case 'GraduationCap': return <GraduationCap className="w-5 h-5 text-indigo-400" />
-      case 'CreditCard': return <CreditCard className="w-5 h-5 text-rose-400" />
+      case 'CreditCard': return <CreditCard className="w-5 h-5 text-danger" />
       case 'Users': return <Users className="w-5 h-5 text-teal-300" />
-      case 'Bitcoin': return <Bitcoin className="w-5 h-5 text-amber-300" />
+      case 'Bitcoin': return <Bitcoin className="w-5 h-5 text-warning" />
       default: return <Building2 className="w-5 h-5 text-slate-400" />
     }
   }
@@ -578,53 +578,53 @@ export const PortfolioPage: React.FC = () => {
       <div className="hidden lg:block space-y-6">
       {/* Net Worth Summary Metric Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-mono">
-        <GlassCard className="p-5 flex items-center justify-between border-cyan-500/30 bg-cyan-500/5">
+        <GlassCard className="p-5 flex items-center justify-between border-brand/30 bg-brand-muted">
           <div>
-            <p className="text-[10px] text-[#86868b] uppercase font-bold tracking-wider">Total Assets (Holdings + Accounts)</p>
-            <p className="text-2xl font-extrabold text-cyan-300">₹{formatINRShort(totalAssetVal)}</p>
-            <p className="text-[10px] text-[#86868b] mt-1 font-mono">
+            <p className="text-[10px] pf-text-muted uppercase font-bold tracking-wider">Total Assets (Holdings + Accounts)</p>
+            <p className="text-2xl font-extrabold text-brand">₹{formatINRShort(totalAssetVal)}</p>
+            <p className="text-[10px] pf-text-muted mt-1 font-mono">
               Holdings ₹{formatINRShort(totalRecordedAssetsVal)} · Accounts ₹{formatINRShort(totalAccountBalances)}
             </p>
           </div>
-          <TrendingUp className="w-6 h-6 text-cyan-300" />
+          <TrendingUp className="w-6 h-6 text-brand" />
         </GlassCard>
 
-        <GlassCard className="p-5 flex items-center justify-between border-rose-500/30 bg-rose-500/5">
+        <GlassCard className="p-5 flex items-center justify-between border-danger-border bg-danger-muted">
           <div>
-            <p className="text-[10px] text-[#86868b] uppercase font-bold tracking-wider">Total Liabilities & Debt</p>
-            <p className="text-2xl font-extrabold text-rose-400">₹{formatINRShort(totalLiabVal)}</p>
-            <p className="text-[10px] text-[#86868b] mt-1 font-mono">
+            <p className="text-[10px] pf-text-muted uppercase font-bold tracking-wider">Total Liabilities & Debt</p>
+            <p className="text-2xl font-extrabold text-danger">₹{formatINRShort(totalLiabVal)}</p>
+            <p className="text-[10px] pf-text-muted mt-1 font-mono">
               Loans ₹{formatINRShort(totalLiabVal - totalAccountDebt)} · Cards ₹{formatINRShort(totalAccountDebt)}
             </p>
           </div>
-          <ShieldAlert className="w-6 h-6 text-rose-400" />
+          <ShieldAlert className="w-6 h-6 text-danger" />
         </GlassCard>
 
-        <GlassCard className="p-5 flex items-center justify-between border-purple-500/30 bg-purple-500/5">
+        <GlassCard className="p-5 flex items-center justify-between border-ai-border bg-ai-muted">
           <div>
-            <p className="text-[10px] text-[#86868b] uppercase font-bold tracking-wider">Consolidated Net Worth</p>
-            <p className={`text-2xl font-extrabold ${netWorthVal >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+            <p className="text-[10px] pf-text-muted uppercase font-bold tracking-wider">Consolidated Net Worth</p>
+            <p className={`text-2xl font-extrabold ${netWorthVal >= 0 ? 'text-success' : 'text-danger'}`}>
               ₹{formatINRShort(netWorthVal)}
             </p>
           </div>
-          <Sparkles className="w-6 h-6 text-purple-400" />
+          <Sparkles className="w-6 h-6 text-ai" />
         </GlassCard>
       </div>
 
       {/* ASSET ALLOCATION & REBALANCING — Wealth only */}
       <PremiumGate feature="advanced_portfolio" layout="section">
-      <GlassCard elevated className="p-6 border-white/10 space-y-6">
-        <div className="border-b border-white/10 pb-3">
-          <h3 className="text-xl font-extrabold text-white tracking-tight">Allocation</h3>
-          <p className="text-xs text-[#86868b]">Asset allocation & rebalancing</p>
+      <GlassCard elevated className="p-6 border-border-subtle space-y-6">
+        <div className="border-b border-border-subtle pb-3">
+          <h3 className="text-xl font-extrabold pf-text tracking-tight">Allocation</h3>
+          <p className="text-xs pf-text-muted">Asset allocation & rebalancing</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
-            <div className="flex flex-col sm:flex-row items-center gap-8 p-4 rounded-2xl bg-white/[0.02] border border-white/5">
+            <div className="flex flex-col sm:flex-row items-center gap-8 p-4 rounded-2xl bg-surface-muted border border-border-subtle">
               <div className="relative w-44 h-44 flex items-center justify-center flex-shrink-0">
                 <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                  <path className="text-white/10" strokeWidth="4" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  <path className="pf-text/10" strokeWidth="4" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                   {totalAssetVal > 0 && Object.keys(categoryGroups).map((catName, index) => {
                     const catObj = categoryGroups[catName]
                     const pct = (catObj.totalVal / totalAssetVal) * 100
@@ -653,8 +653,8 @@ export const PortfolioPage: React.FC = () => {
                 </svg>
 
                 <div className="absolute text-center font-sans">
-                  <p className="text-xl font-extrabold text-white font-mono">₹{formatINRShort(totalAssetVal)}</p>
-                  <p className="text-[10px] text-[#86868b] uppercase tracking-wider font-mono">Total</p>
+                  <p className="text-xl font-extrabold pf-text font-mono">₹{formatINRShort(totalAssetVal)}</p>
+                  <p className="text-[10px] pf-text-muted uppercase tracking-wider font-mono">Total</p>
                 </div>
               </div>
 
@@ -663,14 +663,14 @@ export const PortfolioPage: React.FC = () => {
                   const catObj = categoryGroups[catName]
                   const pct = totalAssetVal > 0 ? ((catObj.totalVal / totalAssetVal) * 100).toFixed(1) : '0'
                   return (
-                    <div key={catName} className="flex items-center justify-between border-b border-white/5 pb-1.5">
+                    <div key={catName} className="flex items-center justify-between border-b border-border-subtle pb-1.5">
                       <div className="flex items-center gap-2.5">
                         <span className={`w-3 h-3 rounded-full ${catObj.dotColor}`} />
-                        <span className="font-bold text-white">{catName}</span>
+                        <span className="font-bold pf-text">{catName}</span>
                       </div>
                       <div className="flex items-center gap-6">
-                        <span className="font-extrabold text-white">{pct}%</span>
-                        <span className="text-[#86868b] w-20 text-right">₹{formatINRShort(catObj.totalVal)}</span>
+                        <span className="font-extrabold pf-text">{pct}%</span>
+                        <span className="pf-text-muted w-20 text-right">₹{formatINRShort(catObj.totalVal)}</span>
                       </div>
                     </div>
                   )
@@ -679,10 +679,10 @@ export const PortfolioPage: React.FC = () => {
             </div>
 
             <div>
-              <h4 className="text-sm font-bold text-white mb-3">Target vs Actual</h4>
+              <h4 className="text-sm font-bold pf-text mb-3">Target vs Actual</h4>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs font-sans">
-                  <thead className="border-b border-white/10 text-[#86868b] uppercase font-mono">
+                  <thead className="border-b border-border-subtle pf-text-muted uppercase font-mono">
                     <tr>
                       <th className="pb-3 font-semibold">Category</th>
                       <th className="pb-3 text-right font-semibold">Actual</th>
@@ -693,7 +693,7 @@ export const PortfolioPage: React.FC = () => {
                       <th className="pb-3 text-right font-semibold">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.06] text-white font-mono">
+                  <tbody className="divide-y divide-white/[0.06] pf-text font-mono">
                     {Object.keys(categoryGroups).map(catName => {
                       const catObj = categoryGroups[catName]
                       const actualPct = totalAssetVal > 0 ? (catObj.totalVal / totalAssetVal) * 100 : 0
@@ -705,54 +705,54 @@ export const PortfolioPage: React.FC = () => {
 
                       return (
                         <React.Fragment key={catName}>
-                          <tr className="hover:bg-white/[0.03] transition-colors cursor-pointer" onClick={() => toggleRowExpansion(catName)}>
-                            <td className="py-3 font-bold text-white flex items-center gap-2">
-                              <span className="text-[#86868b]">
+                          <tr className="hover:bg-surface-muted transition-colors cursor-pointer" onClick={() => toggleRowExpansion(catName)}>
+                            <td className="py-3 font-bold pf-text flex items-center gap-2">
+                              <span className="pf-text-muted">
                                 {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                               </span>
                               <span className={`w-2.5 h-2.5 rounded-full ${catObj.dotColor}`} />
                               <span>{catName}</span>
                             </td>
-                            <td className="py-3 text-right font-extrabold text-white">{actualPct.toFixed(1)}%</td>
+                            <td className="py-3 text-right font-extrabold pf-text">{actualPct.toFixed(1)}%</td>
                             <td className="py-3 text-right text-slate-300">₹{formatINRShort(catObj.totalVal)}</td>
-                            <td className="py-3 text-right text-[#86868b]">{tgtPct}%</td>
-                            <td className="py-3 text-right text-[#86868b]">₹{formatINRShort(tgtVal)}</td>
-                            <td className={`py-3 text-right font-bold ${gapPct < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
+                            <td className="py-3 text-right pf-text-muted">{tgtPct}%</td>
+                            <td className="py-3 text-right pf-text-muted">₹{formatINRShort(tgtVal)}</td>
+                            <td className={`py-3 text-right font-bold ${gapPct < 0 ? 'text-danger' : 'text-success'}`}>
                               {gapPct > 0 ? '+' : ''}{gapPct.toFixed(1)}%
                             </td>
                             <td className="py-3 text-right font-bold">
                               {gapVal < 0 ? (
-                                <span className="text-blue-400">Add ₹{formatINRShort(Math.abs(gapVal))}</span>
+                                <span className="text-investment">Add ₹{formatINRShort(Math.abs(gapVal))}</span>
                               ) : gapVal > 0 ? (
-                                <span className="text-amber-400">Reduce ₹{formatINRShort(gapVal)}</span>
+                                <span className="text-warning">Reduce ₹{formatINRShort(gapVal)}</span>
                               ) : (
-                                <span className="text-emerald-400">Balanced</span>
+                                <span className="text-success">Balanced</span>
                               )}
                             </td>
                           </tr>
 
                           {isExpanded && (
                             <tr>
-                              <td colSpan={7} className="p-0 bg-black/40">
-                                <div className="p-3 pl-8 space-y-2 border-y border-white/10 font-sans text-xs">
-                                  <p className="text-[10px] text-[#86868b] uppercase tracking-wider font-mono">
+                              <td colSpan={7} className="p-0 bg-surface-muted">
+                                <div className="p-3 pl-8 space-y-2 border-y border-border-subtle font-sans text-xs">
+                                  <p className="text-[10px] pf-text-muted uppercase tracking-wider font-mono">
                                     Subcategories under {catName} ({catObj.items.length} holdings / accounts)
                                   </p>
                                   {catObj.items.length === 0 ? (
-                                    <p className="text-xs text-[#86868b] py-1 italic font-mono">No items recorded under {catName}.</p>
+                                    <p className="text-xs pf-text-muted py-1 italic font-mono">No items recorded under {catName}.</p>
                                   ) : (
                                     catObj.items.map(item => {
                                       const itemPct = totalAssetVal > 0 ? ((item.value / totalAssetVal) * 100).toFixed(1) : '0'
                                       return (
-                                        <div key={item.id} className="flex items-center justify-between p-2 rounded-xl bg-white/[0.04] border border-white/5 font-mono">
+                                        <div key={item.id} className="flex items-center justify-between p-2 rounded-xl bg-surface-muted border border-border-subtle font-mono">
                                           <div className="flex items-center gap-2">
-                                            <span className="px-2 py-0.5 rounded bg-white/10 text-[10px] text-cyan-300 uppercase">{item.type}</span>
-                                            <span className="font-bold text-white font-sans">{item.name}</span>
-                                            <span className="text-[11px] text-[#86868b]">({item.subcategory})</span>
+                                            <span className="px-2 py-0.5 rounded bg-white/10 text-[10px] text-brand uppercase">{item.type}</span>
+                                            <span className="font-bold pf-text font-sans">{item.name}</span>
+                                            <span className="text-[11px] pf-text-muted">({item.subcategory})</span>
                                           </div>
                                           <div className="flex items-center gap-4">
-                                            <span className="text-cyan-300 font-bold">{itemPct}%</span>
-                                            <span className="font-bold text-white">₹{formatINRShort(item.value)}</span>
+                                            <span className="text-brand font-bold">{itemPct}%</span>
+                                            <span className="font-bold pf-text">₹{formatINRShort(item.value)}</span>
                                           </div>
                                         </div>
                                       )
@@ -773,9 +773,9 @@ export const PortfolioPage: React.FC = () => {
 
           <div className="space-y-4 font-sans text-xs">
             {(categoryGroups['Real Estate'].totalVal === 0 || categoryGroups['Commodities'].totalVal === 0) && (
-              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 space-y-1">
-                <p className="font-bold flex items-center gap-2 text-sm text-amber-300">
-                  <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-400" />
+              <div className="p-4 rounded-2xl bg-warning-muted border border-warning-border text-warning space-y-1">
+                <p className="font-bold flex items-center gap-2 text-sm text-warning">
+                  <AlertTriangle className="w-4 h-4 flex-shrink-0 text-warning" />
                   <span>No Real Estate & Commodities</span>
                 </p>
                 <p className="text-xs text-amber-200/80">
@@ -784,9 +784,9 @@ export const PortfolioPage: React.FC = () => {
               </div>
             )}
 
-            <div className="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/30 text-blue-300 space-y-1">
-              <p className="font-bold flex items-center gap-2 text-sm text-blue-300">
-                <Sparkles className="w-4 h-4 flex-shrink-0 text-blue-400" />
+            <div className="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/30 text-investment space-y-1">
+              <p className="font-bold flex items-center gap-2 text-sm text-investment">
+                <Sparkles className="w-4 h-4 flex-shrink-0 text-investment" />
                 <span>Trim Cash & Savings</span>
               </p>
               <p className="text-xs text-blue-200/80">
@@ -794,22 +794,22 @@ export const PortfolioPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/30 text-purple-300 space-y-1">
-              <p className="font-bold flex items-center gap-2 text-sm text-purple-300">
-                <TrendingUp className="w-4 h-4 flex-shrink-0 text-purple-400" />
+            <div className="p-4 rounded-2xl bg-ai-muted border border-ai-border text-ai space-y-1">
+              <p className="font-bold flex items-center gap-2 text-sm text-ai">
+                <TrendingUp className="w-4 h-4 flex-shrink-0 text-ai" />
                 <span>Boost Equity</span>
               </p>
-              <p className="text-xs text-purple-200/80">
+              <p className="text-xs text-ai/80">
                 Underweight by {Math.abs((categoryGroups['Equity'].totalVal / Math.max(1, totalAssetVal) * 100) - 55).toFixed(1)}%. Adding ₹{formatINRShort(Math.max(0, (totalAssetVal * 0.55) - categoryGroups['Equity'].totalVal))} closes the gap to 55%.
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 space-y-1">
-              <p className="font-bold flex items-center gap-2 text-sm text-emerald-300">
-                <ArrowRight className="w-4 h-4 flex-shrink-0 text-emerald-400" />
+            <div className="p-4 rounded-2xl bg-success-muted border border-success-border text-success space-y-1">
+              <p className="font-bold flex items-center gap-2 text-sm text-success">
+                <ArrowRight className="w-4 h-4 flex-shrink-0 text-success" />
                 <span>Next Investment</span>
               </p>
-              <p className="text-xs text-emerald-200/80">
+              <p className="text-xs text-success/80">
                 Route your next SIP or lump-sum to Equity for the biggest impact on balance.
               </p>
             </div>
@@ -819,12 +819,12 @@ export const PortfolioPage: React.FC = () => {
       </PremiumGate>
 
       {/* Sub-Tab Navigation Header */}
-      <div className="flex items-center justify-between border-b border-white/10 pb-2">
-        <div className="flex gap-2 p-1 bg-white/[0.04] rounded-2xl border border-white/10">
+      <div className="flex items-center justify-between border-b border-border-subtle pb-2">
+        <div className="flex gap-2 p-1 bg-surface-muted rounded-2xl border border-border-subtle">
           <button
             onClick={() => { setActiveSubTab('assets'); setAssetPage(1); }}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-              activeSubTab === 'assets' ? 'bg-cyanAccent text-black shadow' : 'text-[#86868b] hover:text-white'
+              activeSubTab === 'assets' ? 'bg-brand text-brand-foreground text-black shadow' : 'pf-text-muted hover:pf-text'
             }`}
           >
             <Layers className="w-4 h-4" />
@@ -834,7 +834,7 @@ export const PortfolioPage: React.FC = () => {
           <button
             onClick={() => { setActiveSubTab('liabilities'); setLiabilityPage(1); }}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-              activeSubTab === 'liabilities' ? 'bg-rose-500 text-white shadow' : 'text-[#86868b] hover:text-white'
+              activeSubTab === 'liabilities' ? 'bg-rose-500 text-white shadow' : 'pf-text-muted hover:pf-text'
             }`}
           >
             <CreditCard className="w-4 h-4" />
@@ -844,7 +844,7 @@ export const PortfolioPage: React.FC = () => {
           <button
             onClick={() => { setActiveSubTab('accounts'); setAccountPage(1); }}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-              activeSubTab === 'accounts' ? 'bg-purple-600 text-white shadow' : 'text-[#86868b] hover:text-white'
+              activeSubTab === 'accounts' ? 'bg-purple-600 text-white shadow' : 'pf-text-muted hover:pf-text'
             }`}
           >
             <Landmark className="w-4 h-4" />
@@ -857,12 +857,12 @@ export const PortfolioPage: React.FC = () => {
       {activeSubTab === 'assets' && (
         <GlassCard space-y-4>
           {assetTabRows.length === 0 ? (
-            <p className="text-center py-6 text-xs text-[#86868b] font-mono">No assets recorded. Click "+ Add Asset / Liability" to open the 2-Step Wizard.</p>
+            <p className="text-center py-6 text-xs pf-text-muted font-mono">No assets recorded. Click "+ Add Asset / Liability" to open the 2-Step Wizard.</p>
           ) : (
             <>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs font-sans">
-                  <thead className="border-b border-white/10 text-[#86868b] uppercase font-mono">
+                  <thead className="border-b border-border-subtle pf-text-muted uppercase font-mono">
                     <tr>
                       <th className="pb-3">Asset Name</th>
                       <th className="pb-3">Asset Class / Subcategory</th>
@@ -873,7 +873,7 @@ export const PortfolioPage: React.FC = () => {
                       <th className="pb-3 text-right">Allocation %</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.06] text-white font-mono">
+                  <tbody className="divide-y divide-white/[0.06] pf-text font-mono">
                     {paginatedAssets.map((a) => {
                       const inv = parseFloat(a.invested_value) || 0
                       const curr = parseFloat(a.current_value) || 0
@@ -881,19 +881,19 @@ export const PortfolioPage: React.FC = () => {
                       const allocPct = totalAssetVal > 0 ? ((curr / totalAssetVal) * 100).toFixed(1) : '0'
 
                       return (
-                        <tr key={a.id} className="hover:bg-white/[0.02]">
-                          <td className="py-3 font-medium font-sans text-white">{a.name}</td>
-                          <td className="py-3"><span className="px-2 py-0.5 rounded bg-white/[0.06] text-cyan-300 font-sans">{a.asset_class}</span></td>
-                          <td className="py-3 text-right text-[#86868b]">₹{formatINRShort(inv)}</td>
-                          <td className="py-3 text-right text-amber-300">
+                        <tr key={a.id} className="hover:bg-surface-muted">
+                          <td className="py-3 font-medium font-sans pf-text">{a.name}</td>
+                          <td className="py-3"><span className="px-2 py-0.5 rounded bg-surface-muted text-brand font-sans">{a.asset_class}</span></td>
+                          <td className="py-3 text-right pf-text-muted">₹{formatINRShort(inv)}</td>
+                          <td className="py-3 text-right text-warning">
                             {a.interest_rate > 0 ? `${a.interest_rate}% p.a.` : '-'}
-                            {a.accrued_interest > 0 && <span className="block text-[10px] text-emerald-400">+₹{formatINRShort(a.accrued_interest)} accrued</span>}
+                            {a.accrued_interest > 0 && <span className="block text-[10px] text-success">+₹{formatINRShort(a.accrued_interest)} accrued</span>}
                           </td>
-                          <td className="py-3 text-right font-bold text-white">₹{formatINRShort(curr)}</td>
-                          <td className={`py-3 text-right font-bold ${gain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                          <td className="py-3 text-right font-bold pf-text">₹{formatINRShort(curr)}</td>
+                          <td className={`py-3 text-right font-bold ${gain >= 0 ? 'text-success' : 'text-danger'}`}>
                             {gain >= 0 ? '+' : ''}₹{formatINRShort(gain)}
                           </td>
-                          <td className="py-3 text-right text-cyan-300 font-bold">{allocPct}%</td>
+                          <td className="py-3 text-right text-brand font-bold">{allocPct}%</td>
                         </tr>
                       )
                     })}
@@ -902,11 +902,11 @@ export const PortfolioPage: React.FC = () => {
               </div>
 
               {/* PAGINATION CONTROLS (5 PER PAGE) */}
-              <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs font-mono text-[#86868b]">
+              <div className="flex items-center justify-between border-t border-border-subtle pt-3 text-xs font-mono pf-text-muted">
                 <span>
                   Showing {Math.min((assetPage - 1) * ITEMS_PER_PAGE + 1, assetTabRows.length)} to {Math.min(assetPage * ITEMS_PER_PAGE, assetTabRows.length)} of {assetTabRows.length} assets
                   {assetTab.assetAccountCount > 0 && (
-                    <span className="text-[#86868b]"> · {assetTab.assetAccountCount} from accounts</span>
+                    <span className="pf-text-muted"> · {assetTab.assetAccountCount} from accounts</span>
                   )}
                 </span>
                 <div className="flex items-center gap-2">
@@ -914,14 +914,14 @@ export const PortfolioPage: React.FC = () => {
                   <button
                     disabled={assetPage <= 1}
                     onClick={() => setAssetPage(p => p - 1)}
-                    className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-30 text-white"
+                    className="p-1.5 rounded-lg bg-surface-muted hover:bg-surface-elevated disabled:opacity-30 pf-text"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
                     disabled={assetPage >= totalAssetPages}
                     onClick={() => setAssetPage(p => p + 1)}
-                    className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-30 text-white"
+                    className="p-1.5 rounded-lg bg-surface-muted hover:bg-surface-elevated disabled:opacity-30 pf-text"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -936,12 +936,12 @@ export const PortfolioPage: React.FC = () => {
       {activeSubTab === 'liabilities' && (
         <GlassCard space-y-4>
           {liabilityTabRows.length === 0 ? (
-            <p className="text-center py-6 text-xs text-[#86868b] font-mono">No liabilities recorded. Click "+ Add Asset / Liability" to add loan or credit card debt.</p>
+            <p className="text-center py-6 text-xs pf-text-muted font-mono">No liabilities recorded. Click "+ Add Asset / Liability" to add loan or credit card debt.</p>
           ) : (
             <>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs font-sans">
-                  <thead className="border-b border-white/10 text-[#86868b] uppercase font-mono">
+                  <thead className="border-b border-border-subtle pf-text-muted uppercase font-mono">
                     <tr>
                       <th className="pb-3">Liability Name</th>
                       <th className="pb-3">Loan Type</th>
@@ -951,7 +951,7 @@ export const PortfolioPage: React.FC = () => {
                       <th className="pb-3 text-right">Repayment Progress Bar</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.06] text-white font-mono">
+                  <tbody className="divide-y divide-white/[0.06] pf-text font-mono">
                     {paginatedLiabilities.map((l) => {
                       const orig = parseFloat(l.original_amount) || parseFloat(l.outstanding_amount) || 0
                       const out = parseFloat(l.outstanding_amount) || 0
@@ -959,20 +959,20 @@ export const PortfolioPage: React.FC = () => {
                       const progressPct = orig > 0 ? Math.min(100, Math.round((paid / orig) * 100)) : 0
 
                       return (
-                        <tr key={l.id} className="hover:bg-white/[0.02]">
-                          <td className="py-3 font-medium font-sans text-white">
+                        <tr key={l.id} className="hover:bg-surface-muted">
+                          <td className="py-3 font-medium font-sans pf-text">
                             <div>
                               <span>{l.name}</span>
-                              {l.lender_bank && <span className="block text-[10px] text-[#86868b]">{l.lender_bank} • Acc #{l.loan_account_no || 'N/A'}</span>}
+                              {l.lender_bank && <span className="block text-[10px] pf-text-muted">{l.lender_bank} • Acc #{l.loan_account_no || 'N/A'}</span>}
                             </div>
                           </td>
-                          <td className="py-3"><span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-sans">{l.liability_type}</span></td>
-                          <td className="py-3 text-right text-[#86868b]">₹{formatINRShort(orig)}</td>
-                          <td className="py-3 text-right text-amber-300">
+                          <td className="py-3"><span className="px-2 py-0.5 rounded bg-danger-muted border border-danger-border text-danger font-sans">{l.liability_type}</span></td>
+                          <td className="py-3 text-right pf-text-muted">₹{formatINRShort(orig)}</td>
+                          <td className="py-3 text-right text-warning">
                             {l.interest_rate > 0 ? `${l.interest_rate}%` : '-'}
                             {l.emi_amount > 0 && <span className="block text-[10px] text-slate-300">EMI: ₹{formatINRShort(l.emi_amount)}/mo</span>}
                           </td>
-                          <td className="py-3 text-right font-extrabold text-rose-400">₹{formatINRShort(out)}</td>
+                          <td className="py-3 text-right font-extrabold text-danger">₹{formatINRShort(out)}</td>
                           <td className="py-3 text-right">
                             <div className="w-36 ml-auto space-y-1 font-mono text-[10px]">
                               <div className="flex justify-between text-slate-300">
@@ -981,7 +981,7 @@ export const PortfolioPage: React.FC = () => {
                               </div>
                               <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden p-0.5">
                                 <div
-                                  className="h-full bg-gradient-to-r from-rose-500 via-purple-500 to-emerald-400 rounded-full"
+                                  className="h-full bg-gradient-to-r from-rose-500 via-purple-500 to-success rounded-full"
                                   style={{ width: `${progressPct}%` }}
                                 />
                               </div>
@@ -995,11 +995,11 @@ export const PortfolioPage: React.FC = () => {
               </div>
 
               {/* PAGINATION CONTROLS (5 PER PAGE) */}
-              <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs font-mono text-[#86868b]">
+              <div className="flex items-center justify-between border-t border-border-subtle pt-3 text-xs font-mono pf-text-muted">
                 <span>
                   Showing {Math.min((liabilityPage - 1) * ITEMS_PER_PAGE + 1, liabilityTabRows.length)} to {Math.min(liabilityPage * ITEMS_PER_PAGE, liabilityTabRows.length)} of {liabilityTabRows.length} liabilities
                   {liabilityTab.liabilityAccountCount > 0 && (
-                    <span className="text-[#86868b]"> · {liabilityTab.liabilityAccountCount} from accounts</span>
+                    <span className="pf-text-muted"> · {liabilityTab.liabilityAccountCount} from accounts</span>
                   )}
                 </span>
                 <div className="flex items-center gap-2">
@@ -1007,14 +1007,14 @@ export const PortfolioPage: React.FC = () => {
                   <button
                     disabled={liabilityPage <= 1}
                     onClick={() => setLiabilityPage(p => p - 1)}
-                    className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-30 text-white"
+                    className="p-1.5 rounded-lg bg-surface-muted hover:bg-surface-elevated disabled:opacity-30 pf-text"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
                     disabled={liabilityPage >= totalLiabilityPages}
                     onClick={() => setLiabilityPage(p => p + 1)}
-                    className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-30 text-white"
+                    className="p-1.5 rounded-lg bg-surface-muted hover:bg-surface-elevated disabled:opacity-30 pf-text"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -1030,8 +1030,8 @@ export const PortfolioPage: React.FC = () => {
         <GlassCard space-y-4>
           <div className="flex items-center justify-between mb-2">
             <div>
-              <h3 className="text-sm font-bold text-white">Integrated Bank Accounts & Wallets</h3>
-              <p className="text-[10px] text-[#86868b] font-mono mt-1">
+              <h3 className="text-sm font-bold pf-text">Integrated Bank Accounts & Wallets</h3>
+              <p className="text-[10px] pf-text-muted font-mono mt-1">
                 {assetTab.assetAccountCount} asset accounts · {liabilityTab.liabilityAccountCount} liability accounts · {accounts.length} total
                 {assetTab.assetAccountCount + liabilityTab.liabilityAccountCount === accounts.length ? ' (matched)' : ''}
               </p>
@@ -1049,7 +1049,7 @@ export const PortfolioPage: React.FC = () => {
 
           {accounts.length === 0 ? (
             <div className="text-center py-6 space-y-3">
-              <p className="text-xs text-[#86868b] font-mono">No bank accounts recorded. Use Add Asset / Liability for cash, bank, loans, and investments.</p>
+              <p className="text-xs pf-text-muted font-mono">No bank accounts recorded. Use Add Asset / Liability for cash, bank, loans, and investments.</p>
               <button
                 type="button"
                 onClick={() => openAddHoldingWizard('asset')}
@@ -1063,7 +1063,7 @@ export const PortfolioPage: React.FC = () => {
             <>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs font-sans">
-                  <thead className="border-b border-white/10 text-[#86868b] uppercase font-mono">
+                  <thead className="border-b border-border-subtle pf-text-muted uppercase font-mono">
                     <tr>
                       <th className="pb-3">Account Name</th>
                       <th className="pb-3">Account Type</th>
@@ -1074,7 +1074,7 @@ export const PortfolioPage: React.FC = () => {
                       <th className="pb-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.06] text-white font-mono">
+                  <tbody className="divide-y divide-white/[0.06] pf-text font-mono">
                     {paginatedAccounts.map((acc) => {
                       const holdingType = getAccountHoldingType(acc, liabilities)
                       const linkedAsset = findLinkedAssetForAccount(acc)
@@ -1085,43 +1085,43 @@ export const PortfolioPage: React.FC = () => {
                           : linkedAsset?.asset_class || (CASH_ACCOUNT_TYPES.has(acc.type) ? 'Cash' : 'Asset')
 
                       return (
-                      <tr key={acc.id} className="hover:bg-white/[0.02]">
-                        <td className="py-3 font-medium font-sans text-white flex items-center gap-2">
-                          <Landmark className="w-4 h-4 text-cyan-300" />
+                      <tr key={acc.id} className="hover:bg-surface-muted">
+                        <td className="py-3 font-medium font-sans pf-text flex items-center gap-2">
+                          <Landmark className="w-4 h-4 text-brand" />
                           {acc.name}
                         </td>
                         <td className="py-3 uppercase text-[10px]">
-                          <span className="px-2 py-0.5 rounded bg-white/[0.06] text-white">{acc.type}</span>
+                          <span className="px-2 py-0.5 rounded bg-surface-muted pf-text">{acc.type}</span>
                         </td>
                         <td className="py-3">
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                               holdingType === 'liability'
-                                ? 'bg-rose-500/20 text-rose-300'
-                                : 'bg-emerald-500/20 text-emerald-300'
+                                ? 'bg-danger-muted border border-danger-border text-danger'
+                                : 'bg-success-muted border border-success-border text-success'
                             }`}
                           >
                             {holdingType === 'liability' ? 'Liability' : 'Asset'}
                           </span>
-                          <span className="block text-[10px] text-[#86868b] mt-0.5 font-sans normal-case">{holdingLabel}</span>
+                          <span className="block text-[10px] pf-text-muted mt-0.5 font-sans normal-case">{holdingLabel}</span>
                         </td>
-                        <td className="py-3 text-[#86868b]">₹{formatINRShort(acc.opening_balance || 0)}</td>
-                        <td className="py-3 text-[#86868b]">{acc.balance_as_of || '2026-08-30'}</td>
-                        <td className={`py-3 text-right font-extrabold ${acc.balance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                        <td className="py-3 pf-text-muted">₹{formatINRShort(acc.opening_balance || 0)}</td>
+                        <td className="py-3 pf-text-muted">{acc.balance_as_of || '2026-08-30'}</td>
+                        <td className={`py-3 text-right font-extrabold ${acc.balance >= 0 ? 'text-success' : 'text-danger'}`}>
                           ₹{formatINRShort(acc.balance)}
                         </td>
                         <td className="py-3 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <button
                               onClick={() => handleOpenEditAccountModal(acc)}
-                              className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-cyan-300"
+                              className="p-1.5 rounded-lg bg-surface-muted hover:bg-surface-elevated text-brand"
                               title="Edit Account"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => handleDeleteAccountAction(acc.id)}
-                              className="p-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white"
+                              className="p-1.5 rounded-lg bg-danger-muted border border-danger-border hover:bg-rose-500 text-danger hover:text-white"
                               title="Delete Account"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1135,7 +1135,7 @@ export const PortfolioPage: React.FC = () => {
               </div>
 
               {/* PAGINATION CONTROLS (5 PER PAGE) */}
-              <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs font-mono text-[#86868b]">
+              <div className="flex items-center justify-between border-t border-border-subtle pt-3 text-xs font-mono pf-text-muted">
                 <span>
                   Showing {Math.min((accountPage - 1) * ITEMS_PER_PAGE + 1, accounts.length)} to {Math.min(accountPage * ITEMS_PER_PAGE, accounts.length)} of {accounts.length} accounts
                 </span>
@@ -1144,14 +1144,14 @@ export const PortfolioPage: React.FC = () => {
                   <button
                     disabled={accountPage <= 1}
                     onClick={() => setAccountPage(p => p - 1)}
-                    className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-30 text-white"
+                    className="p-1.5 rounded-lg bg-surface-muted hover:bg-surface-elevated disabled:opacity-30 pf-text"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
                     disabled={accountPage >= totalAccountPages}
                     onClick={() => setAccountPage(p => p + 1)}
-                    className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-30 text-white"
+                    className="p-1.5 rounded-lg bg-surface-muted hover:bg-surface-elevated disabled:opacity-30 pf-text"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -1166,16 +1166,16 @@ export const PortfolioPage: React.FC = () => {
       {/* 2-STEP MULTI-STEP WIZARD MODAL (ADD ASSET & ADD LIABILITY) */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
-          <GlassCard elevated className="w-full max-w-2xl p-6 border border-white/20 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
+          <GlassCard elevated className="w-full max-w-2xl p-6 border border-border max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-border-subtle pb-4 mb-4">
               <div>
                 <div className="flex items-center gap-3 mb-1 font-mono text-xs">
-                  <div className="flex gap-1.5 p-1 bg-white/[0.04] rounded-xl border border-white/10">
+                  <div className="flex gap-1.5 p-1 bg-surface-muted rounded-xl border border-border-subtle">
                     <button
                       type="button"
                       onClick={() => { setActiveWizardTab('asset'); setWizardStep(1); }}
                       className={`px-3 py-1 rounded-lg font-bold transition-all ${
-                        activeWizardTab === 'asset' ? 'bg-cyanAccent text-black shadow' : 'text-[#86868b] hover:text-white'
+                        activeWizardTab === 'asset' ? 'bg-brand text-brand-foreground text-black shadow' : 'pf-text-muted hover:pf-text'
                       }`}
                     >
                       Asset
@@ -1184,7 +1184,7 @@ export const PortfolioPage: React.FC = () => {
                       type="button"
                       onClick={() => { setActiveWizardTab('liability'); setWizardStep(1); }}
                       className={`px-3 py-1 rounded-lg font-bold transition-all ${
-                        activeWizardTab === 'liability' ? 'bg-rose-500 text-white shadow' : 'text-[#86868b] hover:text-white'
+                        activeWizardTab === 'liability' ? 'bg-rose-500 text-white shadow' : 'pf-text-muted hover:pf-text'
                       }`}
                     >
                       Liability
@@ -1192,21 +1192,21 @@ export const PortfolioPage: React.FC = () => {
                   </div>
                 </div>
 
-                <h3 className="text-lg font-extrabold text-white">
+                <h3 className="text-lg font-extrabold pf-text">
                   {activeWizardTab === 'asset' ? 'Add Asset' : 'Add Liability'}
                 </h3>
-                <p className="text-xs text-[#86868b]">
+                <p className="text-xs pf-text-muted">
                   Step {wizardStep} of 2: {wizardStep === 1 ? (activeWizardTab === 'asset' ? 'Select asset type' : 'Select loan type') : (activeWizardTab === 'asset' ? selectedAssetSubcat : selectedLiabilityType)}
                 </p>
               </div>
 
-              <button onClick={() => setShowAddModal(false)} className="text-[#86868b] hover:text-white p-1">
+              <button onClick={() => setShowAddModal(false)} className="pf-text-muted hover:pf-text p-1">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {duplicateWarning && (
-              <div className="p-3 mb-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 flex items-center gap-2 text-xs">
+              <div className="p-3 mb-4 rounded-xl bg-warning-muted border border-warning-border text-warning flex items-center gap-2 text-xs">
                 <AlertTriangle className="w-4 h-4 flex-shrink-0" />
                 <span>{duplicateWarning}</span>
               </div>
@@ -1215,68 +1215,68 @@ export const PortfolioPage: React.FC = () => {
             {wizardStep === 1 && (
               <div className="space-y-6">
                 <div className="relative">
-                  <Search className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                  <Search className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search asset or loan types..."
-                    className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent"
+                    className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-surface-muted border border-border-subtle text-xs pf-text placeholder:pf-text-muted focus:outline-none focus:border-brand"
                   />
                 </div>
 
                 {activeWizardTab === 'asset' ? (
                   <div className="space-y-6">
                     <div>
-                      <p className="text-[10px] font-mono uppercase tracking-wider text-[#86868b] mb-3">COMMON</p>
+                      <p className="text-[10px] font-mono uppercase tracking-wider pf-text-muted mb-3">COMMON</p>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                         {COMMON_ASSET_TYPES.filter(t => t.name.toLowerCase().includes(searchQuery.toLowerCase())).map((t) => (
                           <button
                             key={t.name}
                             type="button"
                             onClick={() => handleSelectAssetType(t.name)}
-                            className="p-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-cyan-500/40 text-left transition-all flex items-center gap-3 group"
+                            className="p-3 rounded-2xl bg-surface-muted hover:bg-surface-muted border border-border-subtle hover:border-brand/40 text-left transition-all flex items-center gap-3 group"
                           >
-                            <div className="p-2.5 rounded-xl bg-black/40 border border-white/10 group-hover:scale-105 transition-transform">
+                            <div className="p-2.5 rounded-xl bg-surface-muted border border-border-subtle group-hover:scale-105 transition-transform">
                               {renderIcon(t.icon)}
                             </div>
-                            <span className="text-xs font-bold text-white">{t.name}</span>
+                            <span className="text-xs font-bold pf-text">{t.name}</span>
                           </button>
                         ))}
                       </div>
                     </div>
 
                     <div>
-                      <p className="text-[10px] font-mono uppercase tracking-wider text-[#86868b] mb-3">ALL CATEGORIES</p>
+                      <p className="text-[10px] font-mono uppercase tracking-wider pf-text-muted mb-3">ALL CATEGORIES</p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {Object.keys(ALL_ASSET_CATEGORIES).map((catKey) => {
                           const catObj = ALL_ASSET_CATEGORIES[catKey]
                           const isExpanded = expandedCategoryKey === catKey
 
                           return (
-                            <div key={catKey} className="rounded-2xl bg-white/[0.04] border border-white/10 overflow-hidden">
+                            <div key={catKey} className="rounded-2xl bg-surface-muted border border-border-subtle overflow-hidden">
                               <button
                                 type="button"
                                 onClick={() => setExpandedCategoryKey(isExpanded ? null : catKey)}
-                                className="w-full p-3 flex items-center justify-between text-left hover:bg-white/[0.04] transition-all"
+                                className="w-full p-3 flex items-center justify-between text-left hover:bg-surface-muted transition-all"
                               >
                                 <div className="flex items-center gap-3">
-                                  <div className="p-2.5 rounded-xl bg-black/40 border border-white/10">
+                                  <div className="p-2.5 rounded-xl bg-surface-muted border border-border-subtle">
                                     {renderIcon(catObj.icon)}
                                   </div>
                                   <div>
-                                    <p className="text-xs font-bold text-white">{catObj.label}</p>
-                                    <p className="text-[10px] text-[#86868b] font-mono">{getAssetSubcategories(catKey).length} types</p>
+                                    <p className="text-xs font-bold pf-text">{catObj.label}</p>
+                                    <p className="text-[10px] pf-text-muted font-mono">{getAssetSubcategories(catKey).length} types</p>
                                   </div>
                                 </div>
-                                <ChevronRight className={`w-4 h-4 text-[#86868b] transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
+                                <ChevronRight className={`w-4 h-4 pf-text-muted transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
                               </button>
 
                               {isExpanded && (
-                                <div className="p-3 border-t border-white/10 bg-black/30 space-y-3">
+                                <div className="p-3 border-t border-border-subtle bg-black/30 space-y-3">
                                   {catObj.groups.map((group) => (
                                     <div key={group.label}>
-                                      <p className="text-[10px] uppercase tracking-wider text-[#86868b] font-mono mb-1 px-1">
+                                      <p className="text-[10px] uppercase tracking-wider pf-text-muted font-mono mb-1 px-1">
                                         {group.label}
                                       </p>
                                       <div className="space-y-1">
@@ -1285,10 +1285,10 @@ export const PortfolioPage: React.FC = () => {
                                             key={subcat}
                                             type="button"
                                             onClick={() => handleSelectAssetType(subcat)}
-                                            className="w-full text-left px-3 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-cyan-500/20 font-mono transition-all flex items-center justify-between"
+                                            className="w-full text-left px-3 py-2 rounded-xl text-xs text-slate-300 hover:pf-text hover:bg-brand-muted border border-brand-border font-mono transition-all flex items-center justify-between"
                                           >
                                             <span>{subcat}</span>
-                                            <Plus className="w-3.5 h-3.5 text-cyan-400" />
+                                            <Plus className="w-3.5 h-3.5 text-brand" />
                                           </button>
                                         ))}
                                       </div>
@@ -1304,19 +1304,19 @@ export const PortfolioPage: React.FC = () => {
                   </div>
                 ) : (
                   <div>
-                    <p className="text-[10px] font-mono uppercase tracking-wider text-[#86868b] mb-3">SELECT LOAN TYPE</p>
+                    <p className="text-[10px] font-mono uppercase tracking-wider pf-text-muted mb-3">SELECT LOAN TYPE</p>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                       {COMMON_LIABILITY_TYPES.filter(l => l.name.toLowerCase().includes(searchQuery.toLowerCase())).map((l) => (
                         <button
                           key={l.name}
                           type="button"
                           onClick={() => handleSelectLiabilityType(l)}
-                          className="p-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-rose-500/40 text-left transition-all flex items-center gap-3 group"
+                          className="p-3.5 rounded-2xl bg-surface-muted hover:bg-surface-muted border border-border-subtle hover:border-danger-border text-left transition-all flex items-center gap-3 group"
                         >
-                          <div className="p-2.5 rounded-xl bg-black/40 border border-white/10 group-hover:scale-105 transition-transform">
+                          <div className="p-2.5 rounded-xl bg-surface-muted border border-border-subtle group-hover:scale-105 transition-transform">
                             {renderIcon(l.icon)}
                           </div>
-                          <span className="text-xs font-bold text-white">{l.name}</span>
+                          <span className="text-xs font-bold pf-text">{l.name}</span>
                         </button>
                       ))}
                     </div>
@@ -1329,12 +1329,12 @@ export const PortfolioPage: React.FC = () => {
               <div>
                 {activeWizardTab === 'asset' ? (
                   <form onSubmit={(e) => handleSaveAssetRecord(e, false)} className="space-y-4 text-xs font-sans">
-                    <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 font-bold">
+                    <div className="p-3 rounded-xl bg-brand-muted border border-brand/30 text-brand font-bold">
                       Asset Details: {assetClass}
                     </div>
 
                     {isCashSavingsAssetClass(assetClass) && (
-                      <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-200 text-[11px] flex items-start gap-2">
+                      <div className="p-3 rounded-xl bg-ai-muted border border-ai-border text-ai text-[11px] flex items-start gap-2">
                         <Info className="w-4 h-4 flex-shrink-0 mt-0.5" />
                         <span>
                           Cash and bank balances are saved as ledger accounts. This will appear under
@@ -1345,20 +1345,20 @@ export const PortfolioPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[#86868b] mb-1">Name *</label>
+                        <label className="block pf-text-muted mb-1">Name *</label>
                         <input
                           type="text"
                           required
                           value={assetName}
                           onChange={(e) => setAssetName(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text"
                           placeholder="e.g. HDFC Savings A/c"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1">Currency</label>
-                        <select className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-white/10 text-white font-mono">
+                        <label className="block pf-text-muted mb-1">Currency</label>
+                        <select className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-border-subtle pf-text font-mono">
                           <option value="INR">INR ₹</option>
                           <option value="USD">USD $</option>
                         </select>
@@ -1366,11 +1366,11 @@ export const PortfolioPage: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-[#86868b] mb-1">Held in Account</label>
+                      <label className="block pf-text-muted mb-1">Held in Account</label>
                       <select
                         value={heldInAccountId}
                         onChange={(e) => setHeldInAccountId(e.target.value)}
-                        className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-white/10 text-white font-mono"
+                        className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-border-subtle pf-text font-mono"
                       >
                         <option value="">None / External Account</option>
                         {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
@@ -1379,26 +1379,26 @@ export const PortfolioPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[#86868b] mb-1">Current Value (₹) *</label>
+                        <label className="block pf-text-muted mb-1">Current Value (₹) *</label>
                         <input
                           type="number"
                           step="0.01"
                           required
                           value={currentVal}
                           onChange={(e) => setCurrentVal(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                           placeholder="Total value"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1">Amount Deposited / Invested Amount (₹)</label>
+                        <label className="block pf-text-muted mb-1">Amount Deposited / Invested Amount (₹)</label>
                         <input
                           type="number"
                           step="0.01"
                           value={investedVal}
                           onChange={(e) => setInvestedVal(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                           placeholder="Total deposits"
                         />
                       </div>
@@ -1406,33 +1406,33 @@ export const PortfolioPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[#86868b] mb-1">Interest Rate (%) p.a.</label>
+                        <label className="block pf-text-muted mb-1">Interest Rate (%) p.a.</label>
                         <input
                           type="number"
                           step="0.01"
                           value={assetInterestRate}
                           onChange={(e) => setAssetInterestRate(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                           placeholder="e.g. 7.5"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1">Deposit / Start Date</label>
+                        <label className="block pf-text-muted mb-1">Deposit / Start Date</label>
                         <input
                           type="date"
                           value={assetStartDate}
                           onChange={(e) => setAssetStartDate(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between pt-4 border-t border-white/10">
+                    <div className="flex items-center justify-between pt-4 border-t border-border-subtle">
                       <button
                         type="button"
                         onClick={() => setWizardStep(1)}
-                        className="px-4 py-2 rounded-xl bg-white/[0.06] text-white hover:bg-white/[0.1]"
+                        className="px-4 py-2 rounded-xl bg-surface-muted pf-text hover:bg-surface-elevated"
                       >
                         Back
                       </button>
@@ -1440,13 +1440,13 @@ export const PortfolioPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={(e) => handleSaveAssetRecord(e, true)}
-                          className="px-4 py-2 rounded-xl bg-white/[0.1] text-white hover:bg-white/[0.2] font-bold"
+                          className="px-4 py-2 rounded-xl bg-surface-elevated pf-text hover:bg-surface-elevated font-bold"
                         >
                           Save & Add Another
                         </button>
                         <button
                           type="submit"
-                          className="px-5 py-2.5 rounded-xl bg-cyanAccent text-black font-bold hover:bg-cyan-300"
+                          className="px-5 py-2.5 rounded-xl bg-brand text-brand-foreground text-black font-bold hover:brightness-110"
                         >
                           Save Asset
                         </button>
@@ -1456,32 +1456,32 @@ export const PortfolioPage: React.FC = () => {
                 ) : (
                   <form onSubmit={handleSaveLiabilityRecord} className="space-y-4 text-xs font-sans">
                     <div>
-                      <label className="block text-[#86868b] mb-1">Name *</label>
+                      <label className="block pf-text-muted mb-1">Name *</label>
                       <input
                         type="text"
                         required
                         value={liabName}
                         onChange={(e) => setLiabName(e.target.value)}
-                        className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white"
+                        className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text"
                         placeholder="e.g. Home Loan - SBI"
                       />
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[#86868b] mb-1">Type *</label>
+                        <label className="block pf-text-muted mb-1">Type *</label>
                         <select
                           value={liabType}
                           onChange={(e) => setLiabType(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-border-subtle pf-text font-mono"
                         >
                           {LIABILITY_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                         </select>
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1">Currency</label>
-                        <select className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-white/10 text-white font-mono">
+                        <label className="block pf-text-muted mb-1">Currency</label>
+                        <select className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-border-subtle pf-text font-mono">
                           <option value="INR">INR ₹</option>
                           <option value="USD">USD $</option>
                         </select>
@@ -1490,27 +1490,27 @@ export const PortfolioPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[#86868b] mb-1">Outstanding Amount (₹) *</label>
+                        <label className="block pf-text-muted mb-1">Outstanding Amount (₹) *</label>
                         <input
                           type="number"
                           step="0.01"
                           required
                           value={outstandingAmt}
                           onChange={(e) => setOutstandingAmt(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                           placeholder="Amount"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1">Interest Rate (%) *</label>
+                        <label className="block pf-text-muted mb-1">Interest Rate (%) *</label>
                         <input
                           type="number"
                           step="0.01"
                           required
                           value={liabInterestRate}
                           onChange={(e) => setLiabInterestRate(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                           placeholder="e.g. 8.5"
                         />
                       </div>
@@ -1518,49 +1518,49 @@ export const PortfolioPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[#86868b] mb-1">Monthly EMI (₹)</label>
+                        <label className="block pf-text-muted mb-1">Monthly EMI (₹)</label>
                         <input
                           type="number"
                           step="0.01"
                           value={emiAmount}
                           onChange={(e) => setEmiAmount(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                           placeholder="Monthly payment"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1">Start Date *</label>
+                        <label className="block pf-text-muted mb-1">Start Date *</label>
                         <input
                           type="date"
                           required
                           value={liabStartDate}
                           onChange={(e) => setLiabStartDate(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[#86868b] mb-1">Principal Amount (Original loan amount ₹)</label>
+                        <label className="block pf-text-muted mb-1">Principal Amount (Original loan amount ₹)</label>
                         <input
                           type="number"
                           step="0.01"
                           value={originalAmt}
                           onChange={(e) => setOriginalAmt(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                           placeholder="Original loan amount"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1">Due Date</label>
+                        <label className="block pf-text-muted mb-1">Due Date</label>
                         <input
                           type="date"
                           value={liabDueDate}
                           onChange={(e) => setLiabDueDate(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
                     </div>
@@ -1568,42 +1568,42 @@ export const PortfolioPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowMoreDetails(!showMoreDetails)}
-                      className="text-cyan-300 font-bold text-xs hover:underline flex items-center gap-1"
+                      className="text-brand font-bold text-xs hover:underline flex items-center gap-1"
                     >
                       {showMoreDetails ? '▲ Less details' : '▼ More details (Lender, Account No, First EMI Date)'}
                     </button>
 
                     {showMoreDetails && (
-                      <div className="space-y-3 p-3 rounded-xl bg-white/[0.04] border border-white/10">
+                      <div className="space-y-3 p-3 rounded-xl bg-surface-muted border border-border-subtle">
                         <div>
-                          <label className="block text-[#86868b] mb-1">First EMI Date</label>
+                          <label className="block pf-text-muted mb-1">First EMI Date</label>
                           <input
                             type="date"
                             value={firstEmiDate}
                             onChange={(e) => setFirstEmiDate(e.target.value)}
-                            className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                            className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                           />
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-[#86868b] mb-1">Lender / Bank</label>
+                            <label className="block pf-text-muted mb-1">Lender / Bank</label>
                             <input
                               type="text"
                               value={lenderBank}
                               onChange={(e) => setLenderBank(e.target.value)}
-                              className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white"
+                              className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text"
                               placeholder="e.g. SBI, HDFC"
                             />
                           </div>
 
                           <div>
-                            <label className="block text-[#86868b] mb-1">Loan Account No.</label>
+                            <label className="block pf-text-muted mb-1">Loan Account No.</label>
                             <input
                               type="text"
                               value={loanAccountNo}
                               onChange={(e) => setLoanAccountNo(e.target.value)}
-                              className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white"
+                              className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text"
                               placeholder="e.g. GL20250101"
                             />
                           </div>
@@ -1611,11 +1611,11 @@ export const PortfolioPage: React.FC = () => {
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between pt-4 border-t border-white/10">
+                    <div className="flex items-center justify-between pt-4 border-t border-border-subtle">
                       <button
                         type="button"
                         onClick={() => setWizardStep(1)}
-                        className="px-4 py-2 rounded-xl bg-white/[0.06] text-white hover:bg-white/[0.1]"
+                        className="px-4 py-2 rounded-xl bg-surface-muted pf-text hover:bg-surface-elevated"
                       >
                         Back
                       </button>
@@ -1637,12 +1637,12 @@ export const PortfolioPage: React.FC = () => {
       {/* RICH ADD & EDIT ACCOUNT MODAL (EXACT SAME AS CSV CONFLICT WIZARD) */}
       {showAccountModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
-          <GlassCard elevated className="w-full max-w-xl p-6 border border-white/20 max-h-[92vh] overflow-y-auto">
+          <GlassCard elevated className="w-full max-w-xl p-6 border border-border max-h-[92vh] overflow-y-auto">
             {/* Header & Classification Toggle */}
-            <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
+            <div className="flex items-center justify-between border-b border-border-subtle pb-4 mb-4">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="flex gap-1.5 p-1 bg-black/40 rounded-xl border border-white/10 font-mono text-xs">
+                  <div className="flex gap-1.5 p-1 bg-surface-muted rounded-xl border border-border-subtle font-mono text-xs">
                     <button
                       type="button"
                       onClick={() => {
@@ -1653,7 +1653,7 @@ export const PortfolioPage: React.FC = () => {
                         }
                       }}
                       className={`px-3 py-1 rounded-lg font-bold transition-all ${
-                        accClassification === 'asset' ? 'bg-emerald-500 text-black shadow' : 'text-[#86868b] hover:text-white'
+                        accClassification === 'asset' ? 'bg-emerald-500 text-black shadow' : 'pf-text-muted hover:pf-text'
                       }`}
                     >
                       Asset
@@ -1667,7 +1667,7 @@ export const PortfolioPage: React.FC = () => {
                         }
                       }}
                       className={`px-3 py-1 rounded-lg font-bold transition-all ${
-                        accClassification === 'liability' ? 'bg-rose-500 text-white shadow' : 'text-[#86868b] hover:text-white'
+                        accClassification === 'liability' ? 'bg-rose-500 text-white shadow' : 'pf-text-muted hover:pf-text'
                       }`}
                     >
                       Liability
@@ -1675,17 +1675,17 @@ export const PortfolioPage: React.FC = () => {
                   </div>
                 </div>
 
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-bold pf-text">
                   {editingAccount ? `Modify Account (${editingAccount.name})` : 'Add New Account'}
                 </h3>
-                <p className="text-xs text-[#86868b]">Configure rich details & asset/liability parameters</p>
+                <p className="text-xs pf-text-muted">Configure rich details & asset/liability parameters</p>
               </div>
 
-              <button onClick={() => setShowAccountModal(false)} className="text-[#86868b] hover:text-white">✕</button>
+              <button onClick={() => setShowAccountModal(false)} className="pf-text-muted hover:pf-text">✕</button>
             </div>
 
             {duplicateWarning && (
-              <div className="p-3 mb-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 flex items-center gap-2 text-xs">
+              <div className="p-3 mb-3 rounded-xl bg-warning-muted border border-warning-border text-warning flex items-center gap-2 text-xs">
                 <AlertTriangle className="w-4 h-4 flex-shrink-0" />
                 <span>{duplicateWarning}</span>
               </div>
@@ -1693,13 +1693,13 @@ export const PortfolioPage: React.FC = () => {
 
             <form onSubmit={handleSaveAccount} className="space-y-4 text-xs font-sans">
               <div>
-                <label className="block text-[#86868b] mb-1">Account Name *</label>
+                <label className="block pf-text-muted mb-1">Account Name *</label>
                 <input
                   type="text"
                   required
                   value={accName}
                   onChange={(e) => setAccName(e.target.value)}
-                  className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white"
+                  className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text"
                   placeholder="e.g. HDFC Salary Account, CUB FD, ICICI Credit Card"
                 />
               </div>
@@ -1707,7 +1707,7 @@ export const PortfolioPage: React.FC = () => {
               {accClassification === 'asset' ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[#86868b] mb-1">Asset Main Category</label>
+                    <label className="block pf-text-muted mb-1">Asset Main Category</label>
                     <select
                       value={accMainCat}
                       onChange={(e) => {
@@ -1715,7 +1715,7 @@ export const PortfolioPage: React.FC = () => {
                         setAccMainCat(newCat)
                         setAccSubcat(getAssetSubcategories(newCat)[0] || ASSET_CATEGORIES[0])
                       }}
-                      className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-white/10 text-white font-mono"
+                      className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-border-subtle pf-text font-mono"
                     >
                       {Object.keys(ALL_ASSET_CATEGORIES).map(catKey => (
                         <option key={catKey} value={catKey}>{ALL_ASSET_CATEGORIES[catKey].label}</option>
@@ -1724,11 +1724,11 @@ export const PortfolioPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[#86868b] mb-1">Asset Subcategory</label>
+                    <label className="block pf-text-muted mb-1">Asset Subcategory</label>
                     <select
                       value={accSubcat}
                       onChange={(e) => setAccSubcat(e.target.value)}
-                      className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-white/10 text-cyan-300 font-mono font-bold"
+                      className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-border-subtle text-brand font-mono font-bold"
                     >
                       <GroupedSelectOptions groups={getAssetSubcategoryGroups(accMainCat)} />
                     </select>
@@ -1736,11 +1736,11 @@ export const PortfolioPage: React.FC = () => {
                 </div>
               ) : (
                 <div>
-                  <label className="block text-[#86868b] mb-1">Loan / Debt Subcategory</label>
+                  <label className="block pf-text-muted mb-1">Loan / Debt Subcategory</label>
                   <select
                     value={accSubcat}
                     onChange={(e) => setAccSubcat(e.target.value)}
-                    className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-white/10 text-rose-300 font-mono font-bold"
+                    className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-border-subtle text-danger font-mono font-bold"
                   >
                     {LIABILITY_TYPES.map(opt => (
                       <option key={opt} value={opt}>{opt}</option>
@@ -1753,26 +1753,26 @@ export const PortfolioPage: React.FC = () => {
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[#86868b] mb-1">Current Value / Balance (₹) *</label>
+                      <label className="block pf-text-muted mb-1">Current Value / Balance (₹) *</label>
                       <input
                         type="number"
                         step="0.01"
                         required
                         value={accOpeningBal}
                         onChange={(e) => setAccOpeningBal(e.target.value)}
-                        className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                        className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         placeholder="Total value"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[#86868b] mb-1">Amount Deposited / Invested Amount (₹)</label>
+                      <label className="block pf-text-muted mb-1">Amount Deposited / Invested Amount (₹)</label>
                       <input
                         type="number"
                         step="0.01"
                         value={accInvestedVal}
                         onChange={(e) => setAccInvestedVal(e.target.value)}
-                        className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                        className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         placeholder="Total deposits"
                       />
                     </div>
@@ -1780,24 +1780,24 @@ export const PortfolioPage: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[#86868b] mb-1">Interest Rate (%) p.a.</label>
+                      <label className="block pf-text-muted mb-1">Interest Rate (%) p.a.</label>
                       <input
                         type="number"
                         step="0.01"
                         value={accInterestRate}
                         onChange={(e) => setAccInterestRate(e.target.value)}
-                        className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                        className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         placeholder="e.g. 7.5"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[#86868b] mb-1">Deposit / Start Date</label>
+                      <label className="block pf-text-muted mb-1">Deposit / Start Date</label>
                       <input
                         type="date"
                         value={accStartDate}
                         onChange={(e) => setAccStartDate(e.target.value)}
-                        className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                        className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                       />
                     </div>
                   </div>
@@ -1806,26 +1806,26 @@ export const PortfolioPage: React.FC = () => {
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[#86868b] mb-1">Outstanding Amount (₹) *</label>
+                      <label className="block pf-text-muted mb-1">Outstanding Amount (₹) *</label>
                       <input
                         type="number"
                         step="0.01"
                         required
                         value={accOpeningBal}
                         onChange={(e) => setAccOpeningBal(e.target.value)}
-                        className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                        className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         placeholder="Current balance"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[#86868b] mb-1">Principal Amount (Original loan ₹)</label>
+                      <label className="block pf-text-muted mb-1">Principal Amount (Original loan ₹)</label>
                       <input
                         type="number"
                         step="0.01"
                         value={accOriginalAmt}
                         onChange={(e) => setAccOriginalAmt(e.target.value)}
-                        className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                        className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         placeholder="Original principal"
                       />
                     </div>
@@ -1833,59 +1833,59 @@ export const PortfolioPage: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-[#86868b] mb-1">Interest Rate (%) *</label>
+                      <label className="block pf-text-muted mb-1">Interest Rate (%) *</label>
                       <input
                         type="number"
                         step="0.01"
                         value={accInterestRate}
                         onChange={(e) => setAccInterestRate(e.target.value)}
-                        className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                        className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         placeholder="e.g. 8.5"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[#86868b] mb-1">Monthly EMI (₹)</label>
+                      <label className="block pf-text-muted mb-1">Monthly EMI (₹)</label>
                       <input
                         type="number"
                         step="0.01"
                         value={accEmiAmount}
                         onChange={(e) => setAccEmiAmount(e.target.value)}
-                        className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                        className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         placeholder="Monthly EMI"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[#86868b] mb-1">Start Date</label>
+                      <label className="block pf-text-muted mb-1">Start Date</label>
                       <input
                         type="date"
                         value={accStartDate}
                         onChange={(e) => setAccStartDate(e.target.value)}
-                        className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                        className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[#86868b] mb-1">Lender / Bank</label>
+                      <label className="block pf-text-muted mb-1">Lender / Bank</label>
                       <input
                         type="text"
                         value={accLenderBank}
                         onChange={(e) => setAccLenderBank(e.target.value)}
-                        className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white text-xs"
+                        className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text text-xs"
                         placeholder="e.g. SBI, HDFC"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[#86868b] mb-1">Loan Account No.</label>
+                      <label className="block pf-text-muted mb-1">Loan Account No.</label>
                       <input
                         type="text"
                         value={accLoanAccountNo}
                         onChange={(e) => setAccLoanAccountNo(e.target.value)}
-                        className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white text-xs"
+                        className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text text-xs"
                         placeholder="e.g. GL20250101"
                       />
                     </div>
@@ -1893,11 +1893,11 @@ export const PortfolioPage: React.FC = () => {
                 </>
               )}
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/10">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border-subtle">
                 <button
                   type="button"
                   onClick={() => setShowAccountModal(false)}
-                  className="px-4 py-2 rounded-xl bg-white/[0.06] text-white hover:bg-white/[0.1]"
+                  className="px-4 py-2 rounded-xl bg-surface-muted pf-text hover:bg-surface-elevated"
                 >
                   Cancel
                 </button>

@@ -1,0 +1,30 @@
+---
+description: PocketFi v2 responsive UI — follow the implementation contract for mobile/desktop work
+globs:
+  - pocketfi_v2/frontend/**/*
+alwaysApply: false
+---
+
+# PocketFi v2 UI Contract
+
+Before implementing or changing responsive layout, mobile components, navigation, FABs, PremiumGate, or page shells, read:
+
+**`pocketfi_v2/frontend/docs/UI_IMPLEMENTATION_CONTRACT.md`**
+
+## Non-negotiables
+
+- **Desktop = analysis & management.** **Mobile = monitoring & action.** Do not compress desktop into mobile.
+- **One data layer → shared hooks/view models → breakpoint-specific presentation.** No business logic in `Mobile*` components.
+- **Primary breakpoint: `lg` (1024px).** Pattern: `lg:hidden` mobile tree + `hidden lg:block` desktop tree.
+- **CSS for layout tweaks; separate components only for structural IA changes.**
+- **44px minimum touch targets** on interactive controls.
+- **PremiumGate parity** across mobile and desktop for the same feature key.
+- **Respect FAB hierarchy** — do not add floating controls without updating the stack in `index.css`.
+- **Charts on mobile = progressive enhancement** (lists/summaries), not shrunk desktop charts.
+
+## When editing pages
+
+1. Extract shared state to a hook if adding new mobile/desktop branches.
+2. Keep modals single-instance (not duplicated in both trees).
+3. Use `mobileLayout.tsx` primitives (`MobileSection`, `MobileChipBar`, `MobileEmptyState`, `SettingsTabHeader`).
+4. Use semantic tokens: `pf-text`, `pf-text-muted`, `pf-section-label`, `pf-surface-card`.

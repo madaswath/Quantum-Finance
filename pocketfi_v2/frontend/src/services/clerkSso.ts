@@ -26,8 +26,16 @@ type SignUpLike = {
   create?: (params: { transfer: boolean }) => Promise<unknown>
 } | null | undefined
 
-export const getAppOrigin = (): string =>
-  import.meta.env.VITE_APP_URL?.replace(/\/$/, '') || window.location.origin
+/**
+ * App origin for Clerk OAuth redirects.
+ * Prefer the live browser origin so GCP (pocketfi.in) never inherits localhost from build args.
+ */
+export const getAppOrigin = (): string => {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin.replace(/\/$/, '')
+  }
+  return import.meta.env.VITE_APP_URL?.replace(/\/$/, '') || 'http://localhost:3000'
+}
 
 export const getSsoCallbackUrl = (): string => `${getAppOrigin()}/sso-callback`
 

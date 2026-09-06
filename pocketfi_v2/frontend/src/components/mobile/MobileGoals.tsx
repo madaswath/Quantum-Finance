@@ -61,17 +61,17 @@ export const MobileGoals: React.FC<MobileGoalsProps> = ({
   onExpenseChange,
 }) => (
   <div className="mobile-page space-y-4 font-sans">
-    <section className={`${mobileCard()} border-amber-500/30 space-y-3`}>
+    <section className={`${mobileCard()} border-warning-border space-y-3`}>
       <div className="flex items-center gap-2">
-        <Flame className="w-5 h-5 text-amber-300" />
+        <Flame className="w-5 h-5 text-warning" />
         <p className="text-sm font-bold pf-text">FIRE</p>
       </div>
-      <p className="text-2xl font-extrabold font-mono text-amber-300">{formatINR(standardFireNumber)}</p>
+      <p className="text-2xl font-extrabold font-mono text-warning">{formatINR(standardFireNumber)}</p>
       <p className="text-[11px] pf-text-muted">
         Portfolio {formatINR(totalCurrentPortfolio)} · {fireAchievedPct}% of target · {yearsToFIRE}y timeline
       </p>
       <div className="h-2 rounded-full bg-white/10 overflow-hidden">
-        <div className="h-full bg-gradient-to-r from-amber-500 to-emerald-400" style={{ width: `${fireAchievedPct}%` }} />
+        <div className="h-full bg-gradient-to-r from-amber-500 to-success" style={{ width: `${fireAchievedPct}%` }} />
       </div>
       <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
         <label className="space-y-1">
@@ -84,11 +84,11 @@ export const MobileGoals: React.FC<MobileGoalsProps> = ({
         </label>
         <label className="space-y-1">
           <span className={mobileSectionTitle()}>Inflow/mo</span>
-          <input type="number" value={Math.round(fireMonthlyInflow)} onChange={(e) => onInflowChange(parseFloat(e.target.value) || 0)} className="pf-field h-9 text-center text-xs text-emerald-300" />
+          <input type="number" value={Math.round(fireMonthlyInflow)} onChange={(e) => onInflowChange(parseFloat(e.target.value) || 0)} className="pf-field h-9 text-center text-xs text-success" />
         </label>
         <label className="space-y-1">
           <span className={mobileSectionTitle()}>Expense/mo</span>
-          <input type="number" value={Math.round(fireMonthlyExpense)} onChange={(e) => onExpenseChange(parseFloat(e.target.value) || 0)} className="pf-field h-9 text-center text-xs text-rose-300" />
+          <input type="number" value={Math.round(fireMonthlyExpense)} onChange={(e) => onExpenseChange(parseFloat(e.target.value) || 0)} className="pf-field h-9 text-center text-xs text-danger" />
         </label>
       </div>
       <p className="text-[10px] pf-text-muted flex items-center gap-1">
@@ -127,10 +127,10 @@ export const MobileGoals: React.FC<MobileGoalsProps> = ({
                     <p className="text-[10px] pf-text-muted font-mono">Target {g.target_year}</p>
                   </div>
                   <div className="flex gap-1 flex-shrink-0">
-                    <button type="button" onClick={() => onEditGoal(g)} className="p-2 rounded-lg bg-white/[0.06] touch-manipulation min-h-[44px] min-w-[44px]">
+                    <button type="button" onClick={() => onEditGoal(g)} className="p-2 rounded-lg bg-surface-muted touch-manipulation min-h-[44px] min-w-[44px]">
                       <Edit2 className="w-3.5 h-3.5 pf-text-muted" />
                     </button>
-                    <button type="button" onClick={() => onDeleteGoal(g.id)} className="p-2 rounded-lg bg-white/[0.06] touch-manipulation min-h-[44px] min-w-[44px]">
+                    <button type="button" onClick={() => onDeleteGoal(g.id)} className="p-2 rounded-lg bg-surface-muted touch-manipulation min-h-[44px] min-w-[44px]">
                       <Trash2 className="w-3.5 h-3.5 pf-text-muted" />
                     </button>
                   </div>
@@ -145,7 +145,7 @@ export const MobileGoals: React.FC<MobileGoalsProps> = ({
                 </div>
                 <PremiumGate feature="goal_required_sip" layout="inline">
                   {parseFloat(String(g.monthly_sip || 0)) > 0 && (
-                    <p className="text-[10px] text-emerald-400 font-mono">SIP {formatINR(parseFloat(String(g.monthly_sip)))}/mo</p>
+                    <p className="text-[10px] text-success font-mono">SIP {formatINR(parseFloat(String(g.monthly_sip)))}/mo</p>
                   )}
                 </PremiumGate>
               </div>

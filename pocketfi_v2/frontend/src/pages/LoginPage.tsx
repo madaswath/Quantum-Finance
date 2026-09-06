@@ -231,10 +231,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   }
 
   return (
-    <div className="min-h-screen min-h-[100dvh] bg-[#09090b] text-white flex flex-col items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] relative overflow-hidden font-sans">
+    <div className="min-h-screen min-h-[100dvh] bg-[#09090b] pf-text flex flex-col items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] relative overflow-hidden font-sans">
       {/* Background Glow Orbs */}
-      <div className="absolute top-1/4 left-1/3 w-96 h-96 bg-cyanAccent/15 rounded-full blur-[128px] pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/3 w-96 h-96 bg-purple-500/15 rounded-full blur-[128px] pointer-events-none" />
+      <div className="absolute top-1/4 left-1/3 w-96 h-96 bg-brand text-brand-foreground/15 rounded-full blur-[128px] pointer-events-none" />
+      <div className="absolute bottom-1/4 right-1/3 w-96 h-96 bg-ai-muted rounded-full blur-[128px] pointer-events-none" />
 
       {/* Brand Header */}
       <div className="mb-8 z-10">
@@ -242,9 +242,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       </div>
 
       {/* Main Enterprise Login / Signup Card */}
-      <GlassCard elevated className="w-full max-w-md p-8 z-10 border border-white/10 shadow-2xl relative">
+      <GlassCard elevated className="w-full max-w-md p-8 z-10 border border-border-subtle shadow-2xl relative">
         <div className="text-center mb-6">
-          <h2 className="text-xl font-extrabold text-white mb-1">
+          <h2 className="text-xl font-extrabold pf-text mb-1">
             {authMode === 'otp'
               ? otpPurpose === 'reactivate'
                 ? 'Account Reactivation (OTP)'
@@ -259,7 +259,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               ? 'Create Your Account'
               : 'Sign in to PocketFi'}
           </h2>
-          <p className="text-xs text-[#86868b]">
+          <p className="text-xs pf-text-muted">
             {authMode === 'otp'
               ? `Check ${email} for 6-digit code sent from support@pocketfi.in`
               : authMode === 'forgot'
@@ -273,14 +273,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         </div>
 
         {errorMsg && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2 font-mono">
+          <div className="mb-4 p-3 rounded-xl bg-danger-muted border border-danger-border border border-danger-border text-danger text-xs flex items-center gap-2 font-mono">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {infoMsg && (
-          <div className="mb-4 p-3 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2 font-mono">
+          <div className="mb-4 p-3 rounded-xl bg-success-muted border border-success-border text-success text-xs flex items-center gap-2 font-mono">
             <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
             <span>{infoMsg}</span>
           </div>
@@ -305,37 +305,37 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             {otpPurpose === 'reset' && (
               <>
                 <div>
-                  <label className="block text-[#86868b] mb-1 font-mono">New Password *</label>
+                  <label className="block pf-text-muted mb-1 font-mono">New Password *</label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                    <Lock className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
                     <input
                       type="password"
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                      className="w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-[#86868b] mb-1 font-mono">Re-enter Password *</label>
+                  <label className="block pf-text-muted mb-1 font-mono">Re-enter Password *</label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                    <Lock className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
                     <input
                       type="password"
                       required
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                      className="w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                     />
                   </div>
                 </div>
               </>
             )}
             <div>
-              <label className="block text-[#86868b] mb-1 font-mono">6-Digit Verification Code (OTP) *</label>
+              <label className="block pf-text-muted mb-1 font-mono">6-Digit Verification Code (OTP) *</label>
               <div className="relative">
-                <KeyRound className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                <KeyRound className="w-4 h-4 text-brand absolute left-3 top-3" />
                 <input
                   type="text"
                   required
@@ -343,7 +343,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value)}
                   placeholder="e.g. 482910"
-                  className="w-full pl-9 p-3 rounded-xl bg-white/[0.08] border border-cyan-500/40 text-cyan-300 font-mono font-extrabold text-base tracking-widest focus:outline-none text-center"
+                  className="w-full pl-9 p-3 rounded-xl bg-surface-muted border border-brand/40 text-brand font-mono font-extrabold text-base tracking-widest focus:outline-none text-center"
                 />
               </div>
             </div>
@@ -351,7 +351,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <button
               type="submit"
               disabled={loading || otpCode.length < 6}
-              className="w-full py-3 rounded-xl bg-cyanAccent text-[#0f172a] font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 rounded-xl bg-brand text-brand-foreground font-bold text-xs hover:brightness-110 transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{loading ? 'Verifying OTP...' : otpPurpose === 'reset' ? 'Reset Password & Sign In' : 'Verify OTP & Activate Account'}</span>
@@ -360,7 +360,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <button
               type="button"
               onClick={goToLogin}
-              className="w-full text-center text-xs text-[#86868b] hover:text-white mt-2 cursor-pointer"
+              className="w-full text-center text-xs pf-text-muted hover:pf-text mt-2 cursor-pointer"
             >
               ← Back to Sign In
             </button>
@@ -368,75 +368,75 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         ) : authMode === 'forgot' ? (
           <form onSubmit={handleForgotPasswordSubmit} className="space-y-4 text-xs font-sans">
             <div>
-              <label className="block text-[#86868b] mb-1 font-mono">Registered Email Address *</label>
+              <label className="block pf-text-muted mb-1 font-mono">Registered Email Address *</label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                <Mail className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                  className="w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                 />
               </div>
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl bg-cyanAccent text-[#0f172a] font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 rounded-xl bg-brand text-brand-foreground font-bold text-xs hover:brightness-110 transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
             >
               <KeyRound className="w-4 h-4" />
               <span>{loading ? 'Sending OTP...' : 'Send Password Reset OTP'}</span>
             </button>
-            <button type="button" onClick={goToLogin} className="w-full text-center text-xs text-[#86868b] hover:text-white mt-2 cursor-pointer">
+            <button type="button" onClick={goToLogin} className="w-full text-center text-xs pf-text-muted hover:pf-text mt-2 cursor-pointer">
               ← Back to Sign In
             </button>
           </form>
         ) : authMode === 'reset' ? (
           <form onSubmit={handleResetPasswordSubmit} className="space-y-4 text-xs font-sans">
             <div>
-              <label className="block text-[#86868b] mb-1 font-mono">6-Digit Reset OTP *</label>
+              <label className="block pf-text-muted mb-1 font-mono">6-Digit Reset OTP *</label>
               <div className="relative">
-                <KeyRound className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                <KeyRound className="w-4 h-4 text-brand absolute left-3 top-3" />
                 <input
                   type="text"
                   required
                   maxLength={6}
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value)}
-                  className="w-full pl-9 p-3 rounded-xl bg-white/[0.08] border border-cyan-500/40 text-cyan-300 font-mono font-extrabold text-base tracking-widest text-center"
+                  className="w-full pl-9 p-3 rounded-xl bg-surface-muted border border-brand/40 text-brand font-mono font-extrabold text-base tracking-widest text-center"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-[#86868b] mb-1 font-mono">New Password *</label>
+              <label className="block pf-text-muted mb-1 font-mono">New Password *</label>
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
               />
             </div>
             <div>
-              <label className="block text-[#86868b] mb-1 font-mono">Re-enter Password *</label>
+              <label className="block pf-text-muted mb-1 font-mono">Re-enter Password *</label>
               <input
                 type="password"
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl bg-cyanAccent text-[#0f172a] font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg cursor-pointer"
+              className="w-full py-3 rounded-xl bg-brand text-brand-foreground font-bold text-xs hover:brightness-110 transition-all shadow-lg cursor-pointer"
             >
               {loading ? 'Resetting...' : 'Reset Password & Sign In'}
             </button>
-            <button type="button" onClick={goToLogin} className="w-full text-center text-xs text-[#86868b] hover:text-white mt-2 cursor-pointer">
+            <button type="button" onClick={goToLogin} className="w-full text-center text-xs pf-text-muted hover:pf-text mt-2 cursor-pointer">
               ← Back to Sign In
             </button>
           </form>
@@ -444,61 +444,61 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           /* VIEW 2: SIGN UP FORM WITH RE-ENTER PASSWORD */
           <form onSubmit={handleSignupSubmit} className="space-y-3.5 text-xs font-sans">
             <div>
-              <label className="block text-[#86868b] mb-1 font-mono">Username *</label>
+              <label className="block pf-text-muted mb-1 font-mono">Username *</label>
               <div className="relative">
-                <User className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                <User className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
                 <input
                   type="text"
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="e.g. Aswath"
-                  className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent"
+                  className="w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text placeholder:pf-text-muted focus:outline-none focus:border-brand"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[#86868b] mb-1 font-mono">Email Address *</label>
+              <label className="block pf-text-muted mb-1 font-mono">Email Address *</label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                <Mail className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="aswath@pocketfi.in"
-                  className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent font-mono"
+                  className="w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text placeholder:pf-text-muted focus:outline-none focus:border-brand font-mono"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[#86868b] mb-1 font-mono">New Password *</label>
+              <label className="block pf-text-muted mb-1 font-mono">New Password *</label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                <Lock className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
                 <input
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent font-mono"
+                  className="w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text placeholder:pf-text-muted focus:outline-none focus:border-brand font-mono"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[#86868b] mb-1 font-mono">Re-enter Password *</label>
+              <label className="block pf-text-muted mb-1 font-mono">Re-enter Password *</label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                <Lock className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
                 <input
                   type="password"
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent font-mono"
+                  className="w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text placeholder:pf-text-muted focus:outline-none focus:border-brand font-mono"
                 />
               </div>
             </div>
@@ -506,7 +506,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl bg-cyanAccent text-[#0f172a] font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg flex items-center justify-center gap-2 mt-2 cursor-pointer"
+              className="w-full py-3 rounded-xl bg-brand text-brand-foreground font-bold text-xs hover:brightness-110 transition-all shadow-lg flex items-center justify-center gap-2 mt-2 cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
               <span>{loading ? 'Sending OTP...' : 'Send OTP Verification Email'}</span>
@@ -516,31 +516,31 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           /* VIEW 3: ENTERPRISE SIGN IN FORM */
           <form onSubmit={handleSignInSubmit} className="space-y-4 text-xs font-sans">
             <div>
-              <label className="block text-[#86868b] mb-1 font-mono">Username or Email Address *</label>
+              <label className="block pf-text-muted mb-1 font-mono">Username or Email Address *</label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                <Mail className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
                 <input
                   type="text"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="aswath@pocketfi.in"
-                  className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent font-mono"
+                  className="w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text placeholder:pf-text-muted focus:outline-none focus:border-brand font-mono"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[#86868b] mb-1 font-mono">Password *</label>
+              <label className="block pf-text-muted mb-1 font-mono">Password *</label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                <Lock className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
                 <input
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent font-mono"
+                  className="w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text placeholder:pf-text-muted focus:outline-none focus:border-brand font-mono"
                 />
               </div>
               <div className="flex justify-end mt-2">
@@ -551,7 +551,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     setErrorMsg('')
                     setInfoMsg('')
                   }}
-                  className="text-[10px] text-cyan-400 hover:text-cyan-300 underline underline-offset-2 cursor-pointer"
+                  className="text-[10px] text-brand hover:text-brand underline underline-offset-2 cursor-pointer"
                 >
                   Forgot password?
                 </button>
@@ -561,7 +561,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl bg-cyanAccent text-[#0f172a] font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg flex items-center justify-center gap-2 mt-2 cursor-pointer"
+              className="w-full py-3 rounded-xl bg-brand text-brand-foreground font-bold text-xs hover:brightness-110 transition-all shadow-lg flex items-center justify-center gap-2 mt-2 cursor-pointer"
             >
               <LogIn className="w-4 h-4" />
               <span>{loading ? 'Authenticating...' : 'Sign In'}</span>
@@ -569,7 +569,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </form>
         )}
 
-        <div className="flex items-center justify-center text-xs text-[#86868b] border-t border-white/[0.08] pt-4 mt-6">
+        <div className="flex items-center justify-center text-xs pf-text-muted border-t border-border-subtle pt-4 mt-6">
           {!['otp', 'forgot', 'reset'].includes(authMode) && (
           <button
             onClick={() => {
@@ -581,7 +581,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 setInfoMsg('')
               }
             }}
-            className="hover:text-white transition-colors underline underline-offset-4 cursor-pointer"
+            className="hover:pf-text transition-colors underline underline-offset-4 cursor-pointer"
           >
             {authMode === 'signup' ? 'Already have an account? Sign In' : "Don't have an account? Sign Up"}
           </button>
@@ -589,8 +589,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         </div>
       </GlassCard>
 
-      <div className="mt-8 flex items-center gap-2 text-xs text-[#86868b] z-10 font-mono">
-        <ShieldCheck className="w-4 h-4 text-emerald-400" />
+      <div className="mt-8 flex items-center gap-2 text-xs pf-text-muted z-10 font-mono">
+        <ShieldCheck className="w-4 h-4 text-success" />
         <span>End-to-End Encrypted Session · Support: support@pocketfi.in</span>
       </div>
     </div>

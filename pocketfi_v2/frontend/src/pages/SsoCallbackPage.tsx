@@ -95,9 +95,9 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
   ])
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-white flex flex-col items-center justify-center gap-4 font-sans">
+    <div className="min-h-screen bg-[#09090b] pf-text flex flex-col items-center justify-center gap-4 font-sans">
       <PocketFiLogo size="lg" />
-      <p className="text-sm text-[#86868b]">{statusMessage}</p>
+      <p className="text-sm pf-text-muted">{statusMessage}</p>
     </div>
   )
 }

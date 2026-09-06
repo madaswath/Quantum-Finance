@@ -257,92 +257,92 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
 
       <div className="hidden lg:block space-y-6 font-sans">
       {/* STANDARD FIRE TARGET & RETIREMENT AGE WORKSPACE */}
-      <GlassCard elevated className="border-amber-500/30 bg-amber-500/5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-white/10 pb-4">
+      <GlassCard elevated className="border-warning-border bg-warning-muted">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-border-subtle pb-4">
           <div className="flex items-center gap-3">
-            <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-300 border border-amber-500/30">
+            <div className="p-3 rounded-2xl bg-warning-muted border border-warning-border text-warning border border-warning-border">
               <Flame className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Standard FIRE Target & Timeline Calculator</h3>
-              <p className="text-xs text-[#86868b]">Powered by PocketFi master planner · readiness {readinessScore}%</p>
+              <h3 className="text-base font-bold pf-text">Standard FIRE Target & Timeline Calculator</h3>
+              <p className="text-xs pf-text-muted">Powered by PocketFi master planner · readiness {readinessScore}%</p>
             </div>
           </div>
 
           <div className="flex flex-col gap-3 font-mono text-xs">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <label className="space-y-1">
-                <span className="text-[10px] text-[#86868b] uppercase font-bold">Your age</span>
+                <span className="text-[10px] pf-text-muted uppercase font-bold">Your age</span>
                 <input
                   type="number"
                   min={18}
                   max={100}
                   value={currentAge}
                   onChange={(e) => setCurrentAge(parseInt(e.target.value, 10) || 30)}
-                  className="w-full p-2 rounded-xl bg-black/40 text-white font-bold text-center border border-white/10"
+                  className="w-full p-2 rounded-xl bg-surface-muted pf-text font-bold text-center border border-border-subtle"
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[10px] text-[#86868b] uppercase font-bold">Monthly inflow (settings)</span>
+                <span className="text-[10px] pf-text-muted uppercase font-bold">Monthly inflow (settings)</span>
                 <input
                   type="number"
                   min={0}
                   value={Math.round(fireMonthlyInflow)}
                   onChange={(e) => setFireMonthlyInflow(parseFloat(e.target.value) || 0)}
-                  className="w-full p-2 rounded-xl bg-black/40 text-emerald-300 font-bold text-center border border-emerald-500/30"
+                  className="w-full p-2 rounded-xl bg-surface-muted text-success font-bold text-center border border-success-border"
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[10px] text-[#86868b] uppercase font-bold">Monthly expense</span>
+                <span className="text-[10px] pf-text-muted uppercase font-bold">Monthly expense</span>
                 <input
                   type="number"
                   min={0}
                   value={Math.round(fireMonthlyExpense)}
                   onChange={(e) => setFireMonthlyExpense(parseFloat(e.target.value) || 0)}
-                  className="w-full p-2 rounded-xl bg-black/40 text-rose-300 font-bold text-center border border-rose-500/30"
+                  className="w-full p-2 rounded-xl bg-surface-muted text-danger font-bold text-center border border-danger-border"
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[10px] text-[#86868b] uppercase font-bold">Retire at age</span>
+                <span className="text-[10px] pf-text-muted uppercase font-bold">Retire at age</span>
                 <input
                   type="number"
                   min={currentAge + 1}
                   max={100}
                   value={targetRetireAge}
                   onChange={(e) => setTargetRetireAge(parseInt(e.target.value, 10) || 50)}
-                  className="w-full p-2 rounded-xl bg-black/40 text-amber-300 font-bold text-center border border-amber-500/30"
+                  className="w-full p-2 rounded-xl bg-surface-muted text-warning font-bold text-center border border-warning-border"
                 />
               </label>
             </div>
-            <p className="text-[10px] text-[#86868b]">
+            <p className="text-[10px] pf-text-muted">
               Need/want expense: ₹{floatFormat(fireMonthlyExpense)}/mo · 20% invest surplus: ₹{floatFormat(monthlyInvestSurplus)}/mo · {yearsUntilRetirement} years to retirement
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-mono">
-          <div className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-2">
-            <p className="text-[10px] text-[#86868b] uppercase font-bold">Standard FIRE Target Corpus (25x)</p>
-            <p className="text-2xl font-extrabold text-amber-300">₹{floatFormat(standardFireNumber)}</p>
-            <p className="text-[11px] text-[#86868b] font-sans">
+          <div className="p-4 rounded-2xl bg-surface-muted border border-border-subtle space-y-2">
+            <p className="text-[10px] pf-text-muted uppercase font-bold">Standard FIRE Target Corpus (25x)</p>
+            <p className="text-2xl font-extrabold text-warning">₹{floatFormat(standardFireNumber)}</p>
+            <p className="text-[11px] pf-text-muted font-sans">
               Based on ₹{floatFormat(fireMonthlyExpense)}/mo expenses today → ₹{floatFormat(futureAnnualExpensesAtRetire / 12)}/mo at age {targetRetireAge}
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-2">
-            <p className="text-[10px] text-[#86868b] uppercase font-bold">Current Portfolio Assets</p>
-            <p className="text-2xl font-extrabold text-emerald-400">₹{floatFormat(totalCurrentPortfolio)}</p>
-            <p className="text-[11px] text-[#86868b] font-sans">
+          <div className="p-4 rounded-2xl bg-surface-muted border border-border-subtle space-y-2">
+            <p className="text-[10px] pf-text-muted uppercase font-bold">Current Portfolio Assets</p>
+            <p className="text-2xl font-extrabold text-success">₹{floatFormat(totalCurrentPortfolio)}</p>
+            <p className="text-[11px] pf-text-muted font-sans">
               {fireAchievedPct}% of Target FIRE Corpus achieved
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-black/40 border border-amber-500/40 space-y-2">
-            <p className="text-[10px] text-amber-300 uppercase font-bold flex items-center gap-1">
+          <div className="p-4 rounded-2xl bg-surface-muted border border-warning-border space-y-2">
+            <p className="text-[10px] text-warning uppercase font-bold flex items-center gap-1">
               <Clock className="w-3.5 h-3.5" /> Timeline to FIRE
             </p>
-            <p className="text-2xl font-extrabold text-white">{yearsToFIRE} Years</p>
-            <p className="text-[11px] text-[#86868b] font-sans">
+            <p className="text-2xl font-extrabold pf-text">{yearsToFIRE} Years</p>
+            <p className="text-[11px] pf-text-muted font-sans">
               Investing ₹{floatFormat(netMonthlySurplus)}/mo surplus @ {expectedReturnRate}% return
             </p>
           </div>
@@ -352,9 +352,9 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
         <div className="mt-6 space-y-2 font-mono text-xs">
           <div className="flex justify-between text-slate-300">
             <span>FIRE Progress (Current Assets vs. Target Corpus):</span>
-            <span className="font-bold text-amber-300">{fireAchievedPct}% Achieved</span>
+            <span className="font-bold text-warning">{fireAchievedPct}% Achieved</span>
           </div>
-          <div className="w-full bg-white/10 h-3 rounded-full overflow-hidden p-0.5 border border-white/10">
+          <div className="w-full bg-white/10 h-3 rounded-full overflow-hidden p-0.5 border border-border-subtle">
             <div
               className="h-full bg-gradient-to-r from-amber-500 via-emerald-400 to-cyan-400 rounded-full transition-all duration-500"
               style={{ width: `${fireAchievedPct}%` }}
@@ -382,18 +382,18 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
             type="button"
             onClick={() => setInvestmentAllocExpanded((prev) => !prev)}
             className={`flex w-full flex-col gap-2 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${
-              investmentAllocExpanded ? 'border-b border-white/10 pb-3' : ''
+              investmentAllocExpanded ? 'border-b border-border-subtle pb-3' : ''
             }`}
           >
             <div className="flex min-w-0 items-start gap-2">
               {investmentAllocExpanded ? (
-                <ChevronDown className="mt-0.5 h-4 w-4 flex-shrink-0 text-purple-300" />
+                <ChevronDown className="mt-0.5 h-4 w-4 flex-shrink-0 text-ai" />
               ) : (
-                <ChevronRight className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#86868b]" />
+                <ChevronRight className="mt-0.5 h-4 w-4 flex-shrink-0 pf-text-muted" />
               )}
               <div className="min-w-0">
                 <h3 className="text-sm lg:text-base font-bold pf-text flex items-center gap-2">
-                  <PieChart className="w-4 h-4 lg:w-5 lg:h-5 text-purple-400 flex-shrink-0" />
+                  <PieChart className="w-4 h-4 lg:w-5 lg:h-5 text-ai flex-shrink-0" />
                   <span className="lg:hidden">Invest Allocations</span>
                   <span className="hidden lg:inline">Investment Category Allocations (Already Committed vs Suggested)</span>
                 </h3>
@@ -405,7 +405,7 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
                 </p>
               </div>
             </div>
-            <span className="self-start flex-shrink-0 px-2 py-0.5 lg:px-3 lg:py-1 rounded-full text-[10px] lg:text-xs font-mono font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30 sm:self-center">
+            <span className="self-start flex-shrink-0 px-2 py-0.5 lg:px-3 lg:py-1 rounded-full text-[10px] lg:text-xs font-mono font-bold bg-ai-muted border border-ai-border text-ai border border-ai-border sm:self-center">
               <span className="lg:hidden">20% · ₹{floatFormat(monthlyInvestSurplus)}</span>
               <span className="hidden lg:inline">20% Invest: ₹{floatFormat(monthlyInvestSurplus)}</span>
             </span>
@@ -419,9 +419,9 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
               const allocPct = Math.min(100, Math.round((item.doneAmount / Math.max(1, item.suggestedAmount)) * 100))
 
               return (
-                <div key={item.type} className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
+                <div key={item.type} className="p-4 rounded-2xl bg-surface-muted border border-border-subtle space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-white font-sans font-bold text-sm">{item.type}</span>
+                    <span className="pf-text font-sans font-bold text-sm">{item.type}</span>
                     <span className={`px-2 py-0.5 rounded text-[10px] ${item.bg} ${item.color} font-bold border ${item.border}`}>
                       {item.sharePct}% Target
                     </span>
@@ -429,7 +429,7 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
 
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     <div>
-                      <span className="text-[#86868b] text-[10px] block uppercase">
+                      <span className="pf-text-muted text-[10px] block uppercase">
                         <span className="lg:hidden">Target</span>
                         <span className="hidden lg:inline">Suggested Target</span>
                       </span>
@@ -437,30 +437,30 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
                     </div>
 
                     <div>
-                      <span className="text-[#86868b] text-[10px] block uppercase">
+                      <span className="pf-text-muted text-[10px] block uppercase">
                         <span className="lg:hidden">Set</span>
                         <span className="hidden lg:inline">Already Allocated</span>
                       </span>
-                      <span className="font-bold text-emerald-400">₹{floatFormat(item.doneAmount)}/mo</span>
+                      <span className="font-bold text-success">₹{floatFormat(item.doneAmount)}/mo</span>
                     </div>
 
                     <div>
-                      <span className="text-[#86868b] text-[10px] block uppercase">
+                      <span className="pf-text-muted text-[10px] block uppercase">
                         <span className="lg:hidden">Gap</span>
                         <span className="hidden lg:inline">Remaining Gap</span>
                       </span>
-                      <span className="font-bold text-amber-300">₹{floatFormat(gap)}/mo</span>
+                      <span className="font-bold text-warning">₹{floatFormat(gap)}/mo</span>
                     </div>
                   </div>
 
                   <div className="space-y-1">
-                    <div className="flex justify-between text-[10px] text-[#86868b]">
+                    <div className="flex justify-between text-[10px] pf-text-muted">
                       <span>Allocation Progress:</span>
-                      <span className="text-white font-bold">{allocPct}% Allocated</span>
+                      <span className="pf-text font-bold">{allocPct}% Allocated</span>
                     </div>
                     <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
                       <div
-                        className={`h-full transition-all duration-300 ${allocPct >= 100 ? 'bg-emerald-400' : 'bg-cyanAccent'}`}
+                        className={`h-full transition-all duration-300 ${allocPct >= 100 ? 'bg-emerald-400' : 'bg-brand text-brand-foreground'}`}
                         style={{ width: `${allocPct}%` }}
                       />
                     </div>
@@ -476,10 +476,10 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
       <div className="hidden lg:block space-y-6 font-sans">
       {/* FINANCIAL GOALS LIST GRID */}
       <GlassCard>
-        <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
+        <div className="flex items-center justify-between mb-4 border-b border-border-subtle pb-3">
           <div>
-            <h3 className="text-base font-bold text-white">Your Financial Goals</h3>
-            <p className="text-xs text-[#86868b]">
+            <h3 className="text-base font-bold pf-text">Your Financial Goals</h3>
+            <p className="text-xs pf-text-muted">
               Track current progress & inflated future targets. Required monthly SIPs are a Wealth feature.
             </p>
           </div>
@@ -489,7 +489,7 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
           ) : (
             <button
               onClick={handleOpenAddModal}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyanAccent text-black font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-brand text-brand-foreground text-black font-bold text-xs hover:brightness-110 transition-all shadow-lg"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Goal</span>
@@ -498,7 +498,7 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
         </div>
 
         {goals.length === 0 ? (
-          <div className="py-8 text-center text-[#86868b] font-mono text-xs">
+          <div className="py-8 text-center pf-text-muted font-mono text-xs">
             No goals created yet. Click "+ Add Goal" above to create your first goal.
           </div>
         ) : (
@@ -514,11 +514,11 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
               const achievedPct = Math.min(100, Math.round((currentVal / Math.max(1, futureTarget)) * 100))
 
               return (
-                <div key={g.id} className="p-5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-4">
+                <div key={g.id} className="p-5 rounded-2xl bg-surface-muted border border-border-subtle space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <h4 className="text-base font-bold text-white">{g.title}</h4>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-cyan-500/20 text-cyan-300">
+                      <h4 className="text-base font-bold pf-text">{g.title}</h4>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-brand-muted border border-brand-border text-brand">
                         Target {g.target_year}
                       </span>
                     </div>
@@ -526,14 +526,14 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleOpenEditModal(g)}
-                        className="p-1.5 rounded-lg bg-white/[0.06] text-[#86868b] hover:text-white transition-colors"
+                        className="p-1.5 rounded-lg bg-surface-muted pf-text-muted hover:pf-text transition-colors"
                         title="Edit Goal"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => handleDeleteGoal(g.id)}
-                        className="p-1.5 rounded-lg bg-white/[0.06] text-[#86868b] hover:text-rose-400 transition-colors"
+                        className="p-1.5 rounded-lg bg-surface-muted pf-text-muted hover:text-danger transition-colors"
                         title="Delete Goal"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -543,21 +543,21 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
 
                   <div className="space-y-2 font-mono text-xs">
                     <div className="flex justify-between">
-                      <span className="text-[#86868b]">Target (Today's Cost):</span>
-                      <span className="text-white">₹{floatFormat(targetVal)}</span>
+                      <span className="pf-text-muted">Target (Today's Cost):</span>
+                      <span className="pf-text">₹{floatFormat(targetVal)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[#86868b]">Inflated Target ({inflRate}% Inflation):</span>
-                      <span className="text-cyanAccent font-bold">₹{floatFormat(futureTarget)}</span>
+                      <span className="pf-text-muted">Inflated Target ({inflRate}% Inflation):</span>
+                      <span className="text-brand font-bold">₹{floatFormat(futureTarget)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[#86868b]">Current Accumulated:</span>
+                      <span className="pf-text-muted">Current Accumulated:</span>
                       <span className="text-slate-200">₹{floatFormat(currentVal)}</span>
                     </div>
                     <PremiumGate feature="goal_required_sip" layout="inline">
                       <div className="flex justify-between items-center w-full">
-                        <span className="text-[#86868b]">Required Monthly SIP:</span>
-                        <span className="text-emerald-400 font-bold">₹{floatFormat(reqSip)} / mo</span>
+                        <span className="pf-text-muted">Required Monthly SIP:</span>
+                        <span className="text-success font-bold">₹{floatFormat(reqSip)} / mo</span>
                       </div>
                     </PremiumGate>
                   </div>
@@ -565,11 +565,11 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
                   <div className="space-y-1 font-mono text-xs">
                     <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
                       <div
-                        className="bg-gradient-to-r from-cyanAccent to-emerald-400 h-full transition-all duration-500"
+                        className="bg-gradient-to-r from-brand to-success h-full transition-all duration-500"
                         style={{ width: `${achievedPct}%` }}
                       />
                     </div>
-                    <p className="text-[10px] text-[#86868b] text-right">{achievedPct}% Achieved</p>
+                    <p className="text-[10px] pf-text-muted text-right">{achievedPct}% Achieved</p>
                   </div>
                 </div>
               )
@@ -582,30 +582,30 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
       {/* Add / Edit Goal Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
-          <GlassCard elevated className="w-full max-w-md p-6 border border-white/20">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
-              <h3 className="text-base font-bold text-white">
+          <GlassCard elevated className="w-full max-w-md p-6 border border-border">
+            <div className="flex items-center justify-between border-b border-border-subtle pb-3 mb-4">
+              <h3 className="text-base font-bold pf-text">
                 {editingId ? 'Modify Goal Details' : 'Create New Financial Goal'}
               </h3>
-              <button onClick={() => setShowModal(false)} className="text-[#86868b] hover:text-white">✕</button>
+              <button onClick={() => setShowModal(false)} className="pf-text-muted hover:pf-text">✕</button>
             </div>
 
             <form onSubmit={handleSaveGoal} className="space-y-4 text-xs font-sans">
               <div>
-                <label className="block text-[#86868b] mb-1">Goal Title *</label>
+                <label className="block pf-text-muted mb-1">Goal Title *</label>
                 <input
                   type="text"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Retirement Corpus, Child Higher Education"
-                  className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white"
+                  className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[#86868b] mb-1">Target Amount (Today's Cost ₹) *</label>
+                  <label className="block pf-text-muted mb-1">Target Amount (Today's Cost ₹) *</label>
                   <input
                     type="number"
                     step="0.01"
@@ -613,72 +613,72 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
                     value={targetAmount}
                     onChange={(e) => setTargetAmount(e.target.value)}
                     placeholder="10000000"
-                    className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                    className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[#86868b] mb-1">Current Saved Amount (₹)</label>
+                  <label className="block pf-text-muted mb-1">Current Saved Amount (₹)</label>
                   <input
                     type="number"
                     step="0.01"
                     value={currentAmount}
                     onChange={(e) => setCurrentAmount(e.target.value)}
                     placeholder="0"
-                    className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                    className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[#86868b] mb-1">Target Year *</label>
+                  <label className="block pf-text-muted mb-1">Target Year *</label>
                   <input
                     type="number"
                     required
                     value={targetYear}
                     onChange={(e) => setTargetYear(e.target.value)}
                     placeholder="2038"
-                    className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                    className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[#86868b] mb-1">Expected Inflation Rate (%)</label>
+                  <label className="block pf-text-muted mb-1">Expected Inflation Rate (%)</label>
                   <input
                     type="number"
                     step="0.1"
                     value={inflationRate}
                     onChange={(e) => setInflationRate(e.target.value)}
                     placeholder="6.0"
-                    className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                    className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[#86868b] mb-1">Monthly SIP Contribution (₹)</label>
+                <label className="block pf-text-muted mb-1">Monthly SIP Contribution (₹)</label>
                 <input
                   type="number"
                   step="0.01"
                   value={monthlySip}
                   onChange={(e) => setMonthlySip(e.target.value)}
                   placeholder="25000"
-                  className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                  className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/10">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border-subtle">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl bg-white/[0.06] text-white hover:bg-white/[0.1]"
+                  className="px-4 py-2 rounded-xl bg-surface-muted pf-text hover:bg-surface-elevated"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-cyanAccent text-[#0f172a] font-bold hover:bg-cyan-300 shadow-lg"
+                  className="px-4 py-2 rounded-xl bg-brand text-brand-foreground font-bold hover:brightness-110 shadow-lg"
                 >
                   Save Goal
                 </button>

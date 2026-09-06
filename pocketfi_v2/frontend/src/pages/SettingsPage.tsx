@@ -61,15 +61,15 @@ const LABEL_CLASS = PF_LABEL
 const navButtonClass = (active: boolean) =>
   `w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all text-left ${
     active
-      ? 'bg-cyanAccent text-black shadow-md shadow-cyanAccent/20'
-      : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+      ? 'bg-brand text-brand-foreground text-black shadow-md shadow-brand/20'
+      : 'text-slate-300 hover:text-white hover:bg-surface-muted'
   }`
 
 const wealthSubTabClass = (active: boolean) =>
   `px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
     active
       ? 'bg-primary text-primary-foreground shadow-sm'
-      : 'text-[#86868b] hover:text-white hover:bg-white/[0.05] border border-transparent'
+      : 'pf-text-muted hover:pf-text hover:bg-surface-muted border border-transparent'
   }`
 
 const defaultDueDate = () => {
@@ -90,10 +90,10 @@ type BillingPlan = {
 const UPGRADE_PLAN_IDS = ['wealth_monthly', 'wealth_quarterly', 'wealth_annual', 'founder_annual'] as const
 
 const PLAN_BUTTON_STYLES: Record<string, string> = {
-  wealth_monthly: 'border-white/10 hover:border-white/20 hover:bg-white/[0.03]',
-  wealth_quarterly: 'border-white/10 hover:border-white/20 hover:bg-white/[0.03]',
+  wealth_monthly: 'border-border-subtle hover:border-border hover:bg-surface-muted',
+  wealth_quarterly: 'border-border-subtle hover:border-border hover:bg-surface-muted',
   wealth_annual: 'border-primary/30 hover:border-primary/50 hover:bg-primary/[0.04]',
-  founder_annual: 'border-amber-500/25 hover:border-amber-500/40 hover:bg-amber-500/[0.04]',
+  founder_annual: 'border-warning-border hover:border-warning-border hover:bg-warning-muted',
 }
 
 const formatPlanPrice = (price: number, cycle: string | null) => {
@@ -122,12 +122,12 @@ const formatShortDate = (iso: string | null | undefined) => {
 
 const currentPlanPresentation = (tier: string, founderMember?: boolean) => {
   if (founderMember) {
-    return { label: 'Founding Member', chip: 'border-amber-500/35 text-amber-600 dark:text-amber-300 bg-amber-500/[0.06]' }
+    return { label: 'Founding Member', chip: 'border-warning-border text-amber-600 dark:text-warning bg-warning-muted' }
   }
   if (tier === 'wealth') {
     return { label: 'PocketFi Wealth', chip: 'border-primary/35 text-primary bg-primary/[0.06]' }
   }
-  return { label: 'Free', chip: 'border-white/15 text-slate-500 dark:text-slate-400 bg-white/[0.03]' }
+  return { label: 'Free', chip: 'border-border-subtle text-slate-500 dark:text-slate-400 bg-surface-muted' }
 }
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
@@ -812,7 +812,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           onClick={() =>
             setTaxEdit({ scope: 'add-main', categoryType, mainKey: '', draft: '' })
           }
-          className="text-[10px] px-2 py-1 rounded-lg bg-cyanAccent/20 text-cyan-300 font-bold flex items-center gap-1"
+          className="text-[10px] px-2 py-1 rounded-lg bg-brand text-brand-foreground/20 text-brand font-bold flex items-center gap-1"
         >
           <Plus className="w-3 h-3" /> Main
         </button>
@@ -826,7 +826,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             taxEdit?.scope === 'main' && taxEdit.categoryType === categoryType && taxEdit.mainKey === mainKey
 
           return (
-            <div key={mainKey} className="p-2 rounded-lg bg-white/[0.03] border border-white/5">
+            <div key={mainKey} className="p-2 rounded-lg bg-surface-muted border border-border-subtle">
               <div className="flex items-center justify-between gap-2">
                 {isEditingMain ? (
                   <input
@@ -835,13 +835,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     className={`${FIELD_CLASS} text-sm`}
                   />
                 ) : (
-                  <p className="font-bold text-white text-sm">{effectiveLabel}</p>
+                  <p className="font-bold pf-text text-sm">{effectiveLabel}</p>
                 )}
                 <div className="flex items-center gap-1">
                   {isEditingMain ? (
                     <>
-                      <button type="button" onClick={() => setTaxEdit(null)} className="p-1 text-[#86868b]"><X className="w-3.5 h-3.5" /></button>
-                      <button type="button" onClick={handleSaveTaxonomyEdit} className="p-1 text-cyan-300"><CheckCircle2 className="w-3.5 h-3.5" /></button>
+                      <button type="button" onClick={() => setTaxEdit(null)} className="p-1 pf-text-muted"><X className="w-3.5 h-3.5" /></button>
+                      <button type="button" onClick={handleSaveTaxonomyEdit} className="p-1 text-brand"><CheckCircle2 className="w-3.5 h-3.5" /></button>
                     </>
                   ) : (
                     <>
@@ -856,7 +856,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                             overrideId: mainRenameOverride?.id,
                           })
                         }
-                        className="p-1 text-cyan-300"
+                        className="p-1 text-brand"
                         title="Rename main category"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -864,7 +864,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       <button
                         type="button"
                         onClick={() => handleHideTaxonomyMain(categoryType, mainKey, effectiveLabel)}
-                        className="p-1 text-rose-400"
+                        className="p-1 text-danger"
                         title="Hide main category"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -874,7 +874,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                         onClick={() =>
                           setTaxEdit({ scope: 'add-sub', categoryType, mainKey, draft: '' })
                         }
-                        className="p-1 text-emerald-300"
+                        className="p-1 text-success"
                         title="Add subcategory"
                       >
                         <Plus className="w-3.5 h-3.5" />
@@ -892,7 +892,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     placeholder="New subcategory name"
                     className={`${FIELD_CLASS} text-xs`}
                   />
-                  <button type="button" onClick={handleSaveTaxonomyEdit} className="px-2 py-1 rounded bg-cyanAccent text-black text-xs font-bold">Add</button>
+                  <button type="button" onClick={handleSaveTaxonomyEdit} className="px-2 py-1 rounded bg-brand text-brand-foreground text-black text-xs font-bold">Add</button>
                 </div>
               )}
 
@@ -919,17 +919,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       return (
                         <span
                           key={originalSub}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[#86868b]"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-muted border border-border-subtle pf-text-muted"
                         >
                           {isEditingSub ? (
                             <>
                               <input
                                 value={taxEdit.draft}
                                 onChange={(e) => setTaxEdit({ ...taxEdit, draft: e.target.value })}
-                                className="bg-transparent border-b border-white/20 text-white text-[10px] w-24"
+                                className="bg-transparent border-b border-border pf-text text-[10px] w-24"
                               />
                               <button type="button" onClick={() => setTaxEdit(null)}><X className="w-3 h-3" /></button>
-                              <button type="button" onClick={handleSaveTaxonomyEdit}><CheckCircle2 className="w-3 h-3 text-cyan-300" /></button>
+                              <button type="button" onClick={handleSaveTaxonomyEdit}><CheckCircle2 className="w-3 h-3 text-brand" /></button>
                             </>
                           ) : (
                             <>
@@ -946,14 +946,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                                     overrideId: subRenameOverride?.id,
                                   })
                                 }
-                                className="text-cyan-300"
+                                className="text-brand"
                               >
                                 <Edit2 className="w-3 h-3" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleHideTaxonomySub(categoryType, mainKey, originalSub)}
-                                className="text-rose-400"
+                                className="text-danger"
                               >
                                 <Trash2 className="w-3 h-3" />
                               </button>
@@ -973,10 +973,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       .map((o) => (
                         <span
                           key={o.id}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-success-muted border border-success-border text-success"
                         >
                           {o.subcategory}
-                          <button type="button" onClick={() => handleRestoreTaxonomyOverride(o.id)} className="text-rose-300">
+                          <button type="button" onClick={() => handleRestoreTaxonomyOverride(o.id)} className="text-danger">
                             <Trash2 className="w-3 h-3" />
                           </button>
                         </span>
@@ -991,14 +991,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         {merged
           .filter((cat) => cat.isCustomMain)
           .map((cat) => (
-            <div key={cat.key} className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+            <div key={cat.key} className="p-2 rounded-lg bg-success-muted border border-success-border">
               <div className="flex items-center justify-between">
-                <p className="font-bold text-emerald-300 text-sm">{cat.label}</p>
+                <p className="font-bold text-success text-sm">{cat.label}</p>
                 {cat.overrideIds[0] && (
                   <button
                     type="button"
                     onClick={() => handleRestoreTaxonomyOverride(cat.overrideIds[0])}
-                    className="p-1 text-rose-400"
+                    className="p-1 text-danger"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -1008,15 +1008,15 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           ))}
 
         {taxEdit?.scope === 'add-main' && taxEdit.categoryType === categoryType && (
-          <div className="p-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 flex gap-2">
+          <div className="p-2 rounded-lg border border-brand/30 bg-brand-muted flex gap-2">
             <input
               value={taxEdit.draft}
               onChange={(e) => setTaxEdit({ ...taxEdit, draft: e.target.value })}
               placeholder="New main category name"
               className={`${FIELD_CLASS} text-xs`}
             />
-            <button type="button" onClick={handleSaveTaxonomyEdit} className="px-2 py-1 rounded bg-cyanAccent text-black text-xs font-bold">Add</button>
-            <button type="button" onClick={() => setTaxEdit(null)} className="px-2 py-1 rounded border border-white/10 text-xs">Cancel</button>
+            <button type="button" onClick={handleSaveTaxonomyEdit} className="px-2 py-1 rounded bg-brand text-brand-foreground text-black text-xs font-bold">Add</button>
+            <button type="button" onClick={() => setTaxEdit(null)} className="px-2 py-1 rounded border border-border-subtle text-xs">Cancel</button>
           </div>
         )}
       </div>
@@ -1155,7 +1155,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             />
 
             {profileSuccessMsg && (
-              <div className="mb-4 p-3 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2 font-mono">
+              <div className="mb-4 p-3 rounded-xl bg-success-muted border border-success-border text-success text-xs flex items-center gap-2 font-mono">
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{profileSuccessMsg}</span>
               </div>
@@ -1166,40 +1166,40 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 <div>
                   <label className={LABEL_CLASS}>Full Name</label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                    <User className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
                     <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Aswath" className={`${FIELD_CLASS} pl-9`} />
                   </div>
                 </div>
                 <div>
                   <label className={LABEL_CLASS}>Email Address (Readonly)</label>
-                  <input type="text" disabled value={email} className="w-full p-2.5 rounded-xl bg-white/[0.02] border border-white/5 text-[#86868b] font-mono text-sm" />
+                  <input type="text" disabled value={email} className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text-muted font-mono text-sm" />
                 </div>
                 <div>
                   <label className={LABEL_CLASS}>Date of Birth</label>
                   <div className="relative">
-                    <Calendar className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                    <Calendar className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
                     <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className={`${FIELD_CLASS} pl-9`} />
                   </div>
                 </div>
                 <div>
                   <label className={LABEL_CLASS}>Occupation / Profession</label>
                   <div className="relative">
-                    <Briefcase className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                    <Briefcase className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
                     <input type="text" value={occupation} onChange={(e) => setOccupation(e.target.value)} placeholder="e.g. Senior Software Architect" className={`${FIELD_CLASS} pl-9`} />
                   </div>
                 </div>
                 <div>
                   <label className={LABEL_CLASS}>Organisation / Company</label>
                   <div className="relative">
-                    <Building className="w-4 h-4 text-[#86868b] absolute left-3 top-3" />
+                    <Building className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
                     <input type="text" value={organisation} onChange={(e) => setOrganisation(e.target.value)} placeholder="e.g. Quantum Finance Ltd" className={`${FIELD_CLASS} pl-9`} />
                   </div>
                 </div>
                 <div>
-                  <label className={`${LABEL_CLASS} text-cyanAccent font-bold`}>Monthly Take-Home Salary (₹ Inflow) *</label>
+                  <label className={`${LABEL_CLASS} text-brand font-bold`}>Monthly Take-Home Salary (₹ Inflow) *</label>
                   <div className="relative">
-                    <DollarSign className="w-4 h-4 text-cyanAccent absolute left-3 top-3" />
-                    <input type="number" required value={monthlyTakeHome} onChange={(e) => setMonthlyTakeHome(e.target.value)} placeholder="350000" className="w-full pl-9 p-2.5 rounded-xl bg-cyanAccent/10 border border-cyanAccent/40 text-cyanAccent font-mono font-bold text-sm" />
+                    <DollarSign className="w-4 h-4 text-brand absolute left-3 top-3" />
+                    <input type="number" required value={monthlyTakeHome} onChange={(e) => setMonthlyTakeHome(e.target.value)} placeholder="350000" className="w-full pl-9 p-2.5 rounded-xl bg-brand text-brand-foreground/10 border border-brand/40 text-brand font-mono font-bold text-sm" />
                   </div>
                 </div>
               </div>
@@ -1210,32 +1210,32 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     disabled={exporting}
                     onClick={handleExportData}
                     title="Download profile, accounts, transactions, goals, and budgets as JSON"
-                    className="px-4 py-2 rounded-xl border border-white/10 bg-white/[0.03] text-xs font-semibold text-slate-300 hover:bg-white/[0.06] hover:text-white transition-all flex items-center gap-1.5 disabled:opacity-60"
+                    className="px-4 py-2 rounded-xl border border-border-subtle bg-surface-muted text-xs font-semibold text-slate-300 hover:bg-surface-muted hover:pf-text transition-all flex items-center gap-1.5 disabled:opacity-60"
                   >
                     {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                     <span>{exporting ? 'Exporting…' : 'Export JSON'}</span>
                   </button>
                 </QuotaGate>
-                <button type="submit" disabled={savingProfile} className="px-5 py-2 rounded-xl bg-cyanAccent text-black text-sm font-bold hover:bg-cyan-300 transition-all flex items-center gap-2 disabled:opacity-60">
+                <button type="submit" disabled={savingProfile} className="px-5 py-2 rounded-xl bg-brand text-brand-foreground text-black text-sm font-bold hover:brightness-110 transition-all flex items-center gap-2 disabled:opacity-60">
                   {savingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                   <span>{savingProfile ? 'Saving…' : 'Save Profile'}</span>
                 </button>
               </div>
             </form>
 
-            <div className="mt-8 pt-6 border-t border-rose-500/20 space-y-4">
-              <h4 className="text-xs font-bold font-mono text-rose-400 uppercase tracking-wider flex items-center gap-2">
+            <div className="mt-8 pt-6 border-t border-danger-border space-y-4">
+              <h4 className="text-xs font-bold font-mono text-danger uppercase tracking-wider flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4" />
                 <span>Account Security & Danger Zone</span>
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-sans">
-                <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
-                  <p className="font-bold text-amber-300">Suspend Account</p>
+                <div className="p-4 rounded-xl bg-warning-muted border border-warning-border space-y-2">
+                  <p className="font-bold text-warning">Suspend Account</p>
                   <p className="text-[11px] text-slate-300">Temporarily suspends your account and logs you out.</p>
                   <button type="button" onClick={async () => { if (window.confirm('Suspend your account?')) { await suspendUserAccount(); window.location.reload() } }} className="px-4 py-2 rounded-xl bg-amber-500 text-black font-bold hover:bg-amber-400 transition-all shadow cursor-pointer text-sm">Suspend Account</button>
                 </div>
-                <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-2">
-                  <p className="font-bold text-rose-400">Delete Account & Reset Data</p>
+                <div className="p-4 rounded-xl bg-danger-muted border border-danger-border space-y-2">
+                  <p className="font-bold text-danger">Delete Account & Reset Data</p>
                   <p className="text-[11px] text-slate-300">Permanently deletes your account and all financial data.</p>
                   <button type="button" onClick={async () => { if (window.confirm('PERMANENTLY DELETE your account and all data?')) { await deleteUserAccount(); window.location.reload() } }} className="px-4 py-2 rounded-xl bg-rose-600 text-white font-bold hover:bg-rose-500 transition-all shadow cursor-pointer text-sm">Delete Account Permanently</button>
                 </div>
@@ -1284,10 +1284,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
             {wealthSubTab === 'overview' && (
               <div className="space-y-4 text-xs">
-                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-[#86868b]">
+                <div className="rounded-xl border border-border-subtle bg-surface-muted p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] pf-text-muted">
                     <span>
-                      Plan: <span className="font-semibold text-white capitalize">{billingStatus?.plan_tier || 'free'}</span>
+                      Plan: <span className="font-semibold pf-text capitalize">{billingStatus?.plan_tier || 'free'}</span>
                       {billingStatus?.subscription?.billing_cycle && (
                         <span className="ml-1 capitalize">· {billingStatus.subscription.billing_cycle.replace('_', ' ')}</span>
                       )}
@@ -1299,18 +1299,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   </div>
 
                   {isWealthPlan && billingManage?.subscription && (
-                    <p className="text-[11px] text-[#86868b]">
+                    <p className="text-[11px] pf-text-muted">
                       {billingManage.subscription.cancelled_at_period_end ? (
                         <>
                           Subscription ends on{' '}
-                          <span className="font-semibold text-amber-600 dark:text-amber-300">
+                          <span className="font-semibold text-amber-600 dark:text-warning">
                             {formatShortDate(billingManage.subscription.current_period_end)}
                           </span>
                         </>
                       ) : (
                         <>
                           Next renewal on{' '}
-                          <span className="font-semibold text-white">
+                          <span className="font-semibold pf-text">
                             {formatShortDate(billingManage.subscription.current_period_end)}
                           </span>
                           {billingManage.subscription.remaining_days != null && (
@@ -1322,7 +1322,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   )}
 
                   {!isWealthPlan && billingStatus?.entitlements?.meters && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-white/10 p-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-border-subtle p-3">
                       <UsageMeter
                         label="Accounts"
                         used={billingStatus.entitlements.resources?.accounts?.used ?? 0}
@@ -1358,7 +1358,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       <button
                         type="button"
                         onClick={openUpgradeModal}
-                        className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] font-bold text-white hover:bg-white/[0.08]"
+                        className="rounded-lg border border-border-subtle bg-surface-muted px-3 py-2 text-[11px] font-bold pf-text hover:bg-surface-muted"
                       >
                         Quick Upgrade
                       </button>
@@ -1369,7 +1369,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     <button
                       type="button"
                       onClick={() => setWealthSubTab('subscription')}
-                      className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] font-bold text-white hover:bg-white/[0.08]"
+                      className="rounded-lg border border-border-subtle bg-surface-muted px-3 py-2 text-[11px] font-bold pf-text hover:bg-surface-muted"
                     >
                       Manage Subscription
                     </button>
@@ -1380,9 +1380,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
             {wealthSubTab === 'plans' && (
               <div className="space-y-4 text-xs">
-                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-4">
+                <div className="rounded-xl border border-border-subtle bg-surface-muted p-4 space-y-4">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-[#86868b] mb-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wide pf-text-muted mb-3">
                       {isWealthPlan ? 'Switch billing cycle' : 'Choose a Wealth plan'}
                     </p>
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
@@ -1405,24 +1405,24 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                                 : handleUpgradePlan(planId)
                             }
                             className={`rounded-lg border px-2.5 py-2 text-left transition-colors disabled:opacity-60 ${
-                              PLAN_BUTTON_STYLES[planId] || 'border-white/10 hover:bg-white/[0.03]'
+                              PLAN_BUTTON_STYLES[planId] || 'border-border-subtle hover:bg-surface-muted'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-1">
-                              <span className="text-[10px] font-bold text-white">{planCycleLabel(cycle)}</span>
+                              <span className="text-[10px] font-bold pf-text">{planCycleLabel(cycle)}</span>
                               {!isWealthPlan && plan.badge && (
                                 <span className="text-[8px] font-bold uppercase text-primary">Best</span>
                               )}
                               {!isWealthPlan && plan.limited && (
-                                <span className="text-[8px] font-bold uppercase text-amber-600 dark:text-amber-400">Ltd</span>
+                                <span className="text-[8px] font-bold uppercase text-amber-600 dark:text-warning">Ltd</span>
                               )}
                             </div>
-                            <p className="mt-0.5 text-[11px] font-bold text-white">{priceLabel}</p>
+                            <p className="mt-0.5 text-[11px] font-bold pf-text">{priceLabel}</p>
                             {isWealthPlan && plan.credit_inr > 0 && (
-                              <p className="text-[9px] text-[#86868b]">−{formatInrAmount(plan.credit_inr)} credit</p>
+                              <p className="text-[9px] pf-text-muted">−{formatInrAmount(plan.credit_inr)} credit</p>
                             )}
                             {isChanging && (
-                              <p className="mt-0.5 flex items-center gap-1 text-[9px] text-[#86868b]">
+                              <p className="mt-0.5 flex items-center gap-1 text-[9px] pf-text-muted">
                                 <Loader2 className="h-2.5 w-2.5 animate-spin" />
                                 {isWealthPlan ? 'Updating…' : 'Activating…'}
                               </p>
@@ -1434,29 +1434,29 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   </div>
 
                   {!isWealthPlan && (
-                    <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-4">
+                    <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-4">
                       <input
                         type="text"
                         value={promoCode}
                         onChange={(e) => setPromoCode(e.target.value)}
                         placeholder="Promo code (e.g. pocketfi100)"
-                        className="min-w-0 flex-1 h-9 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-xs text-white placeholder:text-[#86868b]"
+                        className="min-w-0 flex-1 h-9 rounded-lg border border-border-subtle bg-surface-muted px-3 text-xs pf-text placeholder:pf-text-muted"
                       />
                       <button
                         type="button"
                         disabled={redeemingPromo}
                         onClick={handleRedeemPromo}
-                        className="h-9 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-[11px] font-bold text-white hover:bg-white/[0.08] disabled:opacity-60"
+                        className="h-9 rounded-lg border border-border-subtle bg-surface-muted px-3 text-[11px] font-bold pf-text hover:bg-surface-muted disabled:opacity-60"
                       >
                         {redeemingPromo ? 'Applying…' : 'Apply Promo'}
                       </button>
                     </div>
                   )}
 
-                  {billingMsg && <p className="text-[11px] text-emerald-600 dark:text-emerald-300">{billingMsg}</p>}
-                  {billingError && <p className="text-[11px] text-rose-600 dark:text-rose-300">{billingError}</p>}
+                  {billingMsg && <p className="text-[11px] text-emerald-600 dark:text-success">{billingMsg}</p>}
+                  {billingError && <p className="text-[11px] text-rose-600 dark:text-danger">{billingError}</p>}
                   {billingStatus?.payments_enabled && (
-                    <p className="text-[10px] text-[#86868b]">Secure checkout powered by Razorpay. Prices are verified on the server.</p>
+                    <p className="text-[10px] pf-text-muted">Secure checkout powered by Razorpay. Prices are verified on the server.</p>
                   )}
                 </div>
               </div>
@@ -1465,20 +1465,20 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             {wealthSubTab === 'subscription' && isWealthPlan && (
               <div className="space-y-4 text-xs">
                 {billingManage?.can_manage ? (
-                  <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-3">
+                  <div className="rounded-xl border border-border-subtle bg-surface-muted p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-[11px] text-[#86868b]">
+                      <p className="text-[11px] pf-text-muted">
                         {billingManage.subscription?.cancelled_at_period_end ? (
                           <>
                             Cancels on{' '}
-                            <span className="font-semibold text-amber-600 dark:text-amber-300">
+                            <span className="font-semibold text-amber-600 dark:text-warning">
                               {formatShortDate(billingManage.subscription?.current_period_end)}
                             </span>
                           </>
                         ) : (
                           <>
                             Renews{' '}
-                            <span className="font-semibold text-white">
+                            <span className="font-semibold pf-text">
                               {formatShortDate(billingManage.subscription?.current_period_end)}
                             </span>
                             {billingManage.subscription?.remaining_days != null && (
@@ -1503,7 +1503,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                             type="button"
                             disabled={cancellingSubscription}
                             onClick={handleCancelSubscription}
-                            className="h-8 rounded-md border border-rose-500/30 px-3 text-[11px] font-bold text-rose-600 dark:text-rose-300 hover:bg-rose-500/[0.06] disabled:opacity-60"
+                            className="h-8 rounded-md border border-danger-border px-3 text-[11px] font-bold text-rose-600 dark:text-danger hover:bg-danger-muted disabled:opacity-60"
                           >
                             {cancellingSubscription ? 'Cancelling…' : 'Cancel plan'}
                           </button>
@@ -1512,20 +1512,20 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     </div>
 
                     {billingManage.credit_inr > 0 && (
-                      <p className="text-[11px] text-[#86868b]">
-                        Unused time credit: <span className="font-semibold text-white">{formatInrAmount(billingManage.credit_inr)}</span>
+                      <p className="text-[11px] pf-text-muted">
+                        Unused time credit: <span className="font-semibold pf-text">{formatInrAmount(billingManage.credit_inr)}</span>
                       </p>
                     )}
 
-                    <p className="text-[11px] text-[#86868b]">
+                    <p className="text-[11px] pf-text-muted">
                       To switch billing cycles, open the <button type="button" onClick={() => setWealthSubTab('plans')} className="font-bold text-primary hover:underline">Change Plan</button> tab.
                     </p>
 
-                    {billingMsg && <p className="text-[11px] text-emerald-600 dark:text-emerald-300">{billingMsg}</p>}
-                    {billingError && <p className="text-[11px] text-rose-600 dark:text-rose-300">{billingError}</p>}
+                    {billingMsg && <p className="text-[11px] text-emerald-600 dark:text-success">{billingMsg}</p>}
+                    {billingError && <p className="text-[11px] text-rose-600 dark:text-danger">{billingError}</p>}
                   </div>
                 ) : (
-                  <p className="text-[11px] text-[#86868b]">Subscription management is not available for this account.</p>
+                  <p className="text-[11px] pf-text-muted">Subscription management is not available for this account.</p>
                 )}
               </div>
             )}
@@ -1540,14 +1540,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               <p className={LABEL_CLASS}>Color Theme</p>
               <div className="grid grid-cols-2 gap-3 max-w-md">
                 {[
-                  { id: 'dark' as ThemePreset, label: 'Dark Mode', icon: Moon, cls: 'bg-black text-white border-white/20' },
+                  { id: 'dark' as ThemePreset, label: 'Dark Mode', icon: Moon, cls: 'bg-black text-white border-border' },
                   { id: 'light' as ThemePreset, label: 'Light Mode', icon: Sun, cls: 'bg-slate-100 text-slate-900 border-slate-300' },
                 ].map((t) => (
                   <button
                     key={t.id}
                     onClick={() => setTheme(t.id)}
                     className={`p-4 rounded-2xl border flex flex-col items-center gap-2 transition-all text-sm ${t.cls} ${
-                      currentTheme === t.id ? 'ring-2 ring-cyanAccent scale-[1.02]' : 'opacity-80 hover:opacity-100'
+                      currentTheme === t.id ? 'ring-2 ring-brand scale-[1.02]' : 'opacity-80 hover:opacity-100'
                     }`}
                   >
                     <t.icon className="w-5 h-5" />
@@ -1567,13 +1567,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   <button
                     key={d.id}
                     onClick={() => setDensity(d.id)}
-                    className={`p-4 rounded-2xl border border-white/10 flex flex-col items-start gap-1 transition-all text-sm text-left ${
-                      density === d.id ? 'bg-cyanAccent/15 ring-2 ring-cyanAccent' : 'bg-white/[0.03] hover:bg-white/[0.06]'
+                    className={`p-4 rounded-2xl border border-border-subtle flex flex-col items-start gap-1 transition-all text-sm text-left ${
+                      density === d.id ? 'bg-brand text-brand-foreground/15 ring-2 ring-brand' : 'bg-surface-muted hover:bg-surface-muted'
                     }`}
                   >
-                    <d.icon className="w-5 h-5 text-cyanAccent" />
-                    <span className="font-bold text-white">{d.label}</span>
-                    <span className="text-[11px] text-[#86868b]">{d.desc}</span>
+                    <d.icon className="w-5 h-5 text-brand" />
+                    <span className="font-bold pf-text">{d.label}</span>
+                    <span className="text-[11px] pf-text-muted">{d.desc}</span>
                   </button>
                 ))}
               </div>
@@ -1620,7 +1620,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 <input type="date" required value={recDueDate} onChange={(e) => setRecDueDate(e.target.value)} className={FIELD_CLASS} />
               </div>
               <div className="flex items-end">
-                <button type="submit" className="w-full p-2.5 rounded-xl bg-cyanAccent hover:bg-cyan-300 text-black text-sm font-bold flex items-center justify-center gap-1">
+                <button type="submit" className="w-full p-2.5 rounded-xl bg-brand text-brand-foreground hover:brightness-110 text-black text-sm font-bold flex items-center justify-center gap-1">
                   <Plus className="w-4 h-4" /> Add Entry
                 </button>
               </div>
@@ -1628,20 +1628,20 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
             <div className="space-y-2">
               {recurringList.length === 0 ? (
-                <p className="text-xs text-[#86868b] text-center py-4 font-mono">No recurring entries yet.</p>
+                <p className="text-xs pf-text-muted text-center py-4 font-mono">No recurring entries yet.</p>
               ) : (
                 recurringList.map((rec) => (
-                  <div key={rec.id} className="p-3 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-between text-sm">
+                  <div key={rec.id} className="p-3 rounded-xl bg-surface-muted border border-border-subtle flex items-center justify-between text-sm">
                     <div>
-                      <span className="font-bold text-white">{rec.title}</span>
-                      <span className="text-xs text-[#86868b] ml-2">Due: {rec.next_due_date}</span>
-                      {rec.account_name && <span className="text-xs text-cyan-300 ml-2">· {rec.account_name}</span>}
+                      <span className="font-bold pf-text">{rec.title}</span>
+                      <span className="text-xs pf-text-muted ml-2">Due: {rec.next_due_date}</span>
+                      {rec.account_name && <span className="text-xs text-brand ml-2">· {rec.account_name}</span>}
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className={`font-bold font-mono ${rec.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      <span className={`font-bold font-mono ${rec.type === 'income' ? 'text-success' : 'text-danger'}`}>
                         ₹{parseFloat(rec.amount).toLocaleString('en-IN')}
                       </span>
-                      <button onClick={() => handleDeleteRecurring(rec.id)} className="text-rose-400 hover:text-rose-300">
+                      <button onClick={() => handleDeleteRecurring(rec.id)} className="text-danger hover:text-danger">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
@@ -1720,7 +1720,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       type="checkbox"
                       checked={useCustomSub}
                       onChange={(e) => setUseCustomSub(e.target.checked)}
-                      className="rounded border-white/20"
+                      className="rounded border-border"
                     />
                     <span>Use a custom subcategory name instead of the list</span>
                   </label>
@@ -1746,7 +1746,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   <button
                     type="submit"
                     disabled={!catMainKey && !catMainCustom.trim()}
-                    className="px-5 py-2.5 rounded-xl bg-cyanAccent hover:bg-cyan-300 text-black text-sm font-bold flex items-center justify-center gap-1 disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-xl bg-brand text-brand-foreground hover:brightness-110 text-black text-sm font-bold flex items-center justify-center gap-1 disabled:opacity-50"
                   >
                     <Plus className="w-4 h-4" /> Create Category
                   </button>
@@ -1755,10 +1755,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
               <div className="space-y-2">
                 {customCats.length === 0 ? (
-                  <p className="text-xs text-[#86868b] text-center py-4 font-mono">No custom categories yet.</p>
+                  <p className="text-xs pf-text-muted text-center py-4 font-mono">No custom categories yet.</p>
                 ) : (
                   customCats.map((c) => (
-                    <div key={c.id} className="p-3 rounded-xl bg-white/[0.03] border border-white/10 text-sm">
+                    <div key={c.id} className="p-3 rounded-xl bg-surface-muted border border-border-subtle text-sm">
                       {editingCatId === c.id ? (
                         <div className="space-y-3">
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -1827,7 +1827,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                                 type="checkbox"
                                 checked={editUseCustomSub}
                                 onChange={(e) => setEditUseCustomSub(e.target.checked)}
-                                className="rounded border-white/20"
+                                className="rounded border-border"
                               />
                               <span>Use custom subcategory name</span>
                             </label>
@@ -1849,7 +1849,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                             <button
                               type="button"
                               onClick={cancelEditCustomCategory}
-                              className="px-3 py-1.5 rounded-lg border border-white/10 text-[#86868b] hover:text-white text-xs flex items-center gap-1"
+                              className="px-3 py-1.5 rounded-lg border border-border-subtle pf-text-muted hover:pf-text text-xs flex items-center gap-1"
                             >
                               <X className="w-3.5 h-3.5" /> Cancel
                             </button>
@@ -1857,7 +1857,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                               type="button"
                               onClick={() => handleUpdateCustomCategory(c.id)}
                               disabled={savingCatId === c.id || !resolveEditMainCategoryLabel()}
-                              className="px-3 py-1.5 rounded-lg bg-cyanAccent text-black text-xs font-bold flex items-center gap-1 disabled:opacity-50"
+                              className="px-3 py-1.5 rounded-lg bg-brand text-brand-foreground text-black text-xs font-bold flex items-center gap-1 disabled:opacity-50"
                             >
                               {savingCatId === c.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
                               Save
@@ -1867,16 +1867,16 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       ) : (
                         <div className="flex items-center justify-between gap-3">
                           <div>
-                            <span className="font-bold text-white">
+                            <span className="font-bold pf-text">
                               {c.main_category}{c.subcategory ? ` › ${c.subcategory}` : ''}
                             </span>
-                            <span className="ml-2 px-2 py-0.5 rounded bg-white/10 text-[#86868b] text-xs">{c.type}</span>
+                            <span className="ml-2 px-2 py-0.5 rounded bg-white/10 pf-text-muted text-xs">{c.type}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
                               onClick={() => startEditCustomCategory(c)}
-                              className="p-1.5 rounded-lg bg-white/5 hover:bg-cyan-500/20 text-cyan-300"
+                              className="p-1.5 rounded-lg bg-surface-muted hover:bg-brand-muted border border-brand-border text-brand"
                               title="Edit category"
                             >
                               <Edit2 className="w-4 h-4" />
@@ -1884,7 +1884,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                             <button
                               type="button"
                               onClick={() => handleDeleteCustomCategory(c.id)}
-                              className="p-1.5 rounded-lg bg-white/5 hover:bg-rose-500/20 text-rose-400"
+                              className="p-1.5 rounded-lg bg-surface-muted hover:bg-danger-muted border border-danger-border text-danger"
                               title="Delete category"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -1904,8 +1904,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 Rename, hide, or add main categories and subcategories. Changes apply to your account only.
               </p>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
-                {renderSystemTaxonomyColumn('expense', EXPENSE_TAXONOMY, mergedExpenseTaxonomy, 'text-rose-300')}
-                {renderSystemTaxonomyColumn('income', INCOME_TAXONOMY, mergedIncomeTaxonomy, 'text-emerald-300')}
+                {renderSystemTaxonomyColumn('expense', EXPENSE_TAXONOMY, mergedExpenseTaxonomy, 'text-danger')}
+                {renderSystemTaxonomyColumn('income', INCOME_TAXONOMY, mergedIncomeTaxonomy, 'text-success')}
               </div>
             </GlassCard>
           </div>
@@ -1951,7 +1951,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 </select>
               </div>
               <div className="flex items-end">
-                <button type="submit" className="w-full p-2.5 rounded-xl bg-cyanAccent hover:bg-cyan-300 text-black text-sm font-bold flex items-center justify-center gap-1">
+                <button type="submit" className="w-full p-2.5 rounded-xl bg-brand text-brand-foreground hover:brightness-110 text-black text-sm font-bold flex items-center justify-center gap-1">
                   <Plus className="w-4 h-4" /> Add Exemption
                 </button>
               </div>
@@ -1959,12 +1959,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
             <div className="space-y-2">
               {rulesList.length === 0 ? (
-                <p className="text-xs text-[#86868b] text-center py-4 font-mono">No exemption rules yet.</p>
+                <p className="text-xs pf-text-muted text-center py-4 font-mono">No exemption rules yet.</p>
               ) : (
                 rulesList.map((rule) => (
-                  <div key={rule.id} className="p-3 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-between text-sm">
-                    <span className="font-bold text-white">{formatRuleCategoryLabel(rule.category)}</span>
-                    <span className="text-xs text-[#86868b]">{rule.type === 'exempt_expense' ? 'Expense Exempt' : 'Income Exempt'}</span>
+                  <div key={rule.id} className="p-3 rounded-xl bg-surface-muted border border-border-subtle flex items-center justify-between text-sm">
+                    <span className="font-bold pf-text">{formatRuleCategoryLabel(rule.category)}</span>
+                    <span className="text-xs pf-text-muted">{rule.type === 'exempt_expense' ? 'Expense Exempt' : 'Income Exempt'}</span>
                   </div>
                 ))
               )}
@@ -1983,7 +1983,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               />
 
               {ticketSuccessMsg && (
-                <div className="mb-4 p-3 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2 font-mono">
+                <div className="mb-4 p-3 rounded-xl bg-success-muted border border-success-border text-success text-xs flex items-center gap-2 font-mono">
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{ticketSuccessMsg}</span>
                 </div>
@@ -2007,10 +2007,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 </div>
                 <div>
                   <label className={LABEL_CLASS}>Message *</label>
-                  <textarea required rows={4} value={ticketMessage} onChange={(e) => setTicketMessage(e.target.value)} placeholder="Describe your query..." className={`${FIELD_CLASS} p-3 placeholder-[#86868b] focus:outline-none focus:border-cyan-400`} />
+                  <textarea required rows={4} value={ticketMessage} onChange={(e) => setTicketMessage(e.target.value)} placeholder="Describe your query..." className={`${FIELD_CLASS} p-3 placeholder:pf-text-muted focus:outline-none focus:border-brand`} />
                 </div>
                 <div className="flex justify-end">
-                  <button type="submit" disabled={submittingTicket} className="px-6 py-2.5 rounded-xl bg-cyanAccent text-black text-sm font-bold hover:bg-cyan-300 transition-all shadow-lg flex items-center gap-2">
+                  <button type="submit" disabled={submittingTicket} className="px-6 py-2.5 rounded-xl bg-brand text-brand-foreground text-black text-sm font-bold hover:brightness-110 transition-all shadow-lg flex items-center gap-2">
                     {submittingTicket ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                     <span>{submittingTicket ? 'Submitting...' : 'Submit Support Ticket'}</span>
                   </button>
@@ -2019,29 +2019,29 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             </GlassCard>
 
             <GlassCard elevated>
-              <div className="border-b border-white/10 pb-3 mb-4">
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">Your Support Tickets</h3>
+              <div className="border-b border-border-subtle pb-3 mb-4">
+                <h3 className="text-sm font-bold pf-text uppercase tracking-wider font-mono">Your Support Tickets</h3>
               </div>
               {userTickets.length === 0 ? (
-                <p className="text-xs text-[#86868b] font-mono py-4 text-center">No support tickets yet.</p>
+                <p className="text-xs pf-text-muted font-mono py-4 text-center">No support tickets yet.</p>
               ) : (
                 <div className="space-y-3">
                   {userTickets.map((t) => (
-                    <div key={t.id} className="p-4 rounded-xl bg-white/[0.03] border border-white/10 text-sm space-y-2">
+                    <div key={t.id} className="p-4 rounded-xl bg-surface-muted border border-border-subtle text-sm space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-cyan-300">{t.subject}</span>
-                        <span className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] border ${t.status === 'replied' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border-rose-500/30'}`}>
+                        <span className="font-bold text-brand">{t.subject}</span>
+                        <span className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] border ${t.status === 'replied' ? 'bg-success-muted border border-success-border text-success border-success-border' : 'bg-danger-muted border border-danger-border text-danger border-danger-border'}`}>
                           {t.status === 'replied' ? 'Replied' : 'Open'}
                         </span>
                       </div>
                       <p className="text-slate-300 text-xs">{t.message}</p>
                       {t.admin_response && (
-                        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 space-y-1">
+                        <div className="p-3 rounded-xl bg-success-muted border border-success-border text-success space-y-1">
                           <p className="font-bold text-[11px] flex items-center gap-1.5">
                             <MessageSquare className="w-3.5 h-3.5" />
                             Admin Reply:
                           </p>
-                          <p className="text-white text-xs">{t.admin_response}</p>
+                          <p className="pf-text text-xs">{t.admin_response}</p>
                         </div>
                       )}
                     </div>

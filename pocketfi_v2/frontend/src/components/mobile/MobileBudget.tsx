@@ -83,18 +83,18 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
   return (
     <div className="mobile-page space-y-4 font-sans">
       <div className="grid grid-cols-3 gap-2 text-[10px] font-mono">
-        <div className={`${mobileCard()} border-emerald-500/20`}>
-          <p className="text-emerald-300 font-bold uppercase">{needLabel.replace(' (50%)', '')}</p>
+        <div className={`${mobileCard()} border-success-border`}>
+          <p className="text-success font-bold uppercase">{needLabel.replace(' (50%)', '')}</p>
           <p className="mt-1 text-sm font-extrabold pf-text">{fmt(needPool)}</p>
           <p className="pf-text-muted">{Math.round((needsAllocated / Math.max(1, needPool)) * 100)}% set</p>
         </div>
-        <div className={`${mobileCard()} border-purple-500/20`}>
-          <p className="text-purple-300 font-bold uppercase">{wantLabel.replace(' (30%)', '')}</p>
+        <div className={`${mobileCard()} border-ai-border`}>
+          <p className="text-ai font-bold uppercase">{wantLabel.replace(' (30%)', '')}</p>
           <p className="mt-1 text-sm font-extrabold pf-text">{fmt(wantPool)}</p>
           <p className="pf-text-muted">{Math.round((wantsAllocated / Math.max(1, wantPool)) * 100)}% set</p>
         </div>
-        <div className={`${mobileCard()} border-cyan-500/20`}>
-          <p className="text-cyan-300 font-bold uppercase">Invest</p>
+        <div className={`${mobileCard()} border-brand/20`}>
+          <p className="text-brand font-bold uppercase">Invest</p>
           <p className="mt-1 text-sm font-extrabold pf-text">{fmt(investPool)}</p>
           <p className="pf-text-muted">{fmt(investAllocated)} SIP</p>
         </div>
@@ -102,13 +102,13 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
 
       <MobileActionRow>
         {isPremium ? (
-          <button type="button" onClick={onAutoAllocate} disabled={autoAllocating} className={`${mobileActionBtn} bg-purple-600/80 pf-text border border-purple-500/40`}>
+          <button type="button" onClick={onAutoAllocate} disabled={autoAllocating} className={`${mobileActionBtn} bg-purple-600/80 pf-text border border-ai-border`}>
             <Zap className="w-4 h-4" /> {autoAllocating ? 'Allocating…' : 'Auto-Allocate'}
           </button>
         ) : (
           <PremiumGate feature="budget_auto_allocate" layout="inline" />
         )}
-        <button type="button" onClick={onAdd} className={`${mobileActionBtn} bg-cyanAccent text-black`}>
+        <button type="button" onClick={onAdd} className={`${mobileActionBtn} bg-brand text-brand-foreground text-black`}>
           <Plus className="w-4 h-4" /> Add cap
         </button>
       </MobileActionRow>
@@ -134,14 +134,14 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
                 <div key={b.id || catName} className={`${mobileCard()} space-y-2`}>
                   <button type="button" onClick={() => onToggleExpand(catName)} className="w-full flex items-center justify-between gap-2 touch-manipulation min-h-[44px]">
                     <div className="flex items-center gap-2 min-w-0">
-                      {expanded ? <ChevronDown className="w-4 h-4 text-cyan-300" /> : <ChevronRight className="w-4 h-4 pf-text-muted" />}
+                      {expanded ? <ChevronDown className="w-4 h-4 text-brand" /> : <ChevronRight className="w-4 h-4 pf-text-muted" />}
                       <div className="text-left min-w-0">
                         <p className="text-sm font-bold pf-text truncate">{catName}</p>
                         <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${badge.cls}`}>{badge.label}</span>
                       </div>
                     </div>
                     <div className="text-right font-mono text-xs flex-shrink-0">
-                      <p className={isOver ? 'text-rose-400 font-bold' : 'pf-text font-bold'}>
+                      <p className={isOver ? 'text-danger font-bold' : 'pf-text font-bold'}>
                         {fmt(spent)} / {fmt(alloc)}
                       </p>
                       <p className="pf-text-muted">{pct}%</p>
@@ -162,12 +162,12 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
                       <button type="button" onClick={onCancelEdit} className="text-xs pf-text-muted min-h-[44px] px-2">Cancel</button>
                     </div>
                   ) : (
-                    <button type="button" onClick={() => onEditCategory(catName, alloc)} className="text-[11px] text-cyanAccent font-bold touch-manipulation min-h-[44px]">
+                    <button type="button" onClick={() => onEditCategory(catName, alloc)} className="text-[11px] text-brand font-bold touch-manipulation min-h-[44px]">
                       Edit cap
                     </button>
                   )}
                   {expanded && subs.length > 0 && (
-                    <div className="pt-2 border-t border-white/10 space-y-2">
+                    <div className="pt-2 border-t border-border-subtle space-y-2">
                       {subs.map((sub) => {
                         const subSpent = parseFloat(String(sub.spent_amount ?? sub.spent ?? 0))
                         const subAlloc = parseFloat(String(sub.allocated_amount ?? 0))
@@ -176,7 +176,7 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
                         return (
                           <div key={subKey} className="flex items-center justify-between text-[11px] font-mono">
                             <span className="text-slate-300 truncate pr-2">{subName}</span>
-                            <button type="button" onClick={() => onAddSubCap(catName, subName, subAlloc)} className="text-cyanAccent font-bold touch-manipulation min-h-[44px]">
+                            <button type="button" onClick={() => onAddSubCap(catName, subName, subAlloc)} className="text-brand font-bold touch-manipulation min-h-[44px]">
                               {fmt(subSpent)} / {fmt(subAlloc)}
                             </button>
                           </div>

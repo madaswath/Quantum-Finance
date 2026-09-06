@@ -69,11 +69,11 @@ export const PocketFiLogo: React.FC<PocketFiLogoProps> = ({
       </div>
       {showWordmark && (
         <div className="min-w-0">
-          <p className={`${dims.word} font-extrabold tracking-tight text-white leading-none`}>
+          <p className={`${dims.word} font-extrabold tracking-tight pf-text leading-none`}>
             PocketFi
           </p>
           {tagline && (
-            <p className={`${dims.tag} text-[#86868b] font-medium truncate mt-0.5`}>{tagline}</p>
+            <p className={`${dims.tag} pf-text-muted font-medium truncate mt-0.5`}>{tagline}</p>
           )}
         </div>
       )}

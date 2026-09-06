@@ -66,22 +66,22 @@ export const BillingResultPage: React.FC<BillingResultPageProps> = ({ mode, onNa
   const isSuccess = mode === 'success' && !loading && message.includes('active')
 
   return (
-    <div className="mobile-page mx-auto max-w-lg rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-center pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div className="mobile-page mx-auto max-w-lg rounded-2xl border border-border-subtle bg-surface-muted p-6 text-center pb-[max(1rem,env(safe-area-inset-bottom))]">
       {loading ? (
         <Loader2 className="mx-auto h-10 w-10 animate-spin text-primary" />
       ) : isSuccess ? (
         <CheckCircle2 className="mx-auto h-10 w-10 text-primary" />
       ) : (
-        <XCircle className="mx-auto h-10 w-10 text-rose-400" />
+        <XCircle className="mx-auto h-10 w-10 text-danger" />
       )}
 
-      <h2 className="mt-4 text-xl font-bold text-white">
+      <h2 className="mt-4 text-xl font-bold pf-text">
         {loading ? 'Confirming payment…' : isSuccess ? 'Welcome to PocketFi Wealth' : 'Payment not completed'}
       </h2>
       <p className="mt-2 text-sm text-slate-300">{message}</p>
 
       {premiumUntil && (
-        <p className="mt-3 text-xs text-[#86868b]">
+        <p className="mt-3 text-xs pf-text-muted">
           Valid until {new Date(premiumUntil).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
         </p>
       )}
@@ -90,7 +90,7 @@ export const BillingResultPage: React.FC<BillingResultPageProps> = ({ mode, onNa
         <button
           type="button"
           onClick={() => onNavigate('/overview')}
-          className="rounded-xl border border-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/[0.04]"
+          className="rounded-xl border border-border-subtle px-4 py-2 text-xs font-semibold pf-text hover:bg-surface-muted"
         >
           Go to Overview
         </button>

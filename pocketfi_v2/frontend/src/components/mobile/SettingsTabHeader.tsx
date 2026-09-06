@@ -9,7 +9,7 @@ export const SettingsTabHeader: React.FC<{
   action?: React.ReactNode
   className?: string
 }> = ({ icon: Icon, title, mobileTitle, subtitle, action, className = '' }) => (
-  <div className={`border-b border-white/10 pb-3 mb-3 lg:pb-4 lg:mb-5 ${className}`}>
+  <div className={`border-b border-border-subtle pb-3 mb-3 lg:pb-4 lg:mb-5 ${className}`}>
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0 flex-1">
         <h3 className="text-sm lg:text-base font-bold pf-text flex items-center gap-2">

@@ -65,15 +65,15 @@ export const AccountsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <GlassCard elevated className="bg-gradient-to-r from-emerald-500/10 via-cyan-500/10 to-transparent border-emerald-500/20">
+      <GlassCard elevated className="bg-gradient-to-r from-success-muted via-brand/10 to-transparent border-success-border">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400">
+            <div className="p-3 rounded-2xl bg-success-muted border border-success-border text-success">
               <Wallet className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">Accounts & Cash Flow Workspace</h2>
-              <p className="text-xs text-[#86868b]">Bank Accounts, Credit Cards, Cash, Broker balances & As-Of Date tracking</p>
+              <h2 className="text-lg font-bold pf-text">Accounts & Cash Flow Workspace</h2>
+              <p className="text-xs pf-text-muted">Bank Accounts, Credit Cards, Cash, Broker balances & As-Of Date tracking</p>
             </div>
           </div>
 
@@ -92,17 +92,17 @@ export const AccountsPage: React.FC = () => {
         {accounts.map((acc) => (
           <GlassCard key={acc.id} className="relative overflow-hidden">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/[0.06] text-cyan-300 uppercase">
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface-muted text-brand uppercase">
                 {acc.type.replace('_', ' ')}
               </span>
-              <Landmark className="w-4 h-4 text-[#86868b]" />
+              <Landmark className="w-4 h-4 pf-text-muted" />
             </div>
-            <h3 className="text-sm font-bold text-white mb-1 truncate">{acc.name}</h3>
-            <p className={`text-xl font-extrabold font-mono mb-2 ${acc.balance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+            <h3 className="text-sm font-bold pf-text mb-1 truncate">{acc.name}</h3>
+            <p className={`text-xl font-extrabold font-mono mb-2 ${acc.balance >= 0 ? 'text-success' : 'text-danger'}`}>
               ₹{parseFloat(acc.balance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
             </p>
-            <p className="text-[10px] text-[#86868b] font-mono flex items-center gap-1">
-              <Calendar className="w-3 h-3 text-cyanAccent" />
+            <p className="text-[10px] pf-text-muted font-mono flex items-center gap-1">
+              <Calendar className="w-3 h-3 text-brand" />
               As of: {acc.balance_as_of || 'Today'}
             </p>
           </GlassCard>
@@ -111,8 +111,8 @@ export const AccountsPage: React.FC = () => {
 
       {/* Cash Flow Recharts Audit */}
       <GlassCard>
-        <h3 className="text-base font-bold text-white mb-2">Monthly Inflow vs Outflow Audit</h3>
-        <p className="text-xs text-[#86868b] mb-6">Historical cashflow comparison across active accounts</p>
+        <h3 className="text-base font-bold pf-text mb-2">Monthly Inflow vs Outflow Audit</h3>
+        <p className="text-xs pf-text-muted mb-6">Historical cashflow comparison across active accounts</p>
 
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
@@ -130,27 +130,27 @@ export const AccountsPage: React.FC = () => {
       {/* Add Account Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <GlassCard elevated className="w-full max-w-md p-6 border border-white/20">
-            <h3 className="text-base font-bold text-white mb-4">Add Account / Wallet</h3>
+          <GlassCard elevated className="w-full max-w-md p-6 border border-border">
+            <h3 className="text-base font-bold pf-text mb-4">Add Account / Wallet</h3>
             <form onSubmit={handleCreate} className="space-y-4 text-xs">
               <div>
-                <label className="block text-[#86868b] mb-1">Account Name</label>
+                <label className="block pf-text-muted mb-1">Account Name</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white"
+                  className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text"
                   placeholder="e.g. HDFC Salary Account, Zerodha Broker"
                 />
               </div>
 
               <div>
-                <label className="block text-[#86868b] mb-1">Account Type</label>
+                <label className="block pf-text-muted mb-1">Account Type</label>
                 <select
                   value={type}
                   onChange={(e) => setType(e.target.value)}
-                  className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-white/10 text-white font-medium"
+                  className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-border-subtle pf-text font-medium"
                 >
                   <option value="bank">Bank Account</option>
                   <option value="credit_card">Credit Card</option>
@@ -163,35 +163,35 @@ export const AccountsPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3 font-mono">
                 <div>
-                  <label className="block text-[#86868b] mb-1">Opening Balance (₹)</label>
+                  <label className="block pf-text-muted mb-1">Opening Balance (₹)</label>
                   <input
                     type="number"
                     step="0.01"
                     required
                     value={balance}
                     onChange={(e) => setBalance(e.target.value)}
-                    className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white"
+                    className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text"
                     placeholder="450000.00"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[#86868b] mb-1">Balance As Of Date</label>
+                  <label className="block pf-text-muted mb-1">Balance As Of Date</label>
                   <input
                     type="date"
                     required
                     value={balanceAsOf}
                     onChange={(e) => setBalanceAsOf(e.target.value)}
-                    className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white"
+                    className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/10">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border-subtle">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl bg-white/[0.06] text-white hover:bg-white/[0.1]"
+                  className="px-4 py-2 rounded-xl bg-surface-muted pf-text hover:bg-surface-elevated"
                 >
                   Cancel
                 </button>

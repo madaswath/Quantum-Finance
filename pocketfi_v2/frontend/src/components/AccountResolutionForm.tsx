@@ -52,9 +52,9 @@ interface AccountResolutionFormProps {
   onChange: (patch: Partial<AccountResolution>) => void
 }
 
-const F = 'w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-white/10 text-white font-mono text-xs'
-const FL = 'w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-rose-500/20 text-rose-300 font-mono text-xs'
-const LB = 'block text-[#86868b] mb-1 font-mono text-[11px]'
+const F = 'w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-border-subtle pf-text font-mono text-xs'
+const FL = 'w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-danger-border text-danger font-mono text-xs'
+const LB = 'block pf-text-muted mb-1 font-mono text-[11px]'
 
 export const AccountResolutionForm: React.FC<AccountResolutionFormProps> = ({
   unmappedSrc,
@@ -68,12 +68,12 @@ export const AccountResolutionForm: React.FC<AccountResolutionFormProps> = ({
   const set = (patch: Partial<AccountResolution>) => onChange(patch)
 
   return (
-    <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3 text-xs font-sans">
+    <div className="p-4 rounded-2xl bg-surface-muted border border-border-subtle space-y-3 text-xs font-sans">
 
       {/* Header: source label + Asset / Liability toggle */}
-      <div className="flex flex-wrap items-center justify-between border-b border-white/10 pb-2 gap-2">
-        <span className="font-bold text-white font-mono text-sm">
-          Unmapped: <span className="text-cyan-300">"{unmappedSrc}"</span>
+      <div className="flex flex-wrap items-center justify-between border-b border-border-subtle pb-2 gap-2">
+        <span className="font-bold pf-text font-mono text-sm">
+          Unmapped: <span className="text-brand">"{unmappedSrc}"</span>
         </span>
         <div className="flex gap-2">
           <button
@@ -83,14 +83,14 @@ export const AccountResolutionForm: React.FC<AccountResolutionFormProps> = ({
               action: 'create',
               subcategory: getAssetSubcategories(res.main_category || 'Debt')[0] || ASSET_CATEGORIES[0],
             })}
-            className={`px-3 py-1 rounded-lg font-bold text-xs transition-all ${isAsset ? 'bg-emerald-500 text-black shadow' : 'bg-white/10 text-[#86868b] hover:text-white'}`}
+            className={`px-3 py-1 rounded-lg font-bold text-xs transition-all ${isAsset ? 'bg-emerald-500 text-black shadow' : 'bg-white/10 pf-text-muted hover:pf-text'}`}
           >
             Asset
           </button>
           <button
             type="button"
             onClick={() => set({ classification: 'liability', action: 'create', subcategory: LIABILITY_TYPES[0] })}
-            className={`px-3 py-1 rounded-lg font-bold text-xs transition-all ${!isAsset ? 'bg-rose-500 text-white shadow' : 'bg-white/10 text-[#86868b] hover:text-white'}`}
+            className={`px-3 py-1 rounded-lg font-bold text-xs transition-all ${!isAsset ? 'bg-rose-500 text-white shadow' : 'bg-white/10 pf-text-muted hover:pf-text'}`}
           >
             Liability
           </button>
@@ -99,11 +99,11 @@ export const AccountResolutionForm: React.FC<AccountResolutionFormProps> = ({
 
       {/* Action selector */}
       <div className="flex items-center gap-2">
-        <span className="text-[#86868b] font-mono text-[11px]">Action:</span>
+        <span className="pf-text-muted font-mono text-[11px]">Action:</span>
         <select
           value={res.action}
           onChange={(e) => set({ action: e.target.value as 'create' | 'map' })}
-          className="p-1.5 rounded-lg bg-black/60 text-cyan-300 text-xs font-bold border border-white/10"
+          className="p-1.5 rounded-lg bg-black/60 text-brand text-xs font-bold border border-border-subtle"
         >
           <option value="create">Create New {isAsset ? 'Asset' : 'Liability'} Account</option>
           <option value="map">Map to Existing Account</option>
@@ -166,7 +166,7 @@ export const AccountResolutionForm: React.FC<AccountResolutionFormProps> = ({
                 <select
                   value={res.subcategory || ASSET_CATEGORIES[0]}
                   onChange={(e) => set({ subcategory: e.target.value })}
-                  className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-white/10 text-cyan-300 font-mono font-bold text-xs"
+                  className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-border-subtle text-brand font-mono font-bold text-xs"
                 >
                   <GroupedSelectOptions groups={getAssetSubcategoryGroups(res.main_category || 'Debt')} />
                 </select>
@@ -209,14 +209,14 @@ export const AccountResolutionForm: React.FC<AccountResolutionFormProps> = ({
                 <select
                   value={res.subcategory || LIABILITY_TYPES[0]}
                   onChange={(e) => set({ subcategory: e.target.value })}
-                  className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-rose-500/20 text-rose-300 font-mono font-bold text-xs"
+                  className="w-full p-2.5 rounded-xl bg-[#1c1c1e] border border-danger-border text-danger font-mono font-bold text-xs"
                 >
                   {LIABILITY_TYPES.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
                 </select>
               </div>
 
               <div>
-                <label className="block text-rose-400 mb-1 font-mono text-[11px] font-bold">Outstanding Amount (₹) *</label>
+                <label className="block text-danger mb-1 font-mono text-[11px] font-bold">Outstanding Amount (₹) *</label>
                 <input type="number" step="0.01" value={res.opening_balance ?? ''} placeholder="Current balance owed"
                   onChange={(e) => set({ opening_balance: parseFloat(e.target.value) || 0 })} className={FL} />
               </div>

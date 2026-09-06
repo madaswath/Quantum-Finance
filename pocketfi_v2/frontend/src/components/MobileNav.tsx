@@ -51,12 +51,12 @@ export const MobileNav: React.FC<MobileNavProps> = ({
 
   const shellClass = isLight
     ? 'bg-white/95 border-slate-200 text-slate-600'
-    : 'bg-[#121215]/95 border-white/[0.08] text-[#86868b]'
+    : 'bg-[#121215]/95 border-border-subtle pf-text-muted'
 
-  const activeClass = isLight ? 'text-[#2d5a41]' : 'text-cyanAccent'
+  const activeClass = isLight ? 'text-[#2d5a41]' : 'text-brand'
   const sheetClass = isLight
     ? 'bg-white border-slate-200 text-slate-900'
-    : 'bg-[#1c1c1e] border-white/15 text-white'
+    : 'bg-[#1c1c1e] border-border-subtle pf-text'
 
   const go = (path: string) => {
     navigate(path)
@@ -91,7 +91,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
             'lg:hidden fixed z-[45] p-2.5 rounded-full border shadow-lg touch-manipulation mobile-more-fab',
             isLight
               ? 'bg-white border-slate-200 text-slate-700'
-              : 'bg-[#1c1c1e] border-white/15 text-white',
+              : 'bg-[#1c1c1e] border-border-subtle pf-text',
             moreActive || moreOpen ? 'ring-2 ring-primary/40' : '',
           )}
           onClick={() => setMoreOpen((open) => !open)}
@@ -107,7 +107,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
             sheetClass,
           )}
         >
-          <div className="flex items-center justify-between px-2 pb-2 border-b border-white/10">
+          <div className="flex items-center justify-between px-2 pb-2 border-b border-border-subtle">
             <div className="flex items-center gap-2">
               <PocketFiLogoMark size="sm" />
               <span className="text-sm font-bold">More</span>
@@ -115,7 +115,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
             <button
               type="button"
               onClick={() => setMoreOpen(false)}
-              className="p-2 rounded-xl hover:bg-white/10 touch-manipulation min-h-[44px] min-w-[44px]"
+              className="p-2 rounded-xl hover:bg-surface-muted touch-manipulation min-h-[44px] min-w-[44px]"
               aria-label="Close"
             >
               <X className="w-4 h-4" />
@@ -134,10 +134,10 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                   active
                     ? isLight
                       ? 'bg-[#2d5a41]/10 text-[#2d5a41] font-bold'
-                      : 'bg-white/[0.08] text-white font-bold'
+                      : 'pf-nav-active font-bold'
                     : isLight
                       ? 'hover:bg-slate-100'
-                      : 'hover:bg-white/[0.04]',
+                      : 'hover:bg-surface-muted',
                 )}
               >
                 <Icon className={cn('w-5 h-5', active && activeClass)} />

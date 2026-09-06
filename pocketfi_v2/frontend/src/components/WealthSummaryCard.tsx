@@ -66,12 +66,12 @@ export const WealthSummaryCard: React.FC<WealthSummaryCardProps> = ({
   const [collapsed, setCollapsed] = useState(false)
   const isLight = theme === 'light'
 
-  const titleClass = isLight ? 'text-slate-900' : 'text-white'
-  const mutedClass = isLight ? 'text-slate-500' : 'text-[#86868b]'
-  const panelClass = isLight ? 'bg-slate-50 border border-slate-200' : 'bg-white/[0.02] border border-white/10'
+  const titleClass = isLight ? 'text-slate-900' : 'pf-text'
+  const mutedClass = isLight ? 'text-slate-500' : 'pf-text-muted'
+  const panelClass = isLight ? 'bg-slate-50 border border-slate-200' : 'bg-surface-muted border border-border-subtle'
   const linkClass = isLight
     ? 'text-slate-600 hover:text-slate-900'
-    : 'text-[#86868b] hover:text-white'
+    : 'pf-text-muted hover:pf-text'
 
   const totalAssets = wealth?.total_assets || 0
   const totalLiabilities = wealth?.total_liabilities || 0
@@ -92,7 +92,7 @@ export const WealthSummaryCard: React.FC<WealthSummaryCardProps> = ({
         type="button"
         onClick={() => setCollapsed((prev) => !prev)}
         className={`w-full flex items-center gap-2 pb-3 mb-4 border-b ${
-          isLight ? 'border-slate-200' : 'border-white/10'
+          isLight ? 'border-slate-200' : 'border-border-subtle'
         }`}
       >
         {collapsed ? (
@@ -100,7 +100,7 @@ export const WealthSummaryCard: React.FC<WealthSummaryCardProps> = ({
         ) : (
           <ChevronUp className={`w-4 h-4 flex-shrink-0 ${mutedClass}`} />
         )}
-        <Scale className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+        <Scale className="w-4 h-4 text-success flex-shrink-0" />
         <h3 className={`text-sm font-bold uppercase tracking-wider font-mono ${titleClass}`}>Wealth</h3>
       </button>
 
@@ -124,8 +124,8 @@ export const WealthSummaryCard: React.FC<WealthSummaryCardProps> = ({
                   />
                 </div>
                 <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider">
-                  <span className="text-emerald-400">{assetsPct}% Assets</span>
-                  <span className="text-rose-400">{liabilitiesPct}% Liabilities</span>
+                  <span className="text-success">{assetsPct}% Assets</span>
+                  <span className="text-danger">{liabilitiesPct}% Liabilities</span>
                 </div>
               </div>
 
@@ -134,15 +134,15 @@ export const WealthSummaryCard: React.FC<WealthSummaryCardProps> = ({
                 <div className={`rounded-2xl p-4 border-l-4 border-emerald-500 ${panelClass}`}>
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <div className="flex items-center gap-2">
-                      <TrendingUp className="w-4 h-4 text-emerald-400" />
+                      <TrendingUp className="w-4 h-4 text-success" />
                       <span className={`text-xs font-bold uppercase tracking-wider font-mono ${titleClass}`}>
                         Assets
                       </span>
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${isLight ? 'bg-slate-200 text-slate-600' : 'bg-white/10 text-[#86868b]'}`}>
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${isLight ? 'bg-slate-200 text-slate-600' : 'bg-white/10 pf-text-muted'}`}>
                         {wealth?.asset_category_count || 0}
                       </span>
                     </div>
-                    <span className="text-lg font-mono font-extrabold text-emerald-400">
+                    <span className="text-lg font-mono font-extrabold text-success">
                       {formatINR(totalAssets)}
                     </span>
                   </div>
@@ -156,7 +156,7 @@ export const WealthSummaryCard: React.FC<WealthSummaryCardProps> = ({
                           item={item}
                           total={totalAssets}
                           barColor={item.color || '#3b82f6'}
-                          amountClass="text-emerald-400"
+                          amountClass="text-success"
                           theme={theme}
                         />
                       ))
@@ -168,15 +168,15 @@ export const WealthSummaryCard: React.FC<WealthSummaryCardProps> = ({
                 <div className={`rounded-2xl p-4 border-l-4 border-rose-400 ${panelClass}`}>
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <div className="flex items-center gap-2">
-                      <TrendingDown className="w-4 h-4 text-rose-400" />
+                      <TrendingDown className="w-4 h-4 text-danger" />
                       <span className={`text-xs font-bold uppercase tracking-wider font-mono ${titleClass}`}>
                         Liabilities
                       </span>
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${isLight ? 'bg-slate-200 text-slate-600' : 'bg-white/10 text-[#86868b]'}`}>
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${isLight ? 'bg-slate-200 text-slate-600' : 'bg-white/10 pf-text-muted'}`}>
                         {wealth?.liability_type_count || 0}
                       </span>
                     </div>
-                    <span className="text-lg font-mono font-extrabold text-rose-400">
+                    <span className="text-lg font-mono font-extrabold text-danger">
                       {formatINR(totalLiabilities)}
                     </span>
                   </div>
@@ -190,7 +190,7 @@ export const WealthSummaryCard: React.FC<WealthSummaryCardProps> = ({
                           item={item}
                           total={totalLiabilities}
                           barColor="#f87171"
-                          amountClass="text-rose-400"
+                          amountClass="text-danger"
                           theme={theme}
                         />
                       ))

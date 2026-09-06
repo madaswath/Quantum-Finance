@@ -672,10 +672,10 @@ export const LedgerPage: React.FC = () => {
       </div>
 
       <div className="hidden lg:block space-y-6">
-      <GlassCard className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-purple-500/20 bg-purple-500/5">
+      <GlassCard className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-ai-border bg-ai-muted">
         <div>
-          <p className="text-sm font-bold text-white">Import & capture transactions</p>
-          <p className="text-xs text-[#86868b]">
+          <p className="text-sm font-bold pf-text">Import & capture transactions</p>
+          <p className="text-xs pf-text-muted">
             CSV bulk import{!isPremium && csvMeter?.limit != null ? ` · ${csvMeter.used ?? 0}/${csvMeter.limit} used this month` : ''}
           </p>
         </div>
@@ -684,7 +684,7 @@ export const LedgerPage: React.FC = () => {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-purple-500/20 border border-purple-500/30 px-3 py-2 text-xs font-bold text-purple-200 hover:bg-purple-500/30"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-ai-muted border border-ai-border px-3 py-2 text-xs font-bold text-ai hover:bg-ai-muted"
             >
               <Upload className="w-4 h-4" />
               Import CSV
@@ -693,7 +693,7 @@ export const LedgerPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowSMSModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-300 hover:bg-white/[0.08]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-muted px-3 py-2 text-xs font-bold text-slate-300 hover:bg-surface-muted"
           >
             <Sparkles className="w-4 h-4" />
             Parse SMS
@@ -701,7 +701,7 @@ export const LedgerPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-cyanAccent px-3 py-2 text-xs font-bold text-black hover:bg-cyan-300"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand text-brand-foreground px-3 py-2 text-xs font-bold text-black hover:brightness-110"
           >
             <Plus className="w-4 h-4" />
             Add Transaction
@@ -711,26 +711,26 @@ export const LedgerPage: React.FC = () => {
 
       {/* Monthly Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono">
-        <GlassCard className="p-4 flex items-center justify-between border-emerald-500/30 bg-emerald-500/5">
+        <GlassCard className="p-4 flex items-center justify-between border-success-border bg-success-muted">
           <div>
-            <p className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">
+            <p className="text-[10px] text-success font-bold uppercase tracking-wider">
               {MONTH_NAMES[selectedMonth - 1]} Total Income
             </p>
-            <p className="text-xl font-extrabold text-emerald-400">+₹{floatFormat(monthlySummary.total_income)}</p>
+            <p className="text-xl font-extrabold text-success">+₹{floatFormat(monthlySummary.total_income)}</p>
           </div>
-          <div className="p-3 rounded-2xl bg-emerald-500/20 text-emerald-400">
+          <div className="p-3 rounded-2xl bg-success-muted border border-success-border text-success">
             <TrendingUp className="w-6 h-6" />
           </div>
         </GlassCard>
 
-        <GlassCard className="p-4 flex items-center justify-between border-rose-500/30 bg-rose-500/5">
+        <GlassCard className="p-4 flex items-center justify-between border-danger-border bg-danger-muted">
           <div>
-            <p className="text-[10px] text-rose-400 font-bold uppercase tracking-wider">
+            <p className="text-[10px] text-danger font-bold uppercase tracking-wider">
               {MONTH_NAMES[selectedMonth - 1]} Total Expense
             </p>
-            <p className="text-xl font-extrabold text-rose-400">-₹{floatFormat(monthlySummary.total_expense)}</p>
+            <p className="text-xl font-extrabold text-danger">-₹{floatFormat(monthlySummary.total_expense)}</p>
           </div>
-          <div className="p-3 rounded-2xl bg-rose-500/20 text-rose-400">
+          <div className="p-3 rounded-2xl bg-danger-muted border border-danger-border text-danger">
             <TrendingDown className="w-6 h-6" />
           </div>
         </GlassCard>
@@ -739,16 +739,16 @@ export const LedgerPage: React.FC = () => {
           const netFlow = (monthlySummary.total_income || 0) - (monthlySummary.total_expense || 0)
           const isPos = netFlow >= 0
           return (
-            <GlassCard className={`p-4 flex items-center justify-between ${isPos ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-rose-500/30 bg-rose-500/5'}`}>
+            <GlassCard className={`p-4 flex items-center justify-between ${isPos ? 'border-success-border bg-success-muted' : 'border-danger-border bg-danger-muted'}`}>
               <div>
-                <p className={`text-[10px] font-bold uppercase tracking-wider ${isPos ? 'text-emerald-400' : 'text-rose-400'}`}>
+                <p className={`text-[10px] font-bold uppercase tracking-wider ${isPos ? 'text-success' : 'text-danger'}`}>
                   {MONTH_NAMES[selectedMonth - 1]} Net Cash Flow
                 </p>
-                <p className={`text-xl font-extrabold ${isPos ? 'text-emerald-400' : 'text-rose-400'}`}>
+                <p className={`text-xl font-extrabold ${isPos ? 'text-success' : 'text-danger'}`}>
                   {isPos ? '+' : ''}₹{floatFormat(netFlow)}
                 </p>
               </div>
-              <div className={`p-3 rounded-2xl ${isPos ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
+              <div className={`p-3 rounded-2xl ${isPos ? 'bg-success-muted border border-success-border text-success' : 'bg-danger-muted border border-danger-border text-danger'}`}>
                 <Sparkles className="w-6 h-6" />
               </div>
             </GlassCard>
@@ -759,23 +759,23 @@ export const LedgerPage: React.FC = () => {
       {/* Transactions Table Grid with Clickable Header Filter Popovers */}
       <GlassCard>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3 text-xs font-mono">
-          <div className="flex items-center gap-2 text-[#86868b]">
+          <div className="flex items-center gap-2 pf-text-muted">
             <span>Showing transactions for</span>
-            <div className="flex items-center gap-1 p-1 bg-black/40 rounded-xl border border-white/10 text-white">
+            <div className="flex items-center gap-1 p-1 bg-surface-muted rounded-xl border border-border-subtle pf-text">
               <button
                 onClick={handlePrevMonth}
-                className="p-1 rounded-lg hover:bg-white/10 text-white transition-all"
+                className="p-1 rounded-lg hover:bg-surface-muted pf-text transition-all"
                 title="Previous Month"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
-              <span className="font-bold text-white px-1.5 flex items-center gap-1.5 text-xs">
-                <Calendar className="w-3.5 h-3.5 text-cyanAccent" />
+              <span className="font-bold pf-text px-1.5 flex items-center gap-1.5 text-xs">
+                <Calendar className="w-3.5 h-3.5 text-brand" />
                 {MONTH_NAMES[selectedMonth - 1]} {selectedYear}
               </span>
               <button
                 onClick={handleNextMonth}
-                className="p-1 rounded-lg hover:bg-white/10 text-white transition-all"
+                className="p-1 rounded-lg hover:bg-surface-muted pf-text transition-all"
                 title="Next Month"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -788,25 +788,25 @@ export const LedgerPage: React.FC = () => {
             <select
               value={limit}
               onChange={(e) => { setLimit(parseInt(e.target.value)); setPage(1); }}
-              className="p-1 rounded bg-[#1c1c1e] border border-white/10 text-white"
+              className="p-1 rounded bg-[#1c1c1e] border border-border-subtle pf-text"
             >
               <option value={5}>5</option>
               <option value={10}>10</option>
               <option value={25}>25</option>
             </select>
             <span>Page {page} of {totalPages}</span>
-            <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="p-1 rounded bg-white/[0.06] disabled:opacity-30">
-              <ChevronLeft className="w-4 h-4 text-white" />
+            <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="p-1 rounded bg-surface-muted disabled:opacity-30">
+              <ChevronLeft className="w-4 h-4 pf-text" />
             </button>
-            <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="p-1 rounded bg-white/[0.06] disabled:opacity-30">
-              <ChevronRight className="w-4 h-4 text-white" />
+            <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="p-1 rounded bg-surface-muted disabled:opacity-30">
+              <ChevronRight className="w-4 h-4 pf-text" />
             </button>
           </div>
         </div>
 
         <div className="overflow-x-auto relative">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/10 text-[#86868b] uppercase font-mono">
+            <thead className="border-b border-border-subtle pf-text-muted uppercase font-mono">
               <tr>
                 <th className="pb-3 pr-2"><span>Period</span></th>
 
@@ -814,8 +814,8 @@ export const LedgerPage: React.FC = () => {
                 <th className="pb-3 pr-2 relative">
                   <button
                     onClick={() => toggleHeaderPopover('accounts')}
-                    className={`flex items-center gap-1 hover:text-white font-bold transition-colors ${
-                      filterAccountId ? 'text-cyanAccent' : 'text-[#86868b]'
+                    className={`flex items-center gap-1 hover:pf-text font-bold transition-colors ${
+                      filterAccountId ? 'text-brand' : 'pf-text-muted'
                     }`}
                   >
                     <span>Accounts</span>
@@ -823,11 +823,11 @@ export const LedgerPage: React.FC = () => {
                   </button>
 
                   {openHeaderFilter === 'accounts' && (
-                    <div className="absolute top-8 left-0 z-40 w-48 p-2 rounded-xl bg-[#1c1c1e] border border-white/20 shadow-2xl space-y-1 font-sans text-xs">
-                      <p className="text-[10px] text-[#86868b] uppercase px-2 font-mono">Filter by Account</p>
+                    <div className="absolute top-8 left-0 z-40 w-48 p-2 rounded-xl bg-[#1c1c1e] border border-border shadow-2xl space-y-1 font-sans text-xs">
+                      <p className="text-[10px] pf-text-muted uppercase px-2 font-mono">Filter by Account</p>
                       <button
                         onClick={() => { setFilterAccountId(''); setOpenHeaderFilter(null); setPage(1); }}
-                        className={`w-full text-left px-2 py-1 rounded hover:bg-white/10 ${!filterAccountId ? 'font-bold text-cyanAccent' : 'text-slate-300'}`}
+                        className={`w-full text-left px-2 py-1 rounded hover:bg-surface-muted ${!filterAccountId ? 'font-bold text-brand' : 'text-slate-300'}`}
                       >
                         (All Accounts)
                       </button>
@@ -835,7 +835,7 @@ export const LedgerPage: React.FC = () => {
                         <button
                           key={a.id}
                           onClick={() => { setFilterAccountId(a.id); setOpenHeaderFilter(null); setPage(1); }}
-                          className={`w-full text-left px-2 py-1 rounded hover:bg-white/10 truncate ${filterAccountId === a.id ? 'font-bold text-cyanAccent' : 'text-slate-300'}`}
+                          className={`w-full text-left px-2 py-1 rounded hover:bg-surface-muted truncate ${filterAccountId === a.id ? 'font-bold text-brand' : 'text-slate-300'}`}
                         >
                           {a.name}
                         </button>
@@ -848,8 +848,8 @@ export const LedgerPage: React.FC = () => {
                 <th className="pb-3 pr-2 relative">
                   <button
                     onClick={() => toggleHeaderPopover('category')}
-                    className={`flex items-center gap-1 hover:text-white font-bold transition-colors ${
-                      filterCategory ? 'text-cyanAccent' : 'text-[#86868b]'
+                    className={`flex items-center gap-1 hover:pf-text font-bold transition-colors ${
+                      filterCategory ? 'text-brand' : 'pf-text-muted'
                     }`}
                   >
                     <span>Category</span>
@@ -857,11 +857,11 @@ export const LedgerPage: React.FC = () => {
                   </button>
 
                   {openHeaderFilter === 'category' && (
-                    <div className="absolute top-8 left-0 z-40 w-52 p-2 rounded-xl bg-[#1c1c1e] border border-white/20 shadow-2xl space-y-1 font-sans text-xs">
-                      <p className="text-[10px] text-[#86868b] uppercase px-2 font-mono">Filter by Category</p>
+                    <div className="absolute top-8 left-0 z-40 w-52 p-2 rounded-xl bg-[#1c1c1e] border border-border shadow-2xl space-y-1 font-sans text-xs">
+                      <p className="text-[10px] pf-text-muted uppercase px-2 font-mono">Filter by Category</p>
                       <button
                         onClick={() => { setFilterCategory(''); setOpenHeaderFilter(null); setPage(1); }}
-                        className={`w-full text-left px-2 py-1 rounded hover:bg-white/10 ${!filterCategory ? 'font-bold text-cyanAccent' : 'text-slate-300'}`}
+                        className={`w-full text-left px-2 py-1 rounded hover:bg-surface-muted ${!filterCategory ? 'font-bold text-brand' : 'text-slate-300'}`}
                       >
                         (All Categories)
                       </button>
@@ -869,7 +869,7 @@ export const LedgerPage: React.FC = () => {
                         <button
                           key={k}
                           onClick={() => { setFilterCategory(EXPENSE_TAXONOMY[k].label); setOpenHeaderFilter(null); setPage(1); }}
-                          className={`w-full text-left px-2 py-1 rounded hover:bg-white/10 ${filterCategory === EXPENSE_TAXONOMY[k].label ? 'font-bold text-cyanAccent' : 'text-slate-300'}`}
+                          className={`w-full text-left px-2 py-1 rounded hover:bg-surface-muted ${filterCategory === EXPENSE_TAXONOMY[k].label ? 'font-bold text-brand' : 'text-slate-300'}`}
                         >
                           {EXPENSE_TAXONOMY[k].label}
                         </button>
@@ -878,7 +878,7 @@ export const LedgerPage: React.FC = () => {
                         <button
                           key={c}
                           onClick={() => { setFilterCategory(c); setOpenHeaderFilter(null); setPage(1); }}
-                          className={`w-full text-left px-2 py-1 rounded hover:bg-white/10 ${filterCategory === c ? 'font-bold text-cyanAccent' : 'text-slate-300'}`}
+                          className={`w-full text-left px-2 py-1 rounded hover:bg-surface-muted ${filterCategory === c ? 'font-bold text-brand' : 'text-slate-300'}`}
                         >
                           {c}
                         </button>
@@ -894,8 +894,8 @@ export const LedgerPage: React.FC = () => {
                 <th className="pb-3 pr-2 relative">
                   <button
                     onClick={() => toggleHeaderPopover('type')}
-                    className={`flex items-center gap-1 hover:text-white font-bold transition-colors ${
-                      filterType ? 'text-cyanAccent' : 'text-[#86868b]'
+                    className={`flex items-center gap-1 hover:pf-text font-bold transition-colors ${
+                      filterType ? 'text-brand' : 'pf-text-muted'
                     }`}
                   >
                     <span>Income/Expense</span>
@@ -903,29 +903,29 @@ export const LedgerPage: React.FC = () => {
                   </button>
 
                   {openHeaderFilter === 'type' && (
-                    <div className="absolute top-8 left-0 z-40 w-44 p-2 rounded-xl bg-[#1c1c1e] border border-white/20 shadow-2xl space-y-1 font-sans text-xs">
-                      <p className="text-[10px] text-[#86868b] uppercase px-2 font-mono">Filter Direction</p>
+                    <div className="absolute top-8 left-0 z-40 w-44 p-2 rounded-xl bg-[#1c1c1e] border border-border shadow-2xl space-y-1 font-sans text-xs">
+                      <p className="text-[10px] pf-text-muted uppercase px-2 font-mono">Filter Direction</p>
                       <button
                         onClick={() => { setFilterType(''); setOpenHeaderFilter(null); setPage(1); }}
-                        className={`w-full text-left px-2 py-1 rounded hover:bg-white/10 ${!filterType ? 'font-bold text-cyanAccent' : 'text-slate-300'}`}
+                        className={`w-full text-left px-2 py-1 rounded hover:bg-surface-muted ${!filterType ? 'font-bold text-brand' : 'text-slate-300'}`}
                       >
                         (All Directions)
                       </button>
                       <button
                         onClick={() => { setFilterType('income'); setOpenHeaderFilter(null); setPage(1); }}
-                        className={`w-full text-left px-2 py-1 rounded hover:bg-white/10 ${filterType === 'income' ? 'font-bold text-emerald-400' : 'text-slate-300'}`}
+                        className={`w-full text-left px-2 py-1 rounded hover:bg-surface-muted ${filterType === 'income' ? 'font-bold text-success' : 'text-slate-300'}`}
                       >
                         Income
                       </button>
                       <button
                         onClick={() => { setFilterType('expense'); setOpenHeaderFilter(null); setPage(1); }}
-                        className={`w-full text-left px-2 py-1 rounded hover:bg-white/10 ${filterType === 'expense' ? 'font-bold text-rose-400' : 'text-slate-300'}`}
+                        className={`w-full text-left px-2 py-1 rounded hover:bg-surface-muted ${filterType === 'expense' ? 'font-bold text-danger' : 'text-slate-300'}`}
                       >
                         Expense
                       </button>
                       <button
                         onClick={() => { setFilterType('transfer'); setOpenHeaderFilter(null); setPage(1); }}
-                        className={`w-full text-left px-2 py-1 rounded hover:bg-white/10 ${filterType === 'transfer' ? 'font-bold text-blue-400' : 'text-slate-300'}`}
+                        className={`w-full text-left px-2 py-1 rounded hover:bg-surface-muted ${filterType === 'transfer' ? 'font-bold text-investment' : 'text-slate-300'}`}
                       >
                         Transfer
                       </button>
@@ -938,10 +938,10 @@ export const LedgerPage: React.FC = () => {
             </thead>
 
             {/* Table Body - CLICK ROW TO EDIT / DELETE TRANSACTION */}
-            <tbody className="divide-y divide-white/[0.06] text-white font-sans">
+            <tbody className="divide-y divide-white/[0.06] pf-text font-sans">
               {transactions.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-[#86868b] font-mono text-xs">
+                  <td colSpan={7} className="py-8 text-center pf-text-muted font-mono text-xs">
                     No transactions found for {MONTH_NAMES[selectedMonth - 1]} {selectedYear}. Click "+ Add Transaction" or "Import CSV" to begin.
                   </td>
                 </tr>
@@ -965,15 +965,15 @@ export const LedgerPage: React.FC = () => {
                     <tr
                       key={tx.id}
                       onClick={() => handleOpenEditModal(tx)}
-                      className="hover:bg-white/[0.04] transition-colors cursor-pointer group"
+                      className="hover:bg-surface-muted transition-colors cursor-pointer group"
                       title="Click to edit or delete transaction entry"
                     >
-                      <td className="py-3 font-mono text-[#86868b]">{tx.transaction_date}</td>
+                      <td className="py-3 font-mono pf-text-muted">{tx.transaction_date}</td>
 
-                      <td className="py-3 font-mono text-cyan-300">
+                      <td className="py-3 font-mono text-brand">
                         {isTransfer ? (
                           <span className="flex items-center gap-1">
-                            {tx.account_name || 'Account'} <ArrowRight className="w-3 h-3 text-[#86868b]" /> {tx.to_account_name || 'Destination'}
+                            {tx.account_name || 'Account'} <ArrowRight className="w-3 h-3 pf-text-muted" /> {tx.to_account_name || 'Destination'}
                           </span>
                         ) : (
                           tx.account_name || 'Primary Account'
@@ -982,12 +982,12 @@ export const LedgerPage: React.FC = () => {
 
                       {/* Clean 2-Column Split: Distinct Category & Subcategory */}
                       <td className="py-3 font-medium">
-                        <span className="px-2 py-0.5 rounded bg-white/[0.06] text-white">
+                        <span className="px-2 py-0.5 rounded bg-surface-muted pf-text">
                           {catDisplay}
                         </span>
                       </td>
 
-                      <td className="py-3 font-mono text-[#86868b]">
+                      <td className="py-3 font-mono pf-text-muted">
                         {subcatDisplay}
                       </td>
 
@@ -997,24 +997,24 @@ export const LedgerPage: React.FC = () => {
 
                       <td className="py-3">
                         {isIncome && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-400">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-success-muted border border-success-border text-success">
                             Income
                           </span>
                         )}
                         {isExpense && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/20 text-rose-400">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-danger-muted border border-danger-border text-danger">
                             Exp.
                           </span>
                         )}
                         {isTransfer && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-500/20 text-blue-400">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-500/20 text-investment">
                             Transfer
                           </span>
                         )}
                       </td>
 
                       <td className={`py-3 text-right font-mono font-extrabold ${
-                        isIncome ? 'text-emerald-400' : isExpense ? 'text-rose-400' : 'text-blue-400'
+                        isIncome ? 'text-success' : isExpense ? 'text-danger' : 'text-investment'
                       }`}>
                         {isIncome ? '+' : isExpense ? '-' : ''}₹{floatFormat(tx.amount)}
                       </td>
@@ -1031,37 +1031,37 @@ export const LedgerPage: React.FC = () => {
       {/* CSV CONFLICT RESOLUTION WIZARD MODAL */}
       {showCSVWizard && csvPreviewData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
-          <GlassCard elevated className="w-full max-w-4xl p-6 border border-white/20 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
+          <GlassCard elevated className="w-full max-w-4xl p-6 border border-border max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-border-subtle pb-4 mb-4">
               <div>
-                <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                  <Upload className="w-5 h-5 text-purple-400" />
+                <h3 className="text-lg font-bold pf-text flex items-center gap-2">
+                  <Upload className="w-5 h-5 text-ai" />
                   CSV Account Conflict Resolution Wizard
                 </h3>
-                <p className="text-xs text-[#86868b]">
+                <p className="text-xs pf-text-muted">
                   {csvPreviewData.total_records} transactions ready to import • {csvPreviewData.unmapped_sources.length} unmapped accounts detected
                 </p>
               </div>
-              <button onClick={() => setShowCSVWizard(false)} className="text-[#86868b] hover:text-white">✕</button>
+              <button onClick={() => setShowCSVWizard(false)} className="pf-text-muted hover:pf-text">✕</button>
             </div>
 
             {importing && (
-              <div className="mb-6 p-4 rounded-2xl bg-purple-500/10 border border-purple-500/30 space-y-3 font-mono">
+              <div className="mb-6 p-4 rounded-2xl bg-ai-muted border border-ai-border space-y-3 font-mono">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-white flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin text-purple-400" />
+                  <span className="font-bold pf-text flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin text-ai" />
                     Importing row {completedRows} of {totalRowsToImport}...
                   </span>
-                  <span className="text-purple-300 font-extrabold">{progressPct}%</span>
+                  <span className="text-ai font-extrabold">{progressPct}%</span>
                 </div>
 
-                <div className="w-full h-2.5 bg-black/40 rounded-full overflow-hidden p-0.5 border border-white/10">
-                  <div className="h-full bg-gradient-to-r from-purple-500 via-cyan-400 to-emerald-400 rounded-full transition-all duration-300" style={{ width: `${progressPct}%` }} />
+                <div className="w-full h-2.5 bg-surface-muted rounded-full overflow-hidden p-0.5 border border-border-subtle">
+                  <div className="h-full bg-gradient-to-r from-purple-500 via-cyan-400 to-success rounded-full transition-all duration-300" style={{ width: `${progressPct}%` }} />
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-[#86868b]">
+                <div className="flex items-center justify-between text-[11px] pf-text-muted">
                   <span className="truncate text-slate-300">Adding: {currentAddingItem}</span>
-                  <span className="flex items-center gap-1 font-bold text-amber-300">
+                  <span className="flex items-center gap-1 font-bold text-warning">
                     <Clock className="w-3 h-3" /> ~{etaSeconds}s remaining
                   </span>
                 </div>
@@ -1070,7 +1070,7 @@ export const LedgerPage: React.FC = () => {
 
             {csvPreviewData.unmapped_sources.length > 0 && (
               <div className="space-y-4 mb-6">
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 flex items-center gap-2 text-xs">
+                <div className="p-3 rounded-xl bg-warning-muted border border-warning-border text-warning flex items-center gap-2 text-xs">
                   <AlertTriangle className="w-4 h-4 flex-shrink-0" />
                   <span>Map unmapped CSV accounts to existing accounts or configure full account details for new creation.</span>
                 </div>
@@ -1092,13 +1092,13 @@ export const LedgerPage: React.FC = () => {
               </div>
             )}
 
-            <div className="flex items-center justify-between border-t border-white/10 pt-4">
+            <div className="flex items-center justify-between border-t border-border-subtle pt-4">
               <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={skipDuplicates}
                   onChange={(e) => setSkipDuplicates(e.target.checked)}
-                  className="rounded border-white/20 bg-black/40 text-purple-500 focus:ring-purple-400"
+                  className="rounded border-border bg-surface-muted text-purple-500 focus:ring-purple-400"
                 />
                 <span>Skip duplicate transactions</span>
               </label>
@@ -1107,7 +1107,7 @@ export const LedgerPage: React.FC = () => {
                 <button
                   onClick={() => setShowCSVWizard(false)}
                   disabled={importing}
-                  className="px-4 py-2 rounded-xl bg-white/[0.06] text-white hover:bg-white/[0.1]"
+                  className="px-4 py-2 rounded-xl bg-surface-muted pf-text hover:bg-surface-elevated"
                 >
                   Cancel
                 </button>
@@ -1128,22 +1128,22 @@ export const LedgerPage: React.FC = () => {
       {/* EDIT / MODIFY TRANSACTION MODAL (POPUP ON CLICKING ROW) */}
       {showEditModal && editingTransaction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
-          <GlassCard elevated className="w-full max-w-md p-6 border border-white/20">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Edit2 className="w-4 h-4 text-cyan-300" />
+          <GlassCard elevated className="w-full max-w-md p-6 border border-border">
+            <div className="flex items-center justify-between border-b border-border-subtle pb-4 mb-4">
+              <h3 className="text-base font-bold pf-text flex items-center gap-2">
+                <Edit2 className="w-4 h-4 text-brand" />
                 Modify Transaction Entry
               </h3>
-              <button onClick={() => setShowEditModal(false)} className="text-[#86868b] hover:text-white">✕</button>
+              <button onClick={() => setShowEditModal(false)} className="pf-text-muted hover:pf-text">✕</button>
             </div>
 
             <form onSubmit={handleSaveEditedTransaction} className="space-y-3 text-xs font-sans">
-              <div className="flex gap-2 p-1 bg-black/40 rounded-xl border border-white/10 font-mono">
+              <div className="flex gap-2 p-1 bg-surface-muted rounded-xl border border-border-subtle font-mono">
                 <button
                   type="button"
                   onClick={() => setActiveModalTab('expense')}
                   className={`flex-1 py-1.5 rounded-lg font-bold transition-all ${
-                    activeModalTab === 'expense' ? 'bg-rose-500 text-white shadow' : 'text-[#86868b] hover:text-white'
+                    activeModalTab === 'expense' ? 'bg-rose-500 text-white shadow' : 'pf-text-muted hover:pf-text'
                   }`}
                 >
                   Expense
@@ -1152,7 +1152,7 @@ export const LedgerPage: React.FC = () => {
                   type="button"
                   onClick={() => setActiveModalTab('income')}
                   className={`flex-1 py-1.5 rounded-lg font-bold transition-all ${
-                    activeModalTab === 'income' ? 'bg-emerald-500 text-black shadow' : 'text-[#86868b] hover:text-white'
+                    activeModalTab === 'income' ? 'bg-emerald-500 text-black shadow' : 'pf-text-muted hover:pf-text'
                   }`}
                 >
                   Income
@@ -1161,7 +1161,7 @@ export const LedgerPage: React.FC = () => {
                   type="button"
                   onClick={selectTransferTab}
                   className={`flex-1 py-1.5 rounded-lg font-bold transition-all ${
-                    activeModalTab === 'transfer' ? 'bg-blue-500 text-white shadow' : 'text-[#86868b] hover:text-white'
+                    activeModalTab === 'transfer' ? 'bg-blue-500 text-white shadow' : 'pf-text-muted hover:pf-text'
                   }`}
                 >
                   Transfer
@@ -1327,11 +1327,11 @@ export const LedgerPage: React.FC = () => {
               </div>
               )}
 
-              <div className="flex items-center justify-between pt-4 border-t border-white/10">
+              <div className="flex items-center justify-between pt-4 border-t border-border-subtle">
                 <button
                   type="button"
                   onClick={() => handleDeleteTransactionAction(editingTransaction.id)}
-                  className="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white font-bold flex items-center gap-1.5 transition-all"
+                  className="px-3.5 py-2 rounded-xl bg-danger-muted border border-danger-border hover:bg-rose-500 text-danger hover:text-white font-bold flex items-center gap-1.5 transition-all"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span>Delete</span>
@@ -1341,13 +1341,13 @@ export const LedgerPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowEditModal(false)}
-                    className="px-4 py-2 rounded-xl bg-white/[0.06] text-white hover:bg-white/[0.1]"
+                    className="px-4 py-2 rounded-xl bg-surface-muted pf-text hover:bg-surface-elevated"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-xl bg-cyanAccent text-[#0f172a] font-bold hover:bg-cyan-300 shadow-lg"
+                    className="px-4 py-2 rounded-xl bg-brand text-brand-foreground font-bold hover:brightness-110 shadow-lg"
                   >
                     Save Changes
                   </button>
@@ -1361,19 +1361,19 @@ export const LedgerPage: React.FC = () => {
       {/* ADD TRANSACTION MODAL */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
-          <GlassCard elevated className="w-full max-w-md p-6 border border-white/20">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
-              <h3 className="text-base font-bold text-white">Record New Transaction</h3>
-              <button onClick={() => setShowModal(false)} className="text-[#86868b] hover:text-white">✕</button>
+          <GlassCard elevated className="w-full max-w-md p-6 border border-border">
+            <div className="flex items-center justify-between border-b border-border-subtle pb-4 mb-4">
+              <h3 className="text-base font-bold pf-text">Record New Transaction</h3>
+              <button onClick={() => setShowModal(false)} className="pf-text-muted hover:pf-text">✕</button>
             </div>
 
             <form onSubmit={handleSaveTransaction} className="space-y-3 text-xs font-sans">
-              <div className="flex gap-2 p-1 bg-black/40 rounded-xl border border-white/10 font-mono">
+              <div className="flex gap-2 p-1 bg-surface-muted rounded-xl border border-border-subtle font-mono">
                 <button
                   type="button"
                   onClick={() => setActiveModalTab('expense')}
                   className={`flex-1 py-1.5 rounded-lg font-bold transition-all ${
-                    activeModalTab === 'expense' ? 'bg-rose-500 text-white shadow' : 'text-[#86868b] hover:text-white'
+                    activeModalTab === 'expense' ? 'bg-rose-500 text-white shadow' : 'pf-text-muted hover:pf-text'
                   }`}
                 >
                   Expense
@@ -1382,7 +1382,7 @@ export const LedgerPage: React.FC = () => {
                   type="button"
                   onClick={() => setActiveModalTab('income')}
                   className={`flex-1 py-1.5 rounded-lg font-bold transition-all ${
-                    activeModalTab === 'income' ? 'bg-emerald-500 text-black shadow' : 'text-[#86868b] hover:text-white'
+                    activeModalTab === 'income' ? 'bg-emerald-500 text-black shadow' : 'pf-text-muted hover:pf-text'
                   }`}
                 >
                   Income
@@ -1391,7 +1391,7 @@ export const LedgerPage: React.FC = () => {
                   type="button"
                   onClick={selectTransferTab}
                   className={`flex-1 py-1.5 rounded-lg font-bold transition-all ${
-                    activeModalTab === 'transfer' ? 'bg-blue-500 text-white shadow' : 'text-[#86868b] hover:text-white'
+                    activeModalTab === 'transfer' ? 'bg-blue-500 text-white shadow' : 'pf-text-muted hover:pf-text'
                   }`}
                 >
                   Transfer
@@ -1557,17 +1557,17 @@ export const LedgerPage: React.FC = () => {
               </div>
               )}
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/10">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border-subtle">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl bg-white/[0.06] text-white hover:bg-white/[0.1]"
+                  className="px-4 py-2 rounded-xl bg-surface-muted pf-text hover:bg-surface-elevated"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-cyanAccent text-[#0f172a] font-bold hover:bg-cyan-300"
+                  className="px-4 py-2 rounded-xl bg-brand text-brand-foreground font-bold hover:brightness-110"
                 >
                   Save Record
                 </button>
@@ -1580,22 +1580,22 @@ export const LedgerPage: React.FC = () => {
       {/* INSTANT BANK SMS PARSER MODAL */}
       {showSMSModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
-          <GlassCard elevated className="w-full max-w-lg p-6 border border-white/20">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+          <GlassCard elevated className="w-full max-w-lg p-6 border border-border">
+            <div className="flex items-center justify-between border-b border-border-subtle pb-3 mb-4">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-purple-400" />
-                <h3 className="text-base font-bold text-white">Instant Bank SMS Alert Parser</h3>
+                <Sparkles className="w-5 h-5 text-ai" />
+                <h3 className="text-base font-bold pf-text">Instant Bank SMS Alert Parser</h3>
               </div>
-              <button onClick={() => setShowSMSModal(false)} className="text-[#86868b] hover:text-white">✕</button>
+              <button onClick={() => setShowSMSModal(false)} className="pf-text-muted hover:pf-text">✕</button>
             </div>
 
             <div className="space-y-4 text-xs font-sans">
-              <p className="text-[#86868b]">Paste bank SMS or debit/credit alert text to parse transaction details instantly:</p>
+              <p className="pf-text-muted">Paste bank SMS or debit/credit alert text to parse transaction details instantly:</p>
               <textarea
                 value={smsInput}
                 onChange={(e) => setSmsInput(e.target.value)}
                 placeholder="e.g. Rs. 1,450.00 debited from HDFC Card xx1234 at Swiggy on 29-AUG-26 ref 99401"
-                className="w-full p-3 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-[#86868b] focus:outline-none focus:border-purple-500 font-mono"
+                className="w-full p-3 rounded-xl bg-surface-muted border border-border-subtle text-xs pf-text placeholder:pf-text-muted focus:outline-none focus:border-purple-500 font-mono"
                 rows={3}
               />
               
@@ -1603,7 +1603,7 @@ export const LedgerPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowSMSModal(false)}
-                  className="px-4 py-2 rounded-xl bg-white/[0.06] text-[#86868b] hover:text-white"
+                  className="px-4 py-2 rounded-xl bg-surface-muted pf-text-muted hover:pf-text"
                 >
                   Close
                 </button>

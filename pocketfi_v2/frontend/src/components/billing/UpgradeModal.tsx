@@ -82,23 +82,23 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[#121212] pf-modal p-5 shadow-2xl">
+      <div className="w-full max-w-2xl rounded-2xl border border-border-subtle bg-[#121212] pf-modal p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <Crown className="h-5 w-5 text-primary" />
-              <h3 className="text-lg font-bold text-white">Upgrade to PocketFi Wealth</h3>
+              <h3 className="text-lg font-bold pf-text">Upgrade to PocketFi Wealth</h3>
             </div>
-            <p className="mt-1 text-sm text-[#86868b]">Your financial life, intelligently managed.</p>
+            <p className="mt-1 text-sm pf-text-muted">Your financial life, intelligently managed.</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1 text-[#86868b] hover:text-white">
+          <button type="button" onClick={onClose} className="rounded-lg p-1 pf-text-muted hover:pf-text">
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-xl border border-white/10 p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-[#86868b]">Free</p>
+          <div className="rounded-xl border border-border-subtle p-4">
+            <p className="text-xs font-bold uppercase tracking-wide pf-text-muted">Free</p>
             <ul className="mt-3 space-y-1.5 text-xs text-slate-400">
               <li>8 accounts</li>
               <li>2 goals</li>
@@ -129,30 +129,30 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
               className={`rounded-xl border px-3 py-3 text-left transition-colors ${
                 selectedPlan === plan.id
                   ? 'border-primary/50 bg-primary/[0.08]'
-                  : 'border-white/10 hover:bg-white/[0.03]'
+                  : 'border-border-subtle hover:bg-surface-muted'
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[11px] font-bold text-white">{plan.label}</span>
+                <span className="text-[11px] font-bold pf-text">{plan.label}</span>
                 {'badge' in plan && plan.badge && (
                   <span className="text-[8px] font-bold uppercase text-primary">{plan.badge}</span>
                 )}
               </div>
-              <p className="mt-1 text-sm font-bold text-white">
+              <p className="mt-1 text-sm font-bold pf-text">
                 {plan.price}
-                <span className="text-[10px] font-normal text-[#86868b]">{plan.cycle}</span>
+                <span className="text-[10px] font-normal pf-text-muted">{plan.cycle}</span>
               </p>
             </button>
           ))}
         </div>
 
-        {error && <p className="mt-3 text-xs text-rose-400">{error}</p>}
+        {error && <p className="mt-3 text-xs text-danger">{error}</p>}
 
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-white/10 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/[0.04]"
+            className="rounded-xl border border-border-subtle px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-surface-muted"
           >
             Maybe later
           </button>

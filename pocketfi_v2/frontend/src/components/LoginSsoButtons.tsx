@@ -15,14 +15,14 @@ const SsoButtonsSkeleton: React.FC<{ loading: boolean }> = ({ loading }) => (
     <button
       type="button"
       disabled
-      className="w-full py-2.5 px-4 rounded-xl bg-white/50 text-slate-500 font-bold text-xs flex items-center justify-center gap-3 border border-slate-200 cursor-not-allowed opacity-60"
+      className="w-full py-2.5 px-4 rounded-xl bg-surface-muted0 text-slate-500 font-bold text-xs flex items-center justify-center gap-3 border border-slate-200 cursor-not-allowed opacity-60"
     >
       <span>{loading ? 'Loading sign-in…' : 'Continue with Google'}</span>
     </button>
     <button
       type="button"
       disabled
-      className="w-full py-2.5 px-4 rounded-xl bg-black/50 text-white/50 font-bold text-xs flex items-center justify-center gap-3 border border-white/10 cursor-not-allowed opacity-60"
+      className="w-full py-2.5 px-4 rounded-xl bg-black/50 pf-text/50 font-bold text-xs flex items-center justify-center gap-3 border border-border-subtle cursor-not-allowed opacity-60"
     >
       <span>Continue with Apple</span>
     </button>
@@ -43,7 +43,7 @@ export const LoginSsoButtons: React.FC<LoginSsoButtonsProps> = (props) => (
 export const SsoDivider: React.FC = () => (
   <div className="flex items-center gap-3 mb-5">
     <div className="flex-1 h-[1px] bg-white/10" />
-    <span className="text-[10px] font-mono text-[#86868b] uppercase">Or login with credentials</span>
+    <span className="text-[10px] font-mono pf-text-muted uppercase">Or login with credentials</span>
     <div className="flex-1 h-[1px] bg-white/10" />
   </div>
 )

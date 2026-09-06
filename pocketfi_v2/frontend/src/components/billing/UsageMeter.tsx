@@ -16,13 +16,13 @@ export const UsageMeter: React.FC<UsageMeterProps> = ({ label, used, limit, unli
 
   return (
     <div className={compact ? 'space-y-1' : 'space-y-1.5'}>
-      <div className="flex items-center justify-between gap-2 text-[10px] text-[#86868b]">
+      <div className="flex items-center justify-between gap-2 text-[10px] pf-text-muted">
         <span>{label}</span>
         <span className={atLimit ? 'font-semibold text-amber-500' : ''}>
           {used}/{limit}
         </span>
       </div>
-      <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+      <div className="h-1.5 rounded-full bg-surface-muted overflow-hidden">
         <div
           className={`h-full rounded-full ${atLimit ? 'bg-amber-500' : 'bg-primary'}`}
           style={{ width: `${ratio}%` }}

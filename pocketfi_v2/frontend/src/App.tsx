@@ -229,9 +229,9 @@ export const App: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen min-h-[100dvh] bg-[#09090b] text-white flex flex-col items-center justify-center gap-4 font-sans safe-top">
+      <div className="min-h-screen min-h-[100dvh] bg-[#09090b] pf-text flex flex-col items-center justify-center gap-4 font-sans safe-top">
         <PocketFiLogo size="lg" showWordmark tagline="financial operating system" />
-        <p className="text-sm text-[#86868b]">Loading PocketFi…</p>
+        <p className="text-sm pf-text-muted">Loading PocketFi…</p>
       </div>
     )
   }

@@ -32,6 +32,8 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       GROQ_API_KEY: ${GROQ_API_KEY}
       GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      FRONTEND_URL: ${FRONTEND_URL:-https://pocketfi.in}
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-https://pocketfi.in/api/v1}
     ports:
       - "8000:8000"
     depends_on:
@@ -46,14 +48,18 @@ services:
       args:
         VITE_API_URL: ${VITE_API_URL:-/api/v1}
         VITE_CLERK_PUBLISHABLE_KEY: ${VITE_CLERK_PUBLISHABLE_KEY:-${CLERK_PUBLISHABLE_KEY}}
-        VITE_APP_URL: ${VITE_APP_URL:-http://localhost:3000}
+        VITE_APP_URL: ${VITE_APP_URL:-https://pocketfi.in}
     container_name: pocketfi_v2_frontend
     restart: always
+    environment:
+      # auto = HTTPS when /etc/letsencrypt/live/pocketfi.in/fullchain.pem exists, else HTTP
+      NGINX_SSL_MODE: ${NGINX_SSL_MODE:-auto}
     ports:
       - "80:80"
       - "443:443"
       - "3000:80"
     volumes:
+      # Host must run certbot (see scripts/init-ssl.sh). Empty dir = HTTP-only until certs exist.
       - /etc/letsencrypt:/etc/letsencrypt:ro
     depends_on:
       - backend

@@ -150,7 +150,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
       badge: 'Arthur AI Assistant',
       title: '24/7 Fiduciary Advisor',
       description: 'Ask Arthur AI anything about budget allocation, tax planning, and investment strategies.',
-      color: 'from-cyan-400 to-emerald-400'
+      color: 'from-cyan-400 to-success'
     }
   ]
 
@@ -447,16 +447,16 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl font-sans overflow-y-auto">
-      <GlassCard elevated className="w-full max-w-3xl p-8 border border-cyan-500/30 shadow-2xl relative my-8">
+      <GlassCard elevated className="w-full max-w-3xl p-8 border border-brand/30 shadow-2xl relative my-8">
         
         {/* STEP PROGRESS HEADER */}
-        <div className="flex items-center justify-between border-b border-white/10 pb-5 mb-6 relative">
+        <div className="flex items-center justify-between border-b border-border-subtle pb-5 mb-6 relative">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 flex items-center justify-center font-extrabold text-sm">
+            <div className="w-10 h-10 rounded-xl bg-brand-muted border border-brand-border border border-brand/40 text-brand flex items-center justify-center font-extrabold text-sm">
               {step} / 4
             </div>
             <div>
-              <h2 className="text-lg font-extrabold text-white">
+              <h2 className="text-lg font-extrabold pf-text">
                 {step === 1
                   ? 'Personal & Financial Profile'
                   : step === 2
@@ -465,7 +465,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                       ? 'Your Financial Snapshot'
                       : 'Interactive App Tour'}
               </h2>
-              <p className="text-xs text-[#86868b]">
+              <p className="text-xs pf-text-muted">
                 {step === 1
                   ? 'Step 1: Set your demographics & FIRE horizon'
                   : step === 2
@@ -479,16 +479,16 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
 
           {/* Progress Indicators */}
           <div className="flex items-center gap-1.5">
-            <div className={`w-8 h-2 rounded-full transition-all ${step >= 1 ? 'bg-cyanAccent' : 'bg-white/10'}`} />
-            <div className={`w-8 h-2 rounded-full transition-all ${step >= 2 ? 'bg-cyanAccent' : 'bg-white/10'}`} />
-            <div className={`w-8 h-2 rounded-full transition-all ${step >= 3 ? 'bg-cyanAccent' : 'bg-white/10'}`} />
-            <div className={`w-8 h-2 rounded-full transition-all ${step >= 4 ? 'bg-cyanAccent' : 'bg-white/10'}`} />
+            <div className={`w-8 h-2 rounded-full transition-all ${step >= 1 ? 'bg-brand text-brand-foreground' : 'bg-white/10'}`} />
+            <div className={`w-8 h-2 rounded-full transition-all ${step >= 2 ? 'bg-brand text-brand-foreground' : 'bg-white/10'}`} />
+            <div className={`w-8 h-2 rounded-full transition-all ${step >= 3 ? 'bg-brand text-brand-foreground' : 'bg-white/10'}`} />
+            <div className={`w-8 h-2 rounded-full transition-all ${step >= 4 ? 'bg-brand text-brand-foreground' : 'bg-white/10'}`} />
           </div>
           {onDismiss && (
             <button
               type="button"
               onClick={onDismiss}
-              className="absolute top-6 right-6 p-2 rounded-lg hover:bg-white/10 text-[#86868b] hover:text-white"
+              className="absolute top-6 right-6 p-2 rounded-lg hover:bg-surface-muted pf-text-muted hover:pf-text"
               title="Continue without finishing setup"
             >
               <X className="w-4 h-4" />
@@ -497,7 +497,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
         </div>
 
         {importError && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs">
+          <div className="mb-4 p-3 rounded-xl bg-danger-muted border border-danger-border border border-danger-border text-danger text-xs">
             {importError}
           </div>
         )}
@@ -507,70 +507,70 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
           <form onSubmit={handleNextFromStep1} className="space-y-4 text-xs font-sans">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[#86868b] mb-1 font-mono">Full Name *</label>
+                <label className="block pf-text-muted mb-1 font-mono">Full Name *</label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                  <User className="w-4 h-4 text-brand absolute left-3 top-3" />
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Aswath"
-                    className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent"
+                    className="w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text placeholder:pf-text-muted focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[#86868b] mb-1 font-mono">
-                  Date of Birth (Age: <span className="text-cyanAccent font-bold">{calculateAge(dob)} yrs</span>) *
+                <label className="block pf-text-muted mb-1 font-mono">
+                  Date of Birth (Age: <span className="text-brand font-bold">{calculateAge(dob)} yrs</span>) *
                 </label>
                 <div className="relative">
-                  <Calendar className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                  <Calendar className="w-4 h-4 text-brand absolute left-3 top-3" />
                   <input
                     type="date"
                     required
                     value={dob}
                     onChange={(e) => setDob(e.target.value)}
-                    className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white focus:outline-none focus:border-cyanAccent font-mono"
+                    className="w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text focus:outline-none focus:border-brand font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[#86868b] mb-1 font-mono">City / Location *</label>
+                <label className="block pf-text-muted mb-1 font-mono">City / Location *</label>
                 <div className="relative">
-                  <MapPin className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                  <MapPin className="w-4 h-4 text-brand absolute left-3 top-3" />
                   <input
                     type="text"
                     required
                     value={place}
                     onChange={(e) => setPlace(e.target.value)}
                     placeholder="e.g. Mumbai, MH"
-                    className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-[#86868b] focus:outline-none focus:border-cyanAccent"
+                    className="w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text placeholder:pf-text-muted focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[#86868b] mb-1 font-mono">Monthly Gross Income (₹ Inflow) *</label>
+                <label className="block pf-text-muted mb-1 font-mono">Monthly Gross Income (₹ Inflow) *</label>
                 <div className="relative">
-                  <IndianRupee className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                  <IndianRupee className="w-4 h-4 text-brand absolute left-3 top-3" />
                   <input
                     type="number"
                     required
                     value={monthlyIncome}
                     onChange={(e) => setMonthlyIncome(e.target.value)}
                     placeholder="350000"
-                    className="w-full pl-9 p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/40 text-cyan-300 font-mono font-bold focus:outline-none focus:border-cyanAccent"
+                    className="w-full pl-9 p-2.5 rounded-xl bg-brand-muted border border-brand/40 text-brand font-mono font-bold focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-[#86868b] mb-1 font-mono">Planned Retirement Age (FIRE Goal Horizon) *</label>
+                <label className="block pf-text-muted mb-1 font-mono">Planned Retirement Age (FIRE Goal Horizon) *</label>
                 <div className="relative">
-                  <Target className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                  <Target className="w-4 h-4 text-brand absolute left-3 top-3" />
                   <input
                     type="number"
                     required
@@ -579,7 +579,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                     value={retirementAge}
                     onChange={(e) => setRetirementAge(e.target.value)}
                     placeholder="55"
-                    className="w-full pl-9 p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono focus:outline-none focus:border-cyanAccent"
+                    className="w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
@@ -589,7 +589,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
               <button
                 type="submit"
                 disabled={saving}
-                className="px-6 py-3 rounded-xl bg-cyanAccent text-[#0f172a] font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg flex items-center gap-2 cursor-pointer"
+                className="px-6 py-3 rounded-xl bg-brand text-brand-foreground font-bold text-xs hover:brightness-110 transition-all shadow-lg flex items-center gap-2 cursor-pointer"
               >
                 <span>{saving ? 'Saving Info...' : 'Continue to Accounts & CSV Setup'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -602,12 +602,12 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
         {step === 2 && (
           <div className="space-y-5 text-xs font-sans">
             {/* Tab Selection: Manual Accounts vs CSV Import Wizard */}
-            <div className="flex items-center gap-3 border-b border-white/10 pb-3">
+            <div className="flex items-center gap-3 border-b border-border-subtle pb-3">
               <button
                 type="button"
                 onClick={() => setActiveTab('manual')}
                 className={`px-4 py-2 rounded-xl font-bold flex items-center gap-2 transition-all cursor-pointer ${
-                  activeTab === 'manual' ? 'bg-cyanAccent text-[#0f172a]' : 'bg-white/5 text-[#86868b] hover:text-white'
+                  activeTab === 'manual' ? 'bg-brand text-brand-foreground' : 'bg-surface-muted pf-text-muted hover:pf-text'
                 }`}
               >
                 <Plus className="w-4 h-4" />
@@ -618,7 +618,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                 type="button"
                 onClick={() => setActiveTab('csv')}
                 className={`px-4 py-2 rounded-xl font-bold flex items-center gap-2 transition-all cursor-pointer ${
-                  activeTab === 'csv' ? 'bg-cyanAccent text-[#0f172a]' : 'bg-white/5 text-[#86868b] hover:text-white'
+                  activeTab === 'csv' ? 'bg-brand text-brand-foreground' : 'bg-surface-muted pf-text-muted hover:pf-text'
                 }`}
               >
                 <FileSpreadsheet className="w-4 h-4" />
@@ -630,12 +630,12 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
             {activeTab === 'manual' ? (
               <div className="space-y-4">
                 {/* Main Category Toggle: Assets vs Liabilities */}
-                <div className="grid grid-cols-2 gap-3 p-1 rounded-xl bg-white/[0.04] border border-white/10">
+                <div className="grid grid-cols-2 gap-3 p-1 rounded-xl bg-surface-muted border border-border-subtle">
                   <button
                     type="button"
                     onClick={() => setMainCategory('asset')}
                     className={`py-2 rounded-lg font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                      mainCategory === 'asset' ? 'bg-emerald-500 text-black shadow' : 'text-[#86868b] hover:text-white'
+                      mainCategory === 'asset' ? 'bg-emerald-500 text-black shadow' : 'pf-text-muted hover:pf-text'
                     }`}
                   >
                     <Landmark className="w-4 h-4" />
@@ -646,7 +646,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                     type="button"
                     onClick={() => setMainCategory('liability')}
                     className={`py-2 rounded-lg font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                      mainCategory === 'liability' ? 'bg-rose-500 text-white shadow' : 'text-[#86868b] hover:text-white'
+                      mainCategory === 'liability' ? 'bg-rose-500 text-white shadow' : 'pf-text-muted hover:pf-text'
                     }`}
                   >
                     <CreditCard className="w-4 h-4" />
@@ -659,7 +659,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                   {mainCategory === 'asset' ? (
                     <>
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Asset Category *</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Asset Category *</label>
                         <select
                           value={assetCategoryKey}
                           onChange={(e) => {
@@ -667,7 +667,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                             const sub = getAssetSubcategories(e.target.value)[0] || ''
                             setAssetSubcat(sub)
                           }}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text"
                         >
                           {assetCategoriesList.map(cat => (
                             <option key={cat} value={cat} className="bg-[#1c1c1e]">{ALL_ASSET_CATEGORIES[cat].label}</option>
@@ -676,11 +676,11 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Asset Subcategory *</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Asset Subcategory *</label>
                         <select
                           value={assetSubcat}
                           onChange={(e) => setAssetSubcat(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text"
                         >
                           {currentSubcategories.map(sub => (
                             <option key={sub} value={sub} className="bg-[#1c1c1e]">{sub}</option>
@@ -689,68 +689,68 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Account / Asset Title *</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Account / Asset Title *</label>
                         <input
                           type="text"
                           value={itemTitle}
                           onChange={(e) => setItemTitle(e.target.value)}
                           placeholder="e.g. HDFC Bank / Zerodha Portfolio"
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Current Asset Value (₹) *</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Current Asset Value (₹) *</label>
                         <input
                           type="number"
                           value={itemAmount}
                           onChange={(e) => setItemAmount(e.target.value)}
                           placeholder="e.g. 450000"
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Amount Deposited / Invested (₹)</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Amount Deposited / Invested (₹)</label>
                         <input
                           type="number"
                           value={investedValue}
                           onChange={(e) => setInvestedValue(e.target.value)}
                           placeholder="Total deposits"
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Interest Rate (% p.a.)</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Interest Rate (% p.a.)</label>
                         <input
                           type="number"
                           step="0.1"
                           value={interestRate}
                           onChange={(e) => setInterestRate(e.target.value)}
                           placeholder="e.g. 7.5"
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Balance As Of Date</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Balance As Of Date</label>
                         <input
                           type="date"
                           value={asOfDate}
                           onChange={(e) => setAsOfDate(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
                     </>
                   ) : (
                     <>
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Liability / Loan Type *</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Liability / Loan Type *</label>
                         <select
                           value={liabilityType}
                           onChange={(e) => setLiabilityType(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text"
                         >
                           {COMMON_LIABILITY_TYPES.map(l => (
                             <option key={l.type} value={l.type} className="bg-[#1c1c1e]">{l.name}</option>
@@ -759,100 +759,100 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Liability Title / Account *</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Liability Title / Account *</label>
                         <input
                           type="text"
                           value={itemTitle}
                           onChange={(e) => setItemTitle(e.target.value)}
                           placeholder="e.g. SBI Home Loan / HDFC Credit Card"
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-rose-400 mb-1 font-mono font-bold">Current Outstanding Amount (₹) *</label>
+                        <label className="block text-danger mb-1 font-mono font-bold">Current Outstanding Amount (₹) *</label>
                         <input
                           type="number"
                           value={itemAmount}
                           onChange={(e) => setItemAmount(e.target.value)}
                           placeholder="e.g. 3500000"
-                          className="w-full p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-300 font-mono font-bold"
+                          className="w-full p-2.5 rounded-xl bg-danger-muted border border-danger-border text-danger font-mono font-bold"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Interest Rate (% p.a.) *</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Interest Rate (% p.a.) *</label>
                         <input
                           type="number"
                           step="0.1"
                           value={interestRate}
                           onChange={(e) => setInterestRate(e.target.value)}
                           placeholder="e.g. 8.5"
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Monthly EMI (₹)</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Monthly EMI (₹)</label>
                         <input
                           type="number"
                           value={monthlyEmi}
                           onChange={(e) => setMonthlyEmi(e.target.value)}
                           placeholder="Monthly payment"
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Principal Amount (Original ₹)</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Principal Amount (Original ₹)</label>
                         <input
                           type="number"
                           value={totalPrincipal}
                           onChange={(e) => setTotalPrincipal(e.target.value)}
                           placeholder="Original loan amount"
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Start Date *</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Start Date *</label>
                         <input
                           type="date"
                           value={startDate}
                           onChange={(e) => setStartDate(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Balance As Of Date</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Balance As Of Date</label>
                         <input
                           type="date"
                           value={asOfDate}
                           onChange={(e) => setAsOfDate(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Lender / Bank</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Lender / Bank</label>
                         <input
                           type="text"
                           value={lenderBank}
                           onChange={(e) => setLenderBank(e.target.value)}
                           placeholder="e.g. SBI, HDFC"
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[#86868b] mb-1 font-mono">Loan Account No.</label>
+                        <label className="block pf-text-muted mb-1 font-mono">Loan Account No.</label>
                         <input
                           type="text"
                           value={loanAccountNo}
                           onChange={(e) => setLoanAccountNo(e.target.value)}
                           placeholder="e.g. GL20250101"
-                          className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white font-mono"
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
                     </>
@@ -873,26 +873,26 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                 {/* Added Items List */}
                 <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
                   {addedItems.map((item, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between">
+                    <div key={idx} className="p-3 rounded-xl bg-surface-muted border border-border-subtle flex items-center justify-between">
                       <div>
-                        <p className="font-bold text-white flex items-center gap-2">
+                        <p className="font-bold pf-text flex items-center gap-2">
                           <span>{item.title}</span>
                           <span className={`text-[9px] px-1.5 py-0.5 rounded font-mono uppercase ${
-                            item.mainCat === 'asset' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
+                            item.mainCat === 'asset' ? 'bg-success-muted border border-success-border text-success' : 'bg-danger-muted border border-danger-border text-danger'
                           }`}>
                             {item.mainCat}
                           </span>
                         </p>
-                        <p className="text-[10px] text-[#86868b] font-mono">{item.category} • {item.subcategory}</p>
+                        <p className="text-[10px] pf-text-muted font-mono">{item.category} • {item.subcategory}</p>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className={`font-mono font-bold ${item.mainCat === 'asset' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                        <span className={`font-mono font-bold ${item.mainCat === 'asset' ? 'text-success' : 'text-danger'}`}>
                           ₹{item.amount.toLocaleString('en-IN')}
                         </span>
                         <button
                           type="button"
                           onClick={() => setAddedItems(addedItems.filter((_, i) => i !== idx))}
-                          className="text-rose-400 hover:text-rose-300 cursor-pointer"
+                          className="text-danger hover:text-danger cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -904,26 +904,26 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
             ) : (
               /* TAB B: EXACT REFERENCE CSV ACCOUNT CONFLICT RESOLUTION WIZARD */
               <div className="space-y-4 font-sans">
-                <div className="p-4 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-center space-y-2">
-                  <Upload className="w-6 h-6 text-cyan-400 mx-auto" />
-                  <p className="font-bold text-white text-xs">Upload Bank Statement CSV</p>
+                <div className="p-4 rounded-xl bg-brand-muted border border-brand/30 text-center space-y-2">
+                  <Upload className="w-6 h-6 text-brand mx-auto" />
+                  <p className="font-bold pf-text text-xs">Upload Bank Statement CSV</p>
                   <input
                     type="file"
                     accept=".csv"
                     onChange={handleFileUpload}
-                    className="block w-full text-xs text-[#86868b] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-cyanAccent file:text-[#0f172a] hover:file:bg-cyan-300 cursor-pointer"
+                    className="block w-full text-xs pf-text-muted file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-brand text-brand-foreground file:text-[#0f172a] hover:file:brightness-110 cursor-pointer"
                   />
                 </div>
 
                 {/* EXACT REFERENCE CSV ACCOUNT CONFLICT RESOLUTION WIZARD PANEL */}
                 {parsedRows.length > 0 && (
-                  <div className="space-y-4 border border-white/10 p-4 rounded-2xl bg-black/40">
-                    <div className="border-b border-white/10 pb-3">
-                      <h3 className="text-base font-bold text-white flex items-center gap-2">
-                        <Upload className="w-4 h-4 text-cyan-400" />
+                  <div className="space-y-4 border border-border-subtle p-4 rounded-2xl bg-surface-muted">
+                    <div className="border-b border-border-subtle pb-3">
+                      <h3 className="text-base font-bold pf-text flex items-center gap-2">
+                        <Upload className="w-4 h-4 text-brand" />
                         CSV Account Conflict Resolution Wizard
                       </h3>
-                      <p className="text-xs text-[#86868b]">
+                      <p className="text-xs pf-text-muted">
                         {parsedRows.length} transactions ready to import • {unmappedSources.length} unmapped accounts detected
                         {csvPreviewData?.preview_transactions?.filter((t: any) => t.is_duplicate).length
                           ? ` • ${csvPreviewData.preview_transactions.filter((t: any) => t.is_duplicate).length} possible duplicates`
@@ -931,24 +931,24 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                       </p>
                     </div>
 
-                    <label className="flex items-center gap-2 text-xs text-[#86868b] cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs pf-text-muted cursor-pointer">
                       <input
                         type="checkbox"
                         checked={skipDuplicates}
                         onChange={(e) => setSkipDuplicates(e.target.checked)}
-                        className="rounded border-white/20"
+                        className="rounded border-border"
                       />
                       Skip duplicate transactions during import
                     </label>
 
                     {importingCsv && (
-                      <div className="text-xs font-mono text-cyan-300">
+                      <div className="text-xs font-mono text-brand">
                         Importing CSV: {csvImportProgress.completed}/{csvImportProgress.total} ({csvImportProgress.pct}%)
                       </div>
                     )}
 
-                    <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 flex items-center gap-2 text-xs">
-                      <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-400" />
+                    <div className="p-3 rounded-xl bg-warning-muted border border-warning-border text-warning flex items-center gap-2 text-xs">
+                      <AlertTriangle className="w-4 h-4 flex-shrink-0 text-warning" />
                       <span>Map unmapped CSV accounts to existing accounts or configure rich details for new creation.</span>
                     </div>
 
@@ -978,7 +978,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="px-4 py-2.5 rounded-xl bg-white/10 text-white font-bold text-xs hover:bg-white/20 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-white/10 pf-text font-bold text-xs hover:bg-white/20 cursor-pointer"
               >
                 ← Back
               </button>
@@ -987,7 +987,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                 type="button"
                 onClick={handleNextFromStep2}
                 disabled={saving}
-                className="px-6 py-2.5 rounded-xl bg-cyanAccent text-[#0f172a] font-bold text-xs hover:bg-cyan-300 transition-all shadow-lg flex items-center gap-2 cursor-pointer"
+                className="px-6 py-2.5 rounded-xl bg-brand text-brand-foreground font-bold text-xs hover:brightness-110 transition-all shadow-lg flex items-center gap-2 cursor-pointer"
               >
                 <span>{saving ? 'Importing Data...' : 'Save & View Snapshot'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1000,45 +1000,45 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
         {step === 3 && (
           <div className="space-y-5 text-xs font-sans">
             {snapshotLoading ? (
-              <p className="text-center text-[#86868b] py-8">Calculating your financial snapshot…</p>
+              <p className="text-center pf-text-muted py-8">Calculating your financial snapshot…</p>
             ) : financialSnapshot ? (
               <>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3 font-mono">
-                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
-                    <p className="text-[10px] text-[#86868b] uppercase">Net Worth</p>
-                    <p className="text-lg font-extrabold text-emerald-300">{formatINR(financialSnapshot.net_worth || 0)}</p>
+                  <div className="p-3 rounded-xl bg-surface-muted border border-border-subtle">
+                    <p className="text-[10px] pf-text-muted uppercase">Net Worth</p>
+                    <p className="text-lg font-extrabold text-success">{formatINR(financialSnapshot.net_worth || 0)}</p>
                   </div>
-                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
-                    <p className="text-[10px] text-[#86868b] uppercase">Monthly Surplus</p>
-                    <p className="text-lg font-extrabold text-cyan-300">{formatINR(financialSnapshot.monthly_surplus || 0)}</p>
+                  <div className="p-3 rounded-xl bg-surface-muted border border-border-subtle">
+                    <p className="text-[10px] pf-text-muted uppercase">Monthly Surplus</p>
+                    <p className="text-lg font-extrabold text-brand">{formatINR(financialSnapshot.monthly_surplus || 0)}</p>
                   </div>
-                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
-                    <p className="text-[10px] text-[#86868b] uppercase">PocketFi Score</p>
+                  <div className="p-3 rounded-xl bg-surface-muted border border-border-subtle">
+                    <p className="text-[10px] pf-text-muted uppercase">PocketFi Score</p>
                     <p className="text-lg font-extrabold text-primary">{financialSnapshot.health_score?.score ?? 0}/100</p>
                   </div>
-                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
-                    <p className="text-[10px] text-[#86868b] uppercase">Savings Rate</p>
-                    <p className="text-lg font-extrabold text-white">{financialSnapshot.savings_rate_pct ?? 0}%</p>
+                  <div className="p-3 rounded-xl bg-surface-muted border border-border-subtle">
+                    <p className="text-[10px] pf-text-muted uppercase">Savings Rate</p>
+                    <p className="text-lg font-extrabold pf-text">{financialSnapshot.savings_rate_pct ?? 0}%</p>
                   </div>
-                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
-                    <p className="text-[10px] text-[#86868b] uppercase">Emergency Fund</p>
-                    <p className="text-lg font-extrabold text-amber-300">{financialSnapshot.emergency_fund_months ?? 0} mo</p>
+                  <div className="p-3 rounded-xl bg-surface-muted border border-border-subtle">
+                    <p className="text-[10px] pf-text-muted uppercase">Emergency Fund</p>
+                    <p className="text-lg font-extrabold text-warning">{financialSnapshot.emergency_fund_months ?? 0} mo</p>
                   </div>
-                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
-                    <p className="text-[10px] text-[#86868b] uppercase">FIRE Target</p>
-                    <p className="text-lg font-extrabold text-rose-300">{formatINR(financialSnapshot.fire_number_standard || 0)}</p>
+                  <div className="p-3 rounded-xl bg-surface-muted border border-border-subtle">
+                    <p className="text-[10px] pf-text-muted uppercase">FIRE Target</p>
+                    <p className="text-lg font-extrabold text-danger">{formatINR(financialSnapshot.fire_number_standard || 0)}</p>
                   </div>
                 </div>
-                <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-100">
-                  <p className="font-bold text-purple-200 mb-1 flex items-center gap-1.5"><Sparkles className="w-4 h-4" /> Arthur&apos;s first recommendation</p>
+                <div className="p-4 rounded-xl bg-ai-muted border border-ai-border text-ai">
+                  <p className="font-bold text-ai mb-1 flex items-center gap-1.5"><Sparkles className="w-4 h-4" /> Arthur&apos;s first recommendation</p>
                   <p className="text-[11px] leading-relaxed">{financialSnapshot.arthur_first_insight}</p>
                 </div>
               </>
             ) : (
-              <p className="text-center text-[#86868b] py-8">Could not load snapshot. You can continue to the tour.</p>
+              <p className="text-center pf-text-muted py-8">Could not load snapshot. You can continue to the tour.</p>
             )}
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setStep(4)} className="px-6 py-2.5 rounded-xl bg-cyanAccent text-[#0f172a] font-bold">
+              <button type="button" onClick={() => setStep(4)} className="px-6 py-2.5 rounded-xl bg-brand text-brand-foreground font-bold">
                 Continue to Tour
               </button>
             </div>
@@ -1053,17 +1053,17 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
               const currentSlide = tourSlides[tourIndex]
               const IconComp = currentSlide.icon
               return (
-                <div className="p-8 rounded-2xl bg-gradient-to-b from-white/[0.08] to-white/[0.02] border border-white/10 space-y-4 relative overflow-hidden">
+                <div className="p-8 rounded-2xl bg-gradient-to-b from-white/[0.08] to-white/[0.02] border border-border-subtle space-y-4 relative overflow-hidden">
                   <div className={`w-16 h-16 rounded-2xl bg-gradient-to-tr ${currentSlide.color} text-white flex items-center justify-center mx-auto shadow-xl`}>
                     <IconComp className="w-8 h-8" />
                   </div>
 
                   <div>
-                    <span className="text-[10px] font-mono uppercase px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                    <span className="text-[10px] font-mono uppercase px-2.5 py-1 rounded-full bg-brand-muted border border-brand-border text-brand border border-brand/30">
                       {currentSlide.badge}
                     </span>
-                    <h3 className="text-xl font-extrabold text-white mt-2">{currentSlide.title}</h3>
-                    <p className="text-xs text-[#86868b] max-w-md mx-auto leading-relaxed mt-1">
+                    <h3 className="text-xl font-extrabold pf-text mt-2">{currentSlide.title}</h3>
+                    <p className="text-xs pf-text-muted max-w-md mx-auto leading-relaxed mt-1">
                       {currentSlide.description}
                     </p>
                   </div>
@@ -1077,7 +1077,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                 type="button"
                 onClick={() => setTourIndex(Math.max(0, tourIndex - 1))}
                 disabled={tourIndex === 0}
-                className="px-4 py-2 rounded-xl bg-white/10 text-white font-bold disabled:opacity-30 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-white/10 pf-text font-bold disabled:opacity-30 cursor-pointer"
               >
                 Previous
               </button>
@@ -1088,7 +1088,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                     key={idx}
                     onClick={() => setTourIndex(idx)}
                     className={`w-2.5 h-2.5 rounded-full transition-all cursor-pointer ${
-                      tourIndex === idx ? 'bg-cyanAccent w-6' : 'bg-white/20'
+                      tourIndex === idx ? 'bg-brand text-brand-foreground w-6' : 'bg-white/20'
                     }`}
                   />
                 ))}
@@ -1098,7 +1098,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                 <button
                   type="button"
                   onClick={() => setTourIndex(tourIndex + 1)}
-                  className="px-5 py-2 rounded-xl bg-cyanAccent text-[#0f172a] font-bold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-brand text-brand-foreground font-bold cursor-pointer"
                 >
                   Next
                 </button>

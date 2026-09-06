@@ -277,45 +277,45 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
           sub: 'Typical outcome (middle of the pack)',
           year: result.fire_year.p50,
           corpus: result.portfolio_at_fire.p50,
-          tone: 'text-amber-300',
+          tone: 'text-warning',
         },
         {
           label: 'Optimistic case',
           sub: '9 out of 10 paths do worse than this',
           year: result.fire_year.p90,
           corpus: result.portfolio_at_fire.p90,
-          tone: 'text-cyan-300',
+          tone: 'text-brand',
         },
       ]
     : []
 
   return (
-    <GlassCard elevated className="border-cyan-500/30 bg-cyan-500/5">
+    <GlassCard elevated className="border-brand/30 bg-brand-muted">
       <button
         type="button"
         onClick={() => setIsExpanded((prev) => !prev)}
         className={`flex w-full items-center justify-between gap-3 text-left ${
-          isExpanded ? 'border-b border-white/10 pb-4' : ''
+          isExpanded ? 'border-b border-border-subtle pb-4' : ''
         }`}
       >
         <div className="flex min-w-0 items-center gap-3">
           {isExpanded ? (
-            <ChevronDown className="h-4 w-4 flex-shrink-0 text-cyan-300" />
+            <ChevronDown className="h-4 w-4 flex-shrink-0 text-brand" />
           ) : (
-            <ChevronRight className="h-4 w-4 flex-shrink-0 text-[#86868b]" />
+            <ChevronRight className="h-4 w-4 flex-shrink-0 pf-text-muted" />
           )}
-          <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/20 p-3 text-cyan-300">
+          <div className="rounded-2xl border border-brand/30 bg-brand-muted border border-brand-border p-3 text-brand">
             <TrendingUp className="h-6 w-6" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-base font-bold text-white">Monte Carlo FIRE Check</h3>
-            <p className="text-xs text-[#86868b]">
+            <h3 className="text-base font-bold pf-text">Monte Carlo FIRE Check</h3>
+            <p className="text-xs pf-text-muted">
               Plain-language odds of reaching financial independence
             </p>
           </div>
         </div>
         {!isExpanded && probPct !== null && (
-          <span className="flex-shrink-0 rounded-full border border-cyan-500/30 bg-cyan-500/20 px-3 py-1 text-xs font-bold text-cyan-300">
+          <span className="flex-shrink-0 rounded-full border border-brand/30 bg-brand-muted border border-brand-border px-3 py-1 text-xs font-bold text-brand">
             {probPct}% on track
           </span>
         )}
@@ -330,30 +330,30 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
       {isExpanded && hasMonteCarloAccess && (
         <div className="mt-4 space-y-5">
           {/* How it works */}
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-            <p className="mb-3 flex items-center gap-2 text-xs font-bold text-white">
-              <HelpCircle className="h-4 w-4 text-cyan-300" />
+          <div className="rounded-xl border border-border-subtle bg-surface-muted p-4">
+            <p className="mb-3 flex items-center gap-2 text-xs font-bold pf-text">
+              <HelpCircle className="h-4 w-4 text-brand" />
               How the calculation works
             </p>
             <ol className="space-y-3">
               {calculationSteps.map((step) => (
                 <li key={step.title} className="text-xs leading-relaxed text-slate-300">
-                  <span className="font-bold text-white">{step.title}</span>
-                  <span className="mt-0.5 block text-[#86868b]">{step.body}</span>
+                  <span className="font-bold pf-text">{step.title}</span>
+                  <span className="mt-0.5 block pf-text-muted">{step.body}</span>
                 </li>
               ))}
             </ol>
           </div>
 
           {/* Simple inputs */}
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-            <p className="mb-3 text-xs font-bold text-white">Your plan</p>
-            <p className="mb-3 text-[10px] text-[#86868b]">
+          <div className="rounded-xl border border-border-subtle bg-surface-muted p-4">
+            <p className="mb-3 text-xs font-bold pf-text">Your plan</p>
+            <p className="mb-3 text-[10px] pf-text-muted">
               Defaults from Settings profile & ledger. Adjust here to see how your FIRE number changes.
             </p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <label className="space-y-1 text-[11px]">
-                <span className="text-[#86868b]">Your age</span>
+                <span className="pf-text-muted">Your age</span>
                 <input
                   type="number"
                   min={18}
@@ -364,11 +364,11 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
                     onCurrentAgeChange?.(age)
                     updateParam('current_age', age)
                   }}
-                  className="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-sm text-white"
+                  className="w-full rounded-lg border border-border-subtle bg-surface-muted p-2 text-sm pf-text"
                 />
               </label>
               <label className="space-y-1 text-[11px]">
-                <span className="text-[#86868b]">Monthly inflow (settings)</span>
+                <span className="pf-text-muted">Monthly inflow (settings)</span>
                 <input
                   type="number"
                   min={0}
@@ -377,11 +377,11 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
                     const amount = parseFloat(e.target.value) || 0
                     onMonthlyInflowChange?.(amount)
                   }}
-                  className="w-full rounded-lg border border-emerald-500/30 bg-black/40 p-2 text-sm text-emerald-300"
+                  className="w-full rounded-lg border border-success-border bg-surface-muted p-2 text-sm text-success"
                 />
               </label>
               <label className="space-y-1 text-[11px]">
-                <span className="text-[#86868b]">Monthly expense</span>
+                <span className="pf-text-muted">Monthly expense</span>
                 <input
                   type="number"
                   min={0}
@@ -390,11 +390,11 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
                     const amount = parseFloat(e.target.value) || 0
                     onMonthlyExpenseChange?.(amount)
                   }}
-                  className="w-full rounded-lg border border-rose-500/30 bg-black/40 p-2 text-sm text-rose-300"
+                  className="w-full rounded-lg border border-danger-border bg-surface-muted p-2 text-sm text-danger"
                 />
               </label>
               <label className="space-y-1 text-[11px]">
-                <span className="text-[#86868b]">Retire at age</span>
+                <span className="pf-text-muted">Retire at age</span>
                 <input
                   type="number"
                   min={currentAge + 1}
@@ -405,17 +405,17 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
                     onTargetRetireAgeChange?.(age)
                     updateParam('target_retirement_age', age)
                   }}
-                  className="w-full rounded-lg border border-amber-500/30 bg-black/40 p-2 text-sm text-amber-300"
+                  className="w-full rounded-lg border border-warning-border bg-surface-muted p-2 text-sm text-warning"
                 />
               </label>
             </div>
-            <p className="mt-2 text-[10px] text-[#86868b]">
-              Investable surplus: <span className="font-bold text-cyan-300">{formatINR(monthlySurplus)}/mo</span>
+            <p className="mt-2 text-[10px] pf-text-muted">
+              Investable surplus: <span className="font-bold text-brand">{formatINR(monthlySurplus)}/mo</span>
               {' '}· FIRE target updates when expense or retirement age changes
             </p>
 
             <div className="mt-4">
-              <span className="text-[11px] text-[#86868b]">Market assumption</span>
+              <span className="text-[11px] pf-text-muted">Market assumption</span>
               <div className="mt-2 flex flex-wrap gap-2">
                 {(Object.keys(RISK_PRESETS) as RiskPreset[]).map((key) => (
                   <button
@@ -424,8 +424,8 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
                     onClick={() => applyRiskPreset(key)}
                     className={`rounded-lg px-3 py-2 text-left text-[11px] font-bold transition-colors ${
                       riskPreset === key
-                        ? 'bg-cyanAccent text-black'
-                        : 'border border-white/10 bg-black/30 text-white hover:bg-white/[0.08]'
+                        ? 'bg-brand text-brand-foreground text-black'
+                        : 'border border-border-subtle bg-black/30 text-white hover:bg-surface-muted'
                     }`}
                   >
                     {RISK_PRESETS[key].label}
@@ -438,51 +438,51 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
             <button
               type="button"
               onClick={() => setShowAdvanced((v) => !v)}
-              className="mt-3 text-[11px] font-bold text-cyan-300 hover:text-cyan-200"
+              className="mt-3 text-[11px] font-bold text-brand hover:text-brand"
             >
               {showAdvanced ? 'Hide advanced settings ▲' : 'Advanced settings ▼'}
             </button>
 
             {showAdvanced && (
-              <div className="mt-3 grid grid-cols-2 gap-3 border-t border-white/10 pt-3 text-[11px] lg:grid-cols-4">
+              <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border-subtle pt-3 text-[11px] lg:grid-cols-4">
                 <label className="space-y-1">
-                  <span className="text-[#86868b]">Inflation (%)</span>
+                  <span className="pf-text-muted">Inflation (%)</span>
                   <input
                     type="number"
                     step="0.1"
                     value={params.inflation_rate}
                     onChange={(e) => updateParam('inflation_rate', parseFloat(e.target.value) || 0)}
-                    className="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-white"
+                    className="w-full rounded-lg border border-border-subtle bg-surface-muted p-2 pf-text"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[#86868b]">Withdrawal rate (%)</span>
+                  <span className="pf-text-muted">Withdrawal rate (%)</span>
                   <input
                     type="number"
                     step="0.1"
                     value={params.swr_rate}
                     onChange={(e) => updateParam('swr_rate', parseFloat(e.target.value) || 4)}
-                    className="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-white"
+                    className="w-full rounded-lg border border-border-subtle bg-surface-muted p-2 pf-text"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[#86868b]">Return (%)</span>
+                  <span className="pf-text-muted">Return (%)</span>
                   <input
                     type="number"
                     step="0.1"
                     value={params.expected_return_rate}
                     onChange={(e) => updateParam('expected_return_rate', parseFloat(e.target.value) || 0)}
-                    className="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-white"
+                    className="w-full rounded-lg border border-border-subtle bg-surface-muted p-2 pf-text"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[#86868b]">Volatility (%)</span>
+                  <span className="pf-text-muted">Volatility (%)</span>
                   <input
                     type="number"
                     step="0.1"
                     value={params.volatility}
                     onChange={(e) => updateParam('volatility', parseFloat(e.target.value) || 0)}
-                    className="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-white"
+                    className="w-full rounded-lg border border-border-subtle bg-surface-muted p-2 pf-text"
                   />
                 </label>
               </div>
@@ -493,7 +493,7 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
                 type="button"
                 disabled={loading}
                 onClick={() => runSimulation(params, true)}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-xs font-bold text-white hover:bg-white/[0.1] disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl border border-border-subtle bg-surface-muted px-3 py-2 text-xs font-bold pf-text hover:bg-surface-elevated disabled:opacity-50"
               >
                 {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
                 Recalculate
@@ -502,26 +502,26 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
           </div>
 
           {error && (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+            <div className="rounded-xl border border-danger-border bg-danger-muted p-3 text-xs text-danger">
               {error}
             </div>
           )}
 
           {/* Results */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <div className="rounded-xl border border-cyan-500/30 bg-black/40 p-4 lg:col-span-1">
-              <p className="text-[10px] font-bold uppercase text-[#86868b]">Chance of reaching FIRE on time</p>
-              <p className="mt-2 text-4xl font-extrabold text-cyan-300">
+            <div className="rounded-xl border border-brand/30 bg-surface-muted p-4 lg:col-span-1">
+              <p className="text-[10px] font-bold uppercase pf-text-muted">Chance of reaching FIRE on time</p>
+              <p className="mt-2 text-4xl font-extrabold text-brand">
                 {loading && !result ? '—' : `${probPct ?? 0}%`}
               </p>
-              <p className="mt-2 text-xs text-[#86868b]">
+              <p className="mt-2 text-xs pf-text-muted">
                 Share of {params.simulation_count.toLocaleString()} scenarios that hit your target before age{' '}
                 {params.target_retirement_age}.
               </p>
               {result && (
                 <p className="mt-3 text-[11px] text-slate-300">
                   Money lasts through retirement in{' '}
-                  <span className="font-bold text-emerald-400">
+                  <span className="font-bold text-success">
                     {Math.round(result.retirement_survival_probability * 100)}%
                   </span>{' '}
                   of paths.
@@ -529,9 +529,9 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
               )}
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-black/30 p-4 lg:col-span-2">
-              <p className="mb-1 text-xs font-bold text-white">Portfolio over time</p>
-              <p className="mb-3 text-[10px] text-[#86868b]">
+            <div className="rounded-xl border border-border-subtle bg-black/30 p-4 lg:col-span-2">
+              <p className="mb-1 text-xs font-bold pf-text">Portfolio over time</p>
+              <p className="mb-3 text-[10px] pf-text-muted">
                 Shaded band = range of outcomes · Gold line = most likely path
               </p>
               <div className="h-52 w-full">
@@ -577,7 +577,7 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
                     </ComposedChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="flex h-full items-center justify-center text-xs text-[#86868b]">
+                  <div className="flex h-full items-center justify-center text-xs pf-text-muted">
                     {loading ? 'Calculating…' : 'Adjust your plan above to run the simulation'}
                   </div>
                 )}
@@ -588,13 +588,13 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
           {outcomeCards.length > 0 && (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               {outcomeCards.map((card) => (
-                <div key={card.label} className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                <div key={card.label} className="rounded-xl border border-border-subtle bg-surface-muted p-3">
                   <p className={`text-xs font-bold ${card.tone}`}>{card.label}</p>
-                  <p className="mt-0.5 text-[10px] text-[#86868b]">{card.sub}</p>
-                  <p className="mt-2 text-sm font-bold text-white">
+                  <p className="mt-0.5 text-[10px] pf-text-muted">{card.sub}</p>
+                  <p className="mt-2 text-sm font-bold pf-text">
                     FIRE by {card.year ?? '—'}
                   </p>
-                  <p className="text-[11px] text-[#86868b]">
+                  <p className="text-[11px] pf-text-muted">
                     Corpus at FIRE: {card.corpus != null ? formatINR(card.corpus) : '—'}
                   </p>
                 </div>
@@ -603,7 +603,7 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
           )}
 
           {result && probPct != null && (
-            <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-slate-200">
+            <div className="rounded-xl border border-warning-border bg-warning-muted p-3 text-xs text-slate-200">
               <p className="font-bold text-amber-200">In plain English</p>
               <p className="mt-1 leading-relaxed">
                 With your current surplus of {formatINR(monthlySurplus)}/month, there is a{' '}
@@ -621,9 +621,9 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
           )}
 
           {/* What-if */}
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-            <p className="mb-2 text-xs font-bold text-white">Quick what-if checks</p>
-            <p className="mb-3 text-[10px] text-[#86868b]">See how small plan changes affect your odds.</p>
+          <div className="rounded-xl border border-border-subtle bg-surface-muted p-4">
+            <p className="mb-2 text-xs font-bold pf-text">Quick what-if checks</p>
+            <p className="mb-3 text-[10px] pf-text-muted">See how small plan changes affect your odds.</p>
             <div className="flex flex-wrap gap-2">
               {WHAT_IF_SCENARIOS.map((scenario) => (
                 <button
@@ -637,15 +637,15 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
                   }}
                   className={`rounded-lg px-3 py-1.5 text-[11px] font-bold transition-colors disabled:opacity-50 ${
                     activeWhatIf === scenario.id
-                      ? 'bg-cyanAccent text-black'
-                      : 'border border-white/10 bg-black/30 text-white hover:bg-white/[0.08]'
+                      ? 'bg-brand text-brand-foreground text-black'
+                      : 'border border-border-subtle bg-black/30 text-white hover:bg-surface-muted'
                   }`}
                 >
                   {scenario.label}
                 </button>
               ))}
               {activeWhatIf && baselineProb != null && probPct != null && (
-                <span className="self-center text-[11px] text-emerald-300">
+                <span className="self-center text-[11px] text-success">
                   {baselineProb}% → {probPct}%
                 </span>
               )}
@@ -653,8 +653,8 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
           </div>
 
           {result?.arthur_take && (
-            <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 p-4">
-              <p className="mb-2 flex items-center gap-2 text-xs font-bold text-purple-200">
+            <div className="rounded-xl border border-ai-border bg-ai-muted p-4">
+              <p className="mb-2 flex items-center gap-2 text-xs font-bold text-ai">
                 <Sparkles className="h-4 w-4" /> Arthur&apos;s take
               </p>
               <p className="text-xs leading-relaxed text-slate-200">{result.arthur_take}</p>
@@ -662,7 +662,7 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
           )}
 
           {result?.disclaimer && (
-            <p className="text-[10px] italic text-[#86868b]">{result.disclaimer}</p>
+            <p className="text-[10px] italic pf-text-muted">{result.disclaimer}</p>
           )}
         </div>
       )}
