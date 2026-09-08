@@ -1,0 +1,12 @@
+.env
+frontend/.env
+backend/.venv/
+frontend/node_modules/
+frontend/dist/
+**/__pycache__/
+*.pyc
+*.tsbuildinfo
+.tsbuildinfo
+.pip_packages/
+backend/.pip_packages/
+docs/

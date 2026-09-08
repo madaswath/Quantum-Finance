@@ -1,0 +1,101 @@
+import { verifyBillingPayment } from '../services/api'
+
+export type RazorpayCheckoutOptions = {
+  key_id: string
+  order_id: string
+  amount_paise: number
+  currency?: string
+  name?: string
+  description?: string
+  prefill?: {
+    name?: string
+    email?: string
+    contact?: string
+  }
+  theme?: { color?: string }
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void
+      on: (event: string, handler: (response: { reason?: string }) => void) => void
+    }
+  }
+}
+
+const RAZORPAY_SCRIPT = 'https://checkout.razorpay.com/v1/checkout.js'
+
+let scriptPromise: Promise<void> | null = null
+
+function loadRazorpayScript(): Promise<void> {
+  if (window.Razorpay) return Promise.resolve()
+  if (scriptPromise) return scriptPromise
+
+  scriptPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${RAZORPAY_SCRIPT}"]`)
+    if (existing) {
+      existing.addEventListener('load', () => resolve())
+      existing.addEventListener('error', () => reject(new Error('Failed to load Razorpay checkout script')))
+      return
+    }
+
+    const script = document.createElement('script')
+    script.src = RAZORPAY_SCRIPT
+    script.async = true
+    script.onload = () => resolve()
+    script.onerror = () => reject(new Error('Failed to load Razorpay checkout script'))
+    document.body.appendChild(script)
+  })
+
+  return scriptPromise
+}
+
+export const launchRazorpayCheckout = async (
+  options: RazorpayCheckoutOptions,
+  txnid: string,
+): Promise<{ txnid: string }> => {
+  await loadRazorpayScript()
+
+  if (!window.Razorpay) {
+    throw new Error('Razorpay checkout is unavailable.')
+  }
+
+  return new Promise((resolve, reject) => {
+    const rzp = new window.Razorpay!({
+      key: options.key_id,
+      amount: options.amount_paise,
+      currency: options.currency || 'INR',
+      name: options.name || 'PocketFi',
+      description: options.description || 'PocketFi Wealth',
+      order_id: options.order_id,
+      prefill: options.prefill,
+      theme: options.theme || { color: '#22d3ee' },
+      handler: async (response: {
+        razorpay_payment_id: string
+        razorpay_order_id: string
+        razorpay_signature: string
+      }) => {
+        try {
+          await verifyBillingPayment({
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+          })
+          resolve({ txnid })
+        } catch (err) {
+          reject(err)
+        }
+      },
+      modal: {
+        ondismiss: () => reject(new Error('Payment cancelled')),
+      },
+    })
+
+    rzp.on('payment.failed', (response) => {
+      reject(new Error(response?.reason || 'Payment failed'))
+    })
+
+    rzp.open()
+  })
+}

@@ -1,0 +1,282 @@
+import smtplib
+import ssl
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+import logging
+import os
+import threading
+from typing import Any
+from datetime import datetime
+
+logger = logging.getLogger("app.email")
+
+SMTP_HOST = os.getenv("SMTP_HOST", "smtpout.secureserver.net")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "465"))
+SMTP_USER = os.getenv("SMTP_USER", "aswath@pocketfi.in")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "MADaswath@0")
+SMTP_FROM_EMAIL = os.getenv("SMTP_FROM_EMAIL", "support@pocketfi.in")
+
+def _send_email_thread(to_email: str, subject: str, body_text: str, body_html: str = None):
+    if not SMTP_HOST or not SMTP_USER or not SMTP_PASSWORD:
+        logger.warning(
+            f"SMTP configurations missing. MOCK EMAIL LOG:\n"
+            f"From: {SMTP_FROM_EMAIL}\nTo: {to_email}\nSubject: {subject}\nBody: {body_text}"
+        )
+        return
+
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"] = SMTP_FROM_EMAIL
+    msg["To"] = to_email
+
+    part1 = MIMEText(body_text, "plain")
+    msg.attach(part1)
+
+    if body_html:
+        part2 = MIMEText(body_html, "html")
+        msg.attach(part2)
+
+    # SSL Context setup
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+
+    sent = False
+
+    # Attempt 1: Port 465 SSL or configured port
+    try:
+        if SMTP_PORT == 465:
+            server = smtplib.SMTP_SSL(SMTP_HOST, 465, context=context, timeout=8.0)
+        else:
+            server = smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=8.0)
+            if SMTP_PORT == 587:
+                server.ehlo()
+                server.starttls(context=context)
+                server.ehlo()
+
+        server.login(SMTP_USER, SMTP_PASSWORD)
+        server.sendmail(SMTP_FROM_EMAIL, to_email, msg.as_string())
+        server.quit()
+        logger.info(f"Email sent successfully from support@pocketfi.in to {to_email}")
+        sent = True
+    except Exception as e:
+        logger.warning(f"Primary SMTP attempt on port {SMTP_PORT} failed ({e}). Retrying with STARTTLS on port 587...")
+
+    # Attempt 2: Fallback to Port 587 STARTTLS if Attempt 1 fails/times out
+    if not sent:
+        try:
+            server = smtplib.SMTP(SMTP_HOST, 587, timeout=8.0)
+            server.ehlo()
+            server.starttls(context=context)
+            server.ehlo()
+            server.login(SMTP_USER, SMTP_PASSWORD)
+            server.sendmail(SMTP_FROM_EMAIL, to_email, msg.as_string())
+            server.quit()
+            logger.info(f"Email sent successfully via fallback port 587 to {to_email}")
+            sent = True
+        except Exception as err:
+            logger.error(f"Failed to send email to {to_email} on fallback port 587: {err}")
+
+def send_email(to_email: str, subject: str, body_text: str, body_html: str = None) -> bool:
+    """
+    Spawns a background thread to send the email asynchronously without blocking API responses.
+    """
+    t = threading.Thread(target=_send_email_thread, args=(to_email, subject, body_text, body_html))
+    t.daemon = True
+    t.start()
+    return True
+
+
+def send_trial_started_email(to_email: str, name: str, end_date: Any) -> bool:
+    if not to_email:
+        return False
+    
+    end_str = end_date.strftime("%d %b %Y") if hasattr(end_date, "strftime") else str(end_date)
+    subject = "Your 7-Day PocketFi Wealth Trial is Active! 🚀"
+    
+    body_text = f"""Hello {name},
+
+Great news! Your 7-day complimentary trial of PocketFi Wealth has been activated.
+
+Your trial is valid until: {end_str}
+
+Here are the premium features now unlocked on your account:
+• Monte Carlo FIRE Simulation: Run thousands of market projections to test your retirement plan.
+• Arthur AI Copilot: Instant, tailored intelligence on your spending, investments, and net worth.
+• Advanced PocketFi Score: Unlock your full 5-pillar health score and actionable recommendations.
+• Unlimited Accounts & Goals: Track all your bank accounts, credit cards, investments, and financial goals.
+• Investment Asset Allocation: Compare your asset breakdown against recommended targets.
+• Proactive Insights & Monthly Reviews: Stay ahead of recurring expenses, savings targets, and net worth growth.
+
+Get started by exploring your dashboard: https://pocketfi.in/dashboard
+
+If you have any questions, simply reply to this email.
+
+Best regards,
+The PocketFi Team
+https://pocketfi.in
+"""
+
+    body_html = f"""<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }}
+    .card {{ background-color: #1e293b; border-radius: 16px; border: 1px solid #334155; max-width: 580px; margin: 0 auto; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }}
+    .header {{ background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 28px 24px; text-align: center; }}
+    .header h1 {{ margin: 0; color: #ffffff; font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }}
+    .badge {{ display: inline-block; background-color: rgba(255,255,255,0.2); color: #ffffff; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 9999px; text-transform: uppercase; margin-top: 8px; }}
+    .content {{ padding: 28px 24px; color: #cbd5e1; font-size: 14px; line-height: 1.6; }}
+    .content p {{ margin: 0 0 16px 0; }}
+    .highlight-box {{ background-color: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin: 20px 0; }}
+    .feature-list {{ margin: 16px 0; padding: 0; list-style: none; }}
+    .feature-list li {{ padding: 6px 0 6px 24px; position: relative; font-size: 13px; color: #e2e8f0; }}
+    .feature-list li::before {{ content: "✓"; position: absolute; left: 0; color: #10b981; font-weight: bold; }}
+    .btn {{ display: block; width: fit-content; margin: 24px auto 0 auto; background: #10b981; color: #ffffff !important; text-decoration: none; padding: 12px 28px; border-radius: 10px; font-weight: 700; font-size: 14px; text-align: center; }}
+    .footer {{ padding: 20px 24px; background-color: #0f172a; text-align: center; font-size: 11px; color: #64748b; border-top: 1px solid #1e293b; }}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1>PocketFi Wealth</h1>
+      <div class="badge">7-Day Complimentary Trial</div>
+    </div>
+    <div class="content">
+      <p>Hello <strong>{name}</strong>,</p>
+      <p>Your 7-day complimentary trial of <strong>PocketFi Wealth</strong> is now active!</p>
+      
+      <div class="highlight-box">
+        <p style="margin: 0; font-size: 13px; color: #94a3b8;">Trial Access Period:</p>
+        <p style="margin: 4px 0 0 0; font-size: 16px; font-weight: 800; color: #10b981;">Active until {end_str}</p>
+      </div>
+
+      <p style="font-weight: 600; color: #f8fafc; margin-bottom: 8px;">What's unlocked on your account:</p>
+      <ul class="feature-list">
+        <li><strong>Monte Carlo FIRE Simulation:</strong> Probabilistic retirement and financial independence modeling.</li>
+        <li><strong>Arthur AI Financial Intelligence:</strong> Tailored analysis, monthly reviews, and strategic insights.</li>
+        <li><strong>Full PocketFi Score:</strong> 5-pillar financial health deep-dive and custom recommendations.</li>
+        <li><strong>Unlimited Accounts & Goals:</strong> Connect all your accounts, credit cards, wallets, and targets.</li>
+        <li><strong>Investment Allocations:</strong> Smart asset mix guidance across equities, debt, mutual funds, and gold.</li>
+        <li><strong>Proactive Sync & Analytics:</strong> Real-time net worth tracking and automated cash flow trendlines.</li>
+      </ul>
+
+      <a href="https://pocketfi.in/dashboard" class="btn">Launch Dashboard →</a>
+    </div>
+    <div class="footer">
+      <p style="margin: 0;">PocketFi — Autonomous Fiduciary Financial Operating System</p>
+      <p style="margin: 4px 0 0 0;">Need help? Reply directly to this email at support@pocketfi.in</p>
+    </div>
+  </div>
+</body>
+</html>
+"""
+    return send_email(to_email=to_email, subject=subject, body_text=body_text, body_html=body_html)
+
+
+def send_subscription_activated_email(
+    to_email: str,
+    name: str,
+    plan_name: str,
+    billing_cycle: str,
+    period_end_date: Any = None,
+) -> bool:
+    if not to_email:
+        return False
+
+    cycle_label = billing_cycle.capitalize() if billing_cycle else "Active"
+    if period_end_date and hasattr(period_end_date, "strftime"):
+        end_str = period_end_date.strftime("%d %b %Y")
+    elif period_end_date:
+        end_str = str(period_end_date)
+    else:
+        end_str = "Lifetime Access"
+
+    subject = f"Welcome to PocketFi Wealth! 🎉 Your {plan_name} is Active"
+
+    body_text = f"""Hello {name},
+
+Thank you for upgrading to PocketFi Wealth! Your subscription for {plan_name} ({cycle_label}) has been successfully activated.
+
+Subscription Details:
+• Plan: {plan_name}
+• Billing Cycle: {cycle_label}
+• Next Renewal / Active Until: {end_str}
+
+Premium Features Unlocked:
+• Monte Carlo FIRE Simulation & Retirement Horizon Planner
+• Arthur AI Financial Copilot (100+ credits/month)
+• Full 5-Pillar PocketFi Score & Improvement Actions
+• Unlimited Accounts, Goals, and CSV Imports/Exports
+• Asset Allocation & Rebalancing Intelligence
+• Proactive Financial Insights & Monthly AI Reviews
+
+Explore your dashboard anytime: https://pocketfi.in/dashboard
+
+Thank you for choosing PocketFi to manage and grow your financial future.
+
+Best regards,
+The PocketFi Team
+https://pocketfi.in
+"""
+
+    body_html = f"""<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }}
+    .card {{ background-color: #1e293b; border-radius: 16px; border: 1px solid #334155; max-width: 580px; margin: 0 auto; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }}
+    .header {{ background: linear-gradient(135deg, #10b981 0%, #047857 100%); padding: 28px 24px; text-align: center; }}
+    .header h1 {{ margin: 0; color: #ffffff; font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }}
+    .badge {{ display: inline-block; background-color: rgba(255,255,255,0.2); color: #ffffff; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 9999px; text-transform: uppercase; margin-top: 8px; }}
+    .content {{ padding: 28px 24px; color: #cbd5e1; font-size: 14px; line-height: 1.6; }}
+    .content p {{ margin: 0 0 16px 0; }}
+    .highlight-box {{ background-color: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin: 20px 0; }}
+    .detail-row {{ display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; }}
+    .feature-list {{ margin: 16px 0; padding: 0; list-style: none; }}
+    .feature-list li {{ padding: 6px 0 6px 24px; position: relative; font-size: 13px; color: #e2e8f0; }}
+    .feature-list li::before {{ content: "✓"; position: absolute; left: 0; color: #10b981; font-weight: bold; }}
+    .btn {{ display: block; width: fit-content; margin: 24px auto 0 auto; background: #10b981; color: #ffffff !important; text-decoration: none; padding: 12px 28px; border-radius: 10px; font-weight: 700; font-size: 14px; text-align: center; }}
+    .footer {{ padding: 20px 24px; background-color: #0f172a; text-align: center; font-size: 11px; color: #64748b; border-top: 1px solid #1e293b; }}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1>PocketFi Wealth</h1>
+      <div class="badge">Subscription Active</div>
+    </div>
+    <div class="content">
+      <p>Hello <strong>{name}</strong>,</p>
+      <p>Thank you for subscribing to <strong>PocketFi Wealth</strong>! Your account has been upgraded with full fiduciary intelligence.</p>
+      
+      <div class="highlight-box">
+        <div class="detail-row"><span style="color: #94a3b8;">Plan:</span> <strong style="color: #f8fafc;">{plan_name}</strong></div>
+        <div class="detail-row"><span style="color: #94a3b8;">Billing Cycle:</span> <strong style="color: #f8fafc;">{cycle_label}</strong></div>
+        <div class="detail-row" style="margin-bottom: 0;"><span style="color: #94a3b8;">Renewal / Valid Until:</span> <strong style="color: #10b981;">{end_str}</strong></div>
+      </div>
+
+      <p style="font-weight: 600; color: #f8fafc; margin-bottom: 8px;">Your PocketFi Wealth Privileges:</p>
+      <ul class="feature-list">
+        <li><strong>Monte Carlo FIRE Simulator:</strong> Probabilistic financial independence modeling.</li>
+        <li><strong>Arthur AI Financial Copilot:</strong> 100+ monthly AI credits for smart portfolio and expense analysis.</li>
+        <li><strong>5-Pillar Health Score:</strong> Comprehensive assessment with targeted action steps.</li>
+        <li><strong>Unlimited Accounts & Goals:</strong> No caps on banks, investments, or goal planning.</li>
+        <li><strong>Asset Allocation Intelligence:</strong> Benchmark and rebalance your wealth across asset classes.</li>
+        <li><strong>Proactive AI Insights:</strong> Automated monthly financial reviews and optimization tips.</li>
+      </ul>
+
+      <a href="https://pocketfi.in/dashboard" class="btn">Go to Dashboard →</a>
+    </div>
+    <div class="footer">
+      <p style="margin: 0;">PocketFi — Autonomous Fiduciary Financial Operating System</p>
+      <p style="margin: 4px 0 0 0;">Questions or feedback? Reach us anytime at support@pocketfi.in</p>
+    </div>
+  </div>
+</body>
+</html>
+"""
+    return send_email(to_email=to_email, subject=subject, body_text=body_text, body_html=body_html)
+

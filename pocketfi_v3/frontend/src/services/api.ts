@@ -1,0 +1,742 @@
+import axios from 'axios'
+import { UserProfile, SystemHealth } from '../types'
+import { getCached, setCached, invalidateCache, cacheKey } from '../utils/requestCache'
+import { openPaywall } from '../core/billing/paywallStore'
+import { parsePaywallError } from '../core/billing/paywall.types'
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
+
+export const PROFILE_CACHE_KEY = 'pocketfi_profile_cache'
+
+async function cachedGet<T>(
+  namespace: string,
+  keyParts: Record<string, unknown>,
+  fetcher: () => Promise<T>,
+  ttlMs = 20_000,
+): Promise<T> {
+  const key = `${namespace}:${cacheKey(keyParts)}`
+  const hit = getCached<T>(key)
+  if (hit !== null) return hit
+  const data = await fetcher()
+  setCached(key, data, ttlMs)
+  return data
+}
+
+export const invalidateApiCache = (prefix?: string) => invalidateCache(prefix)
+
+export const getActiveUserId = (): string | null =>
+  localStorage.getItem('pocketfi_user_id')
+
+export const getActiveUserEmail = (): string | null =>
+  localStorage.getItem('pocketfi_user_email')
+
+export const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+})
+
+export const clearAuthSession = () => {
+  localStorage.removeItem('pocketfi_user_id')
+  localStorage.removeItem('pocketfi_user_email')
+  sessionStorage.removeItem(PROFILE_CACHE_KEY)
+  invalidateCache()
+  delete apiClient.defaults.headers.common['Authorization']
+}
+
+const PENDING_OTP_KEY = 'pocketfi_pending_otp'
+
+export type PendingOtpState = {
+  purpose: 'signup' | 'reactivate' | 'reset'
+  email: string
+  message?: string
+}
+
+export const savePendingOtp = (state: PendingOtpState) => {
+  sessionStorage.setItem(PENDING_OTP_KEY, JSON.stringify(state))
+}
+
+export const readPendingOtp = (): PendingOtpState | null => {
+  try {
+    const raw = sessionStorage.getItem(PENDING_OTP_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as PendingOtpState
+    if (!parsed?.email || !parsed?.purpose) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+export const clearPendingOtp = () => {
+  sessionStorage.removeItem(PENDING_OTP_KEY)
+}
+
+export const setAuthSession = (userId: string, email?: string) => {
+  localStorage.setItem('pocketfi_user_id', userId)
+  if (email) {
+    localStorage.setItem('pocketfi_user_email', email.toLowerCase().trim())
+  }
+  apiClient.defaults.headers.common['Authorization'] = `Bearer ${userId}`
+}
+
+/** @deprecated Use setAuthSession / clearAuthSession */
+export const setAuthToken = (token: string | null) => {
+  if (token) {
+    setAuthSession(token)
+  } else {
+    clearAuthSession()
+  }
+}
+
+// Inject active user_id as Bearer token — never fall back to a shared dev token
+apiClient.interceptors.request.use((config) => {
+  const userId = localStorage.getItem('pocketfi_user_id')
+  if (userId) {
+    config.headers.Authorization = `Bearer ${userId}`
+  } else {
+    delete config.headers.Authorization
+  }
+  return config
+})
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const url = error.config?.url || ''
+    const hadSession = !!localStorage.getItem('pocketfi_user_id')
+    if (error.response?.status === 401 && hadSession) {
+      const isPublicAuthRoute =
+        url.includes('/auth/login') ||
+        url.includes('/auth/signup') ||
+        url.includes('/auth/sso-login') ||
+        url.includes('/auth/forgot-password') ||
+        url.includes('/auth/reset-password') ||
+        url.includes('/auth/verify-otp')
+      if (!isPublicAuthRoute) {
+        clearAuthSession()
+      }
+    }
+    if (error.response?.status === 402) {
+      const detail = error.response?.data?.detail
+      const parsed = parsePaywallError(detail)
+      if (parsed) {
+        openPaywall(parsed)
+      } else {
+        openPaywall({
+          code: 'PLAN_LIMIT_REACHED',
+          message: typeof detail === 'string' ? detail : 'Upgrade to PocketFi Wealth to continue.',
+          feature: 'subscription',
+          plan: 'free',
+          required_plan: 'wealth',
+        })
+      }
+    }
+    return Promise.reject(error)
+  },
+)
+
+export const syncUserProfile = async (): Promise<UserProfile> => {
+  const response = await apiClient.post<UserProfile>('/auth/sync-profile')
+  return response.data
+}
+
+export const ssoLogin = async (payload: {
+  email: string
+  name?: string
+  provider?: string
+  clerk_token?: string
+  token?: string
+}): Promise<any> => {
+  const response = await apiClient.post('/auth/sso-login', payload)
+  return response.data
+}
+
+export const fetchCurrentProfile = async (): Promise<UserProfile> => {
+  return cachedGet('auth:profile', {}, async () => {
+    const response = await apiClient.get<UserProfile>('/auth/me')
+    sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(response.data))
+    return response.data
+  }, 60_000)
+}
+
+export const updateUserProfile = async (payload: any): Promise<UserProfile> => {
+  const response = await apiClient.put<UserProfile>('/auth/profile', payload)
+  invalidateCache('auth:')
+  invalidateCache('dashboard:')
+  sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(response.data))
+  return response.data
+}
+
+export const fetchAdminUsers = async (): Promise<UserProfile[]> => {
+  const response = await apiClient.get<UserProfile[]>('/admin/users')
+  return response.data
+}
+
+export const resetUserDataAdmin = async (targetUserId: string) => {
+  const response = await apiClient.post(`/admin/users/${encodeURIComponent(targetUserId)}/reset-data`)
+  return response.data
+}
+
+export const fetchSystemHealth = async (): Promise<SystemHealth> => {
+  const response = await apiClient.get<SystemHealth>('/admin/health')
+  return response.data
+}
+
+export const seedDemoData = async () => {
+  const response = await apiClient.post('/admin/seed-demo-data')
+  return response.data
+}
+
+// --- Notifications APIs ---
+export const fetchNotifications = async () => {
+  const response = await apiClient.get('/notifications')
+  return response.data
+}
+
+export const resolveNotification = async (id: string, action: 'keep' | 'delete' = 'keep') => {
+  const response = await apiClient.post(`/notifications/${id}/resolve`, { action })
+  return response.data
+}
+
+// --- Dashboard APIs ---
+export const fetchDashboardSummary = async (range: string = 'ytd') => {
+  return cachedGet('dashboard:summary', { range }, async () => {
+    const response = await apiClient.get('/dashboard/summary', { params: { range } })
+    return response.data
+  }, 30_000)
+}
+
+// --- Ledger APIs ---
+export const fetchTransactions = async (
+  category?: string,
+  type?: string,
+  page: number = 1,
+  limit: number = 10,
+  month?: number,
+  year?: number,
+  subcategory?: string,
+  account_id?: string
+) => {
+  const params: Record<string, string | number> = { page, limit }
+  if (category) params.category = category
+  if (type) params.trans_type = type
+  if (month) params.month = month
+  if (year) params.year = year
+  if (subcategory) params.subcategory = subcategory
+  if (account_id) params.account_id = account_id
+  return cachedGet('ledger:transactions', params, async () => {
+    const response = await apiClient.get('/ledger/transactions', { params })
+    return response.data
+  }, 15_000)
+}
+
+export const createTransaction = async (payload: any) => {
+  const response = await apiClient.post('/ledger/transactions', payload)
+  invalidateCache('ledger:')
+  invalidateCache('dashboard:')
+  invalidateCache('budget:')
+  invalidateCache('accounts:')
+  return response.data
+}
+
+export const updateTransaction = async (id: string, payload: any) => {
+  const response = await apiClient.put(`/ledger/transactions/${id}`, payload)
+  invalidateCache('ledger:')
+  invalidateCache('dashboard:')
+  invalidateCache('budget:')
+  invalidateCache('accounts:')
+  return response.data
+}
+
+export const deleteTransaction = async (id: string) => {
+  const response = await apiClient.delete(`/ledger/transactions/${id}`)
+  invalidateCache('ledger:')
+  invalidateCache('dashboard:')
+  invalidateCache('budget:')
+  invalidateCache('accounts:')
+  return response.data
+}
+
+export const parseSMS = async (smsText: string) => {
+  const response = await apiClient.post('/parser/sms', { sms_text: smsText })
+  return response.data
+}
+
+export const previewCSVImport = async (csvText: string) => {
+  const response = await apiClient.post('/parser/csv-preview', { csv_text: csvText })
+  return response.data
+}
+
+export const commitCSVImport = async (accountResolutions: any, transactions: any[]) => {
+  const response = await apiClient.post('/parser/csv-commit', {
+    account_resolutions: accountResolutions,
+    transactions: transactions
+  })
+  invalidateCache('ledger:')
+  invalidateCache('dashboard:')
+  invalidateCache('budget:')
+  invalidateCache('accounts:')
+  invalidateCache('portfolio:')
+  return response.data
+}
+
+// --- Accounts APIs ---
+export const fetchAccounts = async () => {
+  return cachedGet('accounts:list', {}, async () => {
+    const response = await apiClient.get('/accounts')
+    return response.data
+  }, 30_000)
+}
+
+export const createAccount = async (payload: any) => {
+  const response = await apiClient.post('/accounts', payload)
+  invalidateCache('accounts:')
+  invalidateCache('portfolio:')
+  invalidateCache('dashboard:')
+  return response.data
+}
+
+export const updateAccount = async (id: string, payload: any) => {
+  const response = await apiClient.put(`/accounts/${encodeURIComponent(id)}`, payload)
+  invalidateCache('accounts:')
+  invalidateCache('portfolio:')
+  invalidateCache('dashboard:')
+  return response.data
+}
+
+export const deleteAccount = async (id: string) => {
+  const response = await apiClient.delete(`/accounts/${encodeURIComponent(id)}`)
+  invalidateCache('accounts:')
+  invalidateCache('portfolio:')
+  invalidateCache('dashboard:')
+  return response.data
+}
+
+// --- Portfolio & Assets APIs ---
+export const fetchAssets = async () => {
+  return cachedGet('portfolio:assets', {}, async () => {
+    const response = await apiClient.get('/portfolio/assets')
+    return response.data
+  }, 30_000)
+}
+
+export const createAsset = async (payload: any) => {
+  const response = await apiClient.post('/portfolio/assets', payload)
+  invalidateCache('portfolio:')
+  invalidateCache('dashboard:')
+  return response.data
+}
+
+export const updateAsset = async (id: string, payload: any) => {
+  const response = await apiClient.put(`/portfolio/assets/${encodeURIComponent(id)}`, payload)
+  invalidateCache('portfolio:')
+  invalidateCache('dashboard:')
+  return response.data
+}
+
+export const deleteAsset = async (id: string) => {
+  const response = await apiClient.delete(`/portfolio/assets/${encodeURIComponent(id)}`)
+  invalidateCache('portfolio:')
+  invalidateCache('dashboard:')
+  return response.data
+}
+
+export const fetchLiabilities = async () => {
+  return cachedGet('portfolio:liabilities', {}, async () => {
+    const response = await apiClient.get('/portfolio/liabilities')
+    return response.data
+  }, 30_000)
+}
+
+export const createLiability = async (payload: any) => {
+  const response = await apiClient.post('/portfolio/liabilities', payload)
+  invalidateCache('portfolio:')
+  invalidateCache('dashboard:')
+  return response.data
+}
+
+export const updateLiability = async (id: string, payload: any) => {
+  const response = await apiClient.put(`/portfolio/liabilities/${encodeURIComponent(id)}`, payload)
+  invalidateCache('portfolio:')
+  invalidateCache('dashboard:')
+  return response.data
+}
+
+export const deleteLiability = async (id: string) => {
+  const response = await apiClient.delete(`/portfolio/liabilities/${encodeURIComponent(id)}`)
+  invalidateCache('portfolio:')
+  invalidateCache('dashboard:')
+  return response.data
+}
+
+// --- Goals & FIRE APIs ---
+export const fetchGoals = async () => {
+  const response = await apiClient.get('/goals')
+  return response.data
+}
+
+export const createGoal = async (payload: any) => {
+  const response = await apiClient.post('/goals', payload)
+  return response.data
+}
+
+export const updateGoal = async (id: string, payload: any) => {
+  const response = await apiClient.put(`/goals/${id}`, payload)
+  return response.data
+}
+
+export const deleteGoal = async (id: string) => {
+  const response = await apiClient.delete(`/goals/${id}`)
+  return response.data
+}
+
+export const fetchMasterPlannerSummary = async () => {
+  const response = await apiClient.get('/goals/master-planner-summary')
+  return response.data
+}
+
+export const simulateFIRE = async (payload: any) => {
+  const response = await apiClient.post('/goals/fire-simulate', payload)
+  return response.data
+}
+
+export const simulateMonteCarloFIRE = async (payload: any) => {
+  const response = await apiClient.post('/fire/monte-carlo', payload)
+  return response.data
+}
+
+export const fetchHealthScore = async () => {
+  const response = await apiClient.get('/dashboard/health-score')
+  return response.data
+}
+
+export const fetchFinancialSnapshot = async () => {
+  const response = await apiClient.get('/dashboard/financial-snapshot')
+  return response.data
+}
+
+export const fetchProactiveInsights = async () => {
+  const response = await apiClient.get('/dashboard/insights')
+  return response.data
+}
+
+export const fetchBillingPlans = async () => {
+  const response = await apiClient.get('/billing/plans')
+  return response.data
+}
+
+export const fetchBillingStatus = async () => {
+  const response = await apiClient.get('/billing/status')
+  return response.data
+}
+
+export const upgradeBillingPlan = async (planId: string, founderCode?: string, promoCode?: string) => {
+  const response = await apiClient.post('/billing/upgrade', {
+    plan_id: planId,
+    founder_code: founderCode,
+    promo_code: promoCode,
+  })
+  return response.data
+}
+
+export const redeemBillingPromo = async (promoCode: string) => {
+  const response = await apiClient.post('/billing/redeem-promo', {
+    promo_code: promoCode,
+  })
+  return response.data
+}
+
+export const fetchBillingManage = async () => {
+  const response = await apiClient.get('/billing/manage')
+  return response.data
+}
+
+export const changeBillingPlan = async (planId: string) => {
+  const response = await apiClient.post('/billing/change-plan', { plan_id: planId })
+  return response.data
+}
+
+export const cancelBillingSubscription = async (immediate = false) => {
+  const response = await apiClient.post('/billing/cancel', { immediate })
+  return response.data
+}
+
+export const reactivateBillingSubscription = async () => {
+  const response = await apiClient.post('/billing/reactivate')
+  return response.data
+}
+
+export const createBillingCheckout = async (planId: string, founderCode?: string) => {
+  const response = await apiClient.post('/billing/checkout', {
+    plan_id: planId,
+    founder_code: founderCode,
+  })
+  return response.data
+}
+
+export const verifyBillingPayment = async (payload: Record<string, string | undefined>) => {
+  const response = await apiClient.post('/billing/verify', payload)
+  return response.data
+}
+
+export const fetchBillingPaymentStatus = async (txnid: string) => {
+  const response = await apiClient.get(`/billing/payment-status/${encodeURIComponent(txnid)}`)
+  return response.data
+}
+
+export const fetchBillingMe = async () => {
+  const response = await apiClient.get('/billing/me')
+  return response.data
+}
+
+export const fetchBillingEntitlements = async () => {
+  const response = await apiClient.get('/billing/entitlements')
+  return response.data
+}
+
+export const exportAccountData = async () => {
+  const response = await apiClient.get('/account/export', { responseType: 'blob' })
+  const blob = new Blob([response.data], { type: 'application/json' })
+  const url = window.URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `pocketfi-export-${new Date().toISOString().slice(0, 10)}.json`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.URL.revokeObjectURL(url)
+}
+
+export const chatArthurAI = async (prompt: string) => {
+  const response = await apiClient.post('/ai/arthur-chat', { prompt })
+  return response.data
+}
+
+// --- Budgeting & Rules APIs ---
+export const fetchBudgets = async () => {
+  return cachedGet('budget:list', {}, async () => {
+    const response = await apiClient.get('/budget')
+    return response.data
+  }, 30_000)
+}
+
+export const saveBudget = async (category: string, allocated_amount: number) => {
+  const response = await apiClient.post('/budget', { category, allocated_amount })
+  invalidateCache('budget:')
+  return response.data
+}
+
+export const deleteBudget = async (id: string) => {
+  const response = await apiClient.delete(`/budget/${id}`)
+  invalidateCache('budget:')
+  return response.data
+}
+
+export const autoAllocateBudgets = async (monthlyIncome?: number) => {
+  const response = await apiClient.post('/budget/auto-allocate', null, {
+    params: monthlyIncome != null ? { monthly_income: monthlyIncome } : {},
+  })
+  invalidateCache('budget:')
+  return response.data
+}
+
+export const fetchBudgetSuggestions = async (monthlyIncome: number = 350000) => {
+  const response = await apiClient.get('/budget/suggestions', { params: { monthly_income: monthlyIncome } })
+  return response.data
+}
+
+export const fetchRecurringEntries = async () => {
+  const response = await apiClient.get('/budget/recurring')
+  return response.data
+}
+
+export const createRecurringEntry = async (payload: any) => {
+  const response = await apiClient.post('/budget/recurring', payload)
+  return response.data
+}
+
+export const deleteRecurringEntry = async (id: string) => {
+  const response = await apiClient.delete(`/budget/recurring/${id}`)
+  return response.data
+}
+
+export const fetchCustomCategories = async () => {
+  const response = await apiClient.get('/budget/custom-categories')
+  return response.data
+}
+
+export const createCustomCategory = async (payload: any) => {
+  const response = await apiClient.post('/budget/custom-categories', payload)
+  return response.data
+}
+
+export const updateCustomCategory = async (id: string, payload: any) => {
+  const response = await apiClient.put(`/budget/custom-categories/${encodeURIComponent(id)}`, payload)
+  return response.data
+}
+
+export const deleteCustomCategory = async (id: string) => {
+  const response = await apiClient.delete(`/budget/custom-categories/${encodeURIComponent(id)}`)
+  return response.data
+}
+
+export const fetchTaxonomyOverrides = async () => {
+  const response = await apiClient.get('/budget/taxonomy-overrides')
+  return response.data
+}
+
+export const createTaxonomyOverride = async (payload: any) => {
+  const response = await apiClient.post('/budget/taxonomy-overrides', payload)
+  return response.data
+}
+
+export const updateTaxonomyOverride = async (id: string, payload: any) => {
+  const response = await apiClient.put(`/budget/taxonomy-overrides/${encodeURIComponent(id)}`, payload)
+  return response.data
+}
+
+export const deleteTaxonomyOverride = async (id: string) => {
+  const response = await apiClient.delete(`/budget/taxonomy-overrides/${encodeURIComponent(id)}`)
+  return response.data
+}
+
+export const fetchBudgetRules = async () => {
+  const response = await apiClient.get('/budget/rules')
+  return response.data
+}
+
+export const createBudgetRule = async (payload: any) => {
+  const response = await apiClient.post('/budget/rules', payload)
+  return response.data
+}
+
+// --- OTP Signup & Verification APIs ---
+export const signupUser = async (payload: any) => {
+  const response = await apiClient.post('/auth/signup', payload)
+  return response.data
+}
+
+export const verifyOTP = async (payload: any) => {
+  const response = await apiClient.post('/auth/verify-otp', payload)
+  return response.data
+}
+
+export const forgotPassword = async (payload: { email: string }) => {
+  const response = await apiClient.post('/auth/forgot-password', payload)
+  return response.data
+}
+
+export const resetPassword = async (payload: {
+  email: string
+  otp_code: string
+  password: string
+  confirm_password: string
+}) => {
+  const response = await apiClient.post('/auth/reset-password', payload)
+  return response.data
+}
+
+// --- Feedback & Support Ticket APIs ---
+export const createSupportTicket = async (payload: any) => {
+  const response = await apiClient.post('/support/tickets', payload)
+  return response.data
+}
+
+export const fetchUserTickets = async () => {
+  const response = await apiClient.get('/support/tickets')
+  return response.data
+}
+
+export const fetchAdminTickets = async () => {
+  const response = await apiClient.get('/admin/support/tickets')
+  return response.data
+}
+
+export const replySupportTicket = async (ticketId: string, replyMessage: string) => {
+  const response = await apiClient.post(`/admin/support/tickets/${ticketId}/reply`, { reply_message: replyMessage })
+  return response.data
+}
+
+// --- Login & Account Management APIs ---
+export const loginUser = async (payload: any) => {
+  const response = await apiClient.post('/auth/login', payload)
+  return response.data
+}
+
+export const suspendUserAccount = async () => {
+  const response = await apiClient.post('/auth/suspend-account')
+  return response.data
+}
+
+export const deleteUserAccount = async () => {
+  const response = await apiClient.delete('/auth/delete-account')
+  return response.data
+}
+
+export const deleteAdminUser = async (userId: string) => {
+  const response = await apiClient.delete(`/admin/users/${encodeURIComponent(userId)}`)
+  return response.data
+}
+
+export const fetchAdminBillingOverview = async () => {
+  const response = await apiClient.get('/admin/billing/overview')
+  return response.data
+}
+
+export const fetchAdminBillingPayments = async (limit = 100) => {
+  const response = await apiClient.get('/admin/billing/payments', { params: { limit } })
+  return response.data
+}
+
+export const fetchAdminBillingUsers = async () => {
+  const response = await apiClient.get('/admin/billing/users')
+  return response.data
+}
+
+export const adminSetUserPlan = async (
+  userId: string,
+  payload: {
+    action: 'grant_wealth' | 'revoke_wealth' | 'set_free' | 'grant_trial'
+    plan_id?: string
+    note?: string
+  },
+) => {
+  const response = await apiClient.post(`/admin/billing/users/${encodeURIComponent(userId)}/plan`, payload)
+  return response.data
+}
+
+export const fetchAdminBillingPricing = async () => {
+  const response = await apiClient.get('/admin/billing/pricing')
+  return response.data
+}
+
+export const updateAdminBillingPricing = async (payload: {
+  wealth_monthly_inr?: number | null
+  wealth_annual_inr?: number | null
+  founder_annual_inr?: number | null
+  founder_lifetime_inr?: number | null
+}) => {
+  const response = await apiClient.put('/admin/billing/pricing', payload)
+  return response.data
+}
+
+export const updateAdminUserPricing = async (
+  userId: string,
+  payload: {
+    wealth_monthly_inr?: number | null
+    wealth_annual_inr?: number | null
+    founder_annual_inr?: number | null
+    founder_lifetime_inr?: number | null
+    note?: string | null
+  },
+) => {
+  const response = await apiClient.post(`/admin/billing/users/${encodeURIComponent(userId)}/pricing`, payload)
+  return response.data
+}
+
+export const fetchAdminBillingInsights = async () => {
+  const response = await apiClient.post('/admin/billing/insights')
+  return response.data
+}

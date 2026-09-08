@@ -1,0 +1,989 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* PocketFi v3 — Semantic Design Tokens
+ *
+ * CORE RULE: Semantic UI must NEVER derive its meaning from a Tailwind palette color.
+ *   ❌ className="text-emerald-400"        ✅ className="pf-text-income"
+ *   ❌ className="bg-purple-500/10"        ✅ className="pf-banner-ai"
+ *   ❌ className="bg-rose-500/20 text-rose-300"  ✅ className="pf-banner-danger"
+ *
+ * BANNED in new code: cyanAccent · primary · primaryMuted · primaryForeground
+ *                     emeraldAccent · purpleAccent
+ *
+ * text-white is NOT globally banned.
+ * Rule: No semantic component may depend on text-white for its foreground.
+ *       Use --pf-*-fg tokens instead.
+ *
+ * TOKEN GROUPS:
+ *   Surfaces    page / surface / surface-muted / surface-elevated / surface-overlay
+ *   Borders     border / border-subtle / border-strong
+ *   Text        text / text-secondary / text-muted / text-disabled
+ *   Brand       brand / brand-hover / brand-active / brand-fg / brand-bg / brand-border / brand-muted
+ *   Success     success / success-fg / success-bg / success-border  [application state]
+ *   Danger      danger / danger-fg / danger-bg / danger-border      [application state]
+ *   Warning     warning / warning-fg / warning-bg / warning-border
+ *   Info        info / info-fg / info-bg / info-border
+ *   Investment  investment / investment-fg / investment-bg / investment-border
+ *   AI          ai / ai-fg / ai-bg / ai-surface / ai-border / ai-muted
+ *   Income      income / income-fg / income-bg / income-border      [financial semantic]
+ *   Expense     expense / expense-fg / expense-bg / expense-border  [financial semantic]
+ *   Disabled    disabled-bg / disabled-fg / disabled-border
+ *   Controls    control-bg / control-border / control-hover-bg
+ *               control-active-bg / control-active-border / control-active-fg
+ *               control-focus / control-focus-ring
+ *               control-disabled-bg / control-disabled-fg / control-disabled-border
+ *   Shadows     shadow-card / shadow-elevated / shadow-modal
+ *   Charts      chart-income / chart-expense / chart-investment / chart-transfer
+ *               chart-grid / chart-axis / chart-tooltip-bg / chart-tooltip-border / chart-tooltip-text
+ *               [Chart palette is SEPARATE from semantic UI tokens. Never use chart tokens for text.]
+ *
+ * LEGACY ALIASES (do not use in new components):
+ *   --pf-surface-glass → --pf-surface-elevated
+ *   --pf-primary       → --pf-brand
+ */
+
+@layer base {
+  /* ─────────────────────────────────────────────────────────────────────────
+     DARK MODE  (default / .theme-dark)
+     Philosophy: Cyberpunk finance terminal
+     near-black surfaces · mint brand green · vivid semantic accents
+  ───────────────────────────────────────────────────────────────────────── */
+  :root,
+  .theme-dark {
+    /* Surfaces */
+    --pf-page: #121212;
+    --pf-surface: rgba(255, 255, 255, 0.03);
+    --pf-surface-muted: rgba(255, 255, 255, 0.04);
+    --pf-surface-elevated: rgba(255, 255, 255, 0.06);
+    --pf-surface-overlay: rgba(0, 0, 0, 0.6);
+
+    /* Borders */
+    --pf-border: rgba(255, 255, 255, 0.1);
+    --pf-border-subtle: rgba(255, 255, 255, 0.08);
+    --pf-border-strong: rgba(255, 255, 255, 0.18);
+
+    /* Text */
+    --pf-text: #f8fafc;
+    --pf-text-primary: #f8fafc;
+    --pf-text-secondary: #cbd5e1;
+    --pf-text-muted: #86868b;
+    --pf-text-disabled: #64748b;
+
+    /* Brand — PocketFi mint green */
+    --pf-brand: #58d68d;
+    --pf-brand-hover: #70e0a0;
+    --pf-brand-active: #3fc77a;
+    --pf-brand-fg: #07110b;
+    --pf-brand-bg: rgba(88, 214, 141, 0.12);
+    --pf-brand-border: rgba(88, 214, 141, 0.28);
+    --pf-brand-muted: rgba(88, 214, 141, 0.14);
+
+    /* Success — application state: "action completed" */
+    --pf-success: #34d399;
+    --pf-success-fg: #ecfdf5;
+    --pf-success-bg: rgba(52, 211, 153, 0.12);
+    --pf-success-border: rgba(52, 211, 153, 0.28);
+
+    /* Danger — application state: "destructive / error" */
+    --pf-danger: #fb7185;
+    --pf-danger-fg: #fff1f2;
+    --pf-danger-bg: rgba(251, 113, 133, 0.12);
+    --pf-danger-border: rgba(251, 113, 133, 0.28);
+
+    /* Warning */
+    --pf-warning: #fbbf24;
+    --pf-warning-fg: #fffbeb;
+    --pf-warning-bg: rgba(251, 191, 36, 0.12);
+    --pf-warning-border: rgba(251, 191, 36, 0.28);
+
+    /* Info */
+    --pf-info: #67e8f9;
+    --pf-info-fg: #ecfeff;
+    --pf-info-bg: rgba(103, 232, 249, 0.12);
+    --pf-info-border: rgba(103, 232, 249, 0.28);
+
+    /* Investment */
+    --pf-investment: #60a5fa;
+    --pf-investment-fg: #eff6ff;
+    --pf-investment-bg: rgba(96, 165, 250, 0.12);
+    --pf-investment-border: rgba(96, 165, 250, 0.28);
+
+    /* AI — Arthur */
+    --pf-ai: #a855f7;
+    --pf-ai-fg: #ffffff;
+    --pf-ai-bg: rgba(168, 85, 247, 0.12);
+    --pf-ai-surface: rgba(168, 85, 247, 0.06);
+    --pf-ai-border: rgba(168, 85, 247, 0.28);
+    --pf-ai-muted: #d8b4fe;
+
+    /* Income — financial semantic: money received */
+    --pf-income: #34d399;
+    --pf-income-fg: #ecfdf5;
+    --pf-income-bg: rgba(52, 211, 153, 0.12);
+    --pf-income-border: rgba(52, 211, 153, 0.28);
+
+    /* Expense — financial semantic: money spent */
+    --pf-expense: #fb7185;
+    --pf-expense-fg: #fff1f2;
+    --pf-expense-bg: rgba(251, 113, 133, 0.12);
+    --pf-expense-border: rgba(251, 113, 133, 0.28);
+
+    /* Disabled */
+    --pf-disabled-bg: rgba(255, 255, 255, 0.04);
+    --pf-disabled-fg: #66736b;
+    --pf-disabled-border: rgba(255, 255, 255, 0.08);
+
+    /* Controls */
+    --pf-control-bg: rgba(255, 255, 255, 0.06);
+    --pf-control-border: rgba(255, 255, 255, 0.1);
+    --pf-control-hover-bg: rgba(255, 255, 255, 0.1);
+    --pf-control-active-bg: rgba(88, 214, 141, 0.18);
+    --pf-control-active-border: rgba(88, 214, 141, 0.4);
+    --pf-control-active-fg: #f8fafc;
+    --pf-control-focus: #58d68d;
+    --pf-control-focus-ring: rgba(88, 214, 141, 0.25);
+    --pf-control-disabled-bg: rgba(255, 255, 255, 0.03);
+    --pf-control-disabled-fg: #64748b;
+    --pf-control-disabled-border: rgba(255, 255, 255, 0.06);
+
+    /* Shadows */
+    --pf-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2);
+    --pf-shadow-elevated: 0 8px 32px rgba(0, 0, 0, 0.37);
+    --pf-shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.45);
+
+    /* Charts — independent palette, NOT for UI text or component colours */
+    --pf-chart-income: #34d399;
+    --pf-chart-expense: #fb7185;
+    --pf-chart-investment: #60a5fa;
+    --pf-chart-transfer: #67e8f9;
+    --pf-chart-grid: rgba(255, 255, 255, 0.08);
+    --pf-chart-axis: #86868b;
+    --pf-chart-tooltip-bg: #18181c;
+    --pf-chart-tooltip-border: #3f3f46;
+    --pf-chart-tooltip-text: #f8fafc;
+
+    /* Legacy aliases — do not use in new components */
+    --pf-surface-glass: var(--pf-surface-elevated);
+    --pf-surface-card-bg: var(--pf-surface);
+    --pf-surface-card-border: var(--pf-border);
+  }
+
+  /* ─────────────────────────────────────────────────────────────────────────
+     LIGHT MODE  (.light-mode)
+     Philosophy: Premium wealth-management dashboard
+     green-neutral page · white surfaces · deep forest semantic accents
+     NOT a desaturated dark mode — its own carefully designed visual system
+  ───────────────────────────────────────────────────────────────────────── */
+  .light-mode {
+    /* Surfaces */
+    --pf-page: #f6f8f7;
+    --pf-surface: #ffffff;
+    --pf-surface-muted: #f1f5f3;
+    --pf-surface-elevated: #ffffff;
+    --pf-surface-overlay: rgba(16, 32, 24, 0.42);
+
+    /* Borders */
+    --pf-border: #d7e0db;
+    --pf-border-subtle: #e6ece8;
+    --pf-border-strong: #bfd5c7;
+
+    /* Text */
+    --pf-text: #102018;
+    --pf-text-primary: #102018;
+    --pf-text-secondary: #405248;
+    --pf-text-muted: #687970;
+    --pf-text-disabled: #94a39a;
+
+    /* Brand — forest green */
+    --pf-brand: #2d5a41;
+    --pf-brand-hover: #234a34;
+    --pf-brand-active: #1b3c2a;
+    --pf-brand-fg: #ffffff;
+    --pf-brand-bg: #e8f2ec;
+    --pf-brand-border: #bfd5c7;
+    --pf-brand-muted: #e8f2ec;
+
+    /* Success — application state */
+    --pf-success: #047857;
+    --pf-success-fg: #047857;
+    --pf-success-bg: #ecfdf5;
+    --pf-success-border: #a7f3d0;
+
+    /* Danger — application state */
+    --pf-danger: #be123c;
+    --pf-danger-fg: #be123c;
+    --pf-danger-bg: #fff1f2;
+    --pf-danger-border: #fecdd3;
+
+    /* Warning */
+    --pf-warning: #b45309;
+    --pf-warning-fg: #b45309;
+    --pf-warning-bg: #fffbeb;
+    --pf-warning-border: #fde68a;
+
+    /* Info */
+    --pf-info: #0e7490;
+    --pf-info-fg: #0e7490;
+    --pf-info-bg: #ecfeff;
+    --pf-info-border: #a5f3fc;
+
+    /* Investment */
+    --pf-investment: #1d4ed8;
+    --pf-investment-fg: #1d4ed8;
+    --pf-investment-bg: #eff6ff;
+    --pf-investment-border: #bfdbfe;
+
+    /* AI — Arthur */
+    --pf-ai: #6d28d9;
+    --pf-ai-fg: #ffffff;
+    --pf-ai-bg: #f5f3ff;
+    --pf-ai-surface: #faf8ff;
+    --pf-ai-border: #ddd6fe;
+    --pf-ai-muted: #7c3aed;
+
+    /* Income — financial semantic: money received (deep emerald) */
+    --pf-income: #047857;
+    --pf-income-fg: #047857;
+    --pf-income-bg: #ecfdf5;
+    --pf-income-border: #a7f3d0;
+
+    /* Expense — financial semantic: money spent (deep rose) */
+    --pf-expense: #be123c;
+    --pf-expense-fg: #be123c;
+    --pf-expense-bg: #fff1f2;
+    --pf-expense-border: #fecdd3;
+
+    /* Disabled */
+    --pf-disabled-bg: #f1f5f3;
+    --pf-disabled-fg: #94a39a;
+    --pf-disabled-border: #d7e0db;
+
+    /* Controls */
+    --pf-control-bg: #ffffff;
+    --pf-control-border: #d7e0db;
+    --pf-control-hover-bg: #f1f5f3;
+    --pf-control-active-bg: #e8f2ec;
+    --pf-control-active-border: #2d5a41;
+    --pf-control-active-fg: #234a34;
+    --pf-control-focus: #2d5a41;
+    --pf-control-focus-ring: rgba(45, 90, 65, 0.2);
+    --pf-control-disabled-bg: #f1f5f3;
+    --pf-control-disabled-fg: #94a39a;
+    --pf-control-disabled-border: #d7e0db;
+
+    /* Shadows */
+    --pf-shadow-card: 0 1px 2px rgba(16, 32, 24, 0.04);
+    --pf-shadow-elevated: 0 8px 24px rgba(16, 32, 24, 0.08);
+    --pf-shadow-modal: 0 20px 60px rgba(16, 32, 24, 0.16);
+
+    /* Charts — optimised for light backgrounds */
+    --pf-chart-income: #059669;
+    --pf-chart-expense: #e11d48;
+    --pf-chart-investment: #2563eb;
+    --pf-chart-transfer: #0891b2;
+    --pf-chart-grid: #e6ece8;
+    --pf-chart-axis: #687970;
+    --pf-chart-tooltip-bg: #ffffff;
+    --pf-chart-tooltip-border: #d7e0db;
+    --pf-chart-tooltip-text: #102018;
+
+    /* Legacy aliases — do not use in new components */
+    --pf-surface-glass: var(--pf-surface-elevated);
+    --pf-surface-card-bg: var(--pf-surface);
+    --pf-surface-card-border: var(--pf-border);
+  }
+
+  body {
+    background-color: var(--pf-page);
+    @apply antialiased font-sans;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--pf-text);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  ::selection {
+    background-color: var(--pf-brand);
+    color: var(--pf-brand-fg);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   TEXT UTILITIES
+───────────────────────────────────────────────────────────────────────── */
+.pf-text { color: var(--pf-text); }
+.hover\:pf-text:hover { color: var(--pf-text); }
+.group:hover .group-hover\:pf-text { color: var(--pf-text); }
+.pf-text-secondary { color: var(--pf-text-secondary); }
+.pf-text-muted { color: var(--pf-text-muted); }
+.pf-text-brand { color: var(--pf-brand); }
+.pf-text-success { color: var(--pf-success); }
+.pf-text-danger { color: var(--pf-danger); }
+.pf-text-warning { color: var(--pf-warning); }
+.pf-text-info { color: var(--pf-info); }
+.pf-text-ai { color: var(--pf-ai); }
+.pf-text-investment { color: var(--pf-investment); }
+/* Financial semantic helpers */
+.pf-text-income  { color: var(--pf-income); }
+.pf-text-expense { color: var(--pf-expense); }
+
+.pf-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  color: var(--pf-text-muted);
+}
+
+/* Amount helpers — financial display */
+.pf-amount-income  { color: var(--pf-income); }
+.pf-amount-expense { color: var(--pf-expense); }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   SURFACE / CARD
+───────────────────────────────────────────────────────────────────────── */
+.pf-surface-card,
+.pf-card {
+  border-radius: 0.75rem;
+  border: 1px solid var(--pf-border);
+  background: var(--pf-surface);
+  color: var(--pf-text);
+  box-shadow: var(--pf-shadow-card);
+}
+
+.pf-card-elevated,
+.glass-card-elevated {
+  background: var(--pf-surface-elevated);
+  border: 1px solid var(--pf-border-subtle);
+  box-shadow: var(--pf-shadow-elevated);
+  color: var(--pf-text);
+}
+
+.glass-card,
+.pf-card {
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+.light-mode .glass-card,
+.light-mode .glass-card-elevated,
+.light-mode .pf-card,
+.light-mode .pf-card-elevated {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.pf-modal,
+.pf-popover {
+  background: var(--pf-surface-elevated);
+  border: 1px solid var(--pf-border);
+  color: var(--pf-text);
+  box-shadow: var(--pf-shadow-modal);
+  border-radius: 1rem;
+}
+
+.pf-lock-card {
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-border);
+  color: var(--pf-text);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   FILTER BAR / CHIPS
+───────────────────────────────────────────────────────────────────────── */
+.pf-filter-bar {
+  border: 1px solid var(--pf-control-border);
+  background: var(--pf-control-bg);
+  border-radius: 0.75rem;
+}
+
+.pf-filter-bar .pf-filter-idle { color: var(--pf-text-muted); }
+
+.pf-filter-bar .pf-filter-active,
+.pf-chip-active {
+  background: var(--pf-control-active-bg);
+  color: var(--pf-control-active-fg);
+  border-color: var(--pf-control-active-border);
+}
+
+.pf-filter-bar .pf-filter-active {
+  border: 1px solid var(--pf-control-active-border);
+}
+
+.pf-chip {
+  @apply rounded-full px-3 py-2 text-xs font-bold border touch-manipulation min-h-[44px];
+  background: var(--pf-control-bg);
+  color: var(--pf-text-muted);
+  border-color: var(--pf-control-border);
+}
+
+.pf-chip:hover {
+  background: var(--pf-control-hover-bg);
+  color: var(--pf-text);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   NAV
+───────────────────────────────────────────────────────────────────────── */
+.pf-nav-active {
+  background: var(--pf-control-active-bg) !important;
+  color: var(--pf-control-active-fg) !important;
+  border-color: var(--pf-control-active-border) !important;
+  box-shadow: none !important;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   BANNERS
+───────────────────────────────────────────────────────────────────────── */
+.pf-banner { @apply rounded-xl border px-3 py-2 text-xs; }
+.pf-banner-success    { background: var(--pf-success-bg);    color: var(--pf-success);    border-color: var(--pf-success-border); }
+.pf-banner-danger     { background: var(--pf-danger-bg);     color: var(--pf-danger);     border-color: var(--pf-danger-border); }
+.pf-banner-warning    { background: var(--pf-warning-bg);    color: var(--pf-warning);    border-color: var(--pf-warning-border); }
+.pf-banner-info       { background: var(--pf-info-bg);       color: var(--pf-info);       border-color: var(--pf-info-border); }
+.pf-banner-ai         { background: var(--pf-ai-bg);         color: var(--pf-ai);         border-color: var(--pf-ai-border); }
+.pf-banner-brand      { background: var(--pf-brand-bg);      color: var(--pf-brand);      border-color: var(--pf-brand-border); }
+.pf-banner-investment { background: var(--pf-investment-bg); color: var(--pf-investment); border-color: var(--pf-investment-border); }
+/* Financial semantic banners */
+.pf-banner-income  { background: var(--pf-income-bg);  color: var(--pf-income);  border-color: var(--pf-income-border); }
+.pf-banner-expense { background: var(--pf-expense-bg); color: var(--pf-expense); border-color: var(--pf-expense-border); }
+
+@layer components {
+  /* ─────────────────────────────────────────────────────────────────────
+     FORM FIELDS
+  ───────────────────────────────────────────────────────────────────── */
+  .pf-label { @apply block text-xs; color: var(--pf-text-muted); }
+
+  .pf-field {
+    @apply w-full h-10 px-3 rounded-xl text-sm font-sans box-border;
+    background-color: var(--pf-control-bg);
+    border: 1px solid var(--pf-control-border);
+    color: var(--pf-text);
+  }
+
+  .pf-field:focus {
+    outline: none;
+    border-color: var(--pf-control-focus);
+    box-shadow: 0 0 0 2px var(--pf-control-focus-ring);
+  }
+
+  .pf-field::placeholder { color: var(--pf-text-disabled); }
+
+  .pf-field:disabled {
+    background-color: var(--pf-control-disabled-bg);
+    border-color: var(--pf-control-disabled-border);
+    color: var(--pf-control-disabled-fg);
+    cursor: not-allowed;
+  }
+
+  .pf-field[type='number'] {
+    -moz-appearance: textfield;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pf-field[type='number']::-webkit-outer-spin-button,
+  .pf-field[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .pf-select {
+    @apply w-full h-10 px-3 rounded-xl text-sm font-mono box-border;
+    background-color: var(--pf-control-bg);
+    border: 1px solid var(--pf-control-border);
+    color: var(--pf-text);
+  }
+
+  .pf-select:focus {
+    outline: none;
+    border-color: var(--pf-control-focus);
+    box-shadow: 0 0 0 2px var(--pf-control-focus-ring);
+  }
+
+  .pf-select:disabled {
+    background-color: var(--pf-control-disabled-bg);
+    border-color: var(--pf-control-disabled-border);
+    color: var(--pf-control-disabled-fg);
+    cursor: not-allowed;
+  }
+
+  .pf-form-grid { @apply grid grid-cols-1 sm:grid-cols-2 gap-3; }
+
+  /* ─────────────────────────────────────────────────────────────────────
+     BUTTONS
+     Every variant uses explicit --pf-*-fg tokens.
+     text-white is allowed only where white is literally required
+     (e.g. icon glyph on a brand-coloured button — use text-brand-foreground instead).
+  ───────────────────────────────────────────────────────────────────── */
+  .pf-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold touch-manipulation min-h-[44px];
+    transition: background-color 150ms, border-color 150ms, color 150ms, filter 150ms;
+  }
+
+  .pf-btn-primary {
+    background: var(--pf-brand);
+    color: var(--pf-brand-fg);
+    border: 1px solid var(--pf-brand-border);
+  }
+  .pf-btn-primary:hover { background: var(--pf-brand-hover); }
+  .pf-btn-primary:active { background: var(--pf-brand-active); }
+
+  .pf-btn-secondary {
+    background: var(--pf-control-bg);
+    color: var(--pf-text);
+    border: 1px solid var(--pf-control-border);
+  }
+  .pf-btn-secondary:hover { background: var(--pf-control-hover-bg); }
+
+  .pf-btn-success {
+    background: var(--pf-success-bg);
+    color: var(--pf-success);
+    border: 1px solid var(--pf-success-border);
+  }
+  .pf-btn-success:hover { filter: brightness(0.95); }
+
+  .pf-btn-danger {
+    background: var(--pf-danger-bg);
+    color: var(--pf-danger);
+    border: 1px solid var(--pf-danger-border);
+  }
+  .pf-btn-danger:hover { filter: brightness(0.95); }
+
+  .pf-btn-warning {
+    background: var(--pf-warning-bg);
+    color: var(--pf-warning);
+    border: 1px solid var(--pf-warning-border);
+  }
+  .pf-btn-warning:hover { filter: brightness(0.95); }
+
+  .pf-btn-info {
+    background: var(--pf-info-bg);
+    color: var(--pf-info);
+    border: 1px solid var(--pf-info-border);
+  }
+  .pf-btn-info:hover { filter: brightness(0.95); }
+
+  .pf-btn-investment {
+    background: var(--pf-investment-bg);
+    color: var(--pf-investment);
+    border: 1px solid var(--pf-investment-border);
+  }
+  .pf-btn-investment:hover { filter: brightness(0.95); }
+
+  .pf-btn-ghost {
+    background: transparent;
+    color: var(--pf-text-muted);
+    border: 1px solid transparent;
+  }
+  .pf-btn-ghost:hover {
+    background: var(--pf-control-hover-bg);
+    color: var(--pf-text);
+  }
+
+  .pf-btn-ai {
+    background: var(--pf-ai);
+    color: var(--pf-ai-fg);
+    border: 1px solid var(--pf-ai-border);
+  }
+  .pf-btn-ai:hover { filter: brightness(1.08); }
+
+  /* Disabled state — works with .pf-btn-disabled class or :disabled pseudo */
+  .pf-btn-disabled,
+  .pf-btn:disabled {
+    background: var(--pf-disabled-bg);
+    color: var(--pf-disabled-fg);
+    border-color: var(--pf-disabled-border);
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  /* Focus ring on all buttons */
+  .pf-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--pf-control-focus-ring);
+  }
+
+  /* ─────────────────────────────────────────────────────────────────────
+     AUTH FIELDS
+  ───────────────────────────────────────────────────────────────────── */
+  .pf-auth-label {
+    @apply block mb-1 text-xs font-semibold;
+    color: var(--pf-text-secondary);
+  }
+
+  .pf-auth-field {
+    @apply w-full rounded-xl text-sm font-sans box-border;
+    background-color: var(--pf-control-bg);
+    border: 1px solid var(--pf-border-strong);
+    color: var(--pf-text);
+    caret-color: var(--pf-text);
+  }
+
+  .pf-auth-field::placeholder {
+    color: var(--pf-text-disabled);
+    opacity: 1;
+  }
+
+  .pf-auth-field:focus {
+    outline: none;
+    border-color: var(--pf-control-focus);
+    box-shadow: 0 0 0 2px var(--pf-control-focus-ring);
+  }
+
+  .pf-auth-field:-webkit-autofill,
+  .pf-auth-field:-webkit-autofill:hover,
+  .pf-auth-field:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--pf-text) !important;
+    caret-color: var(--pf-text);
+    -webkit-box-shadow: 0 0 0 1000px color-mix(in srgb, var(--pf-control-bg) 92%, var(--pf-text) 8%) inset !important;
+    box-shadow: 0 0 0 1000px color-mix(in srgb, var(--pf-control-bg) 92%, var(--pf-text) 8%) inset !important;
+  }
+
+  .pf-auth-subtitle { color: var(--pf-text-secondary); }
+  .pf-auth-divider-line { background: var(--pf-border-strong); }
+  .pf-auth-divider-text { color: var(--pf-text-secondary); font-weight: 600; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   DARK LOGIN — stronger field surfaces over glass card + glow
+───────────────────────────────────────────────────────────────────────── */
+:root .pf-auth-field,
+.theme-dark .pf-auth-field {
+  background-color: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   DARK BANNER TEXT OVERRIDES
+   In dark mode, tinted backgrounds are very dark — use primary text for readability
+───────────────────────────────────────────────────────────────────────── */
+.theme-dark .pf-banner-danger  { color: var(--pf-text); }
+.theme-dark .pf-banner-danger svg { color: var(--pf-danger); }
+.theme-dark .pf-banner-success { color: var(--pf-text); }
+.theme-dark .pf-banner-success svg { color: var(--pf-success); }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   LIGHT MODE — STRUCTURAL OVERRIDES
+   These ensure components that carry dark-mode hardcoded backgrounds
+   receive correct surface/border/text values in light mode.
+   NOTE: Once all pages are fully migrated to semantic classes, these
+   safety-net overrides will be removed in a future cleanup pass.
+───────────────────────────────────────────────────────────────────────── */
+.light-mode header,
+.light-mode aside {
+  background: var(--pf-surface) !important;
+  border-color: var(--pf-border) !important;
+  color: var(--pf-text) !important;
+  box-shadow: 0 1px 0 var(--pf-border) !important;
+}
+
+.light-mode .bg-black\/40,
+.light-mode .bg-black\/50,
+.light-mode .bg-black\/30,
+.light-mode .bg-\[\#09090b\],
+.light-mode .bg-\[\#09090b\]\/90,
+.light-mode .bg-\[\#1c1c1e\],
+.light-mode .bg-\[\#18181c\],
+.light-mode .bg-\[\#18181c\]\/80,
+.light-mode .bg-\[\#121212\] {
+  background-color: var(--pf-surface) !important;
+  border-color: var(--pf-border) !important;
+  color: var(--pf-text) !important;
+}
+
+.light-mode .border-white\/5,
+.light-mode .border-white\/\[0\.05\],
+.light-mode .border-white\/10,
+.light-mode .border-white\/\[0\.06\],
+.light-mode .border-white\/\[0\.08\],
+.light-mode .border-white\/20 {
+  border-color: var(--pf-border) !important;
+}
+
+.light-mode table thead {
+  color: var(--pf-text-muted) !important;
+  border-color: var(--pf-border) !important;
+}
+
+.light-mode table tbody tr {
+  border-color: var(--pf-border-subtle) !important;
+  color: var(--pf-text) !important;
+}
+
+.light-mode table tbody tr:hover {
+  background-color: var(--pf-surface-muted) !important;
+}
+
+.light-mode .bg-black\/80,
+.light-mode .bg-black\/50 {
+  background-color: var(--pf-surface-overlay) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+.light-mode select option {
+  background-color: var(--pf-surface);
+  color: var(--pf-text);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   RECHARTS TOOLTIPS
+───────────────────────────────────────────────────────────────────────── */
+.recharts-default-tooltip { z-index: 50 !important; }
+
+.recharts-default-tooltip .recharts-tooltip-label,
+.recharts-default-tooltip .recharts-tooltip-item {
+  color: var(--pf-chart-tooltip-text);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   ARTHUR AI CHATBOT
+───────────────────────────────────────────────────────────────────────── */
+.arthur-chat-fab:not(.arthur-chat-fab--open) {
+  background: linear-gradient(135deg, var(--pf-ai) 0%, var(--pf-ai-muted) 50%, var(--pf-info) 100%) !important;
+  color: var(--pf-ai-fg) !important;
+}
+
+.arthur-chat-fab.arthur-chat-fab--open {
+  background: var(--pf-ai) !important;
+  color: var(--pf-ai-fg) !important;
+}
+
+.arthur-chat-fab .arthur-chat-fab-icon { color: var(--pf-ai-fg) !important; }
+
+.arthur-chat-panel {
+  background: var(--pf-surface-elevated) !important;
+  border-color: var(--pf-ai-border) !important;
+  box-shadow: var(--pf-shadow-modal) !important;
+  color: var(--pf-text) !important;
+}
+
+.arthur-chat-panel-header {
+  background: var(--pf-ai-surface) !important;
+  border-bottom-color: var(--pf-ai-border) !important;
+}
+
+.arthur-chat-avatar {
+  background: var(--pf-ai-bg) !important;
+  border-color: var(--pf-ai-border) !important;
+  color: var(--pf-ai) !important;
+}
+
+.arthur-chat-title { color: var(--pf-text) !important; }
+
+.arthur-chat-badge {
+  background: var(--pf-ai-bg) !important;
+  color: var(--pf-ai) !important;
+  border-color: var(--pf-ai-border) !important;
+}
+
+.arthur-chat-subtitle { color: var(--pf-text-secondary) !important; }
+.light-mode .arthur-chat-subtitle { color: var(--pf-text) !important; }
+
+.arthur-chat-close {
+  background: var(--pf-control-bg) !important;
+  border: 1px solid var(--pf-control-border) !important;
+  color: var(--pf-text-muted) !important;
+}
+.arthur-chat-close:hover { color: var(--pf-text) !important; }
+
+.arthur-chat-avatar-chip--user {
+  background: var(--pf-info) !important;
+  color: var(--pf-info-fg) !important;
+}
+
+.arthur-chat-avatar-chip--arthur {
+  background: var(--pf-ai) !important;
+  color: var(--pf-ai-fg) !important;
+}
+
+.arthur-chat-bubble--arthur {
+  background: var(--pf-surface) !important;
+  border: 1px solid var(--pf-ai-border) !important;
+  color: var(--pf-text) !important;
+}
+
+.light-mode .arthur-chat-bubble--arthur {
+  background: var(--pf-surface) !important;
+  border: 1px solid var(--pf-ai-border) !important;
+  color: var(--pf-text) !important;
+}
+
+.light-mode .arthur-chat-bubble--arthur .pf-text,
+.light-mode .arthur-chat-bubble--arthur p,
+.light-mode .arthur-chat-bubble--arthur li,
+.light-mode .arthur-chat-bubble--arthur td {
+  color: var(--pf-text) !important;
+}
+
+.arthur-chat-bubble--user {
+  background: var(--pf-info-bg) !important;
+  border: 1px solid var(--pf-info-border) !important;
+  color: var(--pf-text) !important;
+}
+
+.light-mode .arthur-chat-bubble--user { color: var(--pf-text) !important; }
+
+.arthur-chat-time { color: var(--pf-text-muted) !important; }
+.arthur-chat-thinking { color: var(--pf-ai) !important; }
+
+.arthur-chat-prompts {
+  background: var(--pf-ai-surface) !important;
+  border-top-color: var(--pf-ai-border) !important;
+}
+
+.arthur-chat-prompt-chip {
+  background: var(--pf-surface) !important;
+  color: var(--pf-ai) !important;
+  border-color: var(--pf-ai-border) !important;
+}
+
+.arthur-chat-prompt-chip:hover {
+  background: var(--pf-ai-bg) !important;
+  border-color: var(--pf-ai) !important;
+}
+
+.arthur-chat-input-row {
+  background: var(--pf-surface) !important;
+  border-top-color: var(--pf-ai-border) !important;
+}
+
+.arthur-chat-input {
+  background: var(--pf-control-bg) !important;
+  border-color: var(--pf-control-border) !important;
+  color: var(--pf-text) !important;
+}
+
+.arthur-chat-input::placeholder { color: var(--pf-text-disabled) !important; }
+
+.arthur-chat-input:focus {
+  border-color: var(--pf-ai) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pf-ai) 20%, transparent) !important;
+}
+
+.arthur-chat-send {
+  background: var(--pf-ai) !important;
+  color: var(--pf-ai-fg) !important;
+}
+
+.theme-dark .arthur-chat-panel {
+  background: rgba(12, 10, 19, 0.97) !important;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   SAFE AREA / MOBILE LAYOUT
+───────────────────────────────────────────────────────────────────────── */
+:root {
+  --app-safe-top: env(safe-area-inset-top, 0px);
+  --app-safe-right: env(safe-area-inset-right, 0px);
+  --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-safe-left: env(safe-area-inset-left, 0px);
+  --mobile-nav-height: calc(4.25rem + var(--app-safe-bottom));
+  --mobile-fab-bottom: calc(var(--mobile-nav-height) + 0.75rem);
+  --mobile-page-padding: 16px;
+  --mobile-section-gap: 16px;
+  --mobile-card-padding: 14px;
+  --mobile-card-radius: 14px;
+  --mobile-header-height: 56px;
+  --mobile-chart-height: 180px;
+  --mobile-empty-height: 100px;
+}
+
+.app-topbar {
+  background: color-mix(in srgb, var(--pf-surface-elevated) 88%, transparent);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--pf-border-subtle);
+}
+
+.app-main-shell { padding-bottom: var(--mobile-nav-height); }
+
+@media (min-width: 1024px) {
+  .app-main-shell { padding-bottom: 0; }
+}
+
+.mobile-bottom-nav {
+  padding-bottom: max(0.35rem, var(--app-safe-bottom));
+  padding-left: max(0.25rem, var(--app-safe-left));
+  padding-right: max(0.25rem, var(--app-safe-right));
+  background: var(--pf-surface-elevated);
+  border-color: var(--pf-border);
+}
+
+.mobile-more-sheet {
+  bottom: var(--mobile-nav-height);
+  background: var(--pf-surface-elevated);
+  border-color: var(--pf-border);
+  color: var(--pf-text);
+}
+
+.mobile-more-fab {
+  bottom: calc(var(--mobile-nav-height) + 0.35rem);
+  left: max(1rem, var(--app-safe-left));
+}
+
+.mobile-dashboard { gap: var(--mobile-section-gap); }
+
+@media (min-width: 1024px) {
+  .mobile-more-fab { display: none; }
+}
+
+.pocketfi-fab-stack { bottom: var(--mobile-fab-bottom); }
+
+.pocketfi-arthur-stack {
+  bottom: calc(var(--mobile-fab-bottom) + 3.5rem + 0.625rem);
+}
+
+@media (min-width: 1024px) {
+  .pocketfi-fab-stack { bottom: 1.5rem; }
+  .pocketfi-arthur-stack { bottom: calc(1.5rem + 3.5rem + 0.625rem); }
+}
+
+.pwa-standalone .app-topbar {
+  padding-top: max(0.25rem, var(--app-safe-top));
+}
+
+html.pwa-standalone,
+html.pwa-standalone body,
+html.pwa-standalone #root {
+  min-height: 100%;
+  min-height: 100dvh;
+}
+
+.touch-manipulation { touch-action: manipulation; }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   MOBILE SETTINGS
+───────────────────────────────────────────────────────────────────────── */
+@media (max-width: 1023px) {
+  .mobile-settings { gap: 0.75rem; }
+
+  .mobile-settings .glass-card,
+  .mobile-settings .glass-card-elevated,
+  .mobile-settings .pf-card,
+  .mobile-settings .pf-card-elevated {
+    padding: var(--mobile-card-padding);
+    border-radius: var(--mobile-card-radius);
+  }
+
+  .mobile-settings .flex-1 { gap: 0.75rem; }
+
+  .mobile-settings .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.75rem;
+  }
+
+  .mobile-settings .space-y-8 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 1.25rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .light-mode .mobile-bottom-nav {
+    background: var(--pf-surface);
+    border-color: var(--pf-border);
+    color: var(--pf-text-muted);
+  }
+}

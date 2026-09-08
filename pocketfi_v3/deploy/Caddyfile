@@ -1,0 +1,13 @@
+# Host reverse proxy — install Caddy on the GCP VM (not inside Docker).
+# Terminates HTTPS for pocketfi.in and forwards to docker compose on :3000.
+
+pocketfi.in, www.pocketfi.in {
+    encode gzip
+    reverse_proxy 127.0.0.1:3000
+}
+
+# Optional: direct API subdomain (only if VITE_API_URL=https://api.pocketfi.in/api/v1)
+# api.pocketfi.in {
+#     encode gzip
+#     reverse_proxy 127.0.0.1:8000
+# }
