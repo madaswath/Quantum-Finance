@@ -39,6 +39,7 @@ cp .env.example .env
 #   VITE_APP_URL=https://pocketfi.in
 #   FRONTEND_URL=https://pocketfi.in
 #   API_PUBLIC_URL=https://pocketfi.in/api/v1
+#   NGINX_SSL_MODE=off   # required when Caddy terminates TLS (default in docker-compose)
 ```
 
 ## Fresh deploy (recommended)

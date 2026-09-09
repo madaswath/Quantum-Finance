@@ -73,8 +73,13 @@ fi
 echo "==> Local health checks"
 curl -sf http://127.0.0.1:8000/health && echo
 curl -sf http://127.0.0.1:8000/api/v1/health && echo
-curl -sf -o /dev/null -w "frontend :3000 -> HTTP %{http_code}\n" http://127.0.0.1:3000/
-curl -sf -o /dev/null -w "public /pricing -> HTTP %{http_code}\n" http://127.0.0.1:3000/pricing
+frontend_code="$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/)"
+echo "frontend :3000 -> HTTP ${frontend_code}"
+if [ "$frontend_code" = "301" ]; then
+  echo "WARN: frontend returns 301 — set NGINX_SSL_MODE=off in .env (Caddy already handles HTTPS)" >&2
+fi
+pricing_code="$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/pricing)"
+echo "public /pricing -> HTTP ${pricing_code}"
 
 if command -v caddy >/dev/null 2>&1; then
   echo "==> HTTPS via Caddy (15s timeout)"

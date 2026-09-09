@@ -54,8 +54,8 @@ services:
     container_name: pocketfi_v3_frontend
     restart: always
     environment:
-      # auto = HTTPS when /etc/letsencrypt/live/pocketfi.in/fullchain.pem exists, else HTTP
-      NGINX_SSL_MODE: ${NGINX_SSL_MODE:-auto}
+      # off = HTTP on :80 (default with host Caddy TLS). Use auto/on only for nginx-in-docker TLS.
+      NGINX_SSL_MODE: ${NGINX_SSL_MODE:-off}
     ports:
       # Production: host Caddy terminates TLS and proxies here (deploy/Caddyfile).
       # Do not bind host :80/:443 on this container when Caddy is running.
