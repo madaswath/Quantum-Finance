@@ -5,6 +5,7 @@
 #   unset GCP_HOST
 #   export GCP_INSTANCE=pocket
 #   export GCP_ZONE=asia-south1-c
+#   # Private repo: export GITHUB_TOKEN=github_pat_...
 #   ./scripts/deploy-gcp.sh
 #
 # Direct SSH (only if VM firewall allows tcp:22 from your IP):
@@ -17,23 +18,52 @@ GCP_ZONE="${GCP_ZONE:-asia-south1-c}"
 GCP_HOST="${GCP_HOST:-}"
 GCP_USER="${GCP_USER:-$USER}"
 BRANCH="${BRANCH:-pocketfi_v3}"
-REPO_DIR="${REPO_DIR:-~/Quantum-Finance}"
+REPO_DIR="${REPO_DIR:-}"
+GIT_REPO="${GIT_REPO:-https://github.com/madaswath/Quantum-Finance.git}"
+GITHUB_TOKEN="${GITHUB_TOKEN:-}"
 SSH_KEY="${SSH_KEY:-}"
 GCP_PROJECT="${GCP_PROJECT:-$(gcloud config get-value project 2>/dev/null || true)}"
 USE_IAP="${USE_IAP:-1}"
 DEPLOY_VIA="${DEPLOY_VIA:-gcloud}"
 
+# Expand ~ for optional override passed to the VM.
+DEPLOY_REPO_DIR=""
+if [[ -n "$REPO_DIR" ]]; then
+  DEPLOY_REPO_DIR="${REPO_DIR/#\~/$HOME}"
+fi
+
+# Embed token only when provided (private repo clone on VM).
+CLONE_URL="$GIT_REPO"
+if [[ -n "$GITHUB_TOKEN" ]]; then
+  CLONE_URL="https://x-access-token:${GITHUB_TOKEN}@github.com/madaswath/Quantum-Finance.git"
+fi
+
+if [[ -n "$DEPLOY_REPO_DIR" ]]; then
+  REPO_DIR_LINE="REPO_DIR=\"${DEPLOY_REPO_DIR}\""
+else
+  REPO_DIR_LINE='REPO_DIR="${HOME}/Quantum-Finance"'
+fi
+
 REMOTE_SCRIPT=$(cat <<EOF
 set -euo pipefail
-REPO_DIR="${REPO_DIR}"
+${REPO_DIR_LINE}
 BRANCH="${BRANCH}"
-if [[ ! -d \${REPO_DIR}/.git ]]; then
-  git clone https://github.com/madaswath/Quantum-Finance.git "\${REPO_DIR}"
+CLONE_URL="${CLONE_URL}"
+
+# Remove bad clone from earlier deploys that used a literal ~/ path.
+if [[ -d "\${HOME}/~/Quantum-Finance" ]]; then
+  rm -rf "\${HOME}/~/Quantum-Finance"
+fi
+
+if [[ ! -d "\${REPO_DIR}/.git" ]]; then
+  mkdir -p "\$(dirname "\${REPO_DIR}")"
+  echo "==> Cloning repository into \${REPO_DIR}"
+  git clone "\${CLONE_URL}" "\${REPO_DIR}"
 fi
 cd "\${REPO_DIR}"
 git fetch origin
-git checkout "\${BRANCH}"
-git pull origin "\${BRANCH}"
+git checkout "${BRANCH}"
+git pull origin "${BRANCH}"
 cd pocketfi_v3
 if [[ ! -f .env ]]; then
   echo "Missing pocketfi_v3/.env on VM. Copy from .env.example and fill secrets."

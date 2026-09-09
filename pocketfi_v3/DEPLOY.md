@@ -67,6 +67,12 @@ chmod +x scripts/deploy-gcp.sh
 
 From Cloud Shell, **do not** SSH to the VM IP directly (`ssh user@8.x.x.x`) — port 22 is often blocked. Use `deploy-gcp.sh`, which runs `gcloud compute ssh --tunnel-through-iap`.
 
+If the GitHub repo is **private**, create a read-only fine-grained token and export it before deploy:
+
+```bash
+export GITHUB_TOKEN=github_pat_...
+```
+
 If SSH times out with direct IP, confirm instance name/zone:
 
 ```bash
