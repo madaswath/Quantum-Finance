@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Fresh production redeploy on the GCP VM: pull latest, prune images, rebuild, restart Caddy.
+# Run ON the VM (not Cloud Shell unless it is the production host):
+#   cd ~/Quantum-Finance/pocketfi_v3 && ./scripts/redeploy-fresh.sh
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$REPO_ROOT"
+
+if [[ ! -f .env ]]; then
+  echo "Missing .env in $REPO_ROOT — copy from .env.example and fill secrets." >&2
+  exit 1
+fi
+
+BRANCH="$(git branch --show-current 2>/dev/null || echo pocketfi_v3)"
+echo "==> Pull latest (${BRANCH})"
+git fetch origin
+git pull origin "$BRANCH"
+
+echo "==> Stop containers"
+docker compose down --remove-orphans
+
+echo "==> Remove stale images (postgres volume is preserved)"
+docker image prune -af
+
+echo "==> Rebuild without cache"
+docker compose build --no-cache
+
+echo "==> Configure host Caddy (HTTPS termination)"
+if command -v caddy >/dev/null 2>&1; then
+  sudo cp "$REPO_ROOT/deploy/Caddyfile" /etc/caddy/Caddyfile
+  sudo systemctl enable caddy
+  if ! sudo systemctl is-active --quiet caddy; then
+    sudo systemctl start caddy
+  else
+    sudo systemctl reload caddy || sudo systemctl restart caddy
+  fi
+else
+  echo "WARN: Caddy not installed — HTTPS will not work. Run deploy/host-setup-debian.sh once." >&2
+fi
+
+echo "==> Start stack"
+docker compose up -d
+
+echo "==> Waiting for services..."
+sleep 8
+
+echo "==> DNS (pocketfi.in should match this VM's external IP)"
+VM_IP="$(curl -sf -H 'Metadata-Flavor: Google' http://metadata.google.internal/computeMetadata/v1/instance/network-interfaces/0/access-configs/0/external-ip 2>/dev/null || true)"
+if [[ -n "$VM_IP" ]]; then
+  echo "    VM external IP: $VM_IP"
+fi
+DNS_IP="$(dig +short pocketfi.in A 2>/dev/null | tail -1 || true)"
+if [[ -n "$DNS_IP" ]]; then
+  echo "    pocketfi.in A:  $DNS_IP"
+  if [[ -n "$VM_IP" && "$DNS_IP" != "$VM_IP" ]]; then
+    echo "WARN: DNS does not point at this VM — traffic may hit an old server." >&2
+  fi
+fi
+
+echo "==> Local health checks"
+curl -sf http://127.0.0.1:8000/health && echo
+curl -sf http://127.0.0.1:8000/api/v1/health && echo
+curl -sf -o /dev/null -w "frontend :3000 -> HTTP %{http_code}\n" http://127.0.0.1:3000/
+curl -sf -o /dev/null -w "public /pricing -> HTTP %{http_code}\n" http://127.0.0.1:3000/pricing
+
+if command -v caddy >/dev/null 2>&1; then
+  echo "==> HTTPS via Caddy (15s timeout)"
+  curl -sf -o /dev/null -w "https://pocketfi.in/ -> HTTP %{http_code}\n" --max-time 15 https://pocketfi.in/ \
+    || echo "WARN: https://pocketfi.in did not respond — check Caddy (sudo journalctl -u caddy -n 30)" >&2
+  curl -sf -o /dev/null -w "https://pocketfi.in/app/login -> HTTP %{http_code}\n" --max-time 15 https://pocketfi.in/app/login \
+    || true
+fi
+
+docker compose ps
+echo "==> Done."

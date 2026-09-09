@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   db:
     image: postgres:16-alpine
@@ -55,11 +53,11 @@ services:
       # auto = HTTPS when /etc/letsencrypt/live/pocketfi.in/fullchain.pem exists, else HTTP
       NGINX_SSL_MODE: ${NGINX_SSL_MODE:-auto}
     ports:
-      - "80:80"
-      - "443:443"
-      - "3000:80"
+      # Production: host Caddy terminates TLS and proxies here (deploy/Caddyfile).
+      # Do not bind host :80/:443 on this container when Caddy is running.
+      - "127.0.0.1:3000:80"
     volumes:
-      # Host must run certbot (see scripts/init-ssl.sh). Empty dir = HTTP-only until certs exist.
+      # Optional: only needed for nginx-in-docker TLS (scripts/init-ssl.sh), not for host Caddy.
       - /etc/letsencrypt:/etc/letsencrypt:ro
     depends_on:
       - backend

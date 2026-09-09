@@ -1,20 +1,29 @@
 # PocketFi v3 — GCP VM Deployment
 
+## Architecture (production)
+
+```
+Internet → pocketfi.in (DNS → VM IP)
+         → Caddy on host (:443 TLS, :80 ACME)
+         → 127.0.0.1:3000 (Docker frontend nginx, HTTP only)
+         → /api/* proxied to backend:8000 inside Docker network
+```
+
+**Important:** Do not bind Docker frontend to host `:80` / `:443` when Caddy is running — that causes TLS hangs and stale routing. `docker-compose.yml` exposes frontend only on `127.0.0.1:3000`.
+
 ## Prerequisites
 
-- GCP Compute Engine VM (Ubuntu 22.04+, 2 GB+ RAM)
-- Firewall: allow TCP **80**, **443**, **3000** (frontend) and **8000** (optional direct API)
+- GCP Compute Engine VM (Debian/Ubuntu, 2 GB+ RAM)
+- Firewall: allow TCP **80**, **443** on the VM (for Caddy)
 - Docker + Docker Compose on the VM
-- Git clone access to this repository
+- DNS `pocketfi.in` and `www.pocketfi.in` → VM external IP
 
 ## One-time VM setup
 
 ```bash
-sudo apt update && sudo apt install -y docker.io git
-sudo usermod -aG docker $USER
-# log out and back in
-sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-sudo chmod +x /usr/local/bin/docker-compose
+cd ~/Quantum-Finance/pocketfi_v3
+chmod +x deploy/host-setup-debian.sh scripts/redeploy-fresh.sh scripts/verify-deploy.sh
+./deploy/host-setup-debian.sh   # Docker + Caddy + Caddyfile
 ```
 
 ## Configure environment
@@ -23,10 +32,26 @@ On the VM, in `pocketfi_v3/`:
 
 ```bash
 cp .env.example .env
-# Edit .env — set POSTGRES_PASSWORD, SECRET_KEY, Clerk keys, GEMINI_API_KEY
-# Set VITE_APP_URL=https://pocketfi.in (production) or http://localhost:3000 (local dev)
-# FRONTEND_URL and API_PUBLIC_URL must match your public site for billing/email links
+# Set POSTGRES_PASSWORD, SECRET_KEY, Clerk keys, GEMINI_API_KEY
+# Production URLs:
+#   VITE_APP_URL=https://pocketfi.in
+#   FRONTEND_URL=https://pocketfi.in
+#   API_PUBLIC_URL=https://pocketfi.in/api/v1
 ```
+
+## Fresh deploy (recommended)
+
+Run **on the production VM** (Cloud Shell is not the server unless DNS points there):
+
+```bash
+cd ~/Quantum-Finance/pocketfi_v3
+git checkout pocketfi_v3
+git pull origin pocketfi_v3
+chmod +x scripts/redeploy-fresh.sh
+./scripts/redeploy-fresh.sh
+```
+
+This script: stops containers, prunes old images, rebuilds without cache, reloads Caddy, and runs health checks.
 
 ## Deploy from your laptop
 
@@ -39,95 +64,71 @@ chmod +x scripts/deploy-gcp.sh
 ./scripts/deploy-gcp.sh
 ```
 
-## Deploy directly on the VM
+## Verify
 
 ```bash
-git clone https://github.com/Madaswath/Quantum-Finance.git
-cd Quantum-Finance
-git checkout pocketfi_v3
-cd pocketfi_v3
-cp .env.example .env   # then edit
-docker compose up -d --build
+./scripts/verify-deploy.sh
 ```
 
-Open **http://YOUR_VM_IP:3000**
-
-## HTTPS (pocketfi.in)
-
-Nginx **starts in HTTP-only mode** when Let's Encrypt certs are missing (fixes crash loop). Once certs exist at `/etc/letsencrypt/live/pocketfi.in/`, the container automatically switches to HTTPS on restart.
-
-### First-time TLS on the VM
-
-1. Point DNS `pocketfi.in` and `www.pocketfi.in` → VM IP.
-2. Open firewall TCP **80** and **443**.
-3. Deploy the stack (frontend will serve HTTP):
+Manual checks on the VM:
 
 ```bash
-docker compose up -d --build
+curl -s http://127.0.0.1:8000/health
+curl -s http://127.0.0.1:8000/api/v1/health
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/
+curl -s -o /dev/null -w "%{http_code}\n" --max-time 15 https://pocketfi.in/
+curl -s -o /dev/null -w "%{http_code}\n" --max-time 15 https://pocketfi.in/app/login
+dig +short pocketfi.in A    # must match VM external IP
+sudo systemctl status caddy
+sudo journalctl -u caddy -n 30
 ```
 
-4. Issue certificate (stops frontend briefly for certbot standalone):
+Public marketing site: `https://pocketfi.in/`  
+PWA / app: `https://pocketfi.in/app/login`
+
+## HTTPS
+
+**Default (recommended):** Caddy on the host obtains and renews Let's Encrypt certs automatically. No `init-ssl.sh` needed.
 
 ```bash
-chmod +x scripts/init-ssl.sh
-sudo ./scripts/init-ssl.sh you@example.com
+sudo cp deploy/Caddyfile /etc/caddy/Caddyfile
+sudo systemctl restart caddy
 ```
 
-5. Confirm logs show `using HTTPS config`:
+**Alternative:** nginx TLS inside Docker via certbot (`scripts/init-ssl.sh`). Only use this if you are **not** running host Caddy. You would need to publish `:80`/`:443` on the frontend service instead of `127.0.0.1:3000`.
 
-```bash
-docker compose logs frontend | tail -5
-curl -I https://pocketfi.in
-```
+## Troubleshooting
 
-### Local development (no TLS)
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `https://pocketfi.in` hangs | Caddy not running, or Docker bound `:443` conflicting with Caddy | `./scripts/redeploy-fresh.sh`; `sudo systemctl restart caddy` |
+| Old app in browser | DNS points to wrong IP, or stale Docker image | `dig pocketfi.in`; run fresh redeploy; hard-refresh browser |
+| `/api/v1/health` 404 on old build | Backend not updated | Pull latest + rebuild backend |
+| Frontend OK on `:3000`, HTTPS fails | Caddy misconfigured | Check `/etc/caddy/Caddyfile` → `reverse_proxy 127.0.0.1:3000` |
+| curl from Cloud Shell hangs | Cloud Shell ≠ production VM | Run checks **on the VM** via SSH |
 
-Set in `.env` or shell:
+Health endpoints:
 
-```bash
-NGINX_SSL_MODE=http docker compose up -d --build
-```
-
-Or omit the `/etc/letsencrypt` mount issue — without certs, `auto` mode serves HTTP on ports 80 and 3000.
-
-### Renewal
-
-```bash
-sudo certbot renew
-docker compose restart frontend
-```
+- `GET /health` — liveness
+- `GET /api/v1/health` — same (ops alias)
+- `GET /ready` — DB connectivity
 
 ## Clerk (Google SSO) — production URLs
-
-The app uses **the browser’s current origin** for OAuth redirects, so visiting `https://pocketfi.in/app/login` sends Clerk to `https://pocketfi.in/app/sso/callback` (not localhost).
-
-In [Clerk Dashboard](https://dashboard.clerk.com) for your **production** instance (`pk_live_…` when ready, or `pk_test_…` for now):
 
 | Setting | Value |
 |---------|--------|
 | Home URL | `https://pocketfi.in` |
-| Sign-in URL | `https://pocketfi.in` |
-| Sign-up URL | `https://pocketfi.in` |
-| After sign-in URL | `https://pocketfi.in` |
-| After sign-up URL | `https://pocketfi.in` |
+| Sign-in URL | `https://pocketfi.in/app/login` |
+| Sign-up URL | `https://pocketfi.in/app/signup` |
+| After sign-in URL | `https://pocketfi.in/app/overview` |
+| After sign-up URL | `https://pocketfi.in/app/overview` |
 
-**Allowed redirect URLs** (Configure → Domains):
+**Allowed redirect URLs:**
 
-- `https://pocketfi.in`
-- `https://pocketfi.in/`
 - `https://pocketfi.in/app/sso/callback`
-- `https://www.pocketfi.in`
 - `https://www.pocketfi.in/app/sso/callback`
 
-On the VM `.env`:
-
-```bash
-VITE_APP_URL=https://pocketfi.in
-FRONTEND_URL=https://pocketfi.in
-API_PUBLIC_URL=https://pocketfi.in/api/v1
-```
-
-Rebuild frontend after changing `VITE_*` (baked at build time):
+Rebuild frontend after changing `VITE_*`:
 
 ```bash
 docker compose up -d --build frontend

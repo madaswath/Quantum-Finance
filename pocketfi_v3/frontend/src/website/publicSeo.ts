@@ -1,4 +1,5 @@
 import { PUBLIC_PATHS } from '../routing/paths'
+import { getSiteOrigin } from './siteContext'
 
 export const PUBLIC_PAGE_SEO: Record<string, { title: string; description: string }> = {
   [PUBLIC_PATHS.home]: {
@@ -62,4 +63,16 @@ export function applyPublicPageSeo(pathname: string): void {
     document.head.appendChild(desc)
   }
   desc.setAttribute('content', meta.description)
+
+  const origin = getSiteOrigin()
+  if (origin) {
+    const canonicalUrl = `${origin}${pathname}`
+    let canonical = document.querySelector('link[rel="canonical"]')
+    if (!canonical) {
+      canonical = document.createElement('link')
+      canonical.setAttribute('rel', 'canonical')
+      document.head.appendChild(canonical)
+    }
+    canonical.setAttribute('href', canonicalUrl)
+  }
 }

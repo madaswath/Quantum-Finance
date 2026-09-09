@@ -155,6 +155,12 @@ def health_check():
     return {"status": "healthy", "version": settings.VERSION}
 
 
+@app.get(f"{settings.API_V1_STR}/health")
+def api_health_check():
+    """Liveness probe (ops convention under /api/v1)."""
+    return health_check()
+
+
 @app.get("/ready")
 def readiness_check():
     """Readiness probe checking database connectivity."""

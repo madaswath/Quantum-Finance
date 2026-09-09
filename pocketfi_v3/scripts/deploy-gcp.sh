@@ -35,9 +35,8 @@ if [[ ! -f .env ]]; then
   echo "Missing pocketfi_v3/.env on VM. Copy from .env.example and fill secrets."
   exit 1
 fi
-docker compose pull db 2>/dev/null || true
-docker compose up -d --build
-docker compose ps
+chmod +x scripts/redeploy-fresh.sh scripts/verify-deploy.sh
+./scripts/redeploy-fresh.sh
 EOF
 
-echo "==> Done. Production: https://pocketfi.in  (direct IP: http://${GCP_HOST}:3000)"
+echo "==> Done. Production: https://pocketfi.in"

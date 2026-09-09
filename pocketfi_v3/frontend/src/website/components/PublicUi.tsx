@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import { PublicLink } from '../../routing/PublicLink'
 import { APP_PATHS, PUBLIC_PATHS } from '../../routing/paths'
 import type { NavigateFn } from '../../routing/navigation'
+import { formatPublicCopy } from '../siteContext'
 
 export const PublicSection = ({
   title,
@@ -148,7 +149,7 @@ export const LegalSectionList = ({
         <h2 className="text-lg font-bold text-slate-100">{section.heading}</h2>
         <div className="mt-3 space-y-3 text-sm text-slate-400 leading-relaxed">
           {section.paragraphs.map((p) => (
-            <p key={p.slice(0, 48)}>{p}</p>
+            <p key={p.slice(0, 48)}>{formatPublicCopy(p)}</p>
           ))}
         </div>
       </section>

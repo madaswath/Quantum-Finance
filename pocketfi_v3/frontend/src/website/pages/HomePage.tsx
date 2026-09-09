@@ -109,7 +109,7 @@ export const HomePage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) => (
       </div>
     </PublicSection>
 
-    <PublicSection title="PocketFi wherever you manage your money." subtitle="Install PocketFi on your phone for a focused app-like experience. The installed PWA opens at pocketfi.in/app/ — not the marketing homepage.">
+    <PublicSection title="PocketFi wherever you manage your money." subtitle={`Install PocketFi on your phone for a focused app-like experience. The installed PWA opens at ${APP_PATHS.root}/ — not the marketing homepage.`}>
       <div className="flex flex-wrap gap-3">
         <SecondaryCta navigate={navigate} href={APP_PATHS.root} label="Open PocketFi" />
         <p className="self-center text-sm text-slate-400">Install from your browser while using the app.</p>

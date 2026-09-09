@@ -36,5 +36,5 @@ sudo systemctl reload caddy || sudo systemctl restart caddy
 
 echo "==> Done."
 echo "Ensure GCP firewall allows tcp:80,443 for tags http-server, https-server"
-echo "Ensure pocketfi_v2/.env uses https://pocketfi.in URLs, then:"
-echo "  cd $REPO_ROOT && docker compose up -d --build"
+echo "Ensure pocketfi_v3/.env uses https://pocketfi.in URLs, then:"
+echo "  cd $REPO_ROOT && chmod +x scripts/redeploy-fresh.sh && ./scripts/redeploy-fresh.sh"

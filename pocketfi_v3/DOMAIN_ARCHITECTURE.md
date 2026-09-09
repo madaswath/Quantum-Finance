@@ -25,7 +25,7 @@ Legacy paths (`/overview`, `/login`, `/sso-callback`, `/billing/success`, …) r
 ```
 
 - Service worker registered with `scope: '/app/'`
-- Install PocketFi from inside the app — installed icon opens `https://pocketfi.in/app/`, not the marketing homepage
+- Install PocketFi from inside the app — installed icon opens `/app/`, not the marketing homepage
 - Public pages are outside PWA scope
 
 ## Frontend routing

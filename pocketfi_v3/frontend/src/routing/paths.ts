@@ -1,4 +1,4 @@
-/** Canonical URL paths for pocketfi.in public site and /app application. */
+/** Canonical URL paths for the public marketing site and /app application. */
 
 export const APP_BASE = '/app'
 

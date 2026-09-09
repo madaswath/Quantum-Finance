@@ -2,10 +2,13 @@ import React, { useState } from 'react'
 import { submitPublicContact } from '../../services/api'
 import type { NavigateFn } from '../../routing/navigation'
 import { PublicHero, PublicSection } from '../components/PublicUi'
+import { siteEmail } from '../siteContext'
 
 const CATEGORIES = ['Account', 'Billing', 'Technical issue', 'Data & Privacy', 'Feedback', 'Other'] as const
 
 export const ContactPage: React.FC<{ navigate: NavigateFn }> = () => {
+  const supportEmail = siteEmail('support')
+  const billingEmail = siteEmail('billing')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [category, setCategory] = useState<string>('Account')
@@ -43,14 +46,14 @@ export const ContactPage: React.FC<{ navigate: NavigateFn }> = () => {
         <div className="grid gap-4 md:grid-cols-2 max-w-3xl">
           <div className="rounded-xl border border-white/10 p-5">
             <h3 className="font-bold">General support</h3>
-            <a href="mailto:support@pocketfi.in" className="mt-2 inline-block text-emerald-400 font-semibold">
-              support@pocketfi.in
+            <a href={`mailto:${supportEmail}`} className="mt-2 inline-block text-emerald-400 font-semibold">
+              {supportEmail}
             </a>
           </div>
           <div className="rounded-xl border border-white/10 p-5">
             <h3 className="font-bold">Billing support</h3>
-            <a href="mailto:billing@pocketfi.in" className="mt-2 inline-block text-emerald-400 font-semibold">
-              billing@pocketfi.in
+            <a href={`mailto:${billingEmail}`} className="mt-2 inline-block text-emerald-400 font-semibold">
+              {billingEmail}
             </a>
           </div>
         </div>
