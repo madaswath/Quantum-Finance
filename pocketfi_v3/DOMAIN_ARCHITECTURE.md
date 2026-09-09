@@ -50,7 +50,7 @@ Route constants live in `frontend/src/routing/paths.ts`.
 | OAuth callback | `https://pocketfi.in/app/sso/callback` |
 | After sign-in | `https://pocketfi.in/app/overview` |
 
-Add redirect URLs in Clerk Dashboard for production and staging origins.
+Add redirect URLs in Clerk Dashboard for production and local origins — see **`CLERK_SSO.md`**.
 
 ## Razorpay funnel
 

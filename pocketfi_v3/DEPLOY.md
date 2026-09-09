@@ -137,20 +137,18 @@ Health endpoints:
 
 ## Clerk (Google SSO) — production URLs
 
-| Setting | Value |
-|---------|--------|
-| Home URL | `https://pocketfi.in` |
-| Sign-in URL | `https://pocketfi.in/app/login` |
-| Sign-up URL | `https://pocketfi.in/app/signup` |
-| After sign-in URL | `https://pocketfi.in/app/overview` |
-| After sign-up URL | `https://pocketfi.in/app/overview` |
+See **`CLERK_SSO.md`** for the full production + local checklist.
 
-**Allowed redirect URLs:**
+| Setting | Production | Local dev |
+|---------|------------|-----------|
+| Sign-in URL | `https://pocketfi.in/app/login` | `http://localhost:3000/app/login` |
+| Sign-up URL | `https://pocketfi.in/app/signup` | `http://localhost:3000/app/signup` |
+| OAuth callback | `https://pocketfi.in/app/sso/callback` | `http://localhost:3000/app/sso/callback` |
+| After sign-in | `https://pocketfi.in/app/overview` | `http://localhost:3000/app/overview` |
 
-- `https://pocketfi.in/app/sso/callback`
-- `https://www.pocketfi.in/app/sso/callback`
+**Clerk allowed redirect URLs** — add all of the above callback URLs (plus `www.pocketfi.in` variants). Enable **Google** under Social connections.
 
-Rebuild frontend after changing `VITE_*`:
+Backend production `.env`: set `CLERK_ISSUER` to your Clerk JWT issuer (see Clerk → API keys).
 
 ```bash
 docker compose up -d --build frontend
