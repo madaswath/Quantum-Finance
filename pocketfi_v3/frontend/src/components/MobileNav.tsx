@@ -14,6 +14,7 @@ import {
 import { cn } from '../utils/cn'
 import { ThemePreset, UserProfile } from '../types'
 import { PocketFiLogoMark } from './PocketFiLogo'
+import { APP_PATHS } from '../routing/paths'
 
 interface MobileNavProps {
   currentPath: string
@@ -31,12 +32,12 @@ type TabItem = {
 
 /** Primary bottom nav — Arthur is the floating chat FAB; Budget/Goals live under More. */
 const PRIMARY_TABS: TabItem[] = [
-  { path: '/overview', label: 'Home', icon: LayoutDashboard, match: (p) => p === '/overview' },
-  { path: '/assets', label: 'Portfolio', icon: PieChart, match: (p) => p === '/assets' },
-  { path: '/ledger', label: 'Ledger', icon: ArrowUpDown, match: (p) => p === '/ledger' },
+  { path: APP_PATHS.overview, label: 'Home', icon: LayoutDashboard, match: (p) => p === APP_PATHS.overview },
+  { path: APP_PATHS.assets, label: 'Portfolio', icon: PieChart, match: (p) => p === APP_PATHS.assets },
+  { path: APP_PATHS.ledger, label: 'Ledger', icon: ArrowUpDown, match: (p) => p === APP_PATHS.ledger },
 ]
 
-const MORE_PATHS = ['/budget', '/goals', '/settings', '/admin']
+const MORE_PATHS = [APP_PATHS.budget, APP_PATHS.goals, APP_PATHS.settings, APP_PATHS.admin]
 
 export const MobileNav: React.FC<MobileNavProps> = ({
   currentPath,
@@ -57,10 +58,10 @@ export const MobileNav: React.FC<MobileNavProps> = ({
   }
 
   const moreItems: { path: string; label: string; icon: LucideIcon; adminOnly?: boolean }[] = [
-    { path: '/budget', label: 'Budget', icon: Sliders },
-    { path: '/goals', label: 'Goals & FIRE', icon: Target },
-    { path: '/settings', label: 'Settings', icon: Settings },
-    { path: '/admin', label: 'Admin', icon: ShieldCheck, adminOnly: true },
+    { path: APP_PATHS.budget, label: 'Budget', icon: Sliders },
+    { path: APP_PATHS.goals, label: 'Goals & FIRE', icon: Target },
+    { path: APP_PATHS.settings, label: 'Settings', icon: Settings },
+    { path: APP_PATHS.admin, label: 'Admin', icon: ShieldCheck, adminOnly: true },
   ]
   const visibleMoreItems = moreItems.filter((item) => !item.adminOnly || isAdmin)
 

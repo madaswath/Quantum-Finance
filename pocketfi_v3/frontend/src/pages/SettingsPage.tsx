@@ -30,6 +30,7 @@ import { UsageMeter } from '../components/billing/UsageMeter'
 import { QuotaGate } from '../components/billing/PremiumGate'
 import { openUpgradeModal } from '../components/billing/BillingShell'
 import { refreshBilling } from '../core/billing/billingStore'
+import { APP_PATHS } from '../routing/paths'
 import {
   buildMergedExpenseTaxonomy,
   buildMergedIncomeTaxonomy,
@@ -454,7 +455,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       const checkout = await createBillingCheckout(planId, founderCode)
       if (checkout?.razorpay) {
         await launchRazorpayCheckout(checkout.razorpay, checkout.txnid)
-        window.location.href = `/billing/success?txnid=${encodeURIComponent(checkout.txnid)}`
+        window.location.href = `${APP_PATHS.billingSuccess}?txnid=${encodeURIComponent(checkout.txnid)}`
         return
       }
       setBillingError('Checkout could not be started.')

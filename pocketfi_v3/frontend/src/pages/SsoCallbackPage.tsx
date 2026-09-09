@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useClerk, useSignIn, useSignUp } from '@clerk/clerk-react'
 import { clearAuthSession } from '../services/api'
+import { APP_PATHS } from '../routing/paths'
 import {
   activateClerkOAuthSession,
   getAppHomeUrl,
@@ -21,6 +22,7 @@ interface SsoCallbackPageProps {
 }
 
 export const isClerkOAuthReturn = (): boolean =>
+  window.location.pathname === APP_PATHS.ssoCallback ||
   window.location.pathname === '/sso-callback'
 
 export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
@@ -65,7 +67,7 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
 
         if (res && res.status === 'suspended_otp_required') {
           clearAuthSession()
-          window.history.replaceState({}, '', '/')
+          window.history.replaceState({}, '', APP_PATHS.login)
           if (onSuspendedOtpRequired) {
             onSuspendedOtpRequired({ email: res.email, message: res.message })
           } else {
@@ -74,7 +76,7 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
           return
         }
 
-        window.history.replaceState({}, '', '/')
+        window.history.replaceState({}, '', APP_PATHS.overview)
         onLoginSuccess(res)
       } catch (err: any) {
         startedRef.current = false
@@ -83,7 +85,7 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
           err?.response?.data?.detail ||
           err?.message ||
           'Google sign-in failed. Please sign up with email/password first, then retry Google.'
-        window.history.replaceState({}, '', '/')
+        window.history.replaceState({}, '', APP_PATHS.login)
         onError(message)
       } finally {
         window.clearTimeout(timeout)

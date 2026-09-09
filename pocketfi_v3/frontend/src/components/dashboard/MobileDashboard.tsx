@@ -6,6 +6,7 @@ import { formatINR, formatINRAxis } from '../../utils/formatCurrency'
 import { getRechartsAxisStroke, getRechartsGridStroke, getRechartsTooltipProps, seriesTooltipFormatter } from '../../utils/chartTheme'
 import { DashboardKpiCard } from './DashboardKpiCard'
 import { openArthurChat } from '../../utils/arthurEvents'
+import { APP_PATHS } from '../../routing/paths'
 import { usePremiumAccess } from '../../core/billing/usePremiumAccess'
 import { openUpgradeModal } from '../billing/BillingShell'
 import { CHART_COLORS } from '../../utils/chartColors'
@@ -90,7 +91,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
         <DashboardTimeFilters value={timeFilter} onChange={onTimeFilterChange} />
         <DashboardOnboardingHero
           onConnectAccount={() => onNavigate?.('/assets')}
-          onAddManually={() => onNavigate?.('/ledger')}
+          onAddManually={() => onNavigate?.(APP_PATHS.ledger)}
         />
       </div>
     )
@@ -173,7 +174,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
         <div className="flex items-center justify-between mb-2">
           <p className="pf-section-label">Cash Flow</p>
           {hasExpenseBreakdown && onNavigate && (
-            <button type="button" onClick={() => onNavigate('/ledger')} className="text-[11px] font-semibold touch-manipulation min-h-[44px] px-1 pf-text-muted">
+            <button type="button" onClick={() => onNavigate(APP_PATHS.ledger)} className="text-[11px] font-semibold touch-manipulation min-h-[44px] px-1 pf-text-muted">
               Ledger →
             </button>
           )}
@@ -185,7 +186,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
             <p className="text-sm font-mono font-bold pf-text">{formatINR(totalIncome)} income · {formatINR(totalExpenses)} spent</p>
             <p className="mt-1 text-xs pf-text-muted">No trend data for {timeFilter}</p>
             {onNavigate && (
-              <button type="button" onClick={() => onNavigate('/ledger')} className="mt-2 text-xs font-bold text-brand touch-manipulation min-h-[44px]">
+              <button type="button" onClick={() => onNavigate(APP_PATHS.ledger)} className="mt-2 text-xs font-bold text-brand touch-manipulation min-h-[44px]">
                 Add your first transaction →
               </button>
             )}

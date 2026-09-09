@@ -1,4 +1,5 @@
 import { ssoLogin, setAuthSession, clearAuthSession } from './api'
+import { APP_PATHS } from '../routing/paths'
 
 type ClerkSessionLike = { id?: string; getToken: () => Promise<string | null> } | null | undefined
 
@@ -37,9 +38,13 @@ export const getAppOrigin = (): string => {
   return import.meta.env.VITE_APP_URL?.replace(/\/$/, '') || 'http://localhost:3000'
 }
 
-export const getSsoCallbackUrl = (): string => `${getAppOrigin()}/sso-callback`
+export const getSsoCallbackUrl = (): string => `${getAppOrigin()}${APP_PATHS.ssoCallback}`
 
-export const getAppHomeUrl = (): string => `${getAppOrigin()}/`
+export const getAppLoginUrl = (): string => `${getAppOrigin()}${APP_PATHS.login}`
+
+export const getAppSignupUrl = (): string => `${getAppOrigin()}${APP_PATHS.signup}`
+
+export const getAppHomeUrl = (): string => `${getAppOrigin()}${APP_PATHS.overview}`
 
 /** True when the browser URL carries Clerk OAuth redirect callback params. */
 export const hasClerkOAuthCallbackParams = (): boolean => {

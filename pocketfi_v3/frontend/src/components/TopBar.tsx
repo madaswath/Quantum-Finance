@@ -5,6 +5,7 @@ import { fetchNotifications, resolveNotification } from '../services/api'
 import { PocketFiLogoMark } from './PocketFiLogo'
 import { BottomSheet } from './ui/BottomSheet'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { APP_PATHS } from '../routing/paths'
 
 interface TopBarProps {
   profile: UserProfile | null
@@ -18,14 +19,14 @@ interface TopBarProps {
 }
 
 const PAGE_TITLES: Record<string, string> = {
-  '/overview': 'Home',
-  '/assets': 'Portfolio',
-  '/ledger': 'Ledger',
-  '/budget': 'Budget',
-  '/goals': 'Goals',
-  '/arthur': 'Arthur',
-  '/settings': 'Settings',
-  '/admin': 'Admin',
+  [APP_PATHS.overview]: 'Home',
+  [APP_PATHS.assets]: 'Portfolio',
+  [APP_PATHS.ledger]: 'Ledger',
+  [APP_PATHS.budget]: 'Budget',
+  [APP_PATHS.goals]: 'Goals',
+  [APP_PATHS.arthur]: 'Arthur',
+  [APP_PATHS.settings]: 'Settings',
+  [APP_PATHS.admin]: 'Admin',
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -35,7 +36,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSignOut,
   sidebarCollapsed = false,
   onSidebarToggle,
-  currentPath = '/overview',
+  currentPath = APP_PATHS.overview,
   onNavigate,
 }) => {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false)
@@ -110,11 +111,11 @@ export const TopBar: React.FC<TopBarProps> = ({
         {onNavigate && (
           <button
             type="button"
-            onClick={() => onNavigate('/settings')}
+            onClick={() => onNavigate(APP_PATHS.settings)}
             title="Settings"
             aria-label="Settings"
             className={`lg:hidden flex h-9 w-9 items-center justify-center rounded-lg border transition-all touch-manipulation ${
-              currentPath === '/settings'
+              currentPath === APP_PATHS.settings
                 ? 'pf-nav-active'
                 : 'bg-surface-muted hover:bg-surface-muted border-border-subtle pf-text-muted hover:pf-text'
             }`}

@@ -18,6 +18,7 @@ import {
   type ProfileTask,
 } from '../../services/engagementApi'
 import { openUpgradeModal } from '../billing/BillingShell'
+import { resolveAppRoute } from '../../routing/paths'
 import { usePremiumAccess } from '../../core/billing/usePremiumAccess'
 
 interface DashboardEngagementHubProps {
@@ -208,7 +209,7 @@ export const DashboardEngagementHubPanel: React.FC<DashboardEngagementHubProps> 
                   ) : (
                     <button
                       type="button"
-                      onClick={() => onNavigateRoute?.(task.action_route)}
+                      onClick={() => onNavigateRoute?.(resolveAppRoute(task.action_route))}
                       className="text-[10px] font-bold pf-text-muted shrink-0"
                     >
                       Go →
@@ -273,7 +274,7 @@ export const DashboardEngagementHubPanel: React.FC<DashboardEngagementHubProps> 
             <div className="flex gap-2 mt-2">
               <button
                 type="button"
-                onClick={() => onNavigateRoute?.(hub.daily_quest.action_route)}
+                onClick={() => onNavigateRoute?.(resolveAppRoute(hub.daily_quest.action_route))}
                 className="flex-1 pf-btn-secondary py-1.5 rounded-lg text-[10px] font-bold inline-flex items-center justify-center gap-1"
               >
                 Start <ArrowRight className="w-3 h-3" />

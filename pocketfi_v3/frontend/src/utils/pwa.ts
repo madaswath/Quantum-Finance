@@ -17,7 +17,7 @@ export function initPwa(): void {
   if (!('serviceWorker' in navigator)) return
 
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/app/' }).catch(() => {
       // Non-fatal — app still works in browser tab.
     })
   })

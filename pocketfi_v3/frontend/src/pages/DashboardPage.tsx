@@ -22,6 +22,7 @@ import {
 import { CHART_COLORS, resolveCategoryChartColor } from '../utils/chartColors'
 import { DashboardKpiCard } from '../components/dashboard/DashboardKpiCard'
 import { formatINR, formatINRAxis } from '../utils/formatCurrency'
+import { APP_PATHS } from '../routing/paths'
 import { PremiumGate } from '../components/billing/PremiumGate'
 import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 import { openUpgradeModal } from '../components/billing/BillingShell'
@@ -558,7 +559,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
       {showOnboarding ? (
         <DashboardOnboardingHero
           onConnectAccount={() => onNavigate?.('/assets')}
-          onAddManually={() => onNavigate?.('/ledger')}
+          onAddManually={() => onNavigate?.(APP_PATHS.ledger)}
         />
       ) : (
       <>

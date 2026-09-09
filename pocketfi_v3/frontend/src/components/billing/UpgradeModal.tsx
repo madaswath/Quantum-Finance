@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Check, Crown, Loader2, X } from 'lucide-react'
 import { PRICING_OPTIONS, WEALTH_BENEFITS, PRO_BENEFITS } from '../../core/billing/featureMeta'
+import { APP_PATHS } from '../../routing/paths'
 import { createBillingCheckout, fetchBillingPlans } from '../../services/api'
 import { launchRazorpayCheckout } from '../../utils/razorpayCheckout'
 
@@ -73,7 +74,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
         onPaymentStarted?.()
         await launchRazorpayCheckout(checkout.razorpay, checkout.txnid)
         onClose()
-        window.location.href = `/billing/success?txnid=${encodeURIComponent(checkout.txnid)}`
+        window.location.href = `${APP_PATHS.billingSuccess}?txnid=${encodeURIComponent(checkout.txnid)}`
         return
       }
       setError('Checkout could not be started.')

@@ -1,253 +1,41 @@
-import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react'
-import { useClerk } from '@clerk/clerk-react'
-import { Sidebar } from './components/Sidebar'
-import { MobileNav } from './components/MobileNav'
-import { TopBar } from './components/TopBar'
-import { DashboardPage } from './pages/DashboardPage'
-import { LoginPage } from './pages/LoginPage'
-import { SsoCallbackPage, isClerkOAuthReturn } from './pages/SsoCallbackPage'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { hasClerkOAuthCallbackParams } from './services/clerkSso'
-import { UserProfile, ThemePreset, DensityMode } from './types'
-import {
-  fetchCurrentProfile,
-  clearAuthSession,
-  setAuthSession,
-  savePendingOtp,
-  clearPendingOtp,
-  PROFILE_CACHE_KEY,
-} from './services/api'
-import { GlobalQuickActionsFab } from './components/GlobalQuickActionsFab'
-import { BillingShell, openUpgradeModal } from './components/billing/BillingShell'
+import { SsoCallbackPage, isClerkOAuthReturn } from './pages/SsoCallbackPage'
 import { PocketFiLogo } from './components/PocketFiLogo'
-import { refreshBilling, resetBillingStore } from './core/billing/billingStore'
-import { ToastProvider } from './components/ui/Toast'
-import { Loader2 } from 'lucide-react'
-import { DailyLoginPanel, shouldShowDailyCheckin } from './components/engagement/DailyLoginPanel'
-import { postDailyCheckin, type DailyCheckinResponse } from './services/engagementApi'
-
-// Code-split heavy subpages and widgets
-const PortfolioPage = lazy(() => import('./pages/PortfolioPage').then(m => ({ default: m.PortfolioPage })))
-const LedgerPage = lazy(() => import('./pages/LedgerPage').then(m => ({ default: m.LedgerPage })))
-const BudgetPage = lazy(() => import('./pages/BudgetPage').then(m => ({ default: m.BudgetPage })))
-const GoalsPage = lazy(() => import('./pages/GoalsPage').then(m => ({ default: m.GoalsPage })))
-const AdminPage = lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })))
-const SettingsPage = lazy(() => import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage })))
-const BillingResultPage = lazy(() => import('./pages/BillingResultPage').then(m => ({ default: m.BillingResultPage })))
-const ArthurAIPage = lazy(() => import('./pages/ArthurAIPage').then(m => ({ default: m.ArthurAIPage })))
-const ArthurAIChatbotWidget = lazy(() => import('./components/ArthurAIChatbotWidget').then(m => ({ default: m.ArthurAIChatbotWidget })))
-const OnboardingWizard = lazy(() => import('./components/OnboardingWizard').then(m => ({ default: m.OnboardingWizard })))
-
-const PageLoaderFallback = () => (
-  <div className="flex flex-col items-center justify-center min-h-[400px] w-full gap-3 py-16">
-    <Loader2 className="w-8 h-8 animate-spin text-accent" />
-    <span className="text-xs text-muted-foreground font-medium tracking-wide">Loading module…</span>
-  </div>
-)
-
-const LOGIN_UPGRADE_KEY = 'pocketfi_login_upgrade_prompted'
-
-const getInitialPath = (): string => {
-  const saved = sessionStorage.getItem('pocketfi_current_path')
-  if (saved && saved !== '/login') return saved
-  return '/overview'
-}
-
-const readCachedProfile = (): UserProfile | null => {
-  try {
-    const raw = sessionStorage.getItem(PROFILE_CACHE_KEY)
-    if (!raw) return null
-    const prof = JSON.parse(raw) as UserProfile
-    const storedUserId = localStorage.getItem('pocketfi_user_id')
-    if (!storedUserId || prof.user_id !== storedUserId) return null
-    return prof
-  } catch {
-    return null
-  }
-}
+import { PublicSite } from './website/PublicSite'
+import { PocketFiApp } from './app/PocketFiApp'
+import { APP_PATHS } from './routing/paths'
+import {
+  applyInitialPathRedirect,
+  createNavigator,
+  subscribeToPathChanges,
+} from './routing/navigation'
+import { resolveRouteArea } from './routing/routeArea'
+import { UserProfile } from './types'
+import { savePendingOtp } from './services/api'
 
 export const App: React.FC = () => {
-  const clerk = useClerk()
-  const cachedProfile = readCachedProfile()
-  const [currentPath, setCurrentPath] = useState<string>(getInitialPath)
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
-    () => !!cachedProfile && !!localStorage.getItem('pocketfi_user_id'),
-  )
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(cachedProfile)
-  const [loading, setLoading] = useState<boolean>(() => !cachedProfile && !isClerkOAuthReturn())
-  const [showOnboarding, setShowOnboarding] = useState<boolean>(false)
-  const [theme, setTheme] = useState<ThemePreset>(() => {
-    const saved = localStorage.getItem('pocketfi_theme')
-    return saved === 'light' ? 'light' : 'dark'
-  })
-  const [density, setDensity] = useState<DensityMode>(() => {
-    const saved = localStorage.getItem('pocketfi_density')
-    return saved === 'compact' ? 'compact' : 'cozy'
-  })
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('pocketfi.sidebar.state.v1') === 'compact'
-    } catch {
-      return false
-    }
-  })
-  const [authError, setAuthError] = useState<string>('')
-  const [ssoSuspendedInfo, setSsoSuspendedInfo] = useState<{ email: string; message: string } | null>(null)
-  const [dailyCheckin, setDailyCheckin] = useState<DailyCheckinResponse | null>(null)
+  const [pathname, setPathname] = useState(() => applyInitialPathRedirect())
+  const navigate = useMemo(() => createNavigator(setPathname), [])
 
-  const isSsoCallback = isClerkOAuthReturn()
-
-  const navigate = useCallback((path: string) => {
-    setCurrentPath(path)
-    sessionStorage.setItem('pocketfi_current_path', path)
-  }, [])
-
-  const runDailyCheckin = async () => {
-    try {
-      const checkin = await postDailyCheckin()
-      if (shouldShowDailyCheckin(checkin.date)) {
-        setDailyCheckin(checkin)
-      }
-    } catch {
-      /* optional */
-    }
-  }
-
-  const loadProfileData = async () => {
-    const storedUserId = localStorage.getItem('pocketfi_user_id')
-    if (!storedUserId) {
-      setIsAuthenticated(false)
-      setLoading(false)
-      return
-    }
-    try {
-      const prof = await fetchCurrentProfile()
-      const storedEmail = localStorage.getItem('pocketfi_user_email')
-      if (storedEmail && prof.email.toLowerCase() !== storedEmail.toLowerCase()) {
-        clearAuthSession()
-        setIsAuthenticated(false)
-        setUserProfile(null)
-        setAuthError('Session mismatch. Please sign in again.')
-        return
-      }
-      setUserProfile(prof)
-      setIsAuthenticated(true)
-      setAuthSession(prof.user_id, prof.email, localStorage.getItem('pocketfi_token') || undefined)
-      sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(prof))
-      await refreshBilling()
-      await runDailyCheckin()
-    } catch {
-      clearAuthSession()
-      setIsAuthenticated(false)
-      setUserProfile(null)
-    } finally {
-      setLoading(false)
-    }
-  }
+  useEffect(() => subscribeToPathChanges(setPathname), [])
 
   useEffect(() => {
     const search = window.location.search
     const hash = window.location.hash
-    if (
-      hasClerkOAuthCallbackParams() &&
-      window.location.pathname !== '/sso-callback'
-    ) {
-      window.location.replace(`/sso-callback${search}${hash}`)
-      return
+    if (hasClerkOAuthCallbackParams() && pathname !== APP_PATHS.ssoCallback) {
+      window.location.replace(`${APP_PATHS.ssoCallback}${search}${hash}`)
     }
-    if (isClerkOAuthReturn()) {
-      return
-    }
-    loadProfileData()
-  }, [])
+  }, [pathname])
 
-  useEffect(() => {
-    if (userProfile && !userProfile.onboarding_completed) {
-      const prompted = sessionStorage.getItem('pocketfi_onboarding_prompted')
-      setShowOnboarding(!prompted)
-    } else {
-      setShowOnboarding(false)
-    }
-  }, [userProfile])
+  const area = resolveRouteArea(pathname)
+  const onSsoPath = isClerkOAuthReturn()
 
-  useEffect(() => {
-    localStorage.setItem('pocketfi_theme', theme)
-  }, [theme])
-
-  useEffect(() => {
-    localStorage.setItem('pocketfi_density', density)
-  }, [density])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('pocketfi.sidebar.state.v1', sidebarCollapsed ? 'compact' : 'expanded')
-    } catch {
-      // ignore
-    }
-  }, [sidebarCollapsed])
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      refreshBilling()
-        .then((billing) => {
-          if (billing.premium || billing.plan === 'wealth') return
-          if (sessionStorage.getItem(LOGIN_UPGRADE_KEY)) return
-          sessionStorage.setItem(LOGIN_UPGRADE_KEY, '1')
-          openUpgradeModal()
-        })
-        .catch(() => null)
-    } else {
-      resetBillingStore()
-    }
-  }, [isAuthenticated, userProfile?.user_id])
-
-  const handleLoginSuccess = (prof?: UserProfile) => {
-    sessionStorage.removeItem('pocketfi_onboarding_prompted')
-    clearPendingOtp()
-    if (prof?.user_id) {
-      setAuthSession(prof.user_id, prof.email, localStorage.getItem('pocketfi_token') || undefined)
-      setUserProfile(prof)
-      sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(prof))
-    } else {
-      loadProfileData()
-    }
-    setIsAuthenticated(true)
-    setLoading(false)
-    setAuthError('')
-    void refreshBilling().then(() => runDailyCheckin())
-    navigate('/overview')
+  const handleLoginSuccess = (_prof?: UserProfile) => {
+    navigate(APP_PATHS.overview, { replace: true })
   }
 
-  const handleSignOut = async () => {
-    clearAuthSession()
-    resetBillingStore()
-    sessionStorage.removeItem('pocketfi_onboarding_prompted')
-    sessionStorage.removeItem(LOGIN_UPGRADE_KEY)
-    sessionStorage.removeItem('pocketfi_current_path')
-    setIsAuthenticated(false)
-    setUserProfile(null)
-    setShowOnboarding(false)
-    setCurrentPath('/login')
-    setAuthError('')
-    try {
-      if (clerk.loaded) {
-        await clerk.signOut()
-      }
-    } catch {
-      // Clerk may already be signed out for email/password-only users
-    }
-  }
-
-  const handleOnboardingComplete = (updatedProf: UserProfile) => {
-    setUserProfile(updatedProf)
-    setShowOnboarding(false)
-    sessionStorage.setItem('pocketfi_onboarding_prompted', '1')
-  }
-
-  const handleProfileSaved = (updated: UserProfile) => {
-    setUserProfile(updated)
-  }
-
-  if (isSsoCallback) {
+  if (onSsoPath || area === 'APP_SSO') {
     return (
       <SsoCallbackPage
         onLoginSuccess={handleLoginSuccess}
@@ -257,157 +45,20 @@ export const App: React.FC = () => {
             email: res.email,
             message: res.message,
           })
-          setSsoSuspendedInfo(res)
-          setLoading(false)
-          setIsAuthenticated(false)
+          navigate(APP_PATHS.login, { replace: true })
         }}
-        onError={(msg) => {
-          setAuthError(msg)
-          setLoading(false)
-          setIsAuthenticated(false)
+        onError={() => {
+          navigate(APP_PATHS.login, { replace: true })
         }}
       />
     )
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen min-h-[100dvh] bg-page pf-text flex flex-col items-center justify-center gap-4 font-sans safe-top">
-        <PocketFiLogo size="lg" showWordmark tagline="financial operating system" />
-        <p className="text-sm pf-text-muted">Loading PocketFi…</p>
-      </div>
-    )
+  if (area === 'PUBLIC' || area === 'UNKNOWN') {
+    return <PublicSite pathname={pathname} navigate={navigate} />
   }
 
-  if (!isAuthenticated) {
-    return (
-      <LoginPage
-        onLoginSuccess={handleLoginSuccess}
-        initialError={authError}
-        initialInfo={ssoSuspendedInfo?.message || ''}
-        initialMode={ssoSuspendedInfo ? 'otp' : 'login'}
-        initialEmail={ssoSuspendedInfo?.email || ''}
-        initialOtpPurpose={ssoSuspendedInfo ? 'reactivate' : 'signup'}
-      />
-    )
-  }
-
-  const sessionKey = userProfile?.user_id || 'anonymous'
-
-  const renderContent = () => {
-    switch (currentPath) {
-      case '/overview':
-        return <DashboardPage key={sessionKey} profile={userProfile} theme={theme} onNavigate={navigate} />
-      case '/assets':
-        return <PortfolioPage key={sessionKey} />
-      case '/ledger':
-        return <LedgerPage key={sessionKey} />
-      case '/budget':
-        return <BudgetPage key={sessionKey} profile={userProfile} />
-      case '/goals':
-        return <GoalsPage key={sessionKey} profile={userProfile} />
-      case '/arthur':
-        return <ArthurAIPage key={sessionKey} theme={theme} />
-      case '/admin':
-        return <AdminPage key={sessionKey} />
-      case '/settings':
-        return (
-          <SettingsPage
-            key={sessionKey}
-            currentTheme={theme}
-            setTheme={setTheme}
-            density={density}
-            setDensity={setDensity}
-            onProfileSaved={handleProfileSaved}
-          />
-        )
-      case '/billing/success':
-        return <BillingResultPage mode="success" onNavigate={navigate} />
-      case '/billing/failure':
-        return <BillingResultPage mode="failure" onNavigate={navigate} />
-      case '/billing/pending':
-        return <BillingResultPage mode="pending" onNavigate={navigate} />
-      default:
-        return <DashboardPage key={sessionKey} profile={userProfile} theme={theme} onNavigate={navigate} />
-    }
-  }
-
-  return (
-    <ToastProvider>
-      <div
-        className={`min-h-screen flex flex-col font-sans bg-page ${
-          theme === 'light' ? 'light-mode pf-text' : 'theme-dark pf-text'
-        } ${density === 'compact' ? 'density-compact' : 'density-cozy'}`}
-      >
-        {showOnboarding && userProfile && (
-          <Suspense fallback={null}>
-            <OnboardingWizard
-              profile={userProfile}
-              onComplete={handleOnboardingComplete}
-              onDismiss={() => {
-                setShowOnboarding(false)
-                sessionStorage.setItem('pocketfi_onboarding_prompted', '1')
-              }}
-            />
-          </Suspense>
-        )}
-
-        <Sidebar
-          collapsed={sidebarCollapsed}
-          currentPath={currentPath}
-          navigate={navigate}
-          profile={userProfile}
-        />
-
-        <div
-          className={`flex flex-1 flex-col min-w-0 transition-all duration-300 ml-0 ${
-            sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'
-          }`}
-        >
-          <TopBar
-            profile={userProfile}
-            theme={theme}
-            setTheme={setTheme}
-            onSignOut={handleSignOut}
-            sidebarCollapsed={sidebarCollapsed}
-            onSidebarToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
-            currentPath={currentPath}
-            onNavigate={navigate}
-          />
-
-          <main
-            className={`flex-1 min-w-0 overflow-x-hidden app-main-shell ${
-              density === 'compact' ? 'p-4 lg:p-4' : 'p-4 lg:p-6'
-            }`}
-          >
-            <Suspense fallback={<PageLoaderFallback />}>
-              {renderContent()}
-            </Suspense>
-          </main>
-        </div>
-
-        <MobileNav
-          currentPath={currentPath}
-          navigate={navigate}
-          profile={userProfile}
-          theme={theme}
-        />
-        <div className="pocketfi-fab-column fixed z-[var(--z-fab)] flex flex-col-reverse items-end gap-2.5 right-4 sm:right-6 font-sans">
-          <Suspense fallback={null}>
-            <ArthurAIChatbotWidget key={sessionKey} theme={theme} />
-          </Suspense>
-          <GlobalQuickActionsFab navigate={navigate} currentPath={currentPath} />
-        </div>
-        {dailyCheckin && (
-          <DailyLoginPanel
-            data={dailyCheckin}
-            onClose={() => setDailyCheckin(null)}
-          />
-        )}
-        <BillingShell />
-      </div>
-    </ToastProvider>
-  )
+  return <PocketFiApp pathname={pathname} navigate={navigate} />
 }
 
 export default App

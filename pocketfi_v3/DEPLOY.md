@@ -99,7 +99,7 @@ docker compose restart frontend
 
 ## Clerk (Google SSO) — production URLs
 
-The app uses **the browser’s current origin** for OAuth redirects, so visiting `https://pocketfi.in` sends Clerk to `https://pocketfi.in/sso-callback` (not localhost).
+The app uses **the browser’s current origin** for OAuth redirects, so visiting `https://pocketfi.in/app/login` sends Clerk to `https://pocketfi.in/app/sso/callback` (not localhost).
 
 In [Clerk Dashboard](https://dashboard.clerk.com) for your **production** instance (`pk_live_…` when ready, or `pk_test_…` for now):
 
@@ -115,9 +115,9 @@ In [Clerk Dashboard](https://dashboard.clerk.com) for your **production** instan
 
 - `https://pocketfi.in`
 - `https://pocketfi.in/`
-- `https://pocketfi.in/sso-callback`
+- `https://pocketfi.in/app/sso/callback`
 - `https://www.pocketfi.in`
-- `https://www.pocketfi.in/sso-callback`
+- `https://www.pocketfi.in/app/sso/callback`
 
 On the VM `.env`:
 

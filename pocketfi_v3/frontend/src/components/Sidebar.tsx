@@ -13,6 +13,7 @@ import {
 import { UserProfile } from '../types'
 import { PocketFiLogo, PocketFiLogoMark } from './PocketFiLogo'
 import { useIsPremium } from '../core/billing/usePremiumAccess'
+import { APP_PATHS } from '../routing/paths'
 
 interface SidebarProps {
   currentPath: string
@@ -39,13 +40,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isPremium = useIsPremium()
 
   const navItems: NavItem[] = [
-    { label: 'Overview', path: '/overview', icon: LayoutDashboard },
-    { label: 'Portfolio & Debt', path: '/assets', icon: PieChart, wealthSections: true },
-    { label: 'Transaction Ledger', path: '/ledger', icon: ArrowUpDown },
-    { label: 'Budgeting & Rules', path: '/budget', icon: Sliders },
-    { label: 'Goals & FIRE', path: '/goals', icon: Target, wealthSections: true },
-    { label: 'Admin Console', path: '/admin', icon: ShieldCheck, adminOnly: true },
-    { label: 'System Settings', path: '/settings', icon: Settings },
+    { label: 'Overview', path: APP_PATHS.overview, icon: LayoutDashboard },
+    { label: 'Portfolio & Debt', path: APP_PATHS.assets, icon: PieChart, wealthSections: true },
+    { label: 'Transaction Ledger', path: APP_PATHS.ledger, icon: ArrowUpDown },
+    { label: 'Budgeting & Rules', path: APP_PATHS.budget, icon: Sliders },
+    { label: 'Goals & FIRE', path: APP_PATHS.goals, icon: Target, wealthSections: true },
+    { label: 'Admin Console', path: APP_PATHS.admin, icon: ShieldCheck, adminOnly: true },
+    { label: 'System Settings', path: APP_PATHS.settings, icon: Settings },
   ]
 
   return (

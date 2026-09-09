@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Plus, Target } from 'lucide-react'
 import { dispatchQuickAction, QuickAction } from '../utils/quickActions'
+import { APP_PATHS } from '../routing/paths'
 
 interface GlobalQuickActionsFabProps {
   navigate: (path: string) => void
@@ -16,9 +17,9 @@ type MenuItem = {
 
 /** Trimmed FAB per UX 2.0: Add Transaction, Add Account, Quick Goal */
 const MENU: MenuItem[] = [
-  { id: 'add-transaction', label: 'Add Transaction', icon: <Plus className="w-4 h-4" />, path: '/ledger' },
-  { id: 'add-holding', label: 'Add Account', icon: <Plus className="w-4 h-4" />, path: '/assets' },
-  { id: 'add-goal', label: 'Quick Goal', icon: <Target className="w-4 h-4" />, path: '/goals' },
+  { id: 'add-transaction', label: 'Add Transaction', icon: <Plus className="w-4 h-4" />, path: APP_PATHS.ledger },
+  { id: 'add-holding', label: 'Add Account', icon: <Plus className="w-4 h-4" />, path: APP_PATHS.assets },
+  { id: 'add-goal', label: 'Quick Goal', icon: <Target className="w-4 h-4" />, path: APP_PATHS.goals },
 ]
 
 const menuBtnClass =

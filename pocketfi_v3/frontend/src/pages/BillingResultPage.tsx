@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { CheckCircle2, Loader2, XCircle, Clock } from 'lucide-react'
 import { fetchBillingPaymentStatus } from '../services/api'
 import { refreshBilling } from '../core/billing/billingStore'
+import { APP_PATHS } from '../routing/paths'
 import { closePaywall } from '../core/billing/paywallStore'
 import { PENDING_BILLING_ACTION_KEY } from '../core/billing/paywall.types'
 
@@ -110,7 +111,7 @@ export const BillingResultPage: React.FC<BillingResultPageProps> = ({ mode, onNa
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <button
           type="button"
-          onClick={() => onNavigate('/overview')}
+          onClick={() => onNavigate(APP_PATHS.overview)}
           className="rounded-xl border border-border-subtle px-4 py-2.5 text-xs font-semibold pf-text hover:bg-surface-muted min-h-[44px]"
         >
           Return to Dashboard
@@ -126,7 +127,7 @@ export const BillingResultPage: React.FC<BillingResultPageProps> = ({ mode, onNa
         )}
         <button
           type="button"
-          onClick={() => onNavigate('/settings')}
+          onClick={() => onNavigate(APP_PATHS.settings)}
           className="rounded-xl bg-brand px-4 py-2.5 text-xs font-bold text-brand-fg min-h-[44px]"
         >
           {isSuccess ? 'Open Settings' : isPending ? 'Settings' : 'Retry payment'}

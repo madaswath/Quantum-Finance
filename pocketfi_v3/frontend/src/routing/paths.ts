@@ -1,0 +1,87 @@
+/** Canonical URL paths for pocketfi.in public site and /app application. */
+
+export const APP_BASE = '/app'
+
+export const PUBLIC_PATHS = {
+  home: '/',
+  pricing: '/pricing',
+  features: '/features',
+  security: '/security',
+  about: '/about',
+  contact: '/contact',
+  faq: '/faq',
+  terms: '/terms',
+  privacy: '/privacy',
+  refundPolicy: '/refund-policy',
+  cancellationPolicy: '/cancellation-policy',
+} as const
+
+export type PublicPath = (typeof PUBLIC_PATHS)[keyof typeof PUBLIC_PATHS]
+
+export const APP_PATHS = {
+  root: '/app',
+  login: '/app/login',
+  signup: '/app/signup',
+  ssoCallback: '/app/sso/callback',
+  overview: '/app/overview',
+  assets: '/app/assets',
+  ledger: '/app/ledger',
+  budget: '/app/budget',
+  goals: '/app/goals',
+  settings: '/app/settings',
+  arthur: '/app/arthur',
+  admin: '/app/admin',
+  billingSuccess: '/app/billing/success',
+  billingFailure: '/app/billing/failure',
+  billingPending: '/app/billing/pending',
+} as const
+
+export type AppPath = (typeof APP_PATHS)[keyof typeof APP_PATHS]
+
+/** Map legacy pre-/app routes to canonical /app paths. */
+export const LEGACY_APP_REDIRECTS: Record<string, string> = {
+  '/sso-callback': APP_PATHS.ssoCallback,
+  '/login': APP_PATHS.login,
+  '/signup': APP_PATHS.signup,
+  '/overview': APP_PATHS.overview,
+  '/assets': APP_PATHS.assets,
+  '/ledger': APP_PATHS.ledger,
+  '/budget': APP_PATHS.budget,
+  '/goals': APP_PATHS.goals,
+  '/settings': APP_PATHS.settings,
+  '/arthur': APP_PATHS.arthur,
+  '/admin': APP_PATHS.admin,
+  '/billing/success': APP_PATHS.billingSuccess,
+  '/billing/failure': APP_PATHS.billingFailure,
+  '/billing/pending': APP_PATHS.billingPending,
+}
+
+const PUBLIC_PATH_SET = new Set<string>(Object.values(PUBLIC_PATHS))
+
+export function isPublicPath(pathname: string): boolean {
+  return PUBLIC_PATH_SET.has(pathname)
+}
+
+export function isAppPath(pathname: string): boolean {
+  return pathname === APP_BASE || pathname.startsWith(`${APP_BASE}/`)
+}
+
+/** Normalize pathname and apply legacy redirects for old app URLs. */
+export function normalizePathname(pathname: string): string {
+  const trimmed = pathname.replace(/\/+$/, '') || '/'
+  const legacy = LEGACY_APP_REDIRECTS[trimmed]
+  if (legacy) return legacy
+  if (trimmed === APP_BASE) return APP_PATHS.root
+  return trimmed
+}
+
+/** Resolve backend or relative engagement routes into /app/* paths. */
+export function resolveAppRoute(route: string): string {
+  if (!route) return APP_PATHS.overview
+  if (route.startsWith(`${APP_BASE}/`) || route === APP_BASE) return route
+  if (route.startsWith('/')) return `${APP_BASE}${route}`
+  return `${APP_BASE}/${route}`
+}
+
+export const DEFAULT_AUTHENTICATED_PATH = APP_PATHS.overview
+export const DEFAULT_UNAUTHENTICATED_PATH = APP_PATHS.login
