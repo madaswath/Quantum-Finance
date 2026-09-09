@@ -14,6 +14,7 @@ export default defineConfig({
   },
   server: {
     port: 3000,
+    strictPort: useHttps,
     proxy: {
       '/api': {
         target: 'http://localhost:8000',
