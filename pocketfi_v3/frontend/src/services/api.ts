@@ -504,6 +504,17 @@ export const fetchProactiveInsights = async () => {
   return response.data
 }
 
+export const submitPublicContact = async (payload: {
+  name: string
+  email: string
+  category: string
+  subject: string
+  message: string
+}) => {
+  const response = await apiClient.post('/public/contact', payload)
+  return response.data as { status: string; message: string; reference?: string }
+}
+
 export const fetchBillingPlans = async () => {
   const response = await apiClient.get('/billing/plans')
   return response.data

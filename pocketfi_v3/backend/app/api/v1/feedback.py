@@ -9,6 +9,72 @@ from app.services.email import send_email
 
 router = APIRouter(tags=["Feedback & Support Tickets"])
 
+class PublicContactRequest(BaseModel):
+    name: str
+    email: str
+    category: str
+    subject: str
+    message: str
+
+
+@router.post("/public/contact")
+def public_contact(payload: PublicContactRequest, db: Session = Depends(get_db)):
+    """Public website contact form — no authentication required."""
+    name = (payload.name or "").strip()
+    email = (payload.email or "").strip().lower()
+    subject = (payload.subject or "").strip()
+    message = (payload.message or "").strip()
+    category = (payload.category or "Other").strip()
+
+    if not name or not email or not subject or not message:
+        raise HTTPException(status_code=400, detail="Name, email, subject, and message are required.")
+    if "@" not in email or len(email) > 320:
+        raise HTTPException(status_code=400, detail="Please provide a valid email address.")
+
+    ticket = SupportTicket(
+        user_id=f"public:{email}",
+        user_name=name,
+        user_email=email,
+        category=category,
+        subject=subject,
+        message=message,
+        status="open",
+    )
+    db.add(ticket)
+    db.commit()
+    db.refresh(ticket)
+
+    ticket_ref = str(ticket.id)[:8]
+    receipt_body = (
+        f"Hi {name},\n\n"
+        f"Thanks for contacting PocketFi. We received your message and will respond as soon as we can.\n\n"
+        f"Reference: #{ticket_ref}\n"
+        f"Category: {category}\n"
+        f"Subject: {subject}\n\n"
+        f"Your message:\n\"{message}\"\n\n"
+        f"— PocketFi Support\nsupport@pocketfi.in"
+    )
+    try:
+        send_email(to_email=email, subject=f"PocketFi — we received your message [#{ticket_ref}]", body_text=receipt_body)
+    except Exception:
+        pass
+
+    try:
+        send_email(
+            to_email="support@pocketfi.in",
+            subject=f"[Public Contact] [{category}] {subject} — #{ticket_ref}",
+            body_text=f"From: {name} <{email}>\nCategory: {category}\n\n{message}",
+        )
+    except Exception:
+        pass
+
+    return {
+        "status": "success",
+        "message": "Thanks. Your message has been received.",
+        "reference": ticket_ref,
+    }
+
+
 class TicketCreateRequest(BaseModel):
     subject: str
     category: Optional[str] = "General"

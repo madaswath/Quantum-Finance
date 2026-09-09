@@ -44,9 +44,18 @@ Mobile and desktop may render differently; they must not independently define fi
 
 ## 3. Routing & shell
 
-- **Routing:** client-side `currentPath` in `App.tsx` — **not** React Router.
-- **Authenticated shell** mounts: `OnboardingWizard`, `DailyLoginPanel`, `Sidebar`, `TopBar`, `main.app-main-shell`, `MobileNav`, `GlobalQuickActionsFab`, `ArthurAIChatbotWidget`, `BillingShell`.
-- **Unauthenticated:** `LoginPage`, `SsoCallbackPage` — full viewport, **no** authenticated shell.
+- **Routing:** client-side pathname in `App.tsx` with `resolveRouteArea()` — **not** React Router.
+- **Public website** (`/`, `/pricing`, …): `PublicSite` + `PublicLayout` — **no** authenticated shell, FAB, Sidebar, or TopBar.
+- **Application** (`/app/*`): `PocketFiApp` — authenticated shell mounts: `OnboardingWizard`, `DailyLoginPanel`, `Sidebar`, `TopBar`, `main.app-main-shell`, `MobileNav`, `GlobalQuickActionsFab`, `ArthurAIChatbotWidget`, `BillingShell`.
+- **App auth only** (`/app/login`, `/app/signup`, `/app/sso/callback`): `LoginPage` / `SsoCallbackPage` — full viewport, **no** authenticated shell.
+
+See `DOMAIN_ARCHITECTURE.md` for the full URL map and `frontend/src/website/` for public page content.
+
+### P0 — Navigation Completeness Invariant
+
+> **Every visible navigation item, CTA, card action, footer link, policy link, authentication action, payment action, and error-state action MUST resolve to a valid route or verified external destination.** No `#`, `javascript:void`, `null`, empty href, placeholder route, disabled-but-present navigation item, or "Coming Soon" destination may exist in production. Public website routes MUST remain separate from `/app/*` application routes. Every route MUST have a defined loading, error, empty/not-found, and success state where applicable.
+
+Public CTAs use `frontend/src/routing/paths.ts` (`APP_PATHS`, `PUBLIC_PATHS`). Unauthenticated marketing pages must not deep-link into `/app/*` feature routes except auth entry points (`/app/login`, `/app/signup`, `/app/`).
 
 ### Shell ownership
 

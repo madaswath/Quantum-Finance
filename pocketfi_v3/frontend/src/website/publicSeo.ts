@@ -1,0 +1,65 @@
+import { PUBLIC_PATHS } from '../routing/paths'
+
+export const PUBLIC_PAGE_SEO: Record<string, { title: string; description: string }> = {
+  [PUBLIC_PATHS.home]: {
+    title: 'PocketFi — Personal Finance Management & Planning',
+    description:
+      'Track spending, budget smarter, plan goals, and understand your complete financial picture with PocketFi.',
+  },
+  [PUBLIC_PATHS.features]: {
+    title: 'PocketFi Features — Track, Budget & Plan Your Money',
+    description: 'Explore PocketFi ledger, budgeting, goals, FIRE planning, portfolio tracking, and Arthur AI.',
+  },
+  [PUBLIC_PATHS.pricing]: {
+    title: 'PocketFi Pricing — Plans for Personal Finance',
+    description: 'Free, Premium, and Pro plans with transparent INR pricing. Start free and upgrade when you need more.',
+  },
+  [PUBLIC_PATHS.security]: {
+    title: 'PocketFi Security & Privacy',
+    description: 'How PocketFi protects your account, financial data, payments, and AI-assisted features.',
+  },
+  [PUBLIC_PATHS.about]: {
+    title: 'About PocketFi',
+    description: 'Why PocketFi exists and how we help Indians understand and plan their personal finances.',
+  },
+  [PUBLIC_PATHS.contact]: {
+    title: 'Contact PocketFi',
+    description: 'Reach PocketFi support for account, billing, technical, and privacy questions.',
+  },
+  [PUBLIC_PATHS.faq]: {
+    title: 'PocketFi FAQ',
+    description: 'Answers about PocketFi features, subscriptions, Arthur AI, security, and data.',
+  },
+  [PUBLIC_PATHS.terms]: {
+    title: 'PocketFi Terms & Conditions',
+    description: 'Terms governing use of the PocketFi personal finance platform.',
+  },
+  [PUBLIC_PATHS.privacy]: {
+    title: 'PocketFi Privacy Policy',
+    description: 'How PocketFi collects, uses, and protects your personal and financial information.',
+  },
+  [PUBLIC_PATHS.refundPolicy]: {
+    title: 'PocketFi Refund Policy',
+    description: 'Refund eligibility and process for PocketFi subscription payments.',
+  },
+  [PUBLIC_PATHS.cancellationPolicy]: {
+    title: 'PocketFi Cancellation Policy',
+    description: 'How to cancel your PocketFi subscription and what happens after cancellation.',
+  },
+  notFound: {
+    title: 'Page Not Found — PocketFi',
+    description: 'The page you requested could not be found.',
+  },
+}
+
+export function applyPublicPageSeo(pathname: string): void {
+  const meta = PUBLIC_PAGE_SEO[pathname] || PUBLIC_PAGE_SEO.notFound
+  document.title = meta.title
+  let desc = document.querySelector('meta[name="description"]')
+  if (!desc) {
+    desc = document.createElement('meta')
+    desc.setAttribute('name', 'description')
+    document.head.appendChild(desc)
+  }
+  desc.setAttribute('content', meta.description)
+}

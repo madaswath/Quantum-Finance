@@ -79,3 +79,24 @@ Razorpay webhook → FastAPI → entitlements
 ```
 
 Never embed `RAZORPAY_KEY_SECRET` in the frontend.
+
+## Public website content architecture
+
+Marketing copy lives in `frontend/src/website/` — seven public pages plus four legal pages, no `/product/*` or `/resources/*` sprawl.
+
+| Page | Path | Purpose |
+|------|------|---------|
+| Home | `/` | Hero, pillars, trust, PWA, pricing teaser, FAQ teaser |
+| Features | `/features` | Product encyclopedia (6 feature groups) |
+| Pricing | `/pricing` | Free / Premium / Pro matrix — matches Razorpay catalog |
+| Security | `/security` | Enterprise trust page |
+| About | `/about` | Product story & disclaimers |
+| Contact | `/contact` | Working form → `POST /api/v1/public/contact` |
+| FAQ | `/faq` | Grouped Q&A with policy links |
+| Legal | `/terms`, `/privacy`, `/refund-policy`, `/cancellation-policy` | Razorpay review surfaces |
+
+**CTA contract:** public CTAs use `PUBLIC_PATHS` / `APP_PATHS` only. Feature exploration links to `/features` — not `/app/assets` for unauthenticated visitors.
+
+**404:** unknown public paths render `NotFoundPage` inside `PublicSite`.
+
+See `FRONTEND_LAYOUT_ARCHITECTURE.md` § Navigation Completeness Invariant.
