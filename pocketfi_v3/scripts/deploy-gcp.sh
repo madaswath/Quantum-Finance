@@ -8,6 +8,9 @@
 #   # Private repo: export GITHUB_TOKEN=github_pat_...
 #   ./scripts/deploy-gcp.sh
 #
+# Upload .env only:
+#   ./scripts/sync-env-to-vm.sh
+#
 # Direct SSH (only if VM firewall allows tcp:22 from your IP):
 #   DEPLOY_VIA=ssh GCP_HOST=8.234.71.117 GCP_USER=madaswath ./scripts/deploy-gcp.sh
 
@@ -66,7 +69,9 @@ git checkout "${BRANCH}"
 git pull origin "${BRANCH}"
 cd pocketfi_v3
 if [[ ! -f .env ]]; then
-  echo "Missing pocketfi_v3/.env on VM. Copy from .env.example and fill secrets."
+  echo "Missing pocketfi_v3/.env on VM."
+  echo "From Cloud Shell, upload yours then redeploy:"
+  echo "  ./scripts/sync-env-to-vm.sh && ./scripts/deploy-gcp.sh"
   exit 1
 fi
 chmod +x deploy/host-setup-debian.sh scripts/redeploy-fresh.sh scripts/verify-deploy.sh 2>/dev/null || true
@@ -76,6 +81,24 @@ fi
 ./scripts/redeploy-fresh.sh
 EOF
 )
+
+sync_env_to_vm() {
+  local env_file
+  env_file="$(cd "$(dirname "$0")/.." && pwd)/.env"
+  if [[ ! -f "$env_file" ]]; then
+    echo "WARN: No local .env at $env_file — upload with ./scripts/sync-env-to-vm.sh" >&2
+    return 0
+  fi
+  echo "==> Uploading local .env to ${GCP_INSTANCE} (~/Quantum-Finance/pocketfi_v3/.env)"
+  local scp=(gcloud compute scp "$env_file" "${GCP_INSTANCE}:~/Quantum-Finance/pocketfi_v3/.env" --zone="$GCP_ZONE")
+  if [[ -n "$GCP_PROJECT" && "$GCP_PROJECT" != "(unset)" ]]; then
+    scp+=(--project="$GCP_PROJECT")
+  fi
+  if [[ "$USE_IAP" == "1" ]]; then
+    scp+=(--tunnel-through-iap)
+  fi
+  "${scp[@]}"
+}
 
 run_remote() {
   if [[ $# -eq 0 ]]; then
@@ -111,6 +134,9 @@ if [[ "$DEPLOY_VIA" == "gcloud" ]] && command -v gcloud >/dev/null 2>&1; then
     echo "NOTE: Ignoring GCP_HOST=${GCP_HOST}; using gcloud IAP to ${GCP_INSTANCE}. Unset GCP_HOST or set DEPLOY_VIA=ssh for direct SSH." >&2
   fi
   ensure_vm_running
+  if [[ "${SYNC_ENV:-1}" == "1" ]]; then
+    sync_env_to_vm
+  fi
   echo "==> Deploying branch ${BRANCH} via gcloud compute ssh ${GCP_INSTANCE} (${GCP_ZONE})"
   GCLOUD=(gcloud compute ssh "$GCP_INSTANCE" --zone="$GCP_ZONE")
   if [[ -n "$GCP_PROJECT" && "$GCP_PROJECT" != "(unset)" ]]; then
