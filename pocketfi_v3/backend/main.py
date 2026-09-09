@@ -8,7 +8,7 @@ from app.core.config import settings
 from app.core.database import engine
 from app.api.v1 import (
     auth, admin, ledger, parser, accounts, portfolio, goals, fire,
-    ai_advisor, budget, notifications, feedback, dashboard, billing,
+    ai_advisor, budget, notifications, feedback, dashboard, billing, payments,
     account_data, analytics, jobs, engagement, learning, account_aggregator, operations,
 )
 
@@ -129,6 +129,7 @@ app.include_router(dashboard.router, prefix=settings.API_V1_STR)
 app.include_router(notifications.router, prefix=settings.API_V1_STR)
 app.include_router(feedback.router, prefix=settings.API_V1_STR)
 app.include_router(billing.router, prefix=settings.API_V1_STR)
+app.include_router(payments.router, prefix=settings.API_V1_STR)
 app.include_router(account_data.router, prefix=settings.API_V1_STR)
 app.include_router(analytics.router, prefix=settings.API_V1_STR)
 app.include_router(jobs.router, prefix=settings.API_V1_STR)

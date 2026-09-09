@@ -26,6 +26,9 @@ from app.services.billing_service import (
 )
 from app.services.billing_pricing_service import plans_with_effective_prices
 from app.services.razorpay_service import (
+    RazorpayAuthError,
+    RazorpayNotConfiguredError,
+    RazorpayOrderError,
     build_checkout_payload,
     create_order,
     fetch_payment,
@@ -248,8 +251,16 @@ def create_checkout(
                 "payment_id": str(payment.id),
             },
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RazorpayNotConfiguredError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except RazorpayAuthError as exc:
+        raise HTTPException(status_code=401, detail="Razorpay authentication failed.") from exc
+    except RazorpayOrderError as exc:
+        raise HTTPException(status_code=500, detail=f"Could not create Razorpay order: {exc}") from exc
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Could not create Razorpay order: {exc}") from exc
+        raise HTTPException(status_code=500, detail=f"Could not create Razorpay order: {exc}") from exc
 
     payment.provider_payment_id = order["id"]
     payment.raw_reference = serialize_razorpay_payload({"order": order})

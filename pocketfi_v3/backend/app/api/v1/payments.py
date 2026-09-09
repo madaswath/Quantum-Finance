@@ -1,0 +1,142 @@
+"""Razorpay Standard Checkout — create order + verify signature."""
+
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.core.config import payments_enabled, settings
+from app.core.database import get_db
+from app.core.security import get_current_user
+from app.models.billing import Payment
+from app.services.billing_service import fulfill_payment, get_plan_by_id
+from app.services.razorpay_service import (
+    MIN_AMOUNT_PAISE,
+    RazorpayAuthError,
+    RazorpayNotConfiguredError,
+    RazorpayOrderError,
+    create_order_paise,
+    fetch_payment,
+    serialize_razorpay_payload,
+    verify_payment_signature,
+)
+
+router = APIRouter(prefix="/payments", tags=["Razorpay Payments"])
+
+
+class CreateOrderRequest(BaseModel):
+    amount: int = Field(..., description="Amount in paise (minimum 100)")
+    currency: str = "INR"
+    receipt: str | None = None
+
+
+class VerifyPaymentRequest(BaseModel):
+    razorpay_order_id: str
+    razorpay_payment_id: str
+    razorpay_signature: str
+
+
+@router.post("/create-order")
+def payments_create_order(
+    payload: CreateOrderRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    if not payments_enabled():
+        raise HTTPException(
+            status_code=503,
+            detail="Razorpay is not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.",
+        )
+    if payload.amount < MIN_AMOUNT_PAISE:
+        raise HTTPException(status_code=400, detail=f"amount must be at least {MIN_AMOUNT_PAISE} paise")
+    if payload.currency.upper() != "INR":
+        raise HTTPException(status_code=400, detail="Only INR is supported.")
+
+    receipt = (payload.receipt or f"pocketfi_{uuid.uuid4().hex[:16]}")[:40]
+    try:
+        order = create_order_paise(
+            amount_paise=payload.amount,
+            currency="INR",
+            receipt=receipt,
+            notes={"user_id": current_user["user_id"]},
+        )
+    except RazorpayNotConfiguredError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except RazorpayAuthError as exc:
+        raise HTTPException(status_code=401, detail="Razorpay authentication failed.") from exc
+    except RazorpayOrderError as exc:
+        raise HTTPException(status_code=500, detail=f"Could not create Razorpay order: {exc}") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return {
+        "order_id": order["id"],
+        "amount": int(order["amount"]),
+        "currency": order.get("currency", "INR"),
+        "key_id": settings.RAZORPAY_KEY_ID,
+        "receipt": receipt,
+    }
+
+
+@router.post("/verify-payment")
+def payments_verify_payment(
+    payload: VerifyPaymentRequest,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not payload.razorpay_order_id or not payload.razorpay_payment_id or not payload.razorpay_signature:
+        raise HTTPException(status_code=400, detail="Missing payment verification fields.")
+
+    if not payments_enabled():
+        raise HTTPException(status_code=503, detail="Razorpay is not configured.")
+
+    try:
+        verify_payment_signature(
+            order_id=payload.razorpay_order_id,
+            payment_id=payload.razorpay_payment_id,
+            signature=payload.razorpay_signature,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RazorpayNotConfiguredError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    payment = (
+        db.query(Payment)
+        .filter(
+            Payment.provider_payment_id == payload.razorpay_order_id,
+            Payment.user_id == current_user["user_id"],
+        )
+        .first()
+    )
+
+    if payment and payment.status not in {"captured", "success"}:
+        payment_method = None
+        try:
+            remote = fetch_payment(payload.razorpay_payment_id)
+            if remote.get("status") != "captured":
+                raise HTTPException(status_code=400, detail="Payment not captured.")
+            payment_method = remote.get("method")
+        except HTTPException:
+            raise
+        except Exception:
+            pass
+
+        fulfill_payment(
+            db,
+            payment,
+            provider_payment_id=payload.razorpay_payment_id,
+            payment_method=payment_method,
+            raw_reference=serialize_razorpay_payload(payload.model_dump()),
+            status="success",
+        )
+
+    return {
+        "success": True,
+        "verified": True,
+        "order_id": payload.razorpay_order_id,
+        "payment_id": payload.razorpay_payment_id,
+        "subscription_activated": bool(payment and get_plan_by_id(payment.plan_id)),
+    }

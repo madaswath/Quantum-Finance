@@ -30,6 +30,10 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       GROQ_API_KEY: ${GROQ_API_KEY}
       GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET}
+      RAZORPAY_MODE: ${RAZORPAY_MODE:-test}
       FRONTEND_URL: ${FRONTEND_URL:-https://pocketfi.in}
       API_PUBLIC_URL: ${API_PUBLIC_URL:-https://pocketfi.in/api/v1}
     ports:

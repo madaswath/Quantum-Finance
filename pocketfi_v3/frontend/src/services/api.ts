@@ -569,8 +569,34 @@ export const createBillingCheckout = async (planId: string, founderCode?: string
   return response.data
 }
 
+/** Razorpay Standard Checkout — create order (amount in paise). */
+export const createPaymentOrder = async (amountPaise: number, receipt?: string) => {
+  const response = await apiClient.post('/payments/create-order', {
+    amount: amountPaise,
+    currency: 'INR',
+    receipt,
+  })
+  return response.data as {
+    order_id: string
+    amount: number
+    currency: string
+    key_id: string
+    receipt: string
+  }
+}
+
 export const verifyBillingPayment = async (payload: Record<string, string | undefined>) => {
   const response = await apiClient.post('/billing/verify', payload)
+  return response.data
+}
+
+/** Razorpay Standard Checkout — verify payment signature. */
+export const verifyRazorpayPayment = async (payload: {
+  razorpay_order_id: string
+  razorpay_payment_id: string
+  razorpay_signature: string
+}) => {
+  const response = await apiClient.post('/payments/verify-payment', payload)
   return response.data
 }
 
