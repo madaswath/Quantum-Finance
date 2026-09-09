@@ -3,6 +3,11 @@
 # Run as a user with sudo on the VM after cloning the repo.
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=../scripts/lib/require-production-vm.sh
+source "$SCRIPT_DIR/../scripts/lib/require-production-vm.sh"
+require_production_vm
+
 echo "==> Installing Docker (if missing)"
 if ! command -v docker >/dev/null 2>&1; then
   sudo apt-get update

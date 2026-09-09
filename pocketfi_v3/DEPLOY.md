@@ -1,5 +1,7 @@
 # PocketFi v3 — GCP VM Deployment
 
+> **Do not deploy from Google Cloud Shell.** Cloud Shell has no systemd (Caddy cannot run) and is ephemeral. Use **`./scripts/deploy-gcp.sh`** from Cloud Shell to SSH into your VM, or **`gcloud compute ssh`** into the VM and run scripts there.
+
 ## Architecture (production)
 
 ```
@@ -57,12 +59,24 @@ This script: stops containers, prunes old images, rebuilds without cache, reload
 
 ```bash
 cd pocketfi_v3
-export GCP_HOST=YOUR_VM_IP
-export GCP_USER=ubuntu
-export BRANCH=pocketfi_v3
+export GCP_INSTANCE=pocket
+export GCP_ZONE=asia-south1-c
 chmod +x scripts/deploy-gcp.sh
 ./scripts/deploy-gcp.sh
 ```
+
+From Cloud Shell, **do not** SSH to the VM IP directly (`ssh user@8.x.x.x`) — port 22 is often blocked. Use `deploy-gcp.sh`, which runs `gcloud compute ssh --tunnel-through-iap`.
+
+If SSH times out with direct IP, confirm instance name/zone:
+
+```bash
+gcloud compute instances list
+export GCP_INSTANCE=YOUR_INSTANCE_NAME
+export GCP_ZONE=YOUR_ZONE
+./scripts/deploy-gcp.sh
+```
+
+Optional: open TCP 22 on the VM firewall only if you need direct SSH (`GCP_HOST=...` without gcloud).
 
 ## Verify
 
@@ -105,7 +119,7 @@ sudo systemctl restart caddy
 | Old app in browser | DNS points to wrong IP, or stale Docker image | `dig pocketfi.in`; run fresh redeploy; hard-refresh browser |
 | `/api/v1/health` 404 on old build | Backend not updated | Pull latest + rebuild backend |
 | Frontend OK on `:3000`, HTTPS fails | Caddy misconfigured | Check `/etc/caddy/Caddyfile` → `reverse_proxy 127.0.0.1:3000` |
-| curl from Cloud Shell hangs | Cloud Shell ≠ production VM | Run checks **on the VM** via SSH |
+| `ssh: connect ... port 22: Connection timed out` | VM firewall blocks public SSH | Use `./scripts/deploy-gcp.sh` with `GCP_INSTANCE` + `GCP_ZONE` (IAP tunnel), not `GCP_HOST` |
 
 Health endpoints:
 

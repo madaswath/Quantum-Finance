@@ -5,6 +5,10 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=lib/require-production-vm.sh
+source "$REPO_ROOT/scripts/lib/require-production-vm.sh"
+require_production_vm
+
 cd "$REPO_ROOT"
 
 if [[ ! -f .env ]]; then
