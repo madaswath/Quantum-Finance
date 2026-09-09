@@ -127,7 +127,7 @@ sudo systemctl restart caddy
 | Frontend OK on `:3000`, HTTPS fails | Caddy misconfigured | Check `/etc/caddy/Caddyfile` → `reverse_proxy 127.0.0.1:3000` |
 | `ssh: connect ... port 22: Connection timed out` | VM stopped, or firewall blocks public SSH | `gcloud compute instances start pocket --zone=asia-south1-c`; use `./scripts/deploy-gcp.sh` (IAP), not `GCP_HOST` |
 | VM `STATUS: TERMINATED` | Instance is stopped — nothing serves traffic | `gcloud compute instances start pocket --zone=asia-south1-c` then redeploy |
-| `unknown flag: --remove-orphans` | Docker Compose plugin missing on VM | Pull latest and rerun deploy; or on VM: `sudo apt-get install -y docker-compose-plugin` |
+| `Bind for 0.0.0.0:5432 failed` | Host Postgres already uses port 5432 | Pull latest `docker-compose.yml` (db no longer binds host 5432) and rerun deploy |
 
 Health endpoints:
 

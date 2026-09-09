@@ -7,13 +7,13 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-pocketfi_v3}
-    ports:
-      - "5432:5432"
     volumes:
       - postgres_v3_data:/var/lib/postgresql/data
       - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
     networks:
       - pocketfi_v3_network
+    # Postgres is reachable only inside the Docker network (backend uses db:5432).
+    # Do not bind host :5432 — conflicts with host Postgres on GCP VMs.
 
   backend:
     build:
