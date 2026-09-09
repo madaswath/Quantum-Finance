@@ -119,7 +119,8 @@ sudo systemctl restart caddy
 | Old app in browser | DNS points to wrong IP, or stale Docker image | `dig pocketfi.in`; run fresh redeploy; hard-refresh browser |
 | `/api/v1/health` 404 on old build | Backend not updated | Pull latest + rebuild backend |
 | Frontend OK on `:3000`, HTTPS fails | Caddy misconfigured | Check `/etc/caddy/Caddyfile` → `reverse_proxy 127.0.0.1:3000` |
-| `ssh: connect ... port 22: Connection timed out` | VM firewall blocks public SSH | Use `./scripts/deploy-gcp.sh` with `GCP_INSTANCE` + `GCP_ZONE` (IAP tunnel), not `GCP_HOST` |
+| `ssh: connect ... port 22: Connection timed out` | VM stopped, or firewall blocks public SSH | `gcloud compute instances start pocket --zone=asia-south1-c`; use `./scripts/deploy-gcp.sh` (IAP), not `GCP_HOST` |
+| VM `STATUS: TERMINATED` | Instance is stopped — nothing serves traffic | `gcloud compute instances start pocket --zone=asia-south1-c` then redeploy |
 
 Health endpoints:
 

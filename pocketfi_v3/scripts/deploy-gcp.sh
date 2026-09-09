@@ -2,14 +2,13 @@
 # Deploy PocketFi v3 to a GCP Compute Engine VM.
 #
 # From Cloud Shell (recommended — uses gcloud + IAP, not public SSH):
+#   unset GCP_HOST
 #   export GCP_INSTANCE=pocket
 #   export GCP_ZONE=asia-south1-c
 #   ./scripts/deploy-gcp.sh
 #
 # Direct SSH (only if VM firewall allows tcp:22 from your IP):
-#   export GCP_HOST=8.234.71.117
-#   export GCP_USER=madaswath
-#   USE_IAP=0 ./scripts/deploy-gcp.sh
+#   DEPLOY_VIA=ssh GCP_HOST=8.234.71.117 GCP_USER=madaswath ./scripts/deploy-gcp.sh
 
 set -euo pipefail
 
@@ -22,6 +21,7 @@ REPO_DIR="${REPO_DIR:-~/Quantum-Finance}"
 SSH_KEY="${SSH_KEY:-}"
 GCP_PROJECT="${GCP_PROJECT:-$(gcloud config get-value project 2>/dev/null || true)}"
 USE_IAP="${USE_IAP:-1}"
+DEPLOY_VIA="${DEPLOY_VIA:-gcloud}"
 
 REMOTE_SCRIPT=$(cat <<EOF
 set -euo pipefail
@@ -55,7 +55,32 @@ run_remote() {
   fi
 }
 
-if command -v gcloud >/dev/null 2>&1 && [[ -n "$GCP_INSTANCE" && -z "$GCP_HOST" ]]; then
+ensure_vm_running() {
+  local describe=(gcloud compute instances describe "$GCP_INSTANCE" --zone="$GCP_ZONE" --format=value(status))
+  if [[ -n "$GCP_PROJECT" && "$GCP_PROJECT" != "(unset)" ]]; then
+    describe+=(--project="$GCP_PROJECT")
+  fi
+  local status
+  status="$("${describe[@]}" 2>/dev/null || echo UNKNOWN)"
+  if [[ "$status" == "TERMINATED" || "$status" == "STOPPED" ]]; then
+    echo "==> VM ${GCP_INSTANCE} is ${status}. Starting..."
+    local start=(gcloud compute instances start "$GCP_INSTANCE" --zone="$GCP_ZONE")
+    if [[ -n "$GCP_PROJECT" && "$GCP_PROJECT" != "(unset)" ]]; then
+      start+=(--project="$GCP_PROJECT")
+    fi
+    "${start[@]}"
+    echo "==> Waiting 45s for boot..."
+    sleep 45
+  elif [[ "$status" != "RUNNING" ]]; then
+    echo "WARN: VM status is ${status} (expected RUNNING)." >&2
+  fi
+}
+
+if [[ "$DEPLOY_VIA" == "gcloud" ]] && command -v gcloud >/dev/null 2>&1; then
+  if [[ -n "$GCP_HOST" ]]; then
+    echo "NOTE: Ignoring GCP_HOST=${GCP_HOST}; using gcloud IAP to ${GCP_INSTANCE}. Unset GCP_HOST or set DEPLOY_VIA=ssh for direct SSH." >&2
+  fi
+  ensure_vm_running
   echo "==> Deploying branch ${BRANCH} via gcloud compute ssh ${GCP_INSTANCE} (${GCP_ZONE})"
   GCLOUD=(gcloud compute ssh "$GCP_INSTANCE" --zone="$GCP_ZONE")
   if [[ -n "$GCP_PROJECT" && "$GCP_PROJECT" != "(unset)" ]]; then
@@ -74,7 +99,7 @@ elif [[ -n "$GCP_HOST" ]]; then
   fi
   run_remote ssh "${SSH_OPTS[@]}" "${GCP_USER}@${GCP_HOST}"
 else
-  echo "Set GCP_INSTANCE + GCP_ZONE (Cloud Shell) or GCP_HOST (direct SSH)." >&2
+  echo "Set GCP_INSTANCE + GCP_ZONE (gcloud) or DEPLOY_VIA=ssh with GCP_HOST." >&2
   exit 1
 fi
 
