@@ -8,6 +8,8 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=lib/require-production-vm.sh
 source "$REPO_ROOT/scripts/lib/require-production-vm.sh"
 require_production_vm
+# shellcheck source=lib/docker-compose.sh
+source "$REPO_ROOT/scripts/lib/docker-compose.sh"
 
 cd "$REPO_ROOT"
 
@@ -21,14 +23,16 @@ echo "==> Pull latest (${BRANCH})"
 git fetch origin
 git pull origin "$BRANCH"
 
+ensure_docker_compose
+
 echo "==> Stop containers"
-docker compose down --remove-orphans
+docker_compose down --remove-orphans 2>/dev/null || docker_compose down
 
 echo "==> Remove stale images (postgres volume is preserved)"
 docker image prune -af
 
 echo "==> Rebuild without cache"
-docker compose build --no-cache
+docker_compose build --no-cache
 
 echo "==> Configure host Caddy (HTTPS termination)"
 if command -v caddy >/dev/null 2>&1; then
@@ -44,7 +48,7 @@ else
 fi
 
 echo "==> Start stack"
-docker compose up -d
+docker_compose up -d
 
 echo "==> Waiting for services..."
 sleep 8
@@ -76,5 +80,5 @@ if command -v caddy >/dev/null 2>&1; then
     || true
 fi
 
-docker compose ps
+docker_compose ps
 echo "==> Done."

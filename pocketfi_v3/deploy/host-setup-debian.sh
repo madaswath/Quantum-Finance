@@ -25,6 +25,12 @@ if ! command -v docker >/dev/null 2>&1; then
   echo "Log out and back in so docker group applies."
 fi
 
+echo "==> Ensuring Docker Compose"
+if ! docker compose version >/dev/null 2>&1 && ! command -v docker-compose >/dev/null 2>&1; then
+  sudo apt-get update
+  sudo apt-get install -y docker-compose-plugin || sudo apt-get install -y docker-compose
+fi
+
 echo "==> Installing Caddy for HTTPS (Let's Encrypt)"
 if ! command -v caddy >/dev/null 2>&1; then
   sudo apt-get install -y debian-keyring debian-archive-keyring apt-transport-https curl
@@ -37,7 +43,11 @@ fi
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 sudo cp "$REPO_ROOT/deploy/Caddyfile" /etc/caddy/Caddyfile
 sudo systemctl enable caddy
-sudo systemctl reload caddy || sudo systemctl restart caddy
+if sudo systemctl is-active --quiet caddy; then
+  sudo systemctl reload caddy || sudo systemctl restart caddy
+else
+  sudo systemctl start caddy
+fi
 
 echo "==> Done."
 echo "Ensure GCP firewall allows tcp:80,443 for tags http-server, https-server"
