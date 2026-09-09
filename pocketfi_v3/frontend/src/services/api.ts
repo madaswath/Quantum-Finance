@@ -77,6 +77,7 @@ export const clearPendingOtp = () => {
   sessionStorage.removeItem(PENDING_OTP_KEY)
 }
 
+/** First argument must be PocketFi `user_id`, not the JWT. Pass JWT as `explicitToken`. */
 export const setAuthSession = (
   userIdOrToken: string,
   email?: string,
@@ -149,7 +150,8 @@ apiClient.interceptors.response.use(
         url.includes('/auth/forgot-password') ||
         url.includes('/auth/reset-password') ||
         url.includes('/auth/verify-otp')
-      if (!isPublicAuthRoute) {
+      const isBillingRoute = url.includes('/billing/') || url.includes('/payments/')
+      if (!isPublicAuthRoute && !isBillingRoute) {
         clearAuthSession()
       }
     }

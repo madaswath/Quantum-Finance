@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { hasClerkOAuthCallbackParams } from './services/clerkSso'
+import { hasClerkOAuthCallbackParams, appUrl } from './services/clerkSso'
 import { SsoCallbackPage, isClerkOAuthReturn } from './pages/SsoCallbackPage'
 import { PocketFiLogo } from './components/PocketFiLogo'
 import { PublicSite } from './website/PublicSite'
@@ -12,7 +12,7 @@ import {
 } from './routing/navigation'
 import { resolveRouteArea } from './routing/routeArea'
 import { UserProfile } from './types'
-import { savePendingOtp } from './services/api'
+import { savePendingOtp, setAuthSession, PROFILE_CACHE_KEY } from './services/api'
 
 export const App: React.FC = () => {
   const [pathname, setPathname] = useState(() => applyInitialPathRedirect())
@@ -24,14 +24,18 @@ export const App: React.FC = () => {
     const search = window.location.search
     const hash = window.location.hash
     if (hasClerkOAuthCallbackParams() && pathname !== APP_PATHS.ssoCallback) {
-      window.location.replace(`${APP_PATHS.ssoCallback}${search}${hash}`)
+      window.location.replace(`${appUrl(APP_PATHS.ssoCallback)}${search}${hash}`)
     }
   }, [pathname])
 
   const area = resolveRouteArea(pathname)
   const onSsoPath = isClerkOAuthReturn()
 
-  const handleLoginSuccess = (_prof?: UserProfile) => {
+  const handleLoginSuccess = (prof?: UserProfile) => {
+    if (prof?.user_id) {
+      setAuthSession(prof.user_id, prof.email, localStorage.getItem('pocketfi_token') || undefined)
+      sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(prof))
+    }
     navigate(APP_PATHS.overview, { replace: true })
   }
 

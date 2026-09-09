@@ -1,5 +1,8 @@
 import { ssoLogin, setAuthSession, clearAuthSession } from './api'
 import { APP_PATHS } from '../routing/paths'
+import { appUrl, getAppOrigin } from '../routing/appOrigin'
+
+export { getAppOrigin, appUrl } from '../routing/appOrigin'
 
 type ClerkSessionLike = { id?: string; getToken: () => Promise<string | null> } | null | undefined
 
@@ -27,24 +30,20 @@ type SignUpLike = {
   create?: (params: { transfer: boolean }) => Promise<unknown>
 } | null | undefined
 
-/**
- * App origin for Clerk OAuth redirects.
- * Prefer the live browser origin so GCP (pocketfi.in) never inherits localhost from build args.
- */
-export const getAppOrigin = (): string => {
-  if (typeof window !== 'undefined' && window.location?.origin) {
-    return window.location.origin.replace(/\/$/, '')
-  }
-  return import.meta.env.VITE_APP_URL?.replace(/\/$/, '') || 'http://localhost:3000'
-}
+export const getClerkProviderUrls = () => ({
+  signInUrl: appUrl(APP_PATHS.login),
+  signUpUrl: appUrl(APP_PATHS.signup),
+  afterSignInUrl: appUrl(APP_PATHS.overview),
+  afterSignUpUrl: appUrl(APP_PATHS.overview),
+})
 
-export const getSsoCallbackUrl = (): string => `${getAppOrigin()}${APP_PATHS.ssoCallback}`
+export const getSsoCallbackUrl = (): string => appUrl(APP_PATHS.ssoCallback)
 
-export const getAppLoginUrl = (): string => `${getAppOrigin()}${APP_PATHS.login}`
+export const getAppLoginUrl = (): string => appUrl(APP_PATHS.login)
 
-export const getAppSignupUrl = (): string => `${getAppOrigin()}${APP_PATHS.signup}`
+export const getAppSignupUrl = (): string => appUrl(APP_PATHS.signup)
 
-export const getAppHomeUrl = (): string => `${getAppOrigin()}${APP_PATHS.overview}`
+export const getAppHomeUrl = (): string => appUrl(APP_PATHS.overview)
 
 /** True when the browser URL carries Clerk OAuth redirect callback params. */
 export const hasClerkOAuthCallbackParams = (): boolean => {
@@ -152,6 +151,6 @@ export const syncPocketFiFromClerk = async (clerk: ClerkLike) => {
     )
   }
 
-  setAuthSession(res.access_token || res.profile.user_id, res.profile.email || email, res.access_token)
+  setAuthSession(res.profile.user_id, res.profile.email || email, res.access_token)
   return res.profile
 }

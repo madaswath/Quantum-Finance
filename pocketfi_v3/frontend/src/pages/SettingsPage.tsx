@@ -26,6 +26,9 @@ import {
   changeBillingPlan, cancelBillingSubscription, reactivateBillingSubscription, createBillingCheckout,
 } from '../services/api'
 import { launchRazorpayCheckout } from '../utils/razorpayCheckout'
+import { appUrl } from '../routing/appOrigin'
+import { formatApiError } from '../utils/formatApiError'
+import { RazorpayTestCheckoutPanel } from '../components/billing/RazorpayTestCheckoutPanel'
 import { UsageMeter } from '../components/billing/UsageMeter'
 import { QuotaGate } from '../components/billing/PremiumGate'
 import { openUpgradeModal } from '../components/billing/BillingShell'
@@ -455,7 +458,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       const checkout = await createBillingCheckout(planId, founderCode)
       if (checkout?.razorpay) {
         await launchRazorpayCheckout(checkout.razorpay, checkout.txnid)
-        window.location.href = `${APP_PATHS.billingSuccess}?txnid=${encodeURIComponent(checkout.txnid)}`
+        window.location.href = `${appUrl(APP_PATHS.billingSuccess)}?txnid=${encodeURIComponent(checkout.txnid)}`
         return
       }
       setBillingError('Checkout could not be started.')
@@ -466,7 +469,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         setBillingMsg(result?.message || 'Plan activated (manual beta).')
         return
       }
-      setBillingError(err.response?.data?.detail || 'Checkout failed.')
+      setBillingError(formatApiError(err, 'Checkout failed.'))
     }
   }
 
@@ -1722,7 +1725,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   {billingMsg && <p className="text-[11px] text-emerald-600 dark:text-success">{billingMsg}</p>}
                   {billingError && <p className="text-[11px] text-rose-600 dark:text-danger">{billingError}</p>}
                   {billingStatus?.payments_enabled && (
-                    <p className="text-[10px] pf-text-muted">Secure checkout powered by Razorpay. Prices are verified on the server.</p>
+                    <>
+                      <p className="text-[10px] pf-text-muted">Secure checkout powered by Razorpay. Prices are verified on the server.</p>
+                      <RazorpayTestCheckoutPanel />
+                    </>
                   )}
                 </div>
               </div>

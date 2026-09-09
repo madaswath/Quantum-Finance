@@ -50,13 +50,16 @@ const PageLoaderFallback = () => (
 
 const LOGIN_UPGRADE_KEY = 'pocketfi_login_upgrade_prompted'
 
+const hasStoredSession = (): boolean =>
+  !!localStorage.getItem('pocketfi_user_id') || !!localStorage.getItem('pocketfi_token')
+
 const readCachedProfile = (): UserProfile | null => {
   try {
     const raw = sessionStorage.getItem(PROFILE_CACHE_KEY)
     if (!raw) return null
     const prof = JSON.parse(raw) as UserProfile
     const storedUserId = localStorage.getItem('pocketfi_user_id')
-    if (!storedUserId || prof.user_id !== storedUserId) return null
+    if (storedUserId && prof.user_id !== storedUserId) return null
     return prof
   } catch {
     return null
@@ -72,10 +75,10 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
   const clerk = useClerk()
   const cachedProfile = readCachedProfile()
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
-    () => !!cachedProfile && !!localStorage.getItem('pocketfi_user_id'),
+    () => !!cachedProfile && hasStoredSession(),
   )
   const [userProfile, setUserProfile] = useState<UserProfile | null>(cachedProfile)
-  const [loading, setLoading] = useState<boolean>(() => !cachedProfile)
+  const [loading, setLoading] = useState<boolean>(() => hasStoredSession() && !cachedProfile)
   const [showOnboarding, setShowOnboarding] = useState<boolean>(false)
   const [theme, setTheme] = useState<ThemePreset>(() => {
     const saved = localStorage.getItem('pocketfi_theme')
@@ -108,8 +111,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
   }
 
   const loadProfileData = async () => {
-    const storedUserId = localStorage.getItem('pocketfi_user_id')
-    if (!storedUserId) {
+    if (!hasStoredSession()) {
       setIsAuthenticated(false)
       setLoading(false)
       return

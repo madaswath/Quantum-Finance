@@ -72,6 +72,9 @@ class Settings(BaseSettings):
     def model_post_init(self, __context) -> None:
         if self.JWT_SECRET_KEY and (not self.SECRET_KEY or self.SECRET_KEY.startswith("pocketfi_")):
             self.SECRET_KEY = self.JWT_SECRET_KEY
+        self.RAZORPAY_KEY_ID = (self.RAZORPAY_KEY_ID or "").strip()
+        self.RAZORPAY_KEY_SECRET = (self.RAZORPAY_KEY_SECRET or "").strip()
+        self.RAZORPAY_WEBHOOK_SECRET = (self.RAZORPAY_WEBHOOK_SECRET or "").strip()
 
     def validate_production_security(self) -> None:
         """Validate security invariants before serving traffic in production."""

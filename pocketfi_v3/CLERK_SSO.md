@@ -35,6 +35,8 @@ Open [Clerk Dashboard](https://dashboard.clerk.com) → your application → **C
 | **After sign-in URL** | `https://pocketfi.in/app/overview` |
 | **After sign-up URL** | `https://pocketfi.in/app/overview` |
 
+**Common bug:** If **Home URL** or **After sign-in URL** is still `http://localhost:3000/...`, Google SSO on `https://pocketfi.in` will redirect users to localhost after OAuth. Update these to the production URLs above (Clerk Dashboard → Configure → Paths).
+
 ### Allowed redirect URLs (required)
 
 Add **every origin** you use:

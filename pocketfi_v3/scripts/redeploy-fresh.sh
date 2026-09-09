@@ -10,6 +10,8 @@ source "$REPO_ROOT/scripts/lib/require-production-vm.sh"
 require_production_vm
 # shellcheck source=lib/docker-compose.sh
 source "$REPO_ROOT/scripts/lib/docker-compose.sh"
+# shellcheck source=lib/free-port.sh
+source "$REPO_ROOT/scripts/lib/free-port.sh"
 
 cd "$REPO_ROOT"
 
@@ -27,6 +29,7 @@ ensure_docker_compose
 
 echo "==> Stop containers"
 docker_compose down --remove-orphans 2>/dev/null || docker_compose down
+free_listening_port 3000
 
 echo "==> Remove stale images (postgres volume is preserved)"
 docker image prune -af
@@ -48,6 +51,7 @@ else
 fi
 
 echo "==> Start stack"
+free_listening_port 3000
 docker_compose up -d
 
 echo "==> Waiting for services..."

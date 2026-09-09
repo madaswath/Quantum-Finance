@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useClerk, useSignIn, useSignUp } from '@clerk/clerk-react'
-import { clearAuthSession } from '../services/api'
+import { clearAuthSession, PROFILE_CACHE_KEY } from '../services/api'
 import { APP_PATHS } from '../routing/paths'
+import { appUrl } from '../routing/appOrigin'
 import {
   activateClerkOAuthSession,
-  getAppHomeUrl,
+  getSsoCallbackUrl,
   hasClerkOAuthCallbackParams,
   syncPocketFiFromClerk,
 } from '../services/clerkSso'
@@ -44,16 +45,18 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
     const timeout = window.setTimeout(() => setTimedOut(true), SSO_TIMEOUT_MS)
 
     const completeOAuth = async () => {
-      const homeUrl = getAppHomeUrl()
+      const callbackUrl = getSsoCallbackUrl()
 
       try {
         if (hasClerkOAuthCallbackParams()) {
           setStatusMessage('Verifying your secure session…')
+          // Stay on this origin's callback until PocketFi sync completes — do not use
+          // Clerk Dashboard "Home URL" (often localhost) via relative redirect paths.
           await clerk.handleRedirectCallback({
-            signInForceRedirectUrl: homeUrl,
-            signUpForceRedirectUrl: homeUrl,
-            signInFallbackRedirectUrl: homeUrl,
-            signUpFallbackRedirectUrl: homeUrl,
+            signInForceRedirectUrl: callbackUrl,
+            signUpForceRedirectUrl: callbackUrl,
+            signInFallbackRedirectUrl: callbackUrl,
+            signUpFallbackRedirectUrl: callbackUrl,
           })
         } else if (!clerk.session?.id) {
           throw new Error('SSO session expired. Return to the login page and try again.')
@@ -67,7 +70,7 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
 
         if (res && res.status === 'suspended_otp_required') {
           clearAuthSession()
-          window.history.replaceState({}, '', APP_PATHS.login)
+          window.location.replace(appUrl(APP_PATHS.login))
           if (onSuspendedOtpRequired) {
             onSuspendedOtpRequired({ email: res.email, message: res.message })
           } else {
@@ -76,8 +79,8 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
           return
         }
 
-        window.history.replaceState({}, '', APP_PATHS.overview)
-        onLoginSuccess(res)
+        sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(res))
+        window.location.replace(appUrl(APP_PATHS.overview))
       } catch (err: any) {
         startedRef.current = false
         clearAuthSession()
@@ -85,7 +88,7 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
           err?.response?.data?.detail ||
           err?.message ||
           'Google sign-in failed. Please sign up with email/password first, then retry Google.'
-        window.history.replaceState({}, '', APP_PATHS.login)
+        window.location.replace(appUrl(APP_PATHS.login))
         onError(message)
       } finally {
         window.clearTimeout(timeout)

@@ -1,4 +1,5 @@
-import { verifyBillingPayment, verifyRazorpayPayment } from '../services/api'
+import { verifyBillingPayment, verifyRazorpayPayment, createPaymentOrder } from '../services/api'
+import { formatApiError } from './formatApiError'
 
 export type RazorpayCheckoutOptions = {
   key_id: string
@@ -55,6 +56,22 @@ function resolveKeyId(options: RazorpayCheckoutOptions): string {
   return options.key_id || import.meta.env.VITE_RAZORPAY_KEY_ID || ''
 }
 
+/** End-to-end Standard Checkout: create order → modal → verify signature. */
+export const runStandardRazorpayCheckout = async (
+  amountPaise: number,
+  options?: { receipt?: string; description?: string; prefill?: RazorpayCheckoutOptions['prefill'] },
+): Promise<{ order_id: string; payment_id: string }> => {
+  const order = await createPaymentOrder(amountPaise, options?.receipt)
+  return launchStandardRazorpayCheckout({
+    key_id: order.key_id,
+    order_id: order.order_id,
+    amount_paise: order.amount,
+    currency: order.currency,
+    description: options?.description || 'PocketFi test payment',
+    prefill: options?.prefill,
+  })
+}
+
 export const launchRazorpayCheckout = async (
   options: RazorpayCheckoutOptions,
   txnid: string,
@@ -71,6 +88,8 @@ export const launchRazorpayCheckout = async (
   }
 
   return new Promise((resolve, reject) => {
+    let paymentStarted = false
+
     const rzp = new window.Razorpay!({
       key,
       amount: options.amount_paise,
@@ -80,24 +99,26 @@ export const launchRazorpayCheckout = async (
       order_id: options.order_id,
       prefill: options.prefill,
       theme: options.theme || { color: '#22d3ee' },
-      handler: async (response: {
+      handler: (response: {
         razorpay_payment_id: string
         razorpay_order_id: string
         razorpay_signature: string
       }) => {
-        try {
-          await verifyBillingPayment({
-            razorpay_order_id: response.razorpay_order_id,
-            razorpay_payment_id: response.razorpay_payment_id,
-            razorpay_signature: response.razorpay_signature,
-          })
-          resolve({ txnid })
-        } catch (err) {
-          reject(err)
-        }
+        paymentStarted = true
+        void verifyBillingPayment({
+          razorpay_order_id: response.razorpay_order_id,
+          razorpay_payment_id: response.razorpay_payment_id,
+          razorpay_signature: response.razorpay_signature,
+        })
+          .then(() => resolve({ txnid }))
+          .catch((err) => reject(new Error(formatApiError(err, 'Payment verification failed.'))))
       },
       modal: {
-        ondismiss: () => reject(new Error('Payment cancelled')),
+        ondismiss: () => {
+          if (!paymentStarted) {
+            reject(new Error('Payment cancelled'))
+          }
+        },
       },
     })
 
@@ -120,6 +141,8 @@ export const launchStandardRazorpayCheckout = async (
   if (!key) throw new Error('Razorpay key is not configured.')
 
   return new Promise((resolve, reject) => {
+    let paymentStarted = false
+
     const rzp = new window.Razorpay!({
       key,
       amount: options.amount_paise,
@@ -129,27 +152,31 @@ export const launchStandardRazorpayCheckout = async (
       order_id: options.order_id,
       prefill: options.prefill,
       theme: options.theme || { color: '#22d3ee' },
-      handler: async (response: {
+      handler: (response: {
         razorpay_payment_id: string
         razorpay_order_id: string
         razorpay_signature: string
       }) => {
-        try {
-          await verifyRazorpayPayment({
-            razorpay_order_id: response.razorpay_order_id,
-            razorpay_payment_id: response.razorpay_payment_id,
-            razorpay_signature: response.razorpay_signature,
-          })
-          resolve({
-            order_id: response.razorpay_order_id,
-            payment_id: response.razorpay_payment_id,
-          })
-        } catch (err) {
-          reject(err)
-        }
+        paymentStarted = true
+        void verifyRazorpayPayment({
+          razorpay_order_id: response.razorpay_order_id,
+          razorpay_payment_id: response.razorpay_payment_id,
+          razorpay_signature: response.razorpay_signature,
+        })
+          .then(() =>
+            resolve({
+              order_id: response.razorpay_order_id,
+              payment_id: response.razorpay_payment_id,
+            }),
+          )
+          .catch((err) => reject(new Error(formatApiError(err, 'Payment verification failed.'))))
       },
       modal: {
-        ondismiss: () => reject(new Error('Payment cancelled')),
+        ondismiss: () => {
+          if (!paymentStarted) {
+            reject(new Error('Payment cancelled'))
+          }
+        },
       },
     })
 

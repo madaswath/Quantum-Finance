@@ -151,3 +151,12 @@ def fetch_payment(payment_id: str) -> dict[str, Any]:
 
 def serialize_razorpay_payload(payload: dict[str, Any]) -> str:
     return json.dumps(payload, default=str, separators=(",", ":"))
+
+
+def payment_is_settled(remote_status: str | None) -> bool:
+    """True when Razorpay reports the payment can be fulfilled."""
+    if remote_status == "captured":
+        return True
+    if settings.RAZORPAY_MODE == "test" and remote_status in {"authorized", "captured"}:
+        return True
+    return False

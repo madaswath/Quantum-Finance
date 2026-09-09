@@ -22,6 +22,7 @@ from app.services.razorpay_service import (
     fetch_payment,
     serialize_razorpay_payload,
     verify_payment_signature,
+    payment_is_settled,
 )
 
 router = APIRouter(prefix="/payments", tags=["Razorpay Payments"])
@@ -37,6 +38,19 @@ class VerifyPaymentRequest(BaseModel):
     razorpay_order_id: str
     razorpay_payment_id: str
     razorpay_signature: str
+
+
+@router.get("/status")
+def payments_status(current_user: dict = Depends(get_current_user)):
+    """Check Razorpay config without exposing secrets."""
+    key_id = settings.RAZORPAY_KEY_ID or ""
+    return {
+        "payments_enabled": payments_enabled(),
+        "mode": settings.RAZORPAY_MODE,
+        "key_id_prefix": key_id[:12] if key_id else None,
+        "key_id_suffix": key_id[-4:] if len(key_id) > 4 else None,
+        "user_id": current_user["user_id"],
+    }
 
 
 @router.post("/create-order")
@@ -65,7 +79,7 @@ def payments_create_order(
     except RazorpayNotConfiguredError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except RazorpayAuthError as exc:
-        raise HTTPException(status_code=401, detail="Razorpay authentication failed.") from exc
+        raise HTTPException(status_code=503, detail="Razorpay authentication failed. Check API keys in .env.") from exc
     except RazorpayOrderError as exc:
         raise HTTPException(status_code=500, detail=f"Could not create Razorpay order: {exc}") from exc
     except ValueError as exc:
@@ -116,8 +130,11 @@ def payments_verify_payment(
         payment_method = None
         try:
             remote = fetch_payment(payload.razorpay_payment_id)
-            if remote.get("status") != "captured":
-                raise HTTPException(status_code=400, detail="Payment not captured.")
+            if not payment_is_settled(remote.get("status")):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Payment not settled yet (status: {remote.get('status') or 'unknown'}).",
+                )
             payment_method = remote.get("method")
         except HTTPException:
             raise

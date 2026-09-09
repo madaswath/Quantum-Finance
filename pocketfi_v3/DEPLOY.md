@@ -124,6 +124,7 @@ sudo systemctl restart caddy
 | `https://pocketfi.in` hangs | Caddy not running, or Docker bound `:443` conflicting with Caddy | `./scripts/redeploy-fresh.sh`; `sudo systemctl restart caddy` |
 | Old app in browser | DNS points to wrong IP, or stale Docker image | `dig pocketfi.in`; run fresh redeploy; hard-refresh browser |
 | `/api/v1/health` 404 on old build | Backend not updated | Pull latest + rebuild backend |
+| Frontend fails: `bind: address already in use` on `:3000` | Stale container or host process on port 3000 | On VM: `sudo fuser -k 3000/tcp; docker rm -f pocketfi_v3_frontend; docker compose up -d frontend`. Redeploy with latest `redeploy-fresh.sh` (auto-frees the port). |
 | Frontend OK on `:3000`, HTTPS fails | Caddy misconfigured | Check `/etc/caddy/Caddyfile` → `reverse_proxy 127.0.0.1:3000` |
 | `ssh: connect ... port 22: Connection timed out` | VM stopped, or firewall blocks public SSH | `gcloud compute instances start pocket --zone=asia-south1-c`; use `./scripts/deploy-gcp.sh` (IAP), not `GCP_HOST` |
 | VM `STATUS: TERMINATED` | Instance is stopped — nothing serves traffic | `gcloud compute instances start pocket --zone=asia-south1-c` then redeploy |

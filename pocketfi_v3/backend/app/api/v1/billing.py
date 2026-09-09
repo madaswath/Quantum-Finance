@@ -35,6 +35,7 @@ from app.services.razorpay_service import (
     serialize_razorpay_payload,
     verify_payment_signature,
     verify_webhook_signature,
+    payment_is_settled,
 )
 
 router = APIRouter(prefix="/billing", tags=["Billing & Subscriptions"])
@@ -256,7 +257,7 @@ def create_checkout(
     except RazorpayNotConfiguredError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except RazorpayAuthError as exc:
-        raise HTTPException(status_code=401, detail="Razorpay authentication failed.") from exc
+        raise HTTPException(status_code=503, detail="Razorpay authentication failed. Check test API keys in .env.") from exc
     except RazorpayOrderError as exc:
         raise HTTPException(status_code=500, detail=f"Could not create Razorpay order: {exc}") from exc
     except Exception as exc:
@@ -311,20 +312,28 @@ def verify_payment(
             payment_id=payload.razorpay_payment_id,
             signature=payload.razorpay_signature,
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RazorpayNotConfiguredError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=400, detail="Invalid Razorpay signature.") from exc
+        raise HTTPException(status_code=400, detail=f"Razorpay signature verification failed: {exc}") from exc
 
     payment_method = None
     if payments_enabled():
         try:
             remote = fetch_payment(payload.razorpay_payment_id)
-            if remote.get("status") != "captured":
-                raise HTTPException(status_code=400, detail="Payment not captured.")
+            if not payment_is_settled(remote.get("status")):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Payment not settled yet (status: {remote.get('status') or 'unknown'}).",
+                )
             payment_method = remote.get("method")
         except HTTPException:
             raise
-        except Exception:
-            pass
+        except Exception as exc:
+            if settings.RAZORPAY_MODE != "test":
+                raise HTTPException(status_code=502, detail=f"Could not confirm payment with Razorpay: {exc}") from exc
 
     callback_params = payload.model_dump()
     result = fulfill_payment(
