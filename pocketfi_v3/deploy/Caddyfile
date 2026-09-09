@@ -2,12 +2,40 @@
 # Terminates HTTPS for pocketfi.in and forwards to docker compose on :3000.
 
 pocketfi.in, www.pocketfi.in {
-    encode gzip
+    encode gzip zstd
+
+    # Enforce 10 MB maximum request body size for streaming/chunked requests
+    request_body {
+        max_size 10MB
+    }
+
+    # Security Headers
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        X-XSS-Protection "1; mode=block"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+
     reverse_proxy 127.0.0.1:3000
 }
 
-# Optional: direct API subdomain (only if VITE_API_URL=https://api.pocketfi.in/api/v1)
-# api.pocketfi.in {
-#     encode gzip
-#     reverse_proxy 127.0.0.1:8000
-# }
+# Optional: direct API subdomain (if configured)
+api.pocketfi.in {
+    encode gzip zstd
+
+    request_body {
+        max_size 10MB
+    }
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        X-XSS-Protection "1; mode=block"
+    }
+
+    reverse_proxy 127.0.0.1:8000
+}
+

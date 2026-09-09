@@ -34,36 +34,36 @@ export const INVESTMENT_ALLOCATION_PLAN = [
     id: 'equity',
     type: 'Equity & Direct Stocks',
     sharePct: 40,
-    color: 'text-cyan-300',
-    bg: 'bg-cyan-500/20',
-    border: 'border-cyan-500/30',
+    color: 'text-brand',
+    bg: 'bg-brand-muted',
+    border: 'border-brand/30',
     keywords: ['stock', 'equity', 'etf', 'direct'],
   },
   {
     id: 'mf',
     type: 'Mutual Funds & Index SIPs',
     sharePct: 30,
-    color: 'text-emerald-400',
-    bg: 'bg-emerald-500/20',
-    border: 'border-emerald-500/30',
+    color: 'text-income',
+    bg: 'bg-income-muted',
+    border: 'border-income-border',
     keywords: ['mutual', 'mf', 'sip', 'index', 'fund'],
   },
   {
     id: 'debt',
     type: 'Fixed Income / FD / RD / PPF',
     sharePct: 20,
-    color: 'text-purple-400',
-    bg: 'bg-purple-500/20',
-    border: 'border-purple-500/30',
+    color: 'text-ai',
+    bg: 'bg-ai-muted',
+    border: 'border-ai-border',
     keywords: ['fd', 'rd', 'ppf', 'nps', 'epf', 'fixed', 'deposit', 'debt'],
   },
   {
     id: 'gold',
     type: 'Gold & Sovereign Gold Bonds',
     sharePct: 10,
-    color: 'text-amber-300',
-    bg: 'bg-amber-500/20',
-    border: 'border-amber-500/30',
+    color: 'text-warning',
+    bg: 'bg-warning-muted',
+    border: 'border-warning-border',
     keywords: ['gold', 'sgb', 'sovereign'],
   },
 ] as const
@@ -81,9 +81,9 @@ const BUCKET_LABELS: Record<BudgetBucket, string> = {
 }
 
 const BUCKET_BADGE: Record<BudgetBucket, string> = {
-  need: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
-  want: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
-  invest: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
+  need: 'bg-success-muted text-success border-success-border font-semibold',
+  want: 'bg-ai-muted text-ai border-ai-border font-semibold',
+  invest: 'bg-brand-muted text-brand border-brand/30 font-semibold',
 }
 
 export function getCategoryBucket(categoryName: string): BudgetBucket {

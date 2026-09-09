@@ -34,7 +34,7 @@ export const refreshBilling = async (): Promise<BillingState> => {
       loading: false,
       plan: me.plan_tier || me.plan || 'free',
       status: me.subscription?.status || me.status || 'none',
-      premium: Boolean(me.premium ?? me.plan_tier === 'wealth'),
+      premium: Boolean(me.premium ?? ['wealth', 'pro'].includes(me.plan_tier || '')),
       premiumUntil: me.premium_until || me.subscription?.current_period_end || null,
       entitlements,
       paymentsEnabled: Boolean(me.payments_enabled),
@@ -52,6 +52,20 @@ export const resetBillingStore = (): void => {
 }
 
 export const isPremiumUser = (): boolean => getBillingState().premium
+
+export const isProUser = (): boolean => {
+  const billing = getBillingState()
+  return billing.plan === 'pro' || Boolean((billing.entitlements as any)?.is_pro)
+}
+
+export const getPlanLabel = (): string => {
+  const billing = getBillingState()
+  const label = (billing.entitlements as any)?.plan_label
+  if (label) return label
+  if (billing.plan === 'pro') return 'Pro'
+  if (billing.premium) return 'Premium'
+  return 'Free'
+}
 
 export const hasFeatureAccess = (feature: string): boolean => {
   const billing = getBillingState()

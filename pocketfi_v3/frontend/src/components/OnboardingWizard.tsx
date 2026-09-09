@@ -6,7 +6,7 @@ import {
   PieChart, ArrowUpDown, Sliders, ShieldCheck, LifeBuoy, X, Check, FileText, Landmark, CreditCard, Percent, Clock, AlertTriangle, RefreshCw
 } from 'lucide-react'
 import { UserProfile } from '../types'
-import { updateUserProfile, createAccount, createAsset, createLiability, previewCSVImport, commitCSVImport, fetchFinancialSnapshot } from '../services/api'
+import { updateUserProfile, createAccount, createAsset, createLiability, previewCSVImport, commitCSVImport, fetchFinancialSnapshot, patchOnboardingState } from '../services/api'
 import { formatINR } from '../utils/formatCurrency'
 import { ALL_ASSET_CATEGORIES, COMMON_LIABILITY_TYPES, ASSET_CATEGORIES, LIABILITY_TYPES, getAssetSubcategories, getAssetSubcategoryGroups } from '../utils/taxonomy'
 import { GroupedSelectOptions } from './TaxonomySelectOptions'
@@ -34,6 +34,35 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
   const [retirementAge, setRetirementAge] = useState<string>(
     profile.planned_retirement_age ? String(profile.planned_retirement_age) : '55'
   )
+  const [primaryGoal, setPrimaryGoal] = useState<'home' | 'fire' | 'safety' | 'wealth'>('fire')
+
+  const GOAL_OPTIONS = [
+    { id: 'home' as const, label: 'Home', icon: Landmark, hint: 'Save for a home' },
+    { id: 'fire' as const, label: 'FIRE', icon: Target, hint: 'Retire early' },
+    { id: 'safety' as const, label: 'Safety', icon: ShieldCheck, hint: 'Emergency fund' },
+    { id: 'wealth' as const, label: 'Wealth', icon: PieChart, hint: 'Grow net worth' },
+  ]
+
+  const syncOnboardingStep = async (nextStep: number, stepsPatch?: Record<string, boolean>) => {
+    const stepKeys = ['profile', 'accounts', 'snapshot', 'tour'] as const
+    const steps_completed: Record<string, boolean> = {}
+    stepKeys.forEach((key, idx) => {
+      if (stepsPatch && key in stepsPatch) {
+        steps_completed[key] = Boolean(stepsPatch[key])
+      } else {
+        steps_completed[key] = idx < nextStep - 1
+      }
+    })
+    try {
+      await patchOnboardingState({
+        current_step: nextStep,
+        steps_completed,
+        primary_goal: primaryGoal,
+      })
+    } catch {
+      /* non-blocking */
+    }
+  }
 
   // Calculate age from DOB
   const calculateAge = (dobString: string): number => {
@@ -410,6 +439,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
       }
 
       setSaving(false)
+      await syncOnboardingStep(3, { profile: true, accounts: true })
       setStep(3)
     } catch (err: any) {
       console.error('Onboarding step 2 save failed:', err)
@@ -424,6 +454,11 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
     try {
       const updated = await updateUserProfile({
         onboarding_completed: true
+      })
+      await patchOnboardingState({
+        current_step: 4,
+        steps_completed: { profile: true, accounts: true, snapshot: true, tour: true },
+        primary_goal: primaryGoal,
       })
       setSaving(false)
       onComplete(updated)
@@ -446,7 +481,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
   }, [step])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl font-sans overflow-y-auto">
+    <div className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl font-sans overflow-y-auto">
       <GlassCard elevated className="w-full max-w-3xl p-8 border border-brand/30 shadow-2xl relative my-8">
         
         {/* STEP PROGRESS HEADER */}
@@ -488,8 +523,18 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
             <button
               type="button"
               onClick={onDismiss}
-              className="absolute top-6 right-6 p-2 rounded-lg hover:bg-surface-muted pf-text-muted hover:pf-text"
-              title="Continue without finishing setup"
+              className="text-xs font-bold text-brand hover:underline pf-touch-target px-2"
+            >
+              Skip for now
+            </button>
+          )}
+          {onDismiss && (
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="p-2 rounded-lg hover:bg-surface-muted pf-text-muted hover:pf-text pf-touch-target"
+              title="Close"
+              aria-label="Close onboarding"
             >
               <X className="w-4 h-4" />
             </button>
@@ -505,6 +550,29 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
         {/* STEP 1: PERSONAL & FINANCIAL DEMOGRAPHICS FORM */}
         {step === 1 && (
           <form onSubmit={handleNextFromStep1} className="space-y-4 text-xs font-sans">
+            <div>
+              <p className="pf-section-label mb-2">What are you building toward?</p>
+              <div className="grid grid-cols-2 gap-3">
+                {GOAL_OPTIONS.map((goal) => {
+                  const Icon = goal.icon
+                  const selected = primaryGoal === goal.id
+                  return (
+                    <button
+                      key={goal.id}
+                      type="button"
+                      onClick={() => setPrimaryGoal(goal.id)}
+                      className={`p-4 rounded-xl border text-left transition-all touch-manipulation min-h-[88px] ${
+                        selected ? 'border-brand bg-brand-bg ring-2 ring-brand/30' : 'border-border-subtle bg-surface-muted'
+                      }`}
+                    >
+                      <Icon className={`w-5 h-5 mb-2 ${selected ? 'text-brand' : 'pf-text-muted'}`} />
+                      <p className="font-bold pf-text">{goal.label}</p>
+                      <p className="text-[10px] pf-text-muted mt-0.5">{goal.hint}</p>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block pf-text-muted mb-1 font-mono">Full Name *</label>
@@ -585,13 +653,14 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
               </div>
             </div>
 
-            <div className="pt-4 flex justify-end">
+            <div className="pt-4 flex justify-between gap-2">
+              <span />
               <button
                 type="submit"
                 disabled={saving}
-                className="px-6 py-3 rounded-xl bg-brand text-brand-foreground font-bold text-xs hover:brightness-110 transition-all shadow-lg flex items-center gap-2 cursor-pointer"
+                className="px-6 py-3 rounded-xl bg-brand text-brand-foreground font-bold text-xs hover:brightness-110 transition-all shadow-lg flex items-center gap-2 cursor-pointer min-h-[44px]"
               >
-                <span>{saving ? 'Saving Info...' : 'Continue to Accounts & CSV Setup'}</span>
+                <span>{saving ? 'Saving Info...' : 'Continue'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

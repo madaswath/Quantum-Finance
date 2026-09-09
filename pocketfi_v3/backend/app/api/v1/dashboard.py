@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.services.dashboard_service import build_dashboard_summary
+from app.services.dashboard_service import build_dashboard_summary, build_dashboard_analytics
 from app.services.financial_health_service import build_financial_snapshot, calculate_financial_health_score
 from app.services.insight_service import build_proactive_insights
 from app.services.monthly_review_service import build_monthly_review
@@ -29,6 +29,15 @@ def get_dashboard_summary(
     if has_feature(db, user_id, "net_worth_history"):
         summary["net_worth_history"] = list_net_worth_history(db, user_id, limit=180)
     return summary
+
+
+@router.get("/analytics")
+def get_dashboard_analytics(
+    range_key: str = Query("ytd", alias="range"),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return build_dashboard_analytics(db, current_user["user_id"], range_key)
 
 
 @router.get("/health-score")

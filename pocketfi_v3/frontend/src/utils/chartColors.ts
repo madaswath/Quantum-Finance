@@ -18,8 +18,14 @@
  */
 
 export const CHART_COLORS = {
+  primary:    'var(--pf-chart-primary)',
+  secondary:  'var(--pf-chart-secondary)',
+  tertiary:   'var(--pf-chart-tertiary)',
   income:     'var(--pf-chart-income)',
   expense:    'var(--pf-chart-expense)',
+  warning:    'var(--pf-chart-warning)',
+  ai:         'var(--pf-chart-ai)',
+  neutral:    'var(--pf-chart-neutral)',
   investment: 'var(--pf-chart-investment)',
   transfer:   'var(--pf-chart-transfer)',
 } as const
@@ -40,13 +46,39 @@ export function getTransactionChartColor(type: string): string {
   }
 }
 
+export function getCategoryChartColor(index: number): string {
+  return CATEGORY_CHART_PALETTE[index % CATEGORY_CHART_PALETTE.length]
+}
+
+/** Theme-aware palette for donut / stacked category charts (never use for UI text). */
+export const CATEGORY_CHART_PALETTE = [
+  CHART_COLORS.primary,
+  CHART_COLORS.secondary,
+  CHART_COLORS.tertiary,
+  CHART_COLORS.income,
+  CHART_COLORS.ai,
+  CHART_COLORS.warning,
+  CHART_COLORS.investment,
+  CHART_COLORS.neutral,
+  CHART_COLORS.expense,
+  CHART_COLORS.transfer,
+] as const
+
+export function resolveCategoryChartColor(name: string, index: number, overrides?: Record<string, string>): string {
+  return overrides?.[name] ?? getCategoryChartColor(index)
+}
+
 /**
  * Ordered list for legend/tooltip rendering.
  * Use this instead of hardcoded hex arrays.
  */
 export const CHART_COLOR_ORDER: ChartColorKey[] = [
+  'primary',
+  'secondary',
   'income',
   'expense',
+  'ai',
   'investment',
   'transfer',
+  'neutral',
 ]

@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react'
-import { GlassCard } from '../components/GlassCard'
 import { Bot, Send, Sparkles, User, ShieldCheck } from 'lucide-react'
 import { chatArthurAI, fetchCurrentProfile } from '../services/api'
-import { FormattedMarkdown } from '../components/FormattedMarkdown'
 import { ThemePreset } from '../types'
+import { ArthurQuotaMeter } from '../components/arthur/ArthurQuotaMeter'
+import { ArthurStructuredMessage } from '../components/arthur/ArthurStructuredMessage'
+import { usePremiumAccess } from '../core/billing/usePremiumAccess'
+import { openUpgradeModal } from '../components/billing/BillingShell'
 
 interface Message {
   sender: 'user' | 'arthur'
@@ -13,13 +15,17 @@ interface Message {
 const ARTHUR_DISCLAIMER =
   'Disclaimer: Arthur AI uses Groq and answers using your PocketFi profile only. This is not legal, tax, or investment advice.'
 
-export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = ({ theme = 'dark' }) => {
+export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = () => {
+  const { isPremium, billing } = usePremiumAccess()
+  const arthurMeter = (billing.entitlements?.meters as Record<string, { used?: number; limit?: number | null }> | undefined)?.arthur_ai
+  const arthurLocked = !isPremium && arthurMeter?.limit != null && (arthurMeter.used ?? 0) >= arthurMeter.limit
+
   const [profile, setProfile] = useState<any>(null)
   const [messages, setMessages] = useState<Message[]>([
     {
       sender: 'arthur',
       text:
-        'Hello! I am Arthur, your AI financial assistant. Ask me about your budgets, goals, net worth, or spending — I only use your logged-in profile data.',
+        'GUARDRAIL: This is educational guidance based on your profile, not financial advice.\n\nHello! I am Arthur. Ask me about budgets, goals, net worth, or spending — I only use your logged-in profile data.',
     },
   ])
   const [prompt, setPrompt] = useState('')
@@ -34,6 +40,10 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = ({ theme = 'dark'
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!prompt.trim() || sending) return
+    if (arthurLocked) {
+      openUpgradeModal()
+      return
+    }
 
     const userText = prompt
     setMessages((prev) => [...prev, { sender: 'user', text: userText }])
@@ -52,85 +62,78 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = ({ theme = 'dark'
   }
 
   const displayName = profile?.name || 'your profile'
-  const monthlyInflow = profile?.monthly_take_home || 0
 
   return (
-    <div className="mobile-page space-y-4 lg:space-y-6">
-      <GlassCard elevated className="bg-gradient-to-r from-ai-muted via-brand/10 to-transparent border-ai-border">
+    <div className="mobile-page space-y-4 lg:space-y-6 pb-24 lg:pb-6">
+      <div className="pf-arthur-surface rounded-2xl p-4">
         <div className="flex items-center gap-3">
-          <div className="p-3 rounded-2xl bg-ai-muted border border-ai-border text-ai">
+          <div className="p-3 rounded-2xl bg-ai text-ai-fg">
             <Bot className="w-6 h-6" />
           </div>
           <div>
             <h2 className="text-lg font-bold pf-text">Arthur AI</h2>
-            <p className="text-xs pf-text-muted hidden sm:block">
-              Groq-powered · {displayName}
-              {monthlyInflow ? ` · ₹${Number(monthlyInflow).toLocaleString('en-IN')}/mo` : ''}
-            </p>
+            <p className="text-xs pf-text-muted">Profile: {displayName}</p>
           </div>
         </div>
-      </GlassCard>
+      </div>
 
-      <GlassCard className="border-brand/20 bg-brand-muted">
+      <ArthurQuotaMeter />
+
+      <div className="pf-surface-card rounded-2xl border border-border-subtle p-3">
         <div className="flex items-start gap-2 text-xs pf-text-muted">
           <ShieldCheck className="w-4 h-4 text-brand flex-shrink-0 mt-0.5" />
           <p>{ARTHUR_DISCLAIMER}</p>
         </div>
-      </GlassCard>
+      </div>
 
-      <GlassCard className="h-[450px] flex flex-col justify-between">
-        <div className="overflow-y-auto space-y-4 p-2 pr-4 flex-1">
+      <div className="pf-surface-card rounded-2xl border border-border-subtle min-h-[420px] flex flex-col">
+        <div className="overflow-y-auto space-y-4 p-4 flex-1">
           {messages.map((m, i) => (
-            <div
-              key={i}
-              className={`flex items-start gap-3 ${m.sender === 'user' ? 'flex-row-reverse' : ''}`}
-            >
+            <div key={i} className={`flex items-start gap-3 ${m.sender === 'user' ? 'flex-row-reverse' : ''}`}>
               <div
                 className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                  m.sender === 'user' ? 'bg-cyan-500 text-black' : 'bg-purple-600 text-white'
+                  m.sender === 'user' ? 'bg-brand text-brand-fg' : 'bg-ai text-ai-fg'
                 }`}
               >
                 {m.sender === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
               </div>
-
               <div
-                className={`p-3.5 rounded-2xl max-w-[80%] text-xs leading-relaxed ${
+                className={`p-3.5 rounded-2xl max-w-[85%] text-xs leading-relaxed border ${
                   m.sender === 'user'
-                    ? 'bg-brand-muted border border-brand-border text-white'
-                    : 'bg-surface-muted border border-border-subtle text-slate-200'
+                    ? 'bg-brand-bg border-brand-border pf-text'
+                    : 'bg-surface-muted border-border-subtle pf-text-secondary'
                 }`}
               >
-                <FormattedMarkdown content={m.text} />
+                {m.sender === 'arthur' ? <ArthurStructuredMessage text={m.text} /> : m.text}
               </div>
             </div>
           ))}
-
           {sending && (
             <div className="flex items-center gap-2 text-xs text-ai font-mono italic">
               <Sparkles className="w-4 h-4 animate-spin" />
-              <span>Arthur is reviewing your profile via Groq...</span>
+              <span>Arthur is reviewing your profile…</span>
             </div>
           )}
         </div>
 
-        <form onSubmit={handleSend} className="mt-4 flex gap-2 border-t border-border-subtle pt-4">
+        <form onSubmit={handleSend} className="sticky bottom-0 border-t border-border-subtle p-3 bg-surface flex gap-2">
           <input
             type="text"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Ask Arthur about your budgets, goals, or investments..."
-            className="flex-1 p-3 rounded-xl bg-surface-muted border border-border-subtle text-xs pf-text placeholder:pf-text-muted focus:outline-none focus:border-brand"
+            placeholder="Ask Arthur about your money…"
+            className="flex-1 p-3 rounded-xl bg-surface-muted border border-border-subtle text-xs pf-text placeholder:pf-text-muted focus:outline-none focus:border-brand min-h-[44px]"
           />
           <button
             type="submit"
-            disabled={sending || !prompt.trim()}
-            className="px-5 py-3 rounded-xl bg-brand text-brand-foreground hover:brightness-110 text-black font-bold text-xs transition-all flex items-center gap-2"
+            disabled={sending || !prompt.trim() || arthurLocked}
+            className="px-4 py-3 rounded-xl bg-brand text-brand-fg font-bold text-xs min-h-[44px] min-w-[44px] disabled:opacity-50"
+            aria-label="Send"
           >
             <Send className="w-4 h-4" />
-            <span>Send</span>
           </button>
         </form>
-      </GlassCard>
+      </div>
     </div>
   )
 }

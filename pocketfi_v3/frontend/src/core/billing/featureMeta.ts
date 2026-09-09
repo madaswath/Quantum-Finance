@@ -51,7 +51,7 @@ export const FEATURE_META: Record<string, FeatureMeta> = {
     freeLabel: '5 chats / month',
     wealthLabel: '100+ AI credits / month',
     cta: 'Unlock Arthur',
-    priceHint: '₹208/month when billed annually',
+    priceHint: '₹75/month when billed annually',
   },
   portfolio: {
     title: "You've reached your portfolio limit",
@@ -149,7 +149,7 @@ export const FEATURE_META: Record<string, FeatureMeta> = {
     freeLabel: 'Free plan',
     wealthLabel: 'PocketFi Wealth',
     cta: 'Upgrade to Wealth',
-    priceHint: '₹2,499/year · ₹208/month equivalent',
+    priceHint: '₹899/year · ₹75/month equivalent',
   },
 }
 
@@ -166,9 +166,21 @@ export const WEALTH_BENEFITS = [
   'Monthly financial review',
 ]
 
+export const PRO_BENEFITS = [
+  'Everything in Premium',
+  '500 Arthur AI credits / month',
+  'AI scenario planning & what-if reviews',
+  'Priority structured Arthur responses',
+  'Learning center + daily trivia XP',
+]
+
 export const PRICING_OPTIONS = [
-  { id: 'wealth_monthly', label: 'Monthly', price: '₹299', cycle: '/mo' },
-  { id: 'wealth_quarterly', label: 'Quarterly', price: '₹749', cycle: '/qtr' },
-  { id: 'wealth_semiannual', label: '6 Months', price: '₹1,399', cycle: '/6 mo' },
-  { id: 'wealth_annual', label: 'Annual', price: '₹2,499', cycle: '/yr', badge: 'Best Value' },
+  { id: 'wealth_monthly', label: 'Premium Monthly', price: '₹99', cycle: '/mo', tier: 'premium' as const },
+  { id: 'wealth_quarterly', label: 'Premium Quarterly', price: '₹299', cycle: '/qtr', tier: 'premium' as const },
+  { id: 'wealth_semiannual', label: 'Premium Half-year', price: '₹499', cycle: '/6 mo', tier: 'premium' as const },
+  { id: 'wealth_annual', label: 'Premium Yearly', price: '₹899', cycle: '/yr', badge: 'Best Value', tier: 'premium' as const },
+  { id: 'pro_monthly', label: 'Pro Monthly', price: '₹199', cycle: '/mo', tier: 'pro' as const },
+  { id: 'pro_quarterly', label: 'Pro Quarterly', price: '₹499', cycle: '/qtr', tier: 'pro' as const },
+  { id: 'pro_semiannual', label: 'Pro Half-year', price: '₹899', cycle: '/6 mo', tier: 'pro' as const },
+  { id: 'pro_annual', label: 'Pro Yearly', price: '₹1,199', cycle: '/yr', badge: '20% off', tier: 'pro' as const },
 ] as const

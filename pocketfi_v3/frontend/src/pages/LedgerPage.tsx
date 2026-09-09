@@ -15,6 +15,8 @@ import { consumeQuickAction, QUICK_ACTION_EVENT, QuickAction } from '../utils/qu
 import { QuotaGate } from '../components/billing/PremiumGate'
 import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 import { MobileLedger } from '../components/mobile/MobileLedger'
+import { useToast } from '../components/ui/Toast'
+import { offerTransactionUndo } from '../utils/transactionUndo'
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -28,6 +30,7 @@ const TX_GRID = 'pf-form-grid'
 
 export const LedgerPage: React.FC = () => {
   const { isPremium, billing } = usePremiumAccess()
+  const toast = useToast()
   const csvMeter = (billing.entitlements?.meters as Record<string, { used?: number; limit?: number | null }> | undefined)?.csv_import
   const [transactions, setTransactions] = useState<any[]>([])
   const [accounts, setAccounts] = useState<any[]>([])
@@ -507,7 +510,7 @@ export const LedgerPage: React.FC = () => {
         }
       }
 
-      await createTransaction({
+      const created = await createTransaction({
         account_id: accountId || (accounts[0]?.id || null),
         to_account_id: activeModalTab === 'transfer' ? toAccountId : null,
         amount: parseFloat(amount),
@@ -519,6 +522,12 @@ export const LedgerPage: React.FC = () => {
         transaction_date: transactionDate,
         parsed_from_sms: parsedData?.success || false,
         raw_sms: smsInput
+      })
+
+      offerTransactionUndo(created?.operation_id, {
+        showToast: toast.showToast,
+        dismissToast: toast.dismissToast,
+        onReverted: () => loadData({ silent: true }),
       })
 
       setShowModal(false)
@@ -662,6 +671,18 @@ export const LedgerPage: React.FC = () => {
             setFilterType(type)
             setPage(1)
           }}
+          filterCategory={filterCategory}
+          onFilterCategory={(cat) => {
+            setFilterCategory(cat)
+            setPage(1)
+          }}
+          filterAccountId={filterAccountId}
+          onFilterAccount={(id) => {
+            setFilterAccountId(id)
+            setPage(1)
+          }}
+          accountOptions={accounts.map((a) => ({ id: a.id, name: a.name }))}
+          categoryOptions={[...new Set(transactions.map((t) => (t.category || '').split(' - ')[0]).filter(Boolean))]}
           onAdd={() => setShowModal(true)}
           onImportCsv={() => fileInputRef.current?.click()}
           onParseSms={() => setShowSMSModal(true)}
@@ -997,12 +1018,12 @@ export const LedgerPage: React.FC = () => {
 
                       <td className="py-3">
                         {isIncome && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-success-muted border border-success-border text-success">
+                          <span className="pf-pill-income px-2 py-0.5 rounded text-[10px] font-mono font-bold">
                             Income
                           </span>
                         )}
                         {isExpense && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-danger-muted border border-danger-border text-danger">
+                          <span className="pf-pill-expense px-2 py-0.5 rounded text-[10px] font-mono font-bold">
                             Exp.
                           </span>
                         )}
@@ -1013,8 +1034,8 @@ export const LedgerPage: React.FC = () => {
                         )}
                       </td>
 
-                      <td className={`py-3 text-right font-mono font-extrabold ${
-                        isIncome ? 'text-success' : isExpense ? 'text-danger' : 'text-investment'
+                      <td className={`py-3 text-right font-mono ${
+                        isIncome ? 'pf-txn-amount--income' : isExpense ? 'pf-txn-amount--expense' : 'pf-txn-amount--transfer'
                       }`}>
                         {isIncome ? '+' : isExpense ? '-' : ''}₹{floatFormat(tx.amount)}
                       </td>
@@ -1039,7 +1060,12 @@ export const LedgerPage: React.FC = () => {
                   CSV Account Conflict Resolution Wizard
                 </h3>
                 <p className="text-xs pf-text-muted">
-                  {csvPreviewData.total_records} transactions ready to import • {csvPreviewData.unmapped_sources.length} unmapped accounts detected
+                  {csvPreviewData.total_records} transactions ready to import
+                  {csvPreviewData.row_stats && (
+                    <> • {csvPreviewData.row_stats.importable_rows ?? csvPreviewData.total_records} importable
+                    {csvPreviewData.row_stats.duplicate_rows != null && ` • ${csvPreviewData.row_stats.duplicate_rows} duplicates`}</>
+                  )}
+                  {' '}• {csvPreviewData.unmapped_sources.length} unmapped accounts detected
                 </p>
               </div>
               <button onClick={() => setShowCSVWizard(false)} className="pf-text-muted hover:pf-text">✕</button>

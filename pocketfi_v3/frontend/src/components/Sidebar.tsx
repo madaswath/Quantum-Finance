@@ -52,7 +52,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside
       className={`hidden lg:flex ${
         collapsed ? 'w-20' : 'w-64'
-      } h-screen fixed left-0 top-0 z-30 flex-col p-4 bg-surface backdrop-blur-2xl border-r border-border-subtle transition-all duration-300 overflow-hidden font-sans shadow-card`}
+      } h-screen fixed left-0 top-0 z-[var(--z-sidebar)] flex-col p-4 bg-surface backdrop-blur-2xl border-r border-border-subtle transition-all duration-300 overflow-hidden font-sans shadow-card`}
     >
       {/* Brand Header */}
       <div className={`flex items-center ${collapsed ? 'justify-center' : 'px-1'} py-4 mb-4`}>
@@ -76,11 +76,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               key={item.path}
               onClick={() => navigate(item.path)}
               title={collapsed ? item.label : undefined}
-              className={`w-full flex items-center ${
+              className={`w-full flex items-center pf-nav-item ${
                 collapsed ? 'justify-center px-0' : 'gap-3 px-3.5'
               } py-3 rounded-2xl text-xs font-medium transition-all duration-200 group relative ${
                 isActive
-                  ? 'pf-nav-active font-bold shadow-inner'
+                  ? 'pf-nav-active'
                   : 'pf-text-muted hover:pf-text hover:bg-surface-muted'
               }`}
             >

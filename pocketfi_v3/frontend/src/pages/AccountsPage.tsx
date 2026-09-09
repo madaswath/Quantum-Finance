@@ -1,6 +1,7 @@
+import { CHART_COLORS } from '../utils/chartColors'
 import React, { useState, useEffect } from 'react'
 import { GlassCard } from '../components/GlassCard'
-import { Wallet, Plus, TrendingUp, CreditCard, Landmark, DollarSign, Calendar } from 'lucide-react'
+import { Wallet, Plus, TrendingUp, CreditCard, Landmark, Calendar } from 'lucide-react'
 import { fetchAccounts, createAccount } from '../services/api'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 
@@ -120,8 +121,8 @@ export const AccountsPage: React.FC = () => {
               <XAxis dataKey="month" stroke="#86868b" fontSize={12} />
               <YAxis stroke="#86868b" fontSize={12} />
               <Tooltip contentStyle={{ backgroundColor: '#1c1c1e', borderColor: '#333' }} />
-              <Bar dataKey="Inflow" fill="#10b981" radius={[6, 6, 0, 0]} />
-              <Bar dataKey="Outflow" fill="#f43f5e" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="Inflow" fill={CHART_COLORS.income} radius={[6, 6, 0, 0]} />
+              <Bar dataKey="Outflow" fill={CHART_COLORS.expense} radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -197,7 +198,7 @@ export const AccountsPage: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-emerald-500 text-black font-bold hover:bg-emerald-400"
+                  className="px-4 py-2 rounded-xl pf-btn-income text-sm font-bold"
                 >
                   Save Account
                 </button>

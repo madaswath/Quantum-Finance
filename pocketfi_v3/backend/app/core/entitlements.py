@@ -33,6 +33,9 @@ PLAN_LIMITS: dict[str, dict[str, Any]] = {
             "advanced_health_score": False,
             "advanced_portfolio": False,
             "budget_auto_allocate": False,
+            "learning_center": True,
+            "daily_quest": True,
+            "arthur_pro_scenarios": False,
         },
     },
     "wealth": {
@@ -55,6 +58,35 @@ PLAN_LIMITS: dict[str, dict[str, Any]] = {
             "advanced_health_score": True,
             "advanced_portfolio": True,
             "budget_auto_allocate": True,
+            "learning_center": True,
+            "daily_quest": True,
+            "arthur_pro_scenarios": False,
+        },
+    },
+    "pro": {
+        "accounts": None,
+        "credit_cards": None,
+        "wallets": None,
+        "assets": None,
+        "liabilities": None,
+        "goals": None,
+        "budgets": None,
+        "budget_subcategories_per_category": None,
+        "csv_imports_per_month": None,
+        "arthur_messages_per_month": 500,
+        "data_exports_per_month": None,
+        "features": {
+            "net_worth_history": True,
+            "monte_carlo_fire": True,
+            "monthly_review": True,
+            "proactive_insights": True,
+            "advanced_health_score": True,
+            "advanced_portfolio": True,
+            "budget_auto_allocate": True,
+            "learning_center": True,
+            "daily_quest": True,
+            "arthur_pro_scenarios": True,
+            "ai_scenario_planning": True,
         },
     },
 }
@@ -84,7 +116,7 @@ FEATURE_GATE_MAP: dict[str, str] = {
 
 
 def _subscription_still_active(sub: UserSubscription | None) -> bool:
-    if not sub or sub.plan_tier != "wealth":
+    if not sub or sub.plan_tier not in {"wealth", "pro"}:
         return False
     if sub.status in {"active", "trialing"}:
         if sub.current_period_end:
@@ -115,10 +147,19 @@ def _entitlement_still_active(db: Session, user_id: str) -> bool:
 
 
 def get_plan_tier(db: Session, user_id: str) -> str:
+    ent = db.query(UserEntitlement).filter(UserEntitlement.user_id == user_id).first()
     if _entitlement_still_active(db, user_id):
+        plan_code = (ent.plan_code or "").lower() if ent else ""
+        if plan_code.startswith("pro_") or plan_code == "pro":
+            return "pro"
         return "wealth"
+
     sub = db.query(UserSubscription).filter(UserSubscription.user_id == user_id).first()
     if _subscription_still_active(sub):
+        tier = (sub.plan_tier or "wealth").lower()
+        plan_id = (getattr(sub, "plan_id", None) or "").lower()
+        if tier == "pro" or plan_id.startswith("pro_"):
+            return "pro"
         return "wealth"
     return "free"
 
@@ -305,7 +346,7 @@ def consume_usage_quota(db: Session, user_id: str, metric: str) -> dict[str, Any
     tier = get_plan_tier(db, user_id)
     limits = get_plan_limits(tier)
     cap = limits.get(metric)
-    return {"metric": metric, "used": used, "limit": cap, "plan_tier": tier}
+    return {"metric": metric, "used": used, "limit": cap, "plan_tier": tier, "usage_percentage": _meter(metric, db, user_id, limits).get("usage_percentage")}
 
 
 def has_feature(db: Session, user_id: str, feature: str) -> bool:
@@ -385,11 +426,15 @@ def _meter(metric: str, db: Session, user_id: str, limits: dict[str, Any]) -> di
     cap = limits.get(metric)
     used = get_usage_count(db, user_id, metric)
     feature = METRIC_FEATURE_MAP.get(metric, metric)
+    usage_percentage = None
+    if cap is not None and cap > 0:
+        usage_percentage = min(100, int(round((used / cap) * 100)))
     return {
         "feature": feature,
         "used": used,
         "limit": cap,
         "unlimited": cap is None,
+        "usage_percentage": usage_percentage,
     }
 
 
@@ -408,7 +453,9 @@ def get_entitlements_summary(db: Session, user_id: str) -> dict[str, Any]:
     }
     return {
         "plan_tier": tier,
-        "premium": tier == "wealth",
+        "plan_label": {"free": "Free", "wealth": "Premium", "pro": "Pro"}.get(tier, tier),
+        "premium": tier in {"wealth", "pro"},
+        "is_pro": tier == "pro",
         "limits": limits,
         "usage": usage,
         "meters": meters,

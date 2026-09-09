@@ -27,6 +27,24 @@ from app.models.billing import (  # noqa: F401
     AIUsageLog,
     BillingPricingConfig,
     Payment,
+    ProcessedWebhookEvent,
     UserEntitlement,
     UserPricingOverride,
 )
+from app.models.engagement import (  # noqa: F401
+    DailyQuest,
+    UserEngagementState,
+    WeeklyRecap,
+    XPLedgerEntry,
+)
+from app.models.learning import (  # noqa: F401
+    LearningLesson,
+    LearningQuizQuestion,
+    UserLearningProgress,
+)
+from app.models.account_aggregator import (  # noqa: F401
+    AAConsentHandle,
+    AADataSession,
+    AATransactionProvenance,
+)
+from app.models.operations import ReversibleOperation  # noqa: F401

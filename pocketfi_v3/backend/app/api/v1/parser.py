@@ -303,7 +303,15 @@ def csv_preview(
         "unmapped_sources": unmapped_sources,
         "duplicate_count": duplicate_count,
         "existing_accounts": [{"id": str(a.id), "name": a.name, "type": a.type} for a in existing_accounts],
-        "preview_transactions": preview_transactions
+        "preview_transactions": preview_transactions,
+        "row_stats": {
+            "total_rows": len(all_rows),
+            "header_row_index": header_idx,
+            "parsed_rows": len(parsed_raw_records),
+            "skipped_rows": max(0, len(all_rows) - header_idx - 1 - len(parsed_raw_records)),
+            "duplicate_rows": duplicate_count,
+            "importable_rows": max(0, len(parsed_raw_records) - duplicate_count),
+        },
     }
 
 @router.post("/csv-commit")
@@ -492,5 +500,10 @@ def csv_commit(
     return {
         "status": "success",
         "imported_count": imported_count,
-        "message": f"Successfully imported {imported_count} transactions"
+        "message": f"Successfully imported {imported_count} transactions",
+        "row_stats": {
+            "requested_rows": len(transactions_to_import),
+            "imported_rows": imported_count,
+            "skipped_rows": max(0, len(transactions_to_import) - imported_count),
+        },
     }

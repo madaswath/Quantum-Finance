@@ -3,6 +3,8 @@ import { Bell, ChevronDown, UserCheck, Sun, Moon, Check, Trash2, AlertTriangle, 
 import { UserProfile, ThemePreset } from '../types'
 import { fetchNotifications, resolveNotification } from '../services/api'
 import { PocketFiLogoMark } from './PocketFiLogo'
+import { BottomSheet } from './ui/BottomSheet'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 
 interface TopBarProps {
   profile: UserProfile | null
@@ -21,6 +23,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/ledger': 'Ledger',
   '/budget': 'Budget',
   '/goals': 'Goals',
+  '/arthur': 'Arthur',
   '/settings': 'Settings',
   '/admin': 'Admin',
 }
@@ -38,6 +41,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false)
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false)
   const [notifications, setNotifications] = useState<any[]>([])
+  const isMobile = useMediaQuery('(max-width: 1023px)')
 
   const loadNotifications = async () => {
     try {
@@ -82,7 +86,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   }
 
   return (
-    <header className="sticky top-0 z-40 flex items-center gap-2 h-12 lg:h-14 px-2 sm:px-4 lg:px-8 app-topbar safe-top min-h-[3rem] lg:min-h-[3.5rem]">
+    <header className="sticky top-0 z-[var(--z-topbar)] flex items-center gap-2 h-12 lg:h-14 px-2 sm:px-4 lg:px-8 app-topbar safe-top min-h-[3rem] lg:min-h-[3.5rem]">
       <div className="flex flex-1 items-center gap-1.5 sm:gap-3 font-sans min-w-0 overflow-hidden">
         {onSidebarToggle && (
           <button
@@ -153,8 +157,9 @@ export const TopBar: React.FC<TopBarProps> = ({
             )}
           </button>
 
-          {notifDropdownOpen && (
-            <div className="absolute right-0 top-10 z-50 w-80 p-3 rounded-2xl pf-popover space-y-3 text-xs font-sans">
+          {notifDropdownOpen && !isMobile && (
+            <>
+              <div className="absolute right-0 top-10 z-50 w-80 p-3 rounded-2xl pf-popover space-y-3 text-xs font-sans">
               <div className="flex items-center justify-between border-b border-border-subtle pb-2">
                 <span className="font-bold pf-text flex items-center gap-1.5">
                   <AlertTriangle className="w-4 h-4 text-warning" />
@@ -214,7 +219,24 @@ export const TopBar: React.FC<TopBarProps> = ({
                   )})}
                 </div>
               )}
-            </div>
+              </div>
+            </>
+          )}
+          {notifDropdownOpen && isMobile && (
+              <BottomSheet isOpen={notifDropdownOpen} onClose={() => setNotifDropdownOpen(false)} title="Notifications">
+                <div className="space-y-2 max-h-[60vh] overflow-y-auto">
+                  {notifications.length === 0 ? (
+                    <p className="pf-text-muted text-center py-6 text-xs">No pending notifications</p>
+                  ) : (
+                    notifications.map((n) => (
+                      <div key={n.id} className="p-3 rounded-xl bg-surface-muted border border-border-subtle">
+                        <p className="font-bold text-sm pf-text">{n.title}</p>
+                        <p className="text-xs pf-text-secondary mt-1">{n.message}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </BottomSheet>
           )}
         </div>
 

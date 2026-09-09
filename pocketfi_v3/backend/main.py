@@ -1,106 +1,117 @@
-from fastapi import FastAPI
+import uuid
+from typing import Dict, List
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from app.core.config import settings
-from app.api.v1 import auth, admin, ledger, parser, accounts, portfolio, goals, fire, ai_advisor, budget, notifications, feedback, dashboard, billing, account_data, analytics
-
 from sqlalchemy import text
-from app.core.database import engine, Base
-from app.models.user import DeletedEmail  # noqa: F401 — register model
 
-# Automatic schema bootstrap & migrations on boot
-_MIGRATIONS = [
-    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS dob VARCHAR;",
-    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS place VARCHAR;",
-    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS occupation VARCHAR;",
-    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS organisation VARCHAR;",
-    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS monthly_take_home DOUBLE PRECISION DEFAULT 350000.0;",
-    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS planned_retirement_age DOUBLE PRECISION DEFAULT 60.0;",
-    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS status VARCHAR DEFAULT 'active';",
-    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS onboarding_completed BOOLEAN DEFAULT FALSE;",
-    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS password_hash VARCHAR;",
-    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS plan_tier VARCHAR DEFAULT 'free';",
-    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS founder_member BOOLEAN DEFAULT FALSE;",
-    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS onboarding_completed_at TIMESTAMPTZ;",
-    "ALTER TABLE accounts ADD COLUMN IF NOT EXISTS opening_balance NUMERIC(15, 2) DEFAULT 0.00;",
-    "ALTER TABLE accounts ADD COLUMN IF NOT EXISTS balance_as_of DATE;",
-    "ALTER TABLE accounts ADD COLUMN IF NOT EXISTS currency VARCHAR DEFAULT 'INR';",
-    "ALTER TABLE accounts ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;",
-    "ALTER TABLE transactions ADD COLUMN IF NOT EXISTS subcategory TEXT;",
-    "ALTER TABLE transactions ADD COLUMN IF NOT EXISTS to_account_id UUID REFERENCES accounts(id) ON DELETE CASCADE;",
-    "ALTER TABLE assets ADD COLUMN IF NOT EXISTS interest_rate NUMERIC(5, 2) DEFAULT 0.00;",
-    "ALTER TABLE assets ADD COLUMN IF NOT EXISTS start_date DATE;",
-    "ALTER TABLE assets ADD COLUMN IF NOT EXISTS accrued_interest NUMERIC(15, 2) DEFAULT 0.00;",
-    "ALTER TABLE assets ADD COLUMN IF NOT EXISTS held_in_account_id UUID;",
-    "ALTER TABLE recurring_entries ADD COLUMN IF NOT EXISTS account_id UUID;",
-    "ALTER TABLE liabilities ADD COLUMN IF NOT EXISTS start_date DATE;",
-    "ALTER TABLE liabilities ADD COLUMN IF NOT EXISTS due_date DATE;",
-    "ALTER TABLE liabilities ADD COLUMN IF NOT EXISTS first_emi_date DATE;",
-    "ALTER TABLE liabilities ADD COLUMN IF NOT EXISTS lender_bank VARCHAR;",
-    "ALTER TABLE liabilities ADD COLUMN IF NOT EXISTS loan_account_no VARCHAR;",
-    "ALTER TABLE liabilities ADD COLUMN IF NOT EXISTS currency VARCHAR DEFAULT 'INR';",
-    "ALTER TABLE assets DROP CONSTRAINT IF EXISTS assets_asset_class_check;",
-    "ALTER TABLE liabilities DROP CONSTRAINT IF EXISTS liabilities_liability_type_check;",
-    "ALTER TABLE accounts DROP CONSTRAINT IF EXISTS accounts_type_check;",
-    "ALTER TABLE profiles DROP CONSTRAINT IF EXISTS profiles_type_check;",
-    (
-        "CREATE TABLE IF NOT EXISTS deleted_emails ("
-        "email VARCHAR PRIMARY KEY, deleted_at TIMESTAMPTZ DEFAULT NOW()"
-        ");"
-    ),
-    (
-        "CREATE TABLE IF NOT EXISTS taxonomy_overrides ("
-        "id UUID PRIMARY KEY, "
-        "user_id VARCHAR NOT NULL, "
-        "category_type VARCHAR NOT NULL, "
-        "main_key VARCHAR NOT NULL, "
-        "subcategory VARCHAR, "
-        "operation VARCHAR NOT NULL, "
-        "value VARCHAR, "
-        "created_at TIMESTAMPTZ DEFAULT NOW()"
-        ");"
-    ),
-]
-
-try:
-    with engine.begin() as conn:
-        for stmt in _MIGRATIONS:
-            conn.execute(text(stmt))
-    Base.metadata.create_all(bind=engine)
-except Exception as e:
-    print(f"Auto-migration notice: {e}")
+from app.core.config import settings
+from app.core.database import engine
+from app.api.v1 import (
+    auth, admin, ledger, parser, accounts, portfolio, goals, fire,
+    ai_advisor, budget, notifications, feedback, dashboard, billing,
+    account_data, analytics, jobs, engagement, learning, account_aggregator, operations,
+)
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     docs_url="/docs",
-    redoc_url="/redoc"
+    redoc_url="/redoc",
 )
 
-# CORS Middleware setup
-# CORS — FRONTEND_URL from .env plus local dev origins
+# Shared Redis or In-memory sliding window rate limiter state
+import time
+from collections import defaultdict
+from app.workers.job_service import _get_redis_client
+
+_rate_limits: Dict[str, list[float]] = defaultdict(list)
+
+
+def _check_rate_limit_exceeded(client_ip: str) -> bool:
+    """Check rate limit using Redis when available, with in-memory fallback."""
+    r = _get_redis_client()
+    if r:
+        try:
+            key = f"pocketfi:ratelimit:{client_ip}"
+            current = r.incr(key)
+            if current == 1:
+                r.expire(key, 60)
+            return current > settings.RATE_LIMIT_REQUESTS_PER_MINUTE
+        except Exception:
+            pass
+
+    # In-memory sliding window fallback
+    now = time.time()
+    window = _rate_limits[client_ip]
+    _rate_limits[client_ip] = [ts for ts in window if now - ts < 60.0]
+    if len(_rate_limits[client_ip]) >= settings.RATE_LIMIT_REQUESTS_PER_MINUTE:
+        return True
+    _rate_limits[client_ip].append(now)
+    return False
+
+
+# Request ID, Security Headers, Max Body Size & Rate Limiting Middleware
+@app.middleware("http")
+async def security_and_tracing_middleware(request: Request, call_next):
+    # 1. Enforce Max Request Body Size
+    content_length = request.headers.get("content-length")
+    if content_length:
+        try:
+            if int(content_length) > settings.MAX_REQUEST_BODY_BYTES:
+                return Response(
+                    content='{"detail":"Request payload exceeds maximum allowed size (10 MB)."}',
+                    status_code=413,
+                    media_type="application/json",
+                )
+        except ValueError:
+            pass
+
+    # 2. Rate Limiting for API routes
+    client_ip = request.client.host if request.client else "unknown"
+    if request.url.path.startswith(settings.API_V1_STR) and not request.url.path.endswith("/health"):
+        if _check_rate_limit_exceeded(client_ip):
+            return Response(
+                content='{"detail":"Rate limit exceeded. Please wait before making more requests."}',
+                status_code=429,
+                media_type="application/json",
+                headers={"Retry-After": "60"},
+            )
+
+    request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+    response: Response = await call_next(request)
+    response.headers["X-Request-ID"] = request_id
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if settings.is_production:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return response
+
+
+# CORS Configuration
 _origins = {
     "http://localhost:3000",
     "http://localhost:5173",
+    "http://127.0.0.1:3000",
     "http://127.0.0.1:5173",
     "https://pocketfi.in",
     "https://www.pocketfi.in",
-    "http://pocketfi.in",
-    "http://www.pocketfi.in",
 }
 if settings.FRONTEND_URL:
     _fe = settings.FRONTEND_URL.rstrip("/")
     _origins.add(_fe)
-    if _fe.startswith("https://"):
+    if _fe.startswith("https://") and not settings.is_production:
         _origins.add(_fe.replace("https://", "http://", 1))
-origins = sorted(_origins)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=sorted(_origins),
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=["X-Request-ID"],
 )
 
 # Router Registrations
@@ -120,15 +131,44 @@ app.include_router(feedback.router, prefix=settings.API_V1_STR)
 app.include_router(billing.router, prefix=settings.API_V1_STR)
 app.include_router(account_data.router, prefix=settings.API_V1_STR)
 app.include_router(analytics.router, prefix=settings.API_V1_STR)
+app.include_router(jobs.router, prefix=settings.API_V1_STR)
+app.include_router(engagement.router, prefix=settings.API_V1_STR)
+app.include_router(learning.router, prefix=settings.API_V1_STR)
+app.include_router(account_aggregator.router, prefix=settings.API_V1_STR)
+app.include_router(operations.router, prefix=settings.API_V1_STR)
+
 
 @app.get("/")
 def root():
     return {
         "app": settings.PROJECT_NAME,
         "version": settings.VERSION,
+        "environment": settings.ENVIRONMENT,
         "status": "OPERATIONAL",
-        "docs": "/docs"
+        "docs": "/docs",
     }
+
+
+@app.get("/health")
+def health_check():
+    """Liveness probe."""
+    return {"status": "healthy", "version": settings.VERSION}
+
+
+@app.get("/ready")
+def readiness_check():
+    """Readiness probe checking database connectivity."""
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return {"status": "ready", "database": "connected"}
+    except Exception as e:
+        return Response(
+            content=f'{{"status":"unready","error":"{str(e)}"}}',
+            status_code=503,
+            media_type="application/json",
+        )
+
 
 if __name__ == "__main__":
     import uvicorn

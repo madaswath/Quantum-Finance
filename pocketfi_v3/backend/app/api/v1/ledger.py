@@ -1,3 +1,4 @@
+import uuid
 from dataclasses import dataclass
 from typing import List, Optional, Dict, Any
 from datetime import date
@@ -9,6 +10,8 @@ from app.core.security import get_current_user
 from app.models.finance import Transaction, Account, Asset
 from app.schemas.finance import TransactionCreate, TransactionResponse, PaginatedTransactionsResponse, DailySummaryResponse
 from app.api.v1.accounts import ensure_asset_for_account
+from app.services.ledger_audit_service import log_audit_event, reconcile_user_balances, get_audit_trail
+from app.services.operation_service import register_applied_operation
 
 router = APIRouter(prefix="/ledger", tags=["Transactions Ledger"])
 
@@ -48,7 +51,11 @@ def _apply_balance_delta(
     def _adjust_account(account_id: Optional[str], delta: float) -> None:
         if not account_id or delta == 0:
             return
-        acc = db.query(Account).filter(Account.id == account_id, Account.user_id == user_id).first()
+        try:
+            parsed_account_id = uuid.UUID(str(account_id))
+        except (ValueError, TypeError, AttributeError):
+            parsed_account_id = account_id
+        acc = db.query(Account).filter(Account.id == parsed_account_id, Account.user_id == user_id).first()
         if not acc:
             return
         acc.balance = float(acc.balance or 0) + sign * delta
@@ -198,6 +205,34 @@ def create_transaction(
     )
     db.add(tx)
     _apply_balance_delta(db, user_id, _snapshot_tx_balance(tx))
+    db.flush()
+    operation = register_applied_operation(
+        db,
+        user_id=user_id,
+        operation_type="transaction_create",
+        entity_type="transaction",
+        entity_id=tx.id,
+        revert_payload={"transaction_id": str(tx.id)},
+    )
+    log_audit_event(
+        db=db,
+        user_id=user_id,
+        entity_type="transaction",
+        entity_id=tx.id,
+        action="create",
+        actor="user",
+        source="sms_sync" if payload.parsed_from_sms else "manual",
+        payload={
+            "amount": float(payload.amount),
+            "type": payload.type,
+            "category": cat,
+            "subcategory": subcat,
+            "account_id": str(payload.account_id) if payload.account_id else None,
+            "to_account_id": str(payload.to_account_id) if payload.to_account_id else None,
+            "merchant": payload.merchant,
+            "transaction_date": str(payload.transaction_date or date.today()),
+        }
+    )
     db.commit()
     db.refresh(tx)
 
@@ -227,7 +262,8 @@ def create_transaction(
         description=tx.description,
         transaction_date=tx.transaction_date,
         parsed_from_sms=tx.parsed_from_sms,
-        created_at=tx.created_at
+        created_at=tx.created_at,
+        operation_id=operation.id,
     )
 
 @router.put("/transactions/{id}")
@@ -238,11 +274,25 @@ def update_transaction(
     db: Session = Depends(get_db)
 ):
     user_id = current_user["user_id"]
-    tx = db.query(Transaction).filter(Transaction.id == id, Transaction.user_id == user_id).first()
+    try:
+        parsed_id = uuid.UUID(str(id))
+    except (ValueError, TypeError, AttributeError):
+        parsed_id = id
+    tx = db.query(Transaction).filter(Transaction.id == parsed_id, Transaction.user_id == user_id).first()
     if not tx:
         raise HTTPException(status_code=404, detail="Transaction record not found")
 
     old_snapshot = _snapshot_tx_balance(tx)
+    old_state = {
+        "amount": float(tx.amount or 0),
+        "type": tx.type,
+        "category": tx.category,
+        "subcategory": tx.subcategory,
+        "account_id": str(tx.account_id) if tx.account_id else None,
+        "to_account_id": str(tx.to_account_id) if tx.to_account_id else None,
+        "merchant": tx.merchant,
+        "transaction_date": str(tx.transaction_date),
+    }
 
     if "amount" in payload:
         tx.amount = float(payload["amount"])
@@ -275,6 +325,30 @@ def update_transaction(
 
     _apply_balance_delta(db, user_id, old_snapshot, reverse=True)
     _apply_balance_delta(db, user_id, _snapshot_tx_balance(tx))
+
+    log_audit_event(
+        db=db,
+        user_id=user_id,
+        entity_type="transaction",
+        entity_id=tx.id,
+        action="update",
+        actor="user",
+        source="manual",
+        payload={
+            "previous": old_state,
+            "updated": {
+                "amount": float(tx.amount or 0),
+                "type": tx.type,
+                "category": tx.category,
+                "subcategory": tx.subcategory,
+                "account_id": str(tx.account_id) if tx.account_id else None,
+                "to_account_id": str(tx.to_account_id) if tx.to_account_id else None,
+                "merchant": tx.merchant,
+                "transaction_date": str(tx.transaction_date),
+            },
+        },
+    )
+
     db.commit()
     db.refresh(tx)
     return {"message": "Transaction updated successfully", "status": "success"}
@@ -286,10 +360,85 @@ def delete_transaction(
     db: Session = Depends(get_db)
 ):
     user_id = current_user["user_id"]
-    tx = db.query(Transaction).filter(Transaction.id == id, Transaction.user_id == user_id).first()
+    try:
+        parsed_id = uuid.UUID(str(id))
+    except (ValueError, TypeError, AttributeError):
+        parsed_id = id
+    tx = db.query(Transaction).filter(Transaction.id == parsed_id, Transaction.user_id == user_id).first()
     if not tx:
         raise HTTPException(status_code=404, detail="Transaction record not found")
-    _apply_balance_delta(db, user_id, _snapshot_tx_balance(tx), reverse=True)
+    
+    old_snapshot = _snapshot_tx_balance(tx)
+    _apply_balance_delta(db, user_id, old_snapshot, reverse=True)
+
+    log_audit_event(
+        db=db,
+        user_id=user_id,
+        entity_type="transaction",
+        entity_id=tx.id,
+        action="delete",
+        actor="user",
+        source="manual",
+        payload={
+            "deleted_record": {
+                "amount": float(tx.amount or 0),
+                "type": tx.type,
+                "category": tx.category,
+                "subcategory": tx.subcategory,
+                "account_id": str(tx.account_id) if tx.account_id else None,
+                "to_account_id": str(tx.to_account_id) if tx.to_account_id else None,
+                "transaction_date": str(tx.transaction_date),
+            }
+        },
+    )
+
     db.delete(tx)
     db.commit()
     return {"message": "Transaction deleted", "status": "success"}
+
+
+@router.post("/reconcile")
+def run_ledger_reconciliation(
+    payload: Dict[str, Any] = Body(default={}),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Reconcile user balances against the underlying transactions.
+    Optionally pass {"account_id": "...", "auto_fix": true/false}.
+    """
+    user_id = current_user["user_id"]
+    account_id = payload.get("account_id")
+    auto_fix = bool(payload.get("auto_fix", False))
+
+    result = reconcile_user_balances(
+        db=db,
+        user_id=user_id,
+        account_id=account_id,
+        auto_fix=auto_fix,
+        actor="user",
+        source="reconciliation_endpoint",
+    )
+    return result
+
+
+@router.get("/audit-trail")
+def list_audit_trail(
+    entity_type: Optional[str] = None,
+    entity_id: Optional[str] = None,
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """List paginated audit events for the authenticated user."""
+    user_id = current_user["user_id"]
+    return get_audit_trail(
+        db=db,
+        user_id=user_id,
+        entity_type=entity_type,
+        entity_id=entity_id,
+        limit=limit,
+        offset=offset,
+    )
+

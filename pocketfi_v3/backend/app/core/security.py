@@ -1,20 +1,154 @@
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, Optional
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
+
+from app.core.config import settings
 from app.core.database import get_db
 from app.models.user import Profile
 
 security = HTTPBearer(auto_error=False)
 
 
+def create_access_token(data: Dict[str, Any], expires_delta: Optional[timedelta] = None) -> str:
+    """Create a cryptographically signed JWT access token for PocketFi."""
+    to_encode = data.copy()
+    now_utc = datetime.now(timezone.utc)
+    expire = now_utc + (
+        expires_delta if expires_delta else timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    )
+    to_encode.update({"exp": expire, "iat": now_utc})
+    return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+
+
+def decode_access_token(token: str) -> Dict[str, Any]:
+    """Decode and verify a signed PocketFi JWT token."""
+    return jwt.decode(
+        token,
+        settings.SECRET_KEY,
+        algorithms=[settings.JWT_ALGORITHM],
+        options={"verify_signature": True, "require": ["exp", "sub"]},
+    )
+
+
 def _profile_to_user(profile: Profile) -> dict:
+    is_admin = profile.is_admin or profile.email.lower().strip() in settings.admin_emails_set
     return {
         "user_id": profile.user_id,
         "email": profile.email,
         "name": profile.name,
-        "is_admin": profile.is_admin,
+        "is_admin": is_admin,
     }
+
+
+def _resolve_clerk_jwks_url() -> Optional[str]:
+    """Derive JWKS URL from explicit config or publishable key."""
+    if settings.CLERK_JWKS_URL:
+        return settings.CLERK_JWKS_URL
+    if settings.CLERK_ISSUER:
+        return f"{settings.CLERK_ISSUER.rstrip('/')}/.well-known/jwks.json"
+    if settings.CLERK_PUBLISHABLE_KEY and "_" in settings.CLERK_PUBLISHABLE_KEY:
+        import base64
+        try:
+            parts = settings.CLERK_PUBLISHABLE_KEY.split("_")
+            if len(parts) >= 3:
+                raw = parts[2]
+                padded = raw + "=" * (-len(raw) % 4)
+                frontend_api = base64.b64decode(padded).decode("utf-8").rstrip("$")
+                return f"https://{frontend_api}/.well-known/jwks.json"
+        except Exception:
+            pass
+    return None
+
+
+def verify_clerk_token(token: str) -> Dict[str, Any]:
+    """
+    Verify Clerk session token against Clerk JWKS with cryptographic signature,
+    issuer validation, audience validation, and expiration checks.
+    """
+    jwks_url = _resolve_clerk_jwks_url()
+    if not jwks_url:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Clerk SSO verification is unconfigured. Set CLERK_JWKS_URL or CLERK_PUBLISHABLE_KEY.",
+        )
+
+    try:
+        jwks_client = jwt.PyJWKClient(jwks_url)
+        signing_key = jwks_client.get_signing_key_from_jwt(token)
+        decode_kwargs: Dict[str, Any] = {
+            "algorithms": ["RS256"],
+            "options": {"verify_signature": True, "require": ["sub", "exp"]},
+        }
+        if settings.CLERK_ISSUER:
+            decode_kwargs["issuer"] = settings.CLERK_ISSUER
+        if settings.CLERK_AUDIENCE:
+            decode_kwargs["audience"] = settings.CLERK_AUDIENCE
+
+        decoded = jwt.decode(token, signing_key.key, **decode_kwargs)
+        return decoded
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="SSO session token has expired. Please sign in again.",
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=f"Invalid or unverified SSO session token: {str(exc)}",
+        )
+
+
+def fetch_clerk_user_email(clerk_user_id: str) -> Optional[str]:
+    """Fetch authoritative verified email from Clerk Backend API."""
+    if not settings.CLERK_SECRET_KEY:
+        return None
+    import httpx
+    try:
+        url = f"https://api.clerk.com/v1/users/{clerk_user_id}"
+        resp = httpx.get(
+            url,
+            headers={"Authorization": f"Bearer {settings.CLERK_SECRET_KEY}"},
+            timeout=10.0,
+        )
+        if resp.status_code == 200:
+            user_data = resp.json()
+            primary_id = user_data.get("primary_email_address_id")
+            for em in user_data.get("email_addresses", []):
+                if em.get("id") == primary_id or not primary_id:
+                    return em.get("email_address", "").lower().strip()
+    except Exception:
+        pass
+    return None
+
+
+
+def extract_clerk_jwt_email(decoded: Dict[str, Any]) -> Optional[str]:
+    """Extract authenticated email from verified Clerk JWT claims."""
+    direct = decoded.get("email") or decoded.get("primary_email")
+    if direct:
+        return str(direct).lower().strip()
+
+    primary = decoded.get("primary_email_address")
+    if isinstance(primary, str) and "@" in primary:
+        return primary.lower().strip()
+    if isinstance(primary, dict) and primary.get("email_address"):
+        return str(primary["email_address"]).lower().strip()
+
+    email_addresses = decoded.get("email_addresses")
+    if isinstance(email_addresses, list) and email_addresses:
+        first = email_addresses[0]
+        if isinstance(first, dict) and first.get("email_address"):
+            return str(first["email_address"]).lower().strip()
+        if isinstance(first, str):
+            return first.lower().strip()
+
+    for key, value in decoded.items():
+        if "email" in str(key).lower() and value and isinstance(value, str) and "@" in value:
+            return value.lower().strip()
+    return None
 
 
 def get_current_user(
@@ -22,9 +156,9 @@ def get_current_user(
     db: Session = Depends(get_db),
 ) -> dict:
     """
-    Resolve the authenticated PocketFi user from the Bearer token.
-    Token must be a known profile user_id (e.g. user_12345678).
-  """
+    Resolve the authenticated PocketFi user strictly from a verified JWT.
+    Raw emails, raw user_ids, and unsigned tokens are strictly rejected.
+    """
     if not credentials or not credentials.credentials:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -38,44 +172,53 @@ def get_current_user(
             detail="Not authenticated. Please sign in.",
         )
 
-    if token.startswith("user_"):
-        profile = db.query(Profile).filter(Profile.user_id == token).first()
-        if not profile:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid or expired session. Please sign in again.",
-            )
-        return _profile_to_user(profile)
+    profile = None
 
-    if "@" in token:
-        profile = db.query(Profile).filter(Profile.email == token.lower().strip()).first()
-        if not profile:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid or expired session. Please sign in again.",
-            )
-        return _profile_to_user(profile)
-
-    if token.count(".") == 2:
+    # 1. Verify standard PocketFi signed JWT
+    try:
+        payload = decode_access_token(token)
+        sub = payload.get("sub")
+        email = payload.get("email")
+        if sub:
+            profile = db.query(Profile).filter(Profile.user_id == sub).first()
+        if not profile and email:
+            profile = db.query(Profile).filter(Profile.email == str(email).lower().strip()).first()
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session has expired. Please sign in again.",
+        )
+    except jwt.PyJWTError:
+        # 2. Check if it is a verifiable Clerk token
         try:
-            payload = jwt.decode(token, options={"verify_signature": False})
-            email = (
-                payload.get("email")
-                or payload.get("primary_email")
-                or (payload.get("email_addresses") or [{}])[0].get("email_address")
-            )
-            user_id = payload.get("sub")
-            profile = None
-            if email:
-                profile = db.query(Profile).filter(Profile.email == str(email).lower().strip()).first()
-            if not profile and user_id:
-                profile = db.query(Profile).filter(Profile.user_id == user_id).first()
-            if profile:
-                return _profile_to_user(profile)
-        except Exception:
-            pass
+            clerk_payload = verify_clerk_token(token)
+            clerk_user_id = clerk_payload.get("sub")
+            clean_email = extract_clerk_jwt_email(clerk_payload)
+            if not clean_email and clerk_user_id:
+                clean_email = fetch_clerk_user_email(clerk_user_id)
 
-    raise HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Invalid or expired session. Please sign in again.",
-    )
+            if clerk_user_id:
+                profile = db.query(Profile).filter(Profile.user_id == clerk_user_id).first()
+            if not profile and clean_email:
+                profile = db.query(Profile).filter(Profile.email == clean_email).first()
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or tampered session token. Please sign in again.",
+            )
+
+    if not profile:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User account not found or session revoked. Please sign in again.",
+        )
+
+    if profile.status == "suspended":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is currently suspended. Please complete OTP reactivation.",
+        )
+
+    return _profile_to_user(profile)

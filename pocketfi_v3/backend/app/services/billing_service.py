@@ -24,20 +24,36 @@ CYCLE_DAYS = {
 
 PRICING_PLANS = [
     {"id": "free", "name": "PocketFi Free", "price_inr": 0, "cycle": None},
-    {"id": "wealth_monthly", "name": "PocketFi Wealth", "price_inr": 299, "cycle": "monthly"},
-    {"id": "wealth_quarterly", "name": "PocketFi Wealth", "price_inr": 749, "cycle": "quarterly"},
-    {"id": "wealth_semiannual", "name": "PocketFi Wealth", "price_inr": 1399, "cycle": "semiannual"},
-    {"id": "wealth_annual", "name": "PocketFi Wealth", "price_inr": 2499, "cycle": "annual", "badge": "Best Value"},
+    {"id": "wealth_monthly", "name": "PocketFi Premium", "price_inr": 99, "cycle": "monthly"},
+    {"id": "wealth_quarterly", "name": "PocketFi Premium", "price_inr": 299, "cycle": "quarterly"},
+    {"id": "wealth_semiannual", "name": "PocketFi Premium", "price_inr": 499, "cycle": "semiannual"},
+    {"id": "wealth_annual", "name": "PocketFi Premium", "price_inr": 899, "cycle": "annual", "badge": "Best Value"},
+    {"id": "pro_monthly", "name": "PocketFi Pro", "price_inr": 199, "cycle": "monthly"},
+    {"id": "pro_quarterly", "name": "PocketFi Pro", "price_inr": 499, "cycle": "quarterly"},
+    {"id": "pro_semiannual", "name": "PocketFi Pro", "price_inr": 899, "cycle": "semiannual"},
+    {
+        "id": "pro_annual",
+        "name": "PocketFi Pro",
+        "price_inr": 1199,
+        "list_price_inr": 1499,
+        "cycle": "annual",
+        "badge": "20% off",
+    },
     {"id": "founder_annual", "name": "Founding Member", "price_inr": 1499, "cycle": "annual", "limited": True},
     {"id": "founder_lifetime", "name": "Founder's Lifetime Access", "price_inr": 6999, "cycle": "lifetime", "limited": True},
 ]
+
+WEALTH_PLANS = [plan for plan in PRICING_PLANS if plan["id"].startswith("wealth_")]
+PRO_PLANS = [plan for plan in PRICING_PLANS if plan["id"].startswith("pro_")]
 
 FOUNDER_CODES = {"FOUNDER500", "POCKETFI-FOUNDER"}
 PROMO_CODES = {
     "pocketfi100": {"billing_cycle": "annual", "founder": False, "label": "PocketFi 100 promo"},
 }
 
-WEALTH_PLANS = [plan for plan in PRICING_PLANS if plan["id"].startswith("wealth_")]
+
+def plan_list_price_inr(plan: dict[str, Any]) -> float:
+    return float(plan.get("list_price_inr") or plan["price_inr"])
 
 
 def _utc_now() -> datetime:
@@ -209,7 +225,7 @@ def resolve_checkout_amount(db: Session, user_id: str, plan_id: str) -> dict[str
 
     return {
         "plan": priced_plan,
-        "list_price_inr": float(priced_plan["price_inr"]),
+        "list_price_inr": plan_list_price_inr(plan),
         "credit_inr": 0.0,
         "amount_due_inr": float(priced_plan["price_inr"]),
         "catalog_price_inr": float(plan["price_inr"]),
@@ -261,7 +277,7 @@ def activate_subscription_from_plan(
         sub = UserSubscription(user_id=user_id)
         db.add(sub)
 
-    sub.plan_tier = "wealth"
+    sub.plan_tier = "pro" if str(plan.get("id", "")).startswith("pro_") else "wealth"
     sub.billing_cycle = cycle
     sub.status = "active"
     sub.current_period_start = now
@@ -270,7 +286,7 @@ def activate_subscription_from_plan(
     if provider_payment_id:
         sub.provider_subscription_id = provider_payment_id
 
-    profile.plan_tier = "wealth"
+    profile.plan_tier = sub.plan_tier
     if founder or plan["id"].startswith("founder_"):
         profile.founder_member = True
 

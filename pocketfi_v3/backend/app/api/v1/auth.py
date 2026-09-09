@@ -4,8 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException, status, Body
 from pydantic import BaseModel
 from typing import Dict, Any
 from sqlalchemy.orm import Session
+from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import get_current_user
+from app.core.security import get_current_user, create_access_token, verify_clerk_token, fetch_clerk_user_email
 from app.core.password import hash_password, verify_password, is_legacy_plaintext
 from app.models.user import Profile, OTPVerification, DeletedEmail, SupportTicket, UserSubscription
 from app.models.finance import (
@@ -13,9 +14,10 @@ from app.models.finance import (
     RecurringEntry, CustomCategory, TaxonomyOverride, BudgetRule,
     Notification, NetWorthSnapshot, UsageCounter,
 )
-from app.schemas.user import ProfileResponse, ProfileUpdate
+from app.schemas.user import ProfileResponse, ProfileUpdate, OnboardingStateUpdate
 from app.services.email import send_email
 from app.services.billing_pricing_service import ensure_login_upgrade_notification, start_wealth_trial
+from app.services.onboarding_service import get_onboarding_state, update_onboarding_state
 
 router = APIRouter(prefix="/auth", tags=["Authentication & User Sync"])
 
@@ -31,11 +33,8 @@ def _post_login_billing_hooks(db: Session, user_id: str, *, is_new_user: bool = 
     except Exception:
         pass
 
-ADMIN_EMAILS = {"support@pocketfi.in", "madaswath@gmail.com"}
-
-
 def is_admin_email(email: str) -> bool:
-    return email.lower().strip() in ADMIN_EMAILS
+    return normalize_email(email) in settings.admin_emails_set
 
 
 def normalize_email(email: str) -> str:
@@ -195,24 +194,24 @@ def sso_login_user(payload: Dict[str, Any] = Body(...), db: Session = Depends(ge
             detail="SSO requires an authenticated provider token. Please complete OAuth or use email/password login.",
         )
 
-    try:
-        decoded = jwt.decode(clerk_token, options={"verify_signature": False})
-    except Exception as exc:
-        raise HTTPException(status_code=401, detail="Invalid SSO token.") from exc
+    # 1. Cryptographically verify the Clerk token signature, issuer, and expiration
+    decoded = verify_clerk_token(clerk_token)
+    clerk_user_id = decoded.get("sub")
+    if not clerk_user_id:
+        raise HTTPException(status_code=401, detail="Invalid SSO token: missing subject (sub) claim.")
 
-    if not decoded.get("sub"):
-        raise HTTPException(status_code=401, detail="Invalid SSO token subject.")
-
-    jwt_email = extract_clerk_jwt_email(decoded)
-    payload_email = normalize_email(str(payload.get("email", "")))
-    # Clerk session JWT email can lag behind the Google primary email — trust payload first.
-    clean_email = payload_email or jwt_email
-
-    if jwt_email and payload_email and jwt_email != payload_email:
-        clean_email = payload_email
+    # 2. Extract verified email strictly from token claims or Clerk Backend API
+    clean_email = extract_clerk_jwt_email(decoded)
+    if not clean_email:
+        clean_email = fetch_clerk_user_email(clerk_user_id)
 
     if not clean_email or "@" not in clean_email:
-        raise HTTPException(status_code=400, detail="Valid email address is required for SSO")
+        raise HTTPException(
+            status_code=401,
+            detail="Could not verify an authenticated email address from the SSO provider.",
+        )
+
+    clean_email = normalize_email(clean_email)
 
     if is_email_deleted(db, clean_email):
         raise HTTPException(
@@ -220,7 +219,7 @@ def sso_login_user(payload: Dict[str, Any] = Body(...), db: Session = Depends(ge
             detail="This account was deleted. Please sign up again with email and password.",
         )
 
-    user_name = payload.get("name") or decoded.get("name") or clean_email.split("@")[0].capitalize()
+    user_name = decoded.get("name") or payload.get("name") or clean_email.split("@")[0].capitalize()
     try:
         profile = db.query(Profile).filter(Profile.email == clean_email).first()
     except Exception as exc:
@@ -281,8 +280,11 @@ def sso_login_user(payload: Dict[str, Any] = Body(...), db: Session = Depends(ge
 
     _post_login_billing_hooks(db, profile.user_id)
 
+    token = create_access_token(data={"sub": profile.user_id, "email": profile.email, "is_admin": profile.is_admin})
     return {
         "status": "success",
+        "access_token": token,
+        "token_type": "bearer",
         "message": "SSO Authentication successful",
         "profile": profile,
     }
@@ -350,8 +352,11 @@ def login_user(payload: LoginRequest, db: Session = Depends(get_db)):
 
     _post_login_billing_hooks(db, profile.user_id)
 
+    token = create_access_token(data={"sub": profile.user_id, "email": profile.email, "is_admin": profile.is_admin})
     return {
         "status": "active",
+        "access_token": token,
+        "token_type": "bearer",
         "message": "Login successful!",
         "profile": profile,
     }
@@ -403,8 +408,11 @@ def verify_otp(payload: VerifyOTPRequest, db: Session = Depends(get_db)):
     )
     send_email(to_email=clean_email, subject=welcome_subject, body_text=welcome_body)
 
+    token = create_access_token(data={"sub": profile.user_id, "email": profile.email, "is_admin": profile.is_admin})
     return {
         "status": "success",
+        "access_token": token,
+        "token_type": "bearer",
         "message": "Account successfully verified! Welcome email sent.",
         "profile": profile,
     }
@@ -490,8 +498,11 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
     db.commit()
     db.refresh(profile)
 
+    token = create_access_token(data={"sub": profile.user_id, "email": profile.email, "is_admin": profile.is_admin})
     return {
         "status": "success",
+        "access_token": token,
+        "token_type": "bearer",
         "message": "Password reset successful! You can now sign in with your new password.",
         "profile": profile,
     }
@@ -629,8 +640,59 @@ def update_user_profile(
         profile.planned_retirement_age = float(payload.planned_retirement_age)
     if payload.onboarding_completed is not None:
         profile.onboarding_completed = payload.onboarding_completed
+        if payload.onboarding_completed and not profile.onboarding_completed_at:
+            from datetime import datetime, timezone
+
+            profile.onboarding_completed_at = datetime.now(timezone.utc)
+            state = update_onboarding_state(
+                profile,
+                {
+                    "current_step": 4,
+                    "steps_completed": {
+                        "profile": True,
+                        "accounts": True,
+                        "snapshot": True,
+                        "tour": True,
+                    },
+                },
+            )
+            _ = state
 
     profile.is_admin = is_admin_email(profile.email)
     db.commit()
     db.refresh(profile)
     return profile
+
+
+@router.get("/onboarding-state")
+def read_onboarding_state(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    profile = db.query(Profile).filter(Profile.user_id == current_user["user_id"]).first()
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found.")
+    return get_onboarding_state(profile)
+
+
+@router.patch("/onboarding-state")
+def patch_onboarding_state(
+    payload: OnboardingStateUpdate,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    profile = db.query(Profile).filter(Profile.user_id == current_user["user_id"]).first()
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found.")
+
+    patch = payload.model_dump(exclude_unset=True)
+    state = update_onboarding_state(profile, patch)
+    if state["completion_percentage"] >= 100 and not profile.onboarding_completed:
+        from datetime import datetime, timezone
+
+        profile.onboarding_completed = True
+        profile.onboarding_completed_at = datetime.now(timezone.utc)
+
+    db.commit()
+    db.refresh(profile)
+    return get_onboarding_state(profile)

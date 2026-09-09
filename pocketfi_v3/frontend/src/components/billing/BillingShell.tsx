@@ -16,7 +16,11 @@ export const BillingShell: React.FC<BillingShellProps> = () => {
   useEffect(() => subscribePaywall(() => setPaywall(getPaywallState())), [])
 
   useEffect(() => {
-    const handler = () => setUpgradeOpen(true)
+    const handler = (event: Event) => {
+      const planId = (event as CustomEvent<{ planId?: string }>).detail?.planId
+      if (planId) setDefaultPlanId(planId)
+      setUpgradeOpen(true)
+    }
     window.addEventListener('pocketfi-open-upgrade', handler)
     return () => window.removeEventListener('pocketfi-open-upgrade', handler)
   }, [])
@@ -56,6 +60,6 @@ export const BillingShell: React.FC<BillingShellProps> = () => {
   )
 }
 
-export const openUpgradeModal = (): void => {
-  window.dispatchEvent(new CustomEvent('pocketfi-open-upgrade'))
+export const openUpgradeModal = (planId = 'wealth_annual'): void => {
+  window.dispatchEvent(new CustomEvent('pocketfi-open-upgrade', { detail: { planId } }))
 }

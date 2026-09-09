@@ -1,0 +1,100 @@
+---
+description: Token-efficient Agent workflow — minimal context, focused scope, quality preserved
+alwaysApply: true
+---
+
+# PocketFi v3 — Token Efficient Development Rules
+
+## Primary objective
+
+Minimize unnecessary AI context consumption while preserving implementation quality.
+
+## Quick context (read first)
+
+For high-level architecture and invariants, read **`pocketfi_v3/docs/AI_CONTEXT.md`** (~150 lines).
+
+Do **not** repeatedly load large docs (`BUSINESS_PROPOSAL_AND_TECHNICAL_ARCHITECTURE.md`, full `FRONTEND_UX_2_0_IMPLEMENTATION_PLAN.md`) unless the task explicitly requires them.
+
+For UI/theme work, load **`pocketfi_v3/THEME_V3.md`** sections relevant to the task — not the entire file by default.
+
+## Repository exploration
+
+1. Do **not** scan the entire repository for routine tasks.
+2. Inspect only files directly relevant to the requested task.
+3. Prefer explicitly referenced files (`@path`) over broad search.
+4. Prefer direct dependencies over repository-wide grep.
+5. Do **not** inspect: `node_modules/`, `.venv/`, `dist/`, `build/`, `coverage/`, generated files, logs, DB runtime data, archives (see root `.cursorignore`).
+6. Do not repeatedly rediscover architecture already in `docs/AI_CONTEXT.md`.
+7. Use repository-wide search only when the task genuinely requires cross-domain analysis.
+
+**Canonical application tree:** `pocketfi_v3/` (treat `pocketfi_v2/` as legacy unless explicitly requested).
+
+## File scope
+
+Before modifying code:
+
+1. Identify the smallest reasonable set of files.
+2. State which files are expected to change.
+3. Do not modify unrelated files.
+4. Do not perform opportunistic refactoring.
+5. Do not reorganize directories unless explicitly requested.
+
+## Context strategy
+
+| Task type | Context |
+|-----------|---------|
+| Simple | Directly relevant file(s) only |
+| Feature | Page/component + direct service/API + types + tests |
+| Backend | Router + service + model/schema + tests |
+| Complex | Expand only when evidence requires it |
+
+Do **not** automatically load the entire frontend or backend.
+
+## @ references
+
+Prefer `@SpecificFile.tsx`, `@SpecificService.py`, `@SpecificTest.py` over `@Codebase`, `@backend`, or `@frontend` unless broad analysis is explicitly required.
+
+## Planning
+
+- **Complex tasks:** concise plan → affected files → implement approved scope.
+- **Small tasks:** no unnecessary planning overhead.
+
+## Model / reasoning strategy
+
+Use the least capable model/reasoning level that completes the task correctly.
+
+**Cost-efficient:** UI/CSS, TS fixes, CRUD, validation, tests, docs, simple refactors.
+
+**High reasoning reserved for:** ledger correctness, financial calculations, auth/security, tenant isolation, Razorpay/payments, entitlements, DPDP/privacy, concurrency, architecture, production reliability.
+
+## Context window
+
+Prefer small/medium context for routine work; large context only for cross-domain or architecture work. Never use large context just because it is available.
+
+## Implementation
+
+1. Smallest correct change.
+2. Reuse existing components/utilities.
+3. No duplicate abstractions.
+4. No rewriting working code unnecessarily.
+5. No unrelated formatting or file churn.
+
+## Verification
+
+1. Run the smallest relevant test/build command.
+2. Fix only issues caused by the current task.
+3. Avoid expensive repo-wide operations unless required.
+4. Report changed files and verification results.
+
+## PocketFi architecture invariants
+
+- Backend is authoritative for financial, entitlement, and payment state.
+- Double-entry ledger; debits/credits balance; auditable mutations.
+- AI must not directly mutate financial state.
+- Destructive financial operations require explicit confirmation; recover where possible.
+- AuthZ and tenant isolation enforced server-side — never frontend-only.
+- Semantic UI: paired foreground tokens; color not sole state indicator; purpose-built mobile layouts.
+
+## Final principle
+
+**Small context + precise task + minimal file changes + focused verification** beats large context + broad exploration + unnecessary refactoring.

@@ -357,9 +357,15 @@ def payment_status(
 
     db.refresh(payment)
     entitlement = db.query(UserEntitlement).filter(UserEntitlement.user_id == payment.user_id).first()
+    normalized_status = payment.status
+    if normalized_status in {"created", "pending"}:
+        normalized_status = "pending"
+    elif normalized_status == "captured":
+        normalized_status = "captured"
     return {
         "txnid": payment.provider_txn_id,
-        "status": payment.status,
+        "status": normalized_status,
+        "raw_status": payment.status,
         "amount_inr": float(payment.amount_inr),
         "plan_id": payment.plan_id,
         "premium": get_plan_tier(db, payment.user_id) == "wealth",
@@ -371,22 +377,51 @@ def payment_status(
 async def razorpay_webhook(request: Request, db: Session = Depends(get_db)):
     body = await request.body()
     signature = request.headers.get("X-Razorpay-Signature", "")
-    if settings.RAZORPAY_WEBHOOK_SECRET and not verify_webhook_signature(body, signature):
-        raise HTTPException(status_code=400, detail="Invalid webhook signature.")
+
+    if settings.is_production and not settings.RAZORPAY_WEBHOOK_SECRET:
+        raise HTTPException(status_code=500, detail="Webhook signing secret is not configured on the server.")
+
+    if settings.RAZORPAY_WEBHOOK_SECRET:
+        if not signature or not verify_webhook_signature(body, signature):
+            raise HTTPException(status_code=400, detail="Invalid webhook signature.")
 
     import json
 
-    payload = json.loads(body.decode("utf-8"))
-    event = payload.get("event", "")
+    try:
+        payload = json.loads(body.decode("utf-8"))
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload.")
+
+    event_type = payload.get("event", "")
     entity = payload.get("payload", {}).get("payment", {}).get("entity", {})
-    if event != "payment.captured" or not entity:
+    if event_type != "payment.captured" or not entity:
         return {"status": "ignored"}
 
     order_id = entity.get("order_id")
     payment_id = entity.get("id")
+    event_id = str(payload.get("event_id") or payload.get("id") or f"rzp_{payment_id}_{event_type}")
+
+    # Transaction-safe event idempotency check
+    from app.models.billing import ProcessedWebhookEvent
+    existing_event = db.query(ProcessedWebhookEvent).filter(ProcessedWebhookEvent.event_id == event_id).first()
+    if existing_event:
+        return {"status": "already_processed", "event_id": event_id}
+
     payment = db.query(Payment).filter(Payment.provider_payment_id == order_id).first()
     if not payment:
-        raise HTTPException(status_code=404, detail="Payment not found.")
+        raise HTTPException(status_code=404, detail="Payment order reference not found.")
+
+    # Idempotency check on payment status
+    if payment.status == "success":
+        db.add(ProcessedWebhookEvent(
+            event_id=event_id,
+            provider="razorpay",
+            event_type=event_type,
+            status="already_processed",
+            payload=body.decode("utf-8")[:4000],
+        ))
+        db.commit()
+        return {"status": "already_processed", "payment_id": str(payment.id)}
 
     fulfill_payment(
         db,
@@ -396,7 +431,16 @@ async def razorpay_webhook(request: Request, db: Session = Depends(get_db)):
         raw_reference=serialize_razorpay_payload(payload),
         status="success",
     )
-    return {"status": "ok"}
+
+    db.add(ProcessedWebhookEvent(
+        event_id=event_id,
+        provider="razorpay",
+        event_type=event_type,
+        status="processed",
+        payload=body.decode("utf-8")[:4000],
+    ))
+    db.commit()
+    return {"status": "ok", "payment_id": str(payment.id), "event_id": event_id}
 
 
 def _redeem_promo_code(db: Session, user_id: str, raw_code: str) -> UserSubscription:

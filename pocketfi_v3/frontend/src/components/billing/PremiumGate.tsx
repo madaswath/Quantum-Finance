@@ -46,7 +46,7 @@ const LockCard: React.FC<{
           {meta.priceHint && <p className="mt-1 text-[10px] text-primary/80">{meta.priceHint}</p>}
           <button
             type="button"
-            onClick={openUpgradeModal}
+            onClick={() => openUpgradeModal()}
             className="mt-3 rounded-lg bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground"
           >
             {meta.cta || 'Unlock Wealth'}

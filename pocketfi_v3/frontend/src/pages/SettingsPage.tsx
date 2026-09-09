@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { GlassCard } from '../components/GlassCard'
-import { Moon, Sun, Palette, Repeat, Tag, ShieldAlert, Plus, Trash2, CheckCircle2, User, Building, Briefcase, Calendar, DollarSign, Loader2, ChevronRight, LifeBuoy, Send, MessageSquare, LayoutGrid, Maximize2, Edit2, X, Download, Crown } from 'lucide-react'
+import { Moon, Sun, Palette, Repeat, Tag, ShieldAlert, ShieldCheck, Plus, Trash2, CheckCircle2, User, Building, Briefcase, Calendar, IndianRupee, Loader2, ChevronRight, LifeBuoy, Send, MessageSquare, LayoutGrid, Maximize2, Edit2, X, Download, Crown } from 'lucide-react'
 import { ThemePreset, DensityMode, UserProfile } from '../types'
 import { GroupedSelectOptions } from '../components/TaxonomySelectOptions'
 import {
@@ -29,6 +29,7 @@ import { launchRazorpayCheckout } from '../utils/razorpayCheckout'
 import { UsageMeter } from '../components/billing/UsageMeter'
 import { QuotaGate } from '../components/billing/PremiumGate'
 import { openUpgradeModal } from '../components/billing/BillingShell'
+import { refreshBilling } from '../core/billing/billingStore'
 import {
   buildMergedExpenseTaxonomy,
   buildMergedIncomeTaxonomy,
@@ -40,6 +41,7 @@ import {
 import { PF_FIELD, PF_SELECT, PF_LABEL } from '../utils/formClasses'
 import { MobileChipBar } from '../components/mobile/mobileLayout'
 import { SettingsTabHeader } from '../components/mobile/SettingsTabHeader'
+import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 
 interface SettingsPageProps {
   currentTheme: ThemePreset
@@ -49,10 +51,49 @@ interface SettingsPageProps {
   onProfileSaved?: (updated: UserProfile) => void
 }
 
-type SettingsTab = 'profile' | 'wealth' | 'appearance' | 'recurring' | 'categories' | 'rules' | 'feedback'
+type SettingsTab = 'profile' | 'privacy' | 'wealth' | 'appearance' | 'recurring' | 'categories' | 'rules' | 'feedback'
 type WealthSubTab = 'overview' | 'plans' | 'subscription'
 
 const CUSTOM_MAIN_KEY = '__custom_main__'
+
+const PrivacyConsentPanel: React.FC = () => {
+  const [personalizedInsights, setPersonalizedInsights] = useState(() => localStorage.getItem('pocketfi.consent.insights.v1') !== '0')
+  const [arthurContext, setArthurContext] = useState(() => localStorage.getItem('pocketfi.consent.arthur.v1') !== '0')
+
+  const toggle = (key: string, value: boolean, setter: (v: boolean) => void) => {
+    setter(value)
+    localStorage.setItem(key, value ? '1' : '0')
+  }
+
+  return (
+    <div className="space-y-4 text-sm">
+      <label className="flex items-start justify-between gap-4 p-3 rounded-xl border border-border-subtle bg-surface-muted">
+        <div>
+          <p className="font-bold pf-text">Personalized insights</p>
+          <p className="text-xs pf-text-muted mt-1">Used to provide personalized financial insights based on your activity — not sold to third parties.</p>
+        </div>
+        <input
+          type="checkbox"
+          checked={personalizedInsights}
+          onChange={(e) => toggle('pocketfi.consent.insights.v1', e.target.checked, setPersonalizedInsights)}
+          className="mt-1 h-5 w-5"
+        />
+      </label>
+      <label className="flex items-start justify-between gap-4 p-3 rounded-xl border border-border-subtle bg-surface-muted">
+        <div>
+          <p className="font-bold pf-text">Arthur AI profile context</p>
+          <p className="text-xs pf-text-muted mt-1">Allows Arthur to reference your budgets, goals, and ledger when answering questions you ask.</p>
+        </div>
+        <input
+          type="checkbox"
+          checked={arthurContext}
+          onChange={(e) => toggle('pocketfi.consent.arthur.v1', e.target.checked, setArthurContext)}
+          className="mt-1 h-5 w-5"
+        />
+      </label>
+    </div>
+  )
+}
 
 const FIELD_CLASS = PF_FIELD
 const SELECT_CLASS = PF_SELECT
@@ -82,26 +123,43 @@ type BillingPlan = {
   id: string
   name: string
   price_inr: number
+  list_price_inr?: number
   cycle: string | null
   badge?: string
   limited?: boolean
 }
 
-const UPGRADE_PLAN_IDS = ['wealth_monthly', 'wealth_quarterly', 'wealth_annual', 'founder_annual'] as const
+const PREMIUM_PLAN_IDS = ['wealth_monthly', 'wealth_quarterly', 'wealth_semiannual', 'wealth_annual'] as const
+const PRO_PLAN_IDS = ['pro_monthly', 'pro_quarterly', 'pro_semiannual', 'pro_annual'] as const
+const FOUNDER_PLAN_IDS = ['founder_annual'] as const
 
 const PLAN_BUTTON_STYLES: Record<string, string> = {
   wealth_monthly: 'border-border-subtle hover:border-border hover:bg-surface-muted',
   wealth_quarterly: 'border-border-subtle hover:border-border hover:bg-surface-muted',
+  wealth_semiannual: 'border-border-subtle hover:border-border hover:bg-surface-muted',
   wealth_annual: 'border-primary/30 hover:border-primary/50 hover:bg-primary/[0.04]',
+  pro_monthly: 'border-ai-border hover:border-ai-border hover:bg-ai-bg/20',
+  pro_quarterly: 'border-ai-border hover:border-ai-border hover:bg-ai-bg/20',
+  pro_semiannual: 'border-ai-border hover:border-ai-border hover:bg-ai-bg/20',
+  pro_annual: 'border-ai-border hover:border-ai-border hover:bg-ai-bg/30',
   founder_annual: 'border-warning-border hover:border-warning-border hover:bg-warning-muted',
 }
 
 const formatPlanPrice = (price: number, cycle: string | null) => {
   if (cycle === 'monthly') return `₹${price.toLocaleString('en-IN')}/mo`
   if (cycle === 'quarterly') return `₹${price.toLocaleString('en-IN')}/qtr`
+  if (cycle === 'semiannual') return `₹${price.toLocaleString('en-IN')}/6 mo`
   if (cycle === 'annual') return `₹${price.toLocaleString('en-IN')}/yr`
   if (cycle === 'lifetime') return `₹${price.toLocaleString('en-IN')} once`
   return `₹${price.toLocaleString('en-IN')}`
+}
+
+const catalogPlanPriceLabel = (plan: BillingPlan) => {
+  const priceText = formatPlanPrice(plan.price_inr, plan.cycle)
+  if (plan.list_price_inr && plan.list_price_inr > plan.price_inr) {
+    return `${priceText} (was ₹${Math.round(plan.list_price_inr).toLocaleString('en-IN')})`
+  }
+  return priceText
 }
 
 const planCycleLabel = (cycle: string | null) => {
@@ -125,7 +183,10 @@ const currentPlanPresentation = (tier: string, founderMember?: boolean) => {
     return { label: 'Founding Member', chip: 'border-warning-border text-amber-600 dark:text-warning bg-warning-muted' }
   }
   if (tier === 'wealth') {
-    return { label: 'PocketFi Wealth', chip: 'border-primary/35 text-primary bg-primary/[0.06]' }
+    return { label: 'PocketFi Premium', chip: 'border-primary/35 text-primary bg-primary/[0.06]' }
+  }
+  if (tier === 'pro') {
+    return { label: 'PocketFi Pro', chip: 'border-ai-border text-ai bg-ai-bg/30' }
   }
   return { label: 'Free', chip: 'border-border-subtle text-slate-500 dark:text-slate-400 bg-surface-muted' }
 }
@@ -138,6 +199,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onProfileSaved,
 }) => {
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile')
+  const [privacyInsights, setPrivacyInsights] = useState(() => localStorage.getItem('pocketfi.privacy.insights.v1') !== '0')
+  const [privacyAnalytics, setPrivacyAnalytics] = useState(() => localStorage.getItem('pocketfi.privacy.analytics.v1') !== '0')
   const [wealthSubTab, setWealthSubTab] = useState<WealthSubTab>('overview')
 
   const [name, setName] = useState('')
@@ -148,6 +211,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [monthlyTakeHome, setMonthlyTakeHome] = useState('350000')
   const [savingProfile, setSavingProfile] = useState(false)
   const [profileSuccessMsg, setProfileSuccessMsg] = useState('')
+
+  // High-friction account deletion & suspension states
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [showSuspendConfirm, setShowSuspendConfirm] = useState(false)
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false)
+  const [isSuspendingAccount, setIsSuspendingAccount] = useState(false)
   const [billingStatus, setBillingStatus] = useState<any>(null)
   const [billingPlans, setBillingPlans] = useState<BillingPlan[]>([])
   const [billingMsg, setBillingMsg] = useState('')
@@ -321,9 +390,25 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     setRuleCat('')
   }, [ruleType])
 
-  const upgradePlans = useMemo(
+  const premiumPlans = useMemo(
     () =>
-      UPGRADE_PLAN_IDS.map((id) => billingPlans.find((plan) => plan.id === id)).filter(
+      PREMIUM_PLAN_IDS.map((id) => billingPlans.find((plan) => plan.id === id)).filter(
+        (plan): plan is BillingPlan => Boolean(plan),
+      ),
+    [billingPlans],
+  )
+
+  const proPlans = useMemo(
+    () =>
+      PRO_PLAN_IDS.map((id) => billingPlans.find((plan) => plan.id === id)).filter(
+        (plan): plan is BillingPlan => Boolean(plan),
+      ),
+    [billingPlans],
+  )
+
+  const founderPlans = useMemo(
+    () =>
+      FOUNDER_PLAN_IDS.map((id) => billingPlans.find((plan) => plan.id === id)).filter(
         (plan): plan is BillingPlan => Boolean(plan),
       ),
     [billingPlans],
@@ -430,7 +515,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       await refreshBillingStatus()
       setPromoCode('')
       setBillingMsg(result?.message || 'Promo applied — PocketFi Wealth is now active.')
-      const { refreshBilling } = await import('../core/billing/billingStore')
       await refreshBilling()
     } catch (err: any) {
       setBillingError(err.response?.data?.detail || 'Promo code could not be applied.')
@@ -1097,6 +1181,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   const settingsTabs: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
     { id: 'profile', label: 'Profile & Inflow', icon: User },
+    { id: 'privacy', label: 'Privacy & Consent', icon: ShieldCheck },
     { id: 'wealth', label: 'PocketFi Wealth', icon: Crown },
     { id: 'appearance', label: 'Theme & Appearance', icon: Palette },
     { id: 'recurring', label: 'Recurring Entries', icon: Repeat },
@@ -1107,6 +1192,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   const MOBILE_SETTINGS_TAB_LABELS: Record<SettingsTab, string> = {
     profile: 'Profile',
+    privacy: 'Privacy',
     wealth: 'Wealth',
     appearance: 'Theme',
     recurring: 'Recurring',
@@ -1198,7 +1284,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 <div>
                  <label className={`${LABEL_CLASS} font-semibold text-brand`}>Monthly Take-Home Salary (₹ Inflow) *</label>
                   <div className="relative">
-                    <DollarSign className="w-4 h-4 text-brand absolute left-3 top-3" />
+                    <IndianRupee className="w-4 h-4 text-brand absolute left-3 top-3" />
                     <input
                       type="number"
                       required
@@ -1224,31 +1310,101 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     <span>{exporting ? 'Exporting…' : 'Export JSON'}</span>
                   </button>
                 </QuotaGate>
-                <button type="submit" disabled={savingProfile} className="px-5 py-2 rounded-xl bg-brand text-brand-foreground text-black text-sm font-bold hover:brightness-110 transition-all flex items-center gap-2 disabled:opacity-60">
+                <button type="submit" disabled={savingProfile} className="px-5 py-2 rounded-xl pf-btn-primary text-sm font-bold flex items-center gap-2 disabled:opacity-60">
                   {savingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                   <span>{savingProfile ? 'Saving…' : 'Save Profile'}</span>
                 </button>
               </div>
             </form>
 
-            <div className="mt-8 pt-6 border-t border-danger-border space-y-4">
-              <h4 className="text-xs font-bold font-mono text-danger uppercase tracking-wider flex items-center gap-2">
+            <div className="mt-8 pt-6 border-t border-expense/30 space-y-4">
+              <h4 className="text-xs font-bold font-mono text-expense uppercase tracking-wider flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4" />
                 <span>Account Security & Danger Zone</span>
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-sans">
-                <div className="p-4 rounded-xl bg-warning-muted border border-warning-border space-y-2">
+                <div className="p-4 rounded-xl bg-warning-bg/40 border border-warning/30 space-y-2">
                   <p className="font-bold text-warning">Suspend Account</p>
-                  <p className="text-[11px] pf-text-secondary">Temporarily suspends your account and logs you out.</p>
-                  <button type="button" onClick={async () => { if (window.confirm('Suspend your account?')) { await suspendUserAccount(); window.location.reload() } }} className="px-4 py-2 rounded-xl bg-amber-500 text-black font-bold hover:bg-amber-400 transition-all shadow cursor-pointer text-sm">Suspend Account</button>
+                  <p className="text-[11px] text-text-muted">Temporarily suspends your active account sessions and locks financial sync.</p>
+                  <button
+                    type="button"
+                    onClick={() => setShowSuspendConfirm(true)}
+                    className="pf-touch-target px-4 py-2 rounded-xl bg-warning text-warning-fg font-bold hover:opacity-90 transition-all shadow text-xs"
+                  >
+                    Suspend Account
+                  </button>
                 </div>
-                <div className="p-4 rounded-xl bg-danger-muted border border-danger-border space-y-2">
-                  <p className="font-bold text-danger">Delete Account & Reset Data</p>
-                  <p className="text-[11px] pf-text-secondary">Permanently deletes your account and all financial data.</p>
-                  <button type="button" onClick={async () => { if (window.confirm('PERMANENTLY DELETE your account and all data?')) { await deleteUserAccount(); window.location.reload() } }} className="px-4 py-2 rounded-xl bg-rose-600 text-white font-bold hover:bg-rose-500 transition-all shadow cursor-pointer text-sm">Delete Account Permanently</button>
+                <div className="p-4 rounded-xl bg-expense-bg/40 border border-expense/30 space-y-2">
+                  <p className="font-bold text-expense">Delete Account & Reset Data</p>
+                  <p className="text-[11px] text-text-muted">Permanently erases your user profile, linked bank connections, encrypted ledgers, and AI chat history under DPDP provisions.</p>
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleteConfirm(true)}
+                    className="pf-touch-target px-4 py-2 rounded-xl bg-expense text-white font-bold hover:opacity-90 transition-all shadow text-xs"
+                  >
+                    Delete Account Permanently
+                  </button>
                 </div>
               </div>
             </div>
+
+            {/* High-Friction Account Suspension Dialog */}
+            <ConfirmDialog
+              isOpen={showSuspendConfirm}
+              onClose={() => setShowSuspendConfirm(false)}
+              variant="warning"
+              title="Suspend PocketFi Account"
+              message="Are you sure you want to suspend your account? You will be signed out immediately. You can reactivate your account at any time by logging in with your registered email."
+              confirmLabel="Suspend Account"
+              isLoading={isSuspendingAccount}
+              onConfirm={async () => {
+                setIsSuspendingAccount(true)
+                try {
+                  await suspendUserAccount()
+                  window.location.reload()
+                } catch (e) {
+                  console.error(e)
+                  setIsSuspendingAccount(false)
+                  setShowSuspendConfirm(false)
+                }
+              }}
+            />
+
+            {/* High-Friction DPDP Account Erasure Dialog */}
+            <ConfirmDialog
+              isOpen={showDeleteConfirm}
+              onClose={() => setShowDeleteConfirm(false)}
+              variant="danger"
+              title="Permanently Delete Account"
+              message="This action is irreversible and immediate under DPDP compliance. All your encrypted financial records, account balances, transaction history, and custom budget envelopes will be permanently wiped from our database."
+              requiredKeyword="DELETE"
+              keywordPlaceholder="Type DELETE to confirm erasure"
+              confirmLabel="Permanently Delete"
+              isLoading={isDeletingAccount}
+              onConfirm={async () => {
+                setIsDeletingAccount(true)
+                try {
+                  await deleteUserAccount()
+                  window.location.reload()
+                } catch (e) {
+                  console.error(e)
+                  setIsDeletingAccount(false)
+                  setShowDeleteConfirm(false)
+                }
+              }}
+            />
+          </GlassCard>
+        )}
+
+        {activeTab === 'privacy' && (
+          <GlassCard elevated className="space-y-4">
+            <SettingsTabHeader
+              icon={ShieldCheck}
+              title="Privacy & Consent (DPDP)"
+              mobileTitle="Privacy"
+              subtitle="Control how PocketFi uses your data. Each toggle explains why we ask."
+            />
+            <PrivacyConsentPanel />
           </GlassCard>
         )}
 
@@ -1365,7 +1521,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={openUpgradeModal}
+                        onClick={() => openUpgradeModal()}
                         className="rounded-lg border border-border-subtle bg-surface-muted px-3 py-2 text-[11px] font-bold pf-text hover:bg-surface-muted"
                       >
                         Quick Upgrade
@@ -1389,57 +1545,158 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             {wealthSubTab === 'plans' && (
               <div className="space-y-4 text-xs">
                 <div className="rounded-xl border border-border-subtle bg-surface-muted p-4 space-y-4">
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wide pf-text-muted mb-3">
-                      {isWealthPlan ? 'Switch billing cycle' : 'Choose a Wealth plan'}
-                    </p>
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                      {(isWealthPlan ? billingManage?.upgrade_options || [] : upgradePlans).map((plan: any) => {
-                        const planId = isWealthPlan ? plan.plan_id : plan.id
-                        const cycle = isWealthPlan ? plan.cycle : plan.cycle
-                        const priceLabel = isWealthPlan
-                          ? `Pay ${formatInrAmount(plan.amount_due_inr)}`
-                          : formatPlanPrice(plan.price_inr, plan.cycle)
-                        const isChanging = isWealthPlan ? changingPlanId === planId : upgradingPlanId === planId
+                  {!isWealthPlan && (
+                    <>
+                      <div>
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-primary mb-3">
+                          Premium plans
+                        </p>
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                          {premiumPlans.map((plan) => {
+                            const isChanging = upgradingPlanId === plan.id
+                            return (
+                              <button
+                                key={plan.id}
+                                type="button"
+                                disabled={Boolean(upgradingPlanId)}
+                                onClick={() => handleUpgradePlan(plan.id)}
+                                className={`rounded-lg border px-2.5 py-2 text-left transition-colors disabled:opacity-60 ${
+                                  PLAN_BUTTON_STYLES[plan.id] || 'border-border-subtle hover:bg-surface-muted'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-[10px] font-bold pf-text">{planCycleLabel(plan.cycle)}</span>
+                                  {plan.badge && (
+                                    <span className="text-[8px] font-bold uppercase text-primary">{plan.badge}</span>
+                                  )}
+                                </div>
+                                <p className="mt-0.5 text-[11px] font-bold pf-text">{catalogPlanPriceLabel(plan)}</p>
+                                {isChanging && (
+                                  <p className="mt-0.5 flex items-center gap-1 text-[9px] pf-text-muted">
+                                    <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                                    Activating…
+                                  </p>
+                                )}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
 
-                        return (
-                          <button
-                            key={planId}
-                            type="button"
-                            disabled={Boolean(isWealthPlan ? changingPlanId : upgradingPlanId)}
-                            onClick={() =>
-                              isWealthPlan
-                                ? handleChangePlan(planId, plan.amount_due_inr)
-                                : handleUpgradePlan(planId)
-                            }
-                            className={`rounded-lg border px-2.5 py-2 text-left transition-colors disabled:opacity-60 ${
-                              PLAN_BUTTON_STYLES[planId] || 'border-border-subtle hover:bg-surface-muted'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="text-[10px] font-bold pf-text">{planCycleLabel(cycle)}</span>
-                              {!isWealthPlan && plan.badge && (
-                                <span className="text-[8px] font-bold uppercase text-primary">Best</span>
-                              )}
-                              {!isWealthPlan && plan.limited && (
-                                <span className="text-[8px] font-bold uppercase text-amber-600 dark:text-warning">Ltd</span>
-                              )}
-                            </div>
-                            <p className="mt-0.5 text-[11px] font-bold pf-text">{priceLabel}</p>
-                            {isWealthPlan && plan.credit_inr > 0 && (
-                              <p className="text-[9px] pf-text-muted">−{formatInrAmount(plan.credit_inr)} credit</p>
-                            )}
-                            {isChanging && (
-                              <p className="mt-0.5 flex items-center gap-1 text-[9px] pf-text-muted">
-                                <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                                {isWealthPlan ? 'Updating…' : 'Activating…'}
+                      {founderPlans.length > 0 && (
+                        <div>
+                          <p className="text-[11px] font-bold uppercase tracking-wide pf-text-warning mb-3">
+                            Founding member
+                          </p>
+                          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                            {founderPlans.map((plan) => (
+                              <button
+                                key={plan.id}
+                                type="button"
+                                disabled={Boolean(upgradingPlanId)}
+                                onClick={() => handleUpgradePlan(plan.id)}
+                                className={`rounded-lg border px-2.5 py-2 text-left transition-colors disabled:opacity-60 ${
+                                  PLAN_BUTTON_STYLES[plan.id] || 'border-border-subtle hover:bg-surface-muted'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-[10px] font-bold pf-text">{planCycleLabel(plan.cycle)}</span>
+                                  {plan.limited && (
+                                    <span className="text-[8px] font-bold uppercase text-amber-600 dark:text-warning">Ltd</span>
+                                  )}
+                                </div>
+                                <p className="mt-0.5 text-[11px] font-bold pf-text">{catalogPlanPriceLabel(plan)}</p>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {isWealthPlan && (
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wide pf-text-muted mb-3">
+                        Switch billing cycle
+                      </p>
+                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                        {(billingManage?.upgrade_options || []).map((plan: any) => {
+                          const planId = plan.plan_id
+                          const isChanging = changingPlanId === planId
+                          return (
+                            <button
+                              key={planId}
+                              type="button"
+                              disabled={Boolean(changingPlanId)}
+                              onClick={() => handleChangePlan(planId, plan.amount_due_inr)}
+                              className={`rounded-lg border px-2.5 py-2 text-left transition-colors disabled:opacity-60 ${
+                                PLAN_BUTTON_STYLES[planId] || 'border-border-subtle hover:bg-surface-muted'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-[10px] font-bold pf-text">{planCycleLabel(plan.cycle)}</span>
+                              </div>
+                              <p className="mt-0.5 text-[11px] font-bold pf-text">
+                                Pay {formatInrAmount(plan.amount_due_inr)}
                               </p>
-                            )}
-                          </button>
-                        )
-                      })}
+                              {plan.credit_inr > 0 && (
+                                <p className="text-[9px] pf-text-muted">−{formatInrAmount(plan.credit_inr)} credit</p>
+                              )}
+                              {isChanging && (
+                                <p className="mt-0.5 flex items-center gap-1 text-[9px] pf-text-muted">
+                                  <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                                  Updating…
+                                </p>
+                              )}
+                            </button>
+                          )
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
+
+                  {billingStatus?.plan_tier !== 'pro' && proPlans.length > 0 && (
+                    <div>
+                      <p className={`text-[11px] font-bold uppercase tracking-wide pf-text-ai ${isWealthPlan ? 'mb-1' : 'mb-3'}`}>
+                        {isWealthPlan ? 'Upgrade to Pro' : 'Pro plans'}
+                      </p>
+                      {isWealthPlan && (
+                        <p className="text-[10px] pf-text-muted mb-3">
+                          Unlock 500 Arthur credits/mo, AI scenarios, and everything in Premium.
+                        </p>
+                      )}
+                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                        {proPlans.map((plan) => {
+                          const isChanging = upgradingPlanId === plan.id
+                          return (
+                            <button
+                              key={plan.id}
+                              type="button"
+                              disabled={Boolean(upgradingPlanId)}
+                              onClick={() => handleUpgradePlan(plan.id)}
+                              className={`rounded-lg border px-2.5 py-2 text-left transition-colors disabled:opacity-60 ${
+                                PLAN_BUTTON_STYLES[plan.id] || 'border-border-subtle hover:bg-surface-muted'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-[10px] font-bold pf-text">{planCycleLabel(plan.cycle)}</span>
+                                {plan.badge && (
+                                  <span className="text-[8px] font-bold uppercase pf-text-ai">{plan.badge}</span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-[11px] font-bold pf-text">{catalogPlanPriceLabel(plan)}</p>
+                              {isChanging && (
+                                <p className="mt-0.5 flex items-center gap-1 text-[9px] pf-text-muted">
+                                  <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                                  Activating…
+                                </p>
+                              )}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {!isWealthPlan && (
                     <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-4">

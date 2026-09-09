@@ -362,7 +362,6 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
           </div>
         </div>
       </GlassCard>
-      </div>
 
       <MonteCarloFirePanel
         currentAge={currentAge}
@@ -473,7 +472,6 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
           )}
         </GlassCard>
 
-      <div className="hidden lg:block space-y-6 font-sans">
       {/* FINANCIAL GOALS LIST GRID */}
       <GlassCard>
         <div className="flex items-center justify-between mb-4 border-b border-border-subtle pb-3">

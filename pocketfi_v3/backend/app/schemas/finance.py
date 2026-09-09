@@ -21,6 +21,9 @@ class AccountResponse(AccountBase):
     id: UUID
     user_id: str
     created_at: datetime
+    last_synced_at: Optional[datetime] = None
+    needs_reauth: bool = False
+    sync_source: Optional[str] = "manual"
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -47,6 +50,7 @@ class TransactionResponse(TransactionBase):
     to_account_name: Optional[str] = None
     parsed_from_sms: bool
     created_at: datetime
+    operation_id: Optional[UUID] = None
 
     model_config = ConfigDict(from_attributes=True)
 

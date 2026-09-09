@@ -221,8 +221,8 @@ def admin_get_billing_pricing(
     return {
         "config": pricing_config_payload(row),
         "catalog": {
-            "wealth_monthly_inr": 299,
-            "wealth_annual_inr": 2499,
+            "wealth_monthly_inr": 99,
+            "wealth_annual_inr": 899,
             "founder_annual_inr": 1499,
             "founder_lifetime_inr": 6999,
         },

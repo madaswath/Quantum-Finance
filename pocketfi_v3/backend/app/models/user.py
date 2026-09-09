@@ -26,6 +26,7 @@ class Profile(Base):
     plan_tier = Column(String, nullable=False, default="free")
     founder_member = Column(Boolean, default=False)
     onboarding_completed_at = Column(DateTime(timezone=True), nullable=True)
+    onboarding_state = Column(Text, nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

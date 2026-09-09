@@ -302,28 +302,62 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
       </div>
 
       <div className="hidden lg:block space-y-6 font-sans">
-      {/* 50/30/20 pool summary */}
-      <GlassCard elevated className="border-primary/20">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3 font-mono text-xs">
-          <div className="rounded-xl border border-success-border bg-success-muted p-3">
-            <p className="text-[10px] uppercase font-bold text-success">{plan503020.needLabel}</p>
-            <p className="mt-1 text-lg font-extrabold pf-text">₹{plan503020.needPool.toLocaleString('en-IN')}</p>
-            <p className="mt-1 text-[10px] pf-text-muted">
+      {/* 50/30/20 Proportional Combined Bar & Pool Summary */}
+      <GlassCard elevated className="border-border">
+        <div className="mb-4">
+          <div className="flex items-center justify-between text-xs font-semibold text-text mb-2">
+            <span className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-brand" />
+              <span>50 / 30 / 20 Framework Allocation</span>
+            </span>
+            <span className="text-text-muted font-mono">Monthly Inflow: ₹{monthlyTakeHome.toLocaleString('en-IN')}</span>
+          </div>
+
+          {/* Unified Proportional Bar */}
+          <div className="h-4 w-full rounded-full bg-surface-muted overflow-hidden flex shadow-inner">
+            <div
+              style={{ width: `${(needsAllocated / Math.max(1, monthlyTakeHome)) * 100}%` }}
+              className="bg-brand transition-all relative group"
+              title={`Needs: ₹${needsAllocated.toLocaleString('en-IN')}`}
+            />
+            <div
+              style={{ width: `${(wantsAllocated / Math.max(1, monthlyTakeHome)) * 100}%` }}
+              className="bg-info transition-all relative group"
+              title={`Wants: ₹${wantsAllocated.toLocaleString('en-IN')}`}
+            />
+            <div
+              style={{ width: `${(investSurplusTarget / Math.max(1, monthlyTakeHome)) * 100}%` }}
+              className="bg-income transition-all relative group"
+              title={`Savings/Investments: ₹${investSurplusTarget.toLocaleString('en-IN')}`}
+            />
+          </div>
+          <div className="flex items-center justify-between text-[11px] font-mono text-text-muted mt-1.5 px-1">
+            <span className="text-brand font-semibold">50% Needs</span>
+            <span className="text-info font-semibold">30% Wants</span>
+            <span className="text-income font-semibold">20% Savings</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3 font-mono text-xs pt-3 border-t border-border/60">
+          <div className="rounded-xl border border-brand/20 bg-brand-bg/40 p-3.5">
+            <p className="text-[10px] uppercase font-bold text-brand">{plan503020.needLabel}</p>
+            <p className="mt-1 text-lg font-extrabold text-text">₹{plan503020.needPool.toLocaleString('en-IN')}</p>
+            <p className="mt-1 text-[11px] text-text-muted font-medium">
               Allocated: ₹{needsAllocated.toLocaleString('en-IN')} ({Math.round((needsAllocated / Math.max(1, plan503020.needPool)) * 100)}%)
             </p>
           </div>
-          <div className="rounded-xl border border-ai-border bg-ai-muted p-3">
-            <p className="text-[10px] uppercase font-bold text-ai">{plan503020.wantLabel}</p>
-            <p className="mt-1 text-lg font-extrabold pf-text">₹{plan503020.wantPool.toLocaleString('en-IN')}</p>
-            <p className="mt-1 text-[10px] pf-text-muted">
+          <div className="rounded-xl border border-info/20 bg-info-bg/40 p-3.5">
+            <p className="text-[10px] uppercase font-bold text-info">{plan503020.wantLabel}</p>
+            <p className="mt-1 text-lg font-extrabold text-text">₹{plan503020.wantPool.toLocaleString('en-IN')}</p>
+            <p className="mt-1 text-[11px] text-text-muted font-medium">
               Allocated: ₹{wantsAllocated.toLocaleString('en-IN')} ({Math.round((wantsAllocated / Math.max(1, plan503020.wantPool)) * 100)}%)
             </p>
           </div>
-          <div className="rounded-xl border border-brand/30 bg-brand-muted p-3">
-            <p className="text-[10px] uppercase font-bold text-brand">{plan503020.investLabel}</p>
-            <p className="mt-1 text-lg font-extrabold pf-text">₹{investSurplusTarget.toLocaleString('en-IN')}</p>
-            <p className="mt-1 text-[10px] pf-text-muted">
-              SIP caps set: ₹{investAllocated.toLocaleString('en-IN')} · split on Goals page
+          <div className="rounded-xl border border-income/20 bg-income-bg/40 p-3.5">
+            <p className="text-[10px] uppercase font-bold text-income">{plan503020.investLabel}</p>
+            <p className="mt-1 text-lg font-extrabold text-text">₹{investSurplusTarget.toLocaleString('en-IN')}</p>
+            <p className="mt-1 text-[11px] text-text-muted font-medium">
+              SIP caps set: ₹{investAllocated.toLocaleString('en-IN')} · split on Goals
             </p>
           </div>
         </div>
@@ -342,7 +376,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
               <button
                 onClick={handleApply50_30_20_Allocations}
                 disabled={autoAllocating}
-                className="p-2.5 rounded-xl bg-purple-600/80 hover:bg-purple-500 text-white font-bold text-xs transition-all shadow-lg flex items-center gap-1.5 border border-ai-border"
+                className="p-2.5 rounded-xl pf-btn-ai text-xs transition-all shadow-lg flex items-center gap-1.5 border border-ai-border"
                 title="Auto-Allocate budget limits based on monthly take-home salary"
               >
                 <Zap className="w-4 h-4 text-warning" />
@@ -357,7 +391,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
             ) : (
               <button
                 onClick={openAddBudgetModal}
-                className="p-2.5 rounded-xl bg-brand text-brand-foreground text-black font-bold text-xs hover:brightness-110 transition-all shadow-lg flex items-center gap-1.5"
+                className="p-2.5 rounded-xl pf-btn-primary text-xs transition-all shadow-lg flex items-center gap-1.5"
                 title="Add Budget Limit (+)"
               >
                 <Plus className="w-4 h-4 font-extrabold" />
@@ -377,7 +411,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
         <div className="space-y-3 font-mono">
           {Object.keys(mainBudgetsMap).length === 0 ? (
             <div className="py-8 text-center pf-text-muted text-xs">
-              No budgets created yet. Click "+ Add Budget Limit" or "Auto-Allocate 50/30/20" above to begin.
+              No budgets created yet. Click "+ Add Budget Limit" or "Auto-Allocate" above to begin.
             </div>
           ) : (
             Object.keys(mainBudgetsMap).map((catName) => {
@@ -402,7 +436,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                     className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer hover:bg-surface-muted transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="p-1.5 rounded-lg bg-white/10 pf-text">
+                      <div className="p-1.5 rounded-lg bg-surface-muted border border-border-subtle pf-text">
                         {isExpanded ? <ChevronDown className="w-4 h-4 text-brand" /> : <ChevronRight className="w-4 h-4 pf-text-muted" />}
                       </div>
                       <div>
@@ -411,24 +445,28 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono border ${badge.cls}`}>
                             {badge.label}
                           </span>
-                          {isOver && (
-                            <span className="px-2 py-0.5 rounded text-[10px] bg-danger-muted border border-danger-border text-danger flex items-center gap-1 font-mono">
-                              <AlertCircle className="w-3 h-3" /> Over Budget
+                                     {isOver ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] bg-expense-bg border border-expense/20 text-expense font-semibold flex items-center gap-1 font-mono">
+                              <AlertCircle className="w-3 h-3" /> ₹{(spent - alloc).toLocaleString('en-IN')} over budget
                             </span>
-                          )}
+                          ) : pct >= 90 ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] bg-warning-bg border border-warning/20 text-warning font-semibold flex items-center gap-1 font-mono">
+                              <AlertCircle className="w-3 h-3" /> Near limit ({pct}%)
+                            </span>
+                          ) : null}
                         </div>
-                        <p className="text-[11px] pf-text-muted font-sans mt-0.5">
-                          50/30/20 cap: ₹{recommendedCap.toLocaleString('en-IN')}/mo · {availableSubcategories.length} subcategories
+                        <p className="text-[11px] text-text-muted font-sans mt-0.5">
+                          Cap: ₹{recommendedCap.toLocaleString('en-IN')}/mo · {availableSubcategories.length} subcategories
                         </p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-4 text-xs font-mono" onClick={(e) => e.stopPropagation()}>
                       <div className="text-right">
-                        <span className="font-extrabold pf-text text-sm">
+                        <span className="font-extrabold text-text text-sm">
                           ₹{spent.toLocaleString('en-IN')} / ₹{alloc.toLocaleString('en-IN')}
                         </span>
-                        <span className="ml-2 pf-text-muted text-xs">({pct}% spent)</span>
+                        <span className="ml-2 text-text-muted text-xs">({pct}% spent)</span>
                         {recommendedCap > 0 && alloc !== recommendedCap && (
                           <p className="text-[10px] text-warning mt-0.5">Cap target ₹{recommendedCap.toLocaleString('en-IN')}</p>
                         )}
@@ -442,19 +480,25 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                               value={editAmount}
                               onChange={(e) => setEditAmount(e.target.value)}
                               placeholder="New Limit"
-                              className="w-24 p-1 rounded bg-black border border-border pf-text text-xs"
+                              className="pf-field w-24 p-1 text-xs"
                             />
                             <button
                               onClick={() => handleSaveBudgetLimit(catName)}
-                              className="px-2 py-1 bg-brand text-brand-foreground text-black font-bold rounded text-[11px]"
+                              className="px-2 py-1 rounded bg-brand text-brand-fg text-xs font-semibold"
                             >
                               Save
+                            </button>
+                            <button
+                              onClick={() => setEditingCategory(null)}
+                              className="px-2 py-1 rounded bg-surface-muted text-text text-xs"
+                            >
+                              Cancel
                             </button>
                           </div>
                         ) : (
                           <button
                             onClick={() => { setEditingCategory(catName); setEditAmount(alloc.toString()); }}
-                            className="p-1.5 rounded-lg bg-surface-muted pf-text-muted hover:pf-text"
+                            className="p-1.5 rounded-lg bg-surface-muted text-text-muted hover:text-text"
                             title="Modify budget limit"
                           >
                             <Edit2 className="w-4 h-4" />
@@ -463,7 +507,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
 
                         <button
                           onClick={() => handleDeleteBudgetLimit(b.id)}
-                          className="p-1.5 rounded-lg bg-surface-muted pf-text-muted hover:text-danger"
+                          className="p-1.5 rounded-lg bg-surface-muted text-text-muted hover:text-expense"
                           title="Delete category budget"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -472,11 +516,19 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                     </div>
                   </div>
 
-                  {/* Progress Bar for Major Category */}
-                  <div className="w-full bg-white/10 h-1.5 overflow-hidden">
+                  {/* Predictive Progress Bar for Major Category */}
+                  <div className="w-full bg-surface-muted h-2 overflow-hidden">
                     <div
-                      className={`h-full transition-all duration-300 ${isOver ? 'bg-rose-500' : 'bg-brand text-brand-foreground'}`}
-                      style={{ width: `${pct}%` }}
+                      className={`h-full transition-all duration-300 ${
+                        isOver
+                          ? 'bg-expense'
+                          : pct >= 90
+                          ? 'bg-rose-500'
+                          : pct >= 70
+                          ? 'bg-warning'
+                          : 'bg-brand'
+                      }`}
+                      style={{ width: `${Math.min(100, pct)}%` }}
                     />
                   </div>
 
@@ -499,7 +551,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                           >
                             <div className="flex items-center gap-2">
                               <span className="text-brand">└</span>
-                              <span className="font-bold text-slate-200">{subName}</span>
+                              <span className="font-bold pf-text">{subName}</span>
                             </div>
 
                             <div className="flex items-center gap-3 font-mono">
@@ -596,7 +648,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                 <label className={PF_LABEL}>Allocated Monthly Limit (₹) *</label>
                 {newCategoryRecommendedCap > 0 && (
                   <p className="mb-1 text-[10px] text-brand font-mono">
-                    50/30/20 recommended cap: ₹{newCategoryRecommendedCap.toLocaleString('en-IN')}/mo
+                    Recommended cap: ₹{newCategoryRecommendedCap.toLocaleString('en-IN')}/mo
                   </p>
                 )}
                 <input

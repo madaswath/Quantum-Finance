@@ -37,7 +37,11 @@ export const apiClient = axios.create({
   },
 })
 
+export const getActiveToken = (): string | null =>
+  localStorage.getItem('pocketfi_token')
+
 export const clearAuthSession = () => {
+  localStorage.removeItem('pocketfi_token')
   localStorage.removeItem('pocketfi_user_id')
   localStorage.removeItem('pocketfi_user_email')
   sessionStorage.removeItem(PROFILE_CACHE_KEY)
@@ -73,12 +77,43 @@ export const clearPendingOtp = () => {
   sessionStorage.removeItem(PENDING_OTP_KEY)
 }
 
-export const setAuthSession = (userId: string, email?: string) => {
-  localStorage.setItem('pocketfi_user_id', userId)
+export const setAuthSession = (
+  userIdOrToken: string,
+  email?: string,
+  explicitToken?: string,
+) => {
+  let token = ''
+  let userId = ''
+
+  if (userIdOrToken && userIdOrToken.includes('.') && userIdOrToken.split('.').length === 3) {
+    token = userIdOrToken
+  } else if (userIdOrToken) {
+    userId = userIdOrToken
+  }
+
+  if (explicitToken && explicitToken.includes('.') && explicitToken.split('.').length === 3) {
+    token = explicitToken
+  }
+
+  // Preserve existing signed JWT if not provided in this call
+  if (!token) {
+    const existing = localStorage.getItem('pocketfi_token')
+    if (existing && existing.includes('.') && existing.split('.').length === 3) {
+      token = existing
+    }
+  }
+
+  if (token) {
+    localStorage.setItem('pocketfi_token', token)
+    apiClient.defaults.headers.common['Authorization'] = `Bearer ${token}`
+  }
+
+  if (userId) {
+    localStorage.setItem('pocketfi_user_id', userId)
+  }
   if (email) {
     localStorage.setItem('pocketfi_user_email', email.toLowerCase().trim())
   }
-  apiClient.defaults.headers.common['Authorization'] = `Bearer ${userId}`
 }
 
 /** @deprecated Use setAuthSession / clearAuthSession */
@@ -90,11 +125,11 @@ export const setAuthToken = (token: string | null) => {
   }
 }
 
-// Inject active user_id as Bearer token — never fall back to a shared dev token
+// Inject active JWT token as Bearer token
 apiClient.interceptors.request.use((config) => {
-  const userId = localStorage.getItem('pocketfi_user_id')
-  if (userId) {
-    config.headers.Authorization = `Bearer ${userId}`
+  const token = localStorage.getItem('pocketfi_token')
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
   } else {
     delete config.headers.Authorization
   }
@@ -169,6 +204,34 @@ export const updateUserProfile = async (payload: any): Promise<UserProfile> => {
   return response.data
 }
 
+export interface OnboardingState {
+  current_step: number
+  steps_completed: Record<string, boolean>
+  completion_percentage: number
+  primary_goal?: string | null
+  onboarding_completed?: boolean
+}
+
+export const fetchOnboardingState = async (): Promise<OnboardingState> => {
+  const response = await apiClient.get<OnboardingState>('/auth/onboarding-state')
+  return response.data
+}
+
+export const patchOnboardingState = async (payload: Partial<OnboardingState>): Promise<OnboardingState> => {
+  const response = await apiClient.patch<OnboardingState>('/auth/onboarding-state', payload)
+  invalidateCache('auth:')
+  return response.data
+}
+
+export const revertOperation = async (operationId: string) => {
+  const response = await apiClient.post(`/operations/${operationId}/revert`)
+  invalidateCache('ledger:')
+  invalidateCache('dashboard:')
+  invalidateCache('budget:')
+  invalidateCache('accounts:')
+  return response.data
+}
+
 export const fetchAdminUsers = async (): Promise<UserProfile[]> => {
   const response = await apiClient.get<UserProfile[]>('/admin/users')
   return response.data
@@ -206,6 +269,25 @@ export const fetchDashboardSummary = async (range: string = 'ytd') => {
     const response = await apiClient.get('/dashboard/summary', { params: { range } })
     return response.data
   }, 30_000)
+}
+
+/** Progressive analytics load — falls back to summary payload if endpoint unavailable. */
+export const fetchDashboardAnalytics = async (range: string = 'ytd') => {
+  try {
+    return await cachedGet('dashboard:analytics', { range }, async () => {
+      const response = await apiClient.get('/dashboard/analytics', { params: { range } })
+      return response.data
+    }, 30_000)
+  } catch {
+    const summary = await fetchDashboardSummary(range)
+    return {
+      monthly_trend: summary?.monthly_trend,
+      expense_by_category: summary?.expense_by_category,
+      income_by_category: summary?.income_by_category,
+      wealth_summary: summary?.wealth_summary,
+      goals_summary: summary?.goals_summary,
+    }
+  }
 }
 
 // --- Ledger APIs ---

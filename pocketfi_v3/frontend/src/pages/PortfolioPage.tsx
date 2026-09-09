@@ -18,6 +18,8 @@ import { formatINRCompact } from '../utils/formatCurrency'
 import { GroupedSelectOptions } from '../components/TaxonomySelectOptions'
 import { consumeQuickAction, QUICK_ACTION_EVENT, QuickAction } from '../utils/quickActions'
 import { MobilePortfolio } from '../components/mobile/MobilePortfolio'
+import { ReauthBanner, extractReauthAccounts } from '../components/portfolio/ReauthBanner'
+import { LoadingState } from '../components/ui/LoadingState'
 
 export const PortfolioPage: React.FC = () => {
   const [assets, setAssets] = useState<any[]>([])
@@ -546,7 +548,15 @@ export const PortfolioPage: React.FC = () => {
             name: a.name,
             value: parseFloat(String(a.balance || 0)),
             subtitle: a.type,
+            syncStatus: a.needs_reauth ? 'needs_reauth' : a.last_synced_at ? 'connected' : 'unknown',
+            lastSyncedAt: a.last_synced_at || null,
           }))
+
+  const reauthAccounts = extractReauthAccounts(accounts)
+
+  if (loading && accounts.length === 0 && assetTabRows.length === 0) {
+    return <LoadingState variant="metric" label="Loading portfolio…" className="min-h-[40vh]" />
+  }
 
   return (
     <>
@@ -563,6 +573,12 @@ export const PortfolioPage: React.FC = () => {
             else setAccountPage(1)
           }}
           rows={mobilePortfolioRows}
+          loading={loading}
+          reauthBanner={
+            reauthAccounts.length > 0 ? (
+              <ReauthBanner accounts={reauthAccounts} onReconnect={() => {}} />
+            ) : null
+          }
           onAdd={() => openAddHoldingWizard(activeSubTab === 'liabilities' ? 'liability' : 'asset')}
           onRowClick={
             activeSubTab === 'accounts'
@@ -576,6 +592,9 @@ export const PortfolioPage: React.FC = () => {
       </div>
 
       <div className="hidden lg:block space-y-6">
+      {reauthAccounts.length > 0 && (
+        <ReauthBanner accounts={reauthAccounts} onReconnect={() => {}} />
+      )}
       {/* Net Worth Summary Metric Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-mono">
         <GlassCard className="p-5 flex items-center justify-between border-brand/30 bg-brand-muted">

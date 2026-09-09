@@ -1,12 +1,16 @@
-"""Build Arthur AI context scoped strictly to the authenticated user."""
+"""Build Arthur AI context scoped strictly to the authenticated user with PII minimization."""
 
 from __future__ import annotations
 
+import re
+from typing import Dict, Any, List
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.finance import Account, Asset, Budget, Goal, Liability, Transaction
 from app.models.user import Profile
+
+PROMPT_VERSION = "2026.09.1"
 
 ARTHUR_DISCLAIMER = (
     "\n\n*This is educational guidance, not professional advice.*\n\n---\n"
@@ -21,9 +25,27 @@ MAX_GOAL_LINES = 8
 MAX_ACCOUNT_LINES = 10
 
 
+def _scrub_pii(text: str) -> str:
+    """Scrub raw account numbers, phone numbers, and email patterns from merchant/description text."""
+    if not text:
+        return ""
+    # Mask 10-16 digit numbers (account numbers, cards, phone numbers)
+    scrubbed = re.sub(r"\b\d{6,16}\b", "XXXX-####", text)
+    # Mask emails
+    scrubbed = re.sub(r"[\w\.-]+@[\w\.-]+\.\w+", "[EMAIL_REDACTED]", scrubbed)
+    return scrubbed[:80]
+
+
+def _mask_account_name(name: str) -> str:
+    """Mask sensitive numerical patterns inside account names."""
+    if not name:
+        return "Account"
+    return re.sub(r"\b\d{4,}\b", "XXXX", name)
+
+
 def build_user_context(db: Session, user_id: str) -> dict:
     """
-    Aggregate financial context for one user only.
+    Aggregate financial context for one user only with strict PII masking.
     Every query is filtered by user_id — no cross-user data is loaded.
     """
     prof = db.query(Profile).filter(Profile.user_id == user_id).first()
@@ -88,10 +110,21 @@ def build_user_context(db: Session, user_id: str) -> dict:
         .all()
     )
 
+    categories_used = []
+    if budgets:
+        categories_used.append("budgets")
+    if goals:
+        categories_used.append("goals")
+    if accounts:
+        categories_used.append("accounts")
+    if transactions:
+        categories_used.append("recent_transactions")
+    if top_expense_rows:
+        categories_used.append("top_expenses")
+
     return {
         "user_id": user_id,
         "name": getattr(prof, "name", None) or "User",
-        "email": getattr(prof, "email", None) or "",
         "occupation": getattr(prof, "occupation", None) or "Not specified",
         "organisation": getattr(prof, "organisation", None) or "Not specified",
         "monthly_take_home": monthly_inflow,
@@ -117,7 +150,7 @@ def build_user_context(db: Session, user_id: str) -> dict:
         ],
         "accounts": [
             {
-                "name": a.name,
+                "name": _mask_account_name(a.name),
                 "type": a.type,
                 "balance": float(a.balance or 0),
             }
@@ -130,18 +163,22 @@ def build_user_context(db: Session, user_id: str) -> dict:
                 "category": t.category,
                 "subcategory": t.subcategory or "",
                 "amount": float(t.amount or 0),
-                "description": (t.description or t.merchant or "")[:80],
+                "description": _scrub_pii(t.description or t.merchant or ""),
             }
             for t in transactions
         ],
         "top_expense_categories": [
             {"category": row.category, "total": float(row.total or 0)} for row in top_expense_rows
         ],
+        "metadata": {
+            "prompt_version": PROMPT_VERSION,
+            "data_categories_used": categories_used,
+        },
     }
 
 
 def format_context_for_prompt(ctx: dict) -> str:
-    """Render user context as plain text for the LLM system message."""
+    """Render user context as sanitized plain text for the LLM system message."""
     budget_lines = "\n".join(
         f"  - {b['category']}: ₹{b['allocated']:,.0f}" for b in ctx.get("budgets", [])
     ) or "  - No budget limits configured"
@@ -165,6 +202,7 @@ def format_context_for_prompt(ctx: dict) -> str:
 
     return (
         f"Authenticated user_id: {ctx['user_id']}\n"
+        f"Prompt version: {ctx.get('metadata', {}).get('prompt_version', PROMPT_VERSION)}\n"
         f"Name: {ctx['name']}\n"
         f"Occupation: {ctx['occupation']}\n"
         f"Organisation: {ctx['organisation']}\n"
@@ -180,3 +218,4 @@ def format_context_for_prompt(ctx: dict) -> str:
         f"Top expense categories (all time):\n{expense_lines}\n\n"
         f"Recent transactions:\n{tx_lines}"
     )
+

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Check, Crown, Loader2, X } from 'lucide-react'
-import { PRICING_OPTIONS, WEALTH_BENEFITS } from '../../core/billing/featureMeta'
+import { PRICING_OPTIONS, WEALTH_BENEFITS, PRO_BENEFITS } from '../../core/billing/featureMeta'
 import { createBillingCheckout, fetchBillingPlans } from '../../services/api'
 import { launchRazorpayCheckout } from '../../utils/razorpayCheckout'
 
@@ -12,6 +12,10 @@ const cycleSuffix: Record<string, string> = {
   wealth_quarterly: '/qtr',
   wealth_semiannual: '/6 mo',
   wealth_annual: '/yr',
+  pro_monthly: '/mo',
+  pro_quarterly: '/qtr',
+  pro_semiannual: '/6 mo',
+  pro_annual: '/yr',
 }
 
 type UpgradeModalProps = {
@@ -81,38 +85,48 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[var(--z-critical-modal)] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
       <div className="w-full max-w-2xl rounded-2xl border border-border-subtle bg-[#121212] pf-modal p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <Crown className="h-5 w-5 text-primary" />
-              <h3 className="text-lg font-bold pf-text">Upgrade to PocketFi Wealth</h3>
+              <h3 className="text-lg font-bold pf-text">Upgrade your PocketFi plan</h3>
             </div>
-            <p className="mt-1 text-sm pf-text-muted">Your financial life, intelligently managed.</p>
+            <p className="mt-1 text-sm pf-text-muted">Free · Premium · Pro — pick the intelligence level you need.</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-lg p-1 pf-text-muted hover:pf-text">
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="rounded-xl border border-border-subtle p-4">
             <p className="text-xs font-bold uppercase tracking-wide pf-text-muted">Free</p>
             <ul className="mt-3 space-y-1.5 text-xs pf-text-muted">
-              <li>8 accounts</li>
-              <li>2 goals</li>
-              <li>1 CSV import / month</li>
+              <li>Daily quest & trivia</li>
+              <li>Learning center</li>
+              <li>8 accounts · 2 goals</li>
               <li>5 Arthur chats / month</li>
-              <li>Basic portfolio & FIRE</li>
             </ul>
           </div>
           <div className="rounded-xl border border-primary/30 bg-primary/[0.04] p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-primary">Wealth</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-primary">Premium</p>
             <ul className="mt-3 space-y-1.5 text-xs pf-text-secondary">
-              {WEALTH_BENEFITS.map((item) => (
+              {WEALTH_BENEFITS.slice(0, 5).map((item) => (
                 <li key={item} className="flex items-start gap-2">
                   <Check className="mt-0.5 h-3.5 w-3.5 text-primary" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-xl border border-ai/30 bg-ai/5 p-4">
+            <p className="text-xs font-bold uppercase tracking-wide pf-text-ai">Pro</p>
+            <ul className="mt-3 space-y-1.5 text-xs pf-text-secondary">
+              {PRO_BENEFITS.slice(0, 5).map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <Check className="mt-0.5 h-3.5 w-3.5 text-ai" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -163,7 +177,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
             className="rounded-xl bg-primary px-5 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60 flex items-center gap-2"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            <span>{loading ? 'Starting checkout…' : 'Upgrade to Wealth'}</span>
+            <span>{loading ? 'Starting checkout…' : selectedPlan.startsWith('pro_') ? 'Upgrade to Pro' : 'Upgrade to Premium'}</span>
           </button>
         </div>
       </div>

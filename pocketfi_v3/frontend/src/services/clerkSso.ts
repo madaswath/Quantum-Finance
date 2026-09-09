@@ -147,6 +147,6 @@ export const syncPocketFiFromClerk = async (clerk: ClerkLike) => {
     )
   }
 
-  setAuthSession(res.profile.user_id, res.profile.email || email)
+  setAuthSession(res.access_token || res.profile.user_id, res.profile.email || email, res.access_token)
   return res.profile
 }

@@ -61,4 +61,6 @@ async def arthur_chat(
         "response": reply_text,
         "timestamp": datetime.now(),
         "usage": usage,
+        "prompt_version": user_context.get("metadata", {}).get("prompt_version"),
+        "data_categories_used": user_context.get("metadata", {}).get("data_categories_used", []),
     }

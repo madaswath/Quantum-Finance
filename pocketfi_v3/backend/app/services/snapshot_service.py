@@ -23,6 +23,12 @@ def record_net_worth_snapshot(db: Session, user_id: str) -> NetWorthSnapshot | N
     )
 
     if existing:
+        if (
+            float(existing.total_assets or 0) == float(inputs["total_assets"])
+            and float(existing.total_liabilities or 0) == float(inputs["total_liabilities"])
+            and float(existing.net_worth or 0) == float(inputs["net_worth"])
+        ):
+            return existing
         existing.total_assets = inputs["total_assets"]
         existing.total_liabilities = inputs["total_liabilities"]
         existing.net_worth = inputs["net_worth"]

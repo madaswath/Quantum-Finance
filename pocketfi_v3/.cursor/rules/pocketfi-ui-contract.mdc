@@ -1,30 +1,34 @@
 ---
-description: PocketFi v2 responsive UI — follow the implementation contract for mobile/desktop work
+description: PocketFi v3 responsive UI — follow THEME_V3 and UX 2.0 invariants
 globs:
-  - pocketfi_v2/frontend/**/*
+  - pocketfi_v3/frontend/**/*
 alwaysApply: false
 ---
 
-# PocketFi v2 UI Contract
+# PocketFi v3 UI Contract
 
 Before implementing or changing responsive layout, mobile components, navigation, FABs, PremiumGate, or page shells, read:
 
-**`pocketfi_v2/frontend/docs/UI_IMPLEMENTATION_CONTRACT.md`**
+- **`pocketfi_v3/docs/AI_CONTEXT.md`** — concise architecture (load first)
+- **`pocketfi_v3/THEME_V3.md`** — UX invariants, tokens, primitives (UI sections only as needed)
+- **`pocketfi_v3/FRONTEND_UX_2_0_IMPLEMENTATION_PLAN.md`** — only for large UX initiatives
 
 ## Non-negotiables
 
-- **Desktop = analysis & management.** **Mobile = monitoring & action.** Do not compress desktop into mobile.
-- **One data layer → shared hooks/view models → breakpoint-specific presentation.** No business logic in `Mobile*` components.
+- **Trust before intelligence.** Financial state before Arthur/AI.
+- **Desktop = analysis & management.** **Mobile = monitoring & action.** Never compress desktop tables into mobile.
+- **One data layer → shared hooks/view models → breakpoint-specific presentation.** Use `useAsyncState` + `AsyncStateView`; no ad-hoc spinners per page.
 - **Primary breakpoint: `lg` (1024px).** Pattern: `lg:hidden` mobile tree + `hidden lg:block` desktop tree.
-- **CSS for layout tweaks; separate components only for structural IA changes.**
-- **44px minimum touch targets** on interactive controls.
+- **44px minimum touch targets** on interactive controls (`pf-touch-target`, `min-h-[44px]`).
+- **Max 1 primary + 2 semantic accent families** per screen unless semantically justified.
 - **PremiumGate parity** across mobile and desktop for the same feature key.
-- **Respect FAB hierarchy** — do not add floating controls without updating the stack in `index.css`.
-- **Charts on mobile = progressive enhancement** (lists/summaries), not shrunk desktop charts.
+- **Mobile bottom nav:** Home · Portfolio · Ledger · Arthur · More (Budget, Goals, Settings in More).
+- **Arthur undo** requires server-backed `operation_id` revert — never client-only financial undo.
+- **Backend is authoritative** for entitlement, payment, and ledger settlement state.
 
 ## When editing pages
 
 1. Extract shared state to a hook if adding new mobile/desktop branches.
 2. Keep modals single-instance (not duplicated in both trees).
-3. Use `mobileLayout.tsx` primitives (`MobileSection`, `MobileChipBar`, `MobileEmptyState`, `SettingsTabHeader`).
-4. Use semantic tokens: `pf-text`, `pf-text-muted`, `pf-section-label`, `pf-surface-card`.
+3. Use `components/ui/*` primitives and `mobile/mobileLayout.tsx` patterns.
+4. Use semantic paired tokens from `THEME_V3.md`; do not add ad-hoc Tailwind color patches.

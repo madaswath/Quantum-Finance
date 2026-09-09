@@ -76,3 +76,15 @@ class UserPricingOverride(Base):
     note = Column(Text, nullable=True)
     updated_by = Column(String, nullable=True)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class ProcessedWebhookEvent(Base):
+    __tablename__ = "processed_webhook_events"
+
+    event_id = Column(String, primary_key=True, index=True)
+    provider = Column(String, nullable=False, default="razorpay")
+    event_type = Column(String, nullable=False)
+    status = Column(String, nullable=False, default="processed")  # processed, ignored, failed
+    payload = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+

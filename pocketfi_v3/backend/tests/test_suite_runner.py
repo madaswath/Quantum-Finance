@@ -5,20 +5,26 @@ from fastapi.testclient import TestClient
 
 # Add parent directory to path so main can be imported
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
 from main import app
+from app.core.security import create_access_token
 
 client = TestClient(app)
-EXCEL_PATH = "/Users/aswath/Quantum-Finance/pocketfi_v2/docs/PocketFi_v2_Test_Cases.xlsx"
+
+# Repository-relative Excel fixture path
+_ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+EXCEL_PATH = os.path.join(_ROOT_DIR, "PocketFi_v2_UAT_Testcase.xlsx")
+
+ADMIN_TOKEN = create_access_token({"sub": "user_admin_test", "email": "support@pocketfi.in", "is_admin": True})
+USER_TOKEN = create_access_token({"sub": "user_qa_test", "email": "test_user_qa@pocketfi.local", "is_admin": False})
 
 ADMIN_HEADERS = {
     "Content-Type": "application/json",
-    "Authorization": "Bearer support@pocketfi.in"
+    "Authorization": f"Bearer {ADMIN_TOKEN}"
 }
 
 USER_HEADERS = {
     "Content-Type": "application/json",
-    "Authorization": "Bearer test_user_qa@pocketfi.local"
+    "Authorization": f"Bearer {USER_TOKEN}"
 }
 
 def run_tests():

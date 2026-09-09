@@ -20,6 +20,7 @@ export default {
           DEFAULT: 'var(--pf-surface)',
           muted: 'var(--pf-surface-muted)',
           elevated: 'var(--pf-surface-elevated)',
+          brand: 'var(--pf-surface-brand)',
         },
         border: {
           DEFAULT: 'var(--pf-border)',
@@ -30,6 +31,16 @@ export default {
         // ── Brand ──────────────────────────────────────────────────────
         brand: {
           DEFAULT: 'var(--pf-brand)',
+          50: 'var(--pf-brand-50)',
+          100: 'var(--pf-brand-100)',
+          200: 'var(--pf-brand-200)',
+          300: 'var(--pf-brand-300)',
+          400: 'var(--pf-brand-400)',
+          500: 'var(--pf-brand-500)',
+          600: 'var(--pf-brand-600)',
+          700: 'var(--pf-brand-700)',
+          800: 'var(--pf-brand-800)',
+          900: 'var(--pf-brand-900)',
           hover: 'var(--pf-brand-hover)',
           active: 'var(--pf-brand-active)',
           foreground: 'var(--pf-brand-fg)',
@@ -117,8 +128,14 @@ export default {
 
         // ── Charts — separate palette, NEVER for UI text ───────────────
         chart: {
+          primary: 'var(--pf-chart-primary)',
+          secondary: 'var(--pf-chart-secondary)',
+          tertiary: 'var(--pf-chart-tertiary)',
           income: 'var(--pf-chart-income)',
           expense: 'var(--pf-chart-expense)',
+          warning: 'var(--pf-chart-warning)',
+          ai: 'var(--pf-chart-ai)',
+          neutral: 'var(--pf-chart-neutral)',
           investment: 'var(--pf-chart-investment)',
           transfer: 'var(--pf-chart-transfer)',
           grid: 'var(--pf-chart-grid)',

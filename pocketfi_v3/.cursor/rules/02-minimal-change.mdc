@@ -1,0 +1,23 @@
+---
+description: Minimal change policy — smallest correct diff, no speculative edits
+alwaysApply: true
+---
+
+# Minimal Change Policy
+
+For every task:
+
+1. Determine the smallest set of files required.
+2. Do not modify unrelated files.
+3. Do not perform cleanup unrelated to the task.
+4. Do not rename existing APIs/components without explicit instruction.
+5. Do not reformat entire files unnecessarily.
+6. Preserve existing architecture and naming conventions.
+7. Prefer existing utilities, components, hooks, and services.
+8. If more files become necessary, explain why before expanding scope.
+9. Never make speculative improvements or "while we're here" refactors.
+10. Keep diffs reviewable and focused.
+
+When the user asks for analysis or a plan only, do **not** implement until asked.
+
+Configuration and documentation tasks must not touch application source (`frontend/src`, `backend/app`, migrations, API contracts) unless strictly required for that configuration task.

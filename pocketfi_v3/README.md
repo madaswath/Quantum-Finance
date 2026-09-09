@@ -1,37 +1,67 @@
-# PocketFi v2
+# PocketFi v3
 
-AI-native financial operating system — React frontend, FastAPI backend, PostgreSQL.
+Autonomous wealth intelligence, budgeting, and probabilistic FIRE platform — React 18 frontend, FastAPI backend, PostgreSQL 16.
 
 All application code lives in this directory. Run commands from here unless noted otherwise.
 
 ## Structure
 
 ```text
-pocketfi_v2/
-├── backend/     FastAPI API
-├── frontend/    React + Vite SPA (see `frontend/docs/` for UI contract & theme refactor specs)
-├── db/          Schema + reset script
-├── scripts/     Deployment helpers
+pocketfi_v3/
+├── backend/
+│   ├── app/
+│   │   ├── api/v1/          REST routes (auth, billing, engagement, learning, ledger, …)
+│   │   ├── core/            Config, security, entitlements, database
+│   │   ├── data/            Static datasets (e.g. trivia questions)
+│   │   ├── models/          SQLAlchemy models
+│   │   ├── schemas/         Pydantic request/response types
+│   │   ├── services/        Business logic (billing, engagement, dashboard, …)
+│   │   └── workers/         Background job handlers
+│   ├── alembic/             Database migrations
+│   ├── tests/               Backend test suite + conftest
+│   ├── main.py              FastAPI entrypoint
+│   └── worker.py            Durable worker entrypoint
+├── frontend/
+│   └── src/
+│       ├── components/      UI (dashboard, engagement, billing, arthur, mobile, …)
+│       ├── core/billing/    Plan entitlements + paywall stores
+│       ├── hooks/           Shared React hooks
+│       ├── pages/           Route-level screens
+│       ├── services/        API clients (api.ts, engagementApi.ts, …)
+│       └── utils/           Formatting, charts, taxonomy helpers
+├── db/                      Schema SQL + validation scripts
+├── deploy/                  Caddy / Nginx edge configurations
+├── scripts/                 Deployment & SSL helpers
+├── run_tests.sh             Backend test runner
 ├── docker-compose.yml
-└── .env         Local secrets (copy from .env.example)
+└── .env                     Local secrets (copy from .env.example)
 ```
+
+Key docs at repo root: `THEME_V3.md`, `FRONTEND_LAYOUT_ARCHITECTURE.md`, `FRONTEND_UX_2_0_IMPLEMENTATION_PLAN.md`, `PRODUCTION_LAUNCH_IMPLEMENTATION_PLAN.md`, `BUSINESS_PROPOSAL_AND_TECHNICAL_ARCHITECTURE.md`.
 
 ## Quick start
 
 ```bash
-cd pocketfi_v2
-cp .env.example .env   # fill DATABASE_URL, Clerk keys, etc.
+cd pocketfi_v3
+cp .env.example .env   # configure DATABASE_URL, SECRET_KEY, Clerk, Razorpay, etc.
 
-# Option A — Docker
+# Option A — Docker Compose
 docker compose up -d --build
 
-# Option B — native
-cd backend && pip install -r requirements.txt && uvicorn main:app --reload --port 8000
-cd frontend && npm install && npm run dev
+# Option B — Local Native Dev
+# 1. Database Migrations
+cd backend && pip install -r requirements.txt && alembic upgrade head
+# 2. Run Backend API
+uvicorn main:app --reload --port 8000
+# 3. Run Frontend
+cd ../frontend && npm install && npm run dev
 ```
 
 - Frontend: http://localhost:3000
-- API: http://localhost:8000/api/v1
+- API Docs: http://localhost:8000/docs
+- API Root: http://localhost:8000/api/v1
 
-See `walkthrough.md` for auth, DB reset, and verification checklists.  
-See `DEPLOY.md` for GCP VM deployment.
+See `BUSINESS_PROPOSAL_AND_TECHNICAL_ARCHITECTURE.md` for full system architecture and roadmap.  
+See `docs/AI_CONTEXT.md` for concise Agent development context.  
+See `THEME_V3.md`, `FRONTEND_LAYOUT_ARCHITECTURE.md`, and `FRONTEND_UX_2_0_IMPLEMENTATION_PLAN.md` for frontend UX 2.0 contract and sprint plan.  
+See `DEPLOY.md` for cloud VM deployment and SSL instructions.

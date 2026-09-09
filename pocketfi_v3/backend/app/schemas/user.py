@@ -30,6 +30,12 @@ class ProfileUpdate(BaseModel):
     planned_retirement_age: Optional[float] = None
     onboarding_completed: Optional[bool] = None
 
+
+class OnboardingStateUpdate(BaseModel):
+    current_step: Optional[int] = None
+    steps_completed: Optional[dict[str, bool]] = None
+    primary_goal: Optional[str] = None
+
 class ProfileResponse(ProfileBase):
     id: UUID
     user_id: str

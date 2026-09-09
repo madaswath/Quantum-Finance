@@ -11,7 +11,7 @@ from app.core.entitlements import get_plan_tier
 from app.models.billing import BillingPricingConfig, UserPricingOverride
 from app.models.finance import Notification
 from app.models.user import Profile, UserSubscription
-from app.services.billing_service import PRICING_PLANS, get_plan_by_id
+from app.services.billing_service import PRICING_PLANS, get_plan_by_id, plan_list_price_inr
 
 TRIAL_DAYS = 7
 
@@ -106,11 +106,22 @@ def plans_with_effective_prices(db: Session, user_id: str | None = None) -> list
     rows: list[dict[str, Any]] = []
     for plan in PRICING_PLANS:
         item = dict(plan)
-        if plan["id"] in PLAN_PRICE_FIELDS:
-            effective = get_effective_plan_price(db, user_id, plan["id"])
-            item["list_price_inr"] = float(plan["price_inr"])
+        plan_id = plan["id"]
+        if plan_id == "free":
+            rows.append(item)
+            continue
+        if plan_id in PLAN_PRICE_FIELDS:
+            effective = get_effective_plan_price(db, user_id, plan_id)
+            list_price = float(plan["price_inr"])
+            item["list_price_inr"] = list_price
             item["price_inr"] = effective
-            item["has_custom_price"] = effective != float(plan["price_inr"])
+            item["has_custom_price"] = effective != list_price
+        else:
+            list_price = plan_list_price_inr(plan)
+            effective = float(plan["price_inr"])
+            item["list_price_inr"] = list_price
+            item["price_inr"] = effective
+            item["has_custom_price"] = list_price != effective
         rows.append(item)
     return rows
 

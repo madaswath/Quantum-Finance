@@ -46,148 +46,160 @@
 
 @layer base {
   /* ─────────────────────────────────────────────────────────────────────────
-     DARK MODE  (default / .theme-dark)
-     Philosophy: Cyberpunk finance terminal
-     near-black surfaces · mint brand green · vivid semantic accents
+     DARK MODE  (default / .theme-dark / .dark)
+     Philosophy: Deep pine/charcoal wealth terminal
+     high-contrast mint brand green · paired semantic fg tokens
   ───────────────────────────────────────────────────────────────────────── */
   :root,
-  .theme-dark {
+  .theme-dark,
+  .dark {
     /* Surfaces */
-    --pf-page: #121212;
-    --pf-surface: rgba(255, 255, 255, 0.03);
-    --pf-surface-muted: rgba(255, 255, 255, 0.04);
-    --pf-surface-elevated: rgba(255, 255, 255, 0.06);
-    --pf-surface-overlay: rgba(0, 0, 0, 0.6);
+    --pf-page: #0b1210;
+    --pf-surface: #111b17;
+    --pf-surface-muted: #18231e;
+    --pf-surface-strong: #22312a;
+    --pf-surface-elevated: #16231e;
+    --pf-surface-overlay: rgba(0, 0, 0, 0.75);
 
     /* Borders */
-    --pf-border: rgba(255, 255, 255, 0.1);
-    --pf-border-subtle: rgba(255, 255, 255, 0.08);
-    --pf-border-strong: rgba(255, 255, 255, 0.18);
+    --pf-border: #2d3d35;
+    --pf-border-strong: #42564b;
+    --pf-border-subtle: #212f28;
 
     /* Text */
-    --pf-text: #f8fafc;
-    --pf-text-primary: #f8fafc;
-    --pf-text-secondary: #cbd5e1;
-    --pf-text-muted: #86868b;
-    --pf-text-disabled: #64748b;
+    --pf-text: #f3f7f5;
+    --pf-text-primary: #f3f7f5;
+    --pf-text-secondary: #c5d2cb;
+    --pf-text-muted: #91a39a;
+    --pf-text-disabled: #5d7267;
 
-    /* Brand — PocketFi mint green */
-    --pf-brand: #58d68d;
-    --pf-brand-hover: #70e0a0;
-    --pf-brand-active: #3fc77a;
-    --pf-brand-fg: #07110b;
-    --pf-brand-bg: rgba(88, 214, 141, 0.12);
-    --pf-brand-border: rgba(88, 214, 141, 0.28);
-    --pf-brand-muted: rgba(88, 214, 141, 0.14);
+    /* Brand — accessible mint green */
+    --pf-brand: #74c69d;
+    --pf-brand-hover: #8be0b2;
+    --pf-brand-active: #5fb88b;
+    --pf-brand-fg: #07130d;
+    --pf-brand-bg: #163a2a;
+    --pf-brand-border: #2d5a41;
+    --pf-brand-muted: #163a2a;
 
-    /* Success — application state: "action completed" */
+    /* Success — application state */
     --pf-success: #34d399;
-    --pf-success-fg: #ecfdf5;
-    --pf-success-bg: rgba(52, 211, 153, 0.12);
-    --pf-success-border: rgba(52, 211, 153, 0.28);
+    --pf-success-fg: #052e1b;
+    --pf-success-bg: #0a2b1d;
+    --pf-success-border: #165a3b;
 
-    /* Danger — application state: "destructive / error" */
+    /* Danger — application state */
     --pf-danger: #fb7185;
-    --pf-danger-fg: #fff1f2;
-    --pf-danger-bg: rgba(251, 113, 133, 0.12);
-    --pf-danger-border: rgba(251, 113, 133, 0.28);
+    --pf-danger-fg: #450a0a;
+    --pf-danger-bg: #3b0d14;
+    --pf-danger-border: #881337;
 
     /* Warning */
     --pf-warning: #fbbf24;
-    --pf-warning-fg: #fffbeb;
-    --pf-warning-bg: rgba(251, 191, 36, 0.12);
-    --pf-warning-border: rgba(251, 191, 36, 0.28);
+    --pf-warning-fg: #422006;
+    --pf-warning-bg: #331d08;
+    --pf-warning-border: #78350f;
 
     /* Info */
-    --pf-info: #67e8f9;
-    --pf-info-fg: #ecfeff;
-    --pf-info-bg: rgba(103, 232, 249, 0.12);
-    --pf-info-border: rgba(103, 232, 249, 0.28);
+    --pf-info: #38bdf8;
+    --pf-info-fg: #082f49;
+    --pf-info-bg: #0c2d3e;
+    --pf-info-border: #0369a1;
 
     /* Investment */
-    --pf-investment: #60a5fa;
-    --pf-investment-fg: #eff6ff;
-    --pf-investment-bg: rgba(96, 165, 250, 0.12);
-    --pf-investment-border: rgba(96, 165, 250, 0.28);
+    --pf-investment: #818cf8;
+    --pf-investment-fg: #1e1b4b;
+    --pf-investment-bg: #1e1b4b;
+    --pf-investment-border: #3730a3;
 
     /* AI — Arthur */
-    --pf-ai: #a855f7;
-    --pf-ai-fg: #ffffff;
-    --pf-ai-bg: rgba(168, 85, 247, 0.12);
-    --pf-ai-surface: rgba(168, 85, 247, 0.06);
-    --pf-ai-border: rgba(168, 85, 247, 0.28);
-    --pf-ai-muted: #d8b4fe;
+    --pf-ai: #a78bfa;
+    --pf-ai-fg: #1e1038;
+    --pf-ai-bg: #24183a;
+    --pf-ai-surface: #1e1430;
+    --pf-ai-border: #4c3570;
+    --pf-ai-text: #f3eeff;
+    --pf-ai-muted: #c4b5fd;
 
     /* Income — financial semantic: money received */
     --pf-income: #34d399;
-    --pf-income-fg: #ecfdf5;
-    --pf-income-bg: rgba(52, 211, 153, 0.12);
-    --pf-income-border: rgba(52, 211, 153, 0.28);
+    --pf-income-fg: #052e1b;
+    --pf-income-bg: #0a2b1d;
+    --pf-income-border: #165a3b;
 
     /* Expense — financial semantic: money spent */
     --pf-expense: #fb7185;
-    --pf-expense-fg: #fff1f2;
-    --pf-expense-bg: rgba(251, 113, 133, 0.12);
-    --pf-expense-border: rgba(251, 113, 133, 0.28);
+    --pf-expense-fg: #450a0a;
+    --pf-expense-bg: #3b0d14;
+    --pf-expense-border: #881337;
 
     /* Disabled */
-    --pf-disabled-bg: rgba(255, 255, 255, 0.04);
-    --pf-disabled-fg: #66736b;
-    --pf-disabled-border: rgba(255, 255, 255, 0.08);
+    --pf-disabled-bg: #18231e;
+    --pf-disabled-fg: #5d7267;
+    --pf-disabled-border: #2d3d35;
 
     /* Controls */
-    --pf-control-bg: rgba(255, 255, 255, 0.06);
-    --pf-control-border: rgba(255, 255, 255, 0.1);
-    --pf-control-hover-bg: rgba(255, 255, 255, 0.1);
-    --pf-control-active-bg: rgba(88, 214, 141, 0.18);
-    --pf-control-active-border: rgba(88, 214, 141, 0.4);
-    --pf-control-active-fg: #f8fafc;
-    --pf-control-focus: #58d68d;
-    --pf-control-focus-ring: rgba(88, 214, 141, 0.25);
-    --pf-control-disabled-bg: rgba(255, 255, 255, 0.03);
-    --pf-control-disabled-fg: #64748b;
-    --pf-control-disabled-border: rgba(255, 255, 255, 0.06);
+    --pf-control-bg: #111b17;
+    --pf-control-border: #2d3d35;
+    --pf-control-hover-bg: #18231e;
+    --pf-control-active-bg: #163a2a;
+    --pf-control-active-border: #74c69d;
+    --pf-control-active-fg: #74c69d;
+    --pf-control-focus: #74c69d;
+    --pf-control-focus-ring: rgba(116, 198, 157, 0.25);
+    --pf-control-disabled-bg: #111b17;
+    --pf-control-disabled-fg: #5d7267;
+    --pf-control-disabled-border: #212f28;
 
     /* Shadows */
-    --pf-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2);
-    --pf-shadow-elevated: 0 8px 32px rgba(0, 0, 0, 0.37);
-    --pf-shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.45);
+    --pf-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
+    --pf-shadow-elevated: 0 8px 32px rgba(0, 0, 0, 0.6);
+    --pf-shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.7);
 
-    /* Charts — independent palette, NOT for UI text or component colours */
+    /* Charts — independent palette */
+    --pf-chart-primary: #74c69d;
+    --pf-chart-secondary: #52b788;
+    --pf-chart-tertiary: #40916c;
     --pf-chart-income: #34d399;
     --pf-chart-expense: #fb7185;
-    --pf-chart-investment: #60a5fa;
-    --pf-chart-transfer: #67e8f9;
-    --pf-chart-grid: rgba(255, 255, 255, 0.08);
-    --pf-chart-axis: #86868b;
-    --pf-chart-tooltip-bg: #18181c;
-    --pf-chart-tooltip-border: #3f3f46;
-    --pf-chart-tooltip-text: #f8fafc;
+    --pf-chart-warning: #fbbf24;
+    --pf-chart-ai: #a78bfa;
+    --pf-chart-neutral: #91a39a;
+    --pf-chart-investment: #818cf8;
+    --pf-chart-transfer: #38bdf8;
+    --pf-chart-grid: #212f28;
+    --pf-chart-axis: #91a39a;
+    --pf-chart-tooltip-bg: #111b17;
+    --pf-chart-tooltip-border: #2d3d35;
+    --pf-chart-tooltip-text: #f3f7f5;
 
-    /* Legacy aliases — do not use in new components */
+    /* Legacy aliases */
     --pf-surface-glass: var(--pf-surface-elevated);
     --pf-surface-card-bg: var(--pf-surface);
     --pf-surface-card-border: var(--pf-border);
   }
 
   /* ─────────────────────────────────────────────────────────────────────────
-     LIGHT MODE  (.light-mode)
-     Philosophy: Premium wealth-management dashboard
-     green-neutral page · white surfaces · deep forest semantic accents
-     NOT a desaturated dark mode — its own carefully designed visual system
+     LIGHT MODE  (.light-mode / html.light)
+     Philosophy: High-clarity wealth intelligence terminal (Visual System 2.0)
+     neutral canvas · crisp white cards · deep forest semantic accents
   ───────────────────────────────────────────────────────────────────────── */
-  .light-mode {
+  .light-mode,
+  html.light,
+  html[data-theme="light"] {
     /* Surfaces */
-    --pf-page: #f6f8f7;
+    --pf-page: #f7f9f8;
     --pf-surface: #ffffff;
-    --pf-surface-muted: #f1f5f3;
+    --pf-surface-muted: #f2f5f3;
+    --pf-surface-strong: #e5ece8;
+    --pf-surface-brand: #eef6f1;
     --pf-surface-elevated: #ffffff;
     --pf-surface-overlay: rgba(16, 32, 24, 0.42);
 
     /* Borders */
-    --pf-border: #d7e0db;
-    --pf-border-subtle: #e6ece8;
-    --pf-border-strong: #bfd5c7;
+    --pf-border: #e1e8e4;
+    --pf-border-strong: #c8d5ce;
+    --pf-border-subtle: #edf2ee;
 
     /* Text */
     --pf-text: #102018;
@@ -196,42 +208,52 @@
     --pf-text-muted: #687970;
     --pf-text-disabled: #94a39a;
 
-    /* Brand — forest green */
-    --pf-brand: #2d5a41;
-    --pf-brand-hover: #234a34;
-    --pf-brand-active: #1b3c2a;
+    /* Brand Scale (brand-600 #2d5a41) */
+    --pf-brand-50: #f1f8f4;
+    --pf-brand-100: #e4f1e9;
+    --pf-brand-200: #c9e3d3;
+    --pf-brand-300: #a5cfb7;
+    --pf-brand-400: #6fa889;
+    --pf-brand-500: #3f7658;
+    --pf-brand-600: #2d5a41;
+    --pf-brand-700: #244a35;
+    --pf-brand-800: #193b2a;
+    --pf-brand-900: #102c20;
+    --pf-brand: var(--pf-brand-600);
+    --pf-brand-hover: var(--pf-brand-700);
+    --pf-brand-active: var(--pf-brand-800);
     --pf-brand-fg: #ffffff;
-    --pf-brand-bg: #e8f2ec;
-    --pf-brand-border: #bfd5c7;
-    --pf-brand-muted: #e8f2ec;
+    --pf-brand-bg: var(--pf-brand-100);
+    --pf-brand-border: var(--pf-brand-200);
+    --pf-brand-muted: var(--pf-brand-100);
 
     /* Success — application state */
     --pf-success: #047857;
-    --pf-success-fg: #047857;
+    --pf-success-fg: #ffffff;
     --pf-success-bg: #ecfdf5;
     --pf-success-border: #a7f3d0;
 
     /* Danger — application state */
     --pf-danger: #be123c;
-    --pf-danger-fg: #be123c;
+    --pf-danger-fg: #ffffff;
     --pf-danger-bg: #fff1f2;
     --pf-danger-border: #fecdd3;
 
     /* Warning */
     --pf-warning: #b45309;
-    --pf-warning-fg: #b45309;
+    --pf-warning-fg: #ffffff;
     --pf-warning-bg: #fffbeb;
     --pf-warning-border: #fde68a;
 
     /* Info */
-    --pf-info: #0e7490;
-    --pf-info-fg: #0e7490;
-    --pf-info-bg: #ecfeff;
-    --pf-info-border: #a5f3fc;
+    --pf-info: #0369a1;
+    --pf-info-fg: #ffffff;
+    --pf-info-bg: #eff6ff;
+    --pf-info-border: #bae6fd;
 
     /* Investment */
     --pf-investment: #1d4ed8;
-    --pf-investment-fg: #1d4ed8;
+    --pf-investment-fg: #ffffff;
     --pf-investment-bg: #eff6ff;
     --pf-investment-border: #bfdbfe;
 
@@ -240,56 +262,63 @@
     --pf-ai-fg: #ffffff;
     --pf-ai-bg: #f5f3ff;
     --pf-ai-surface: #faf8ff;
-    --pf-ai-border: #ddd6fe;
+    --pf-ai-border: #ddd0ff;
+    --pf-ai-text: #5b21b6;
     --pf-ai-muted: #7c3aed;
 
-    /* Income — financial semantic: money received (deep emerald) */
+    /* Income — financial semantic: money received (distinct from brand green) */
     --pf-income: #047857;
-    --pf-income-fg: #047857;
+    --pf-income-fg: #065f46;
     --pf-income-bg: #ecfdf5;
     --pf-income-border: #a7f3d0;
 
-    /* Expense — financial semantic: money spent (deep rose) */
+    /* Expense — financial semantic: money spent */
     --pf-expense: #be123c;
-    --pf-expense-fg: #be123c;
+    --pf-expense-fg: #9f1239;
     --pf-expense-bg: #fff1f2;
     --pf-expense-border: #fecdd3;
 
     /* Disabled */
-    --pf-disabled-bg: #f1f5f3;
+    --pf-disabled-bg: #f2f5f3;
     --pf-disabled-fg: #94a39a;
-    --pf-disabled-border: #d7e0db;
+    --pf-disabled-border: #e1e8e4;
 
     /* Controls */
     --pf-control-bg: #ffffff;
-    --pf-control-border: #d7e0db;
-    --pf-control-hover-bg: #f1f5f3;
-    --pf-control-active-bg: #e8f2ec;
+    --pf-control-border: #e1e8e4;
+    --pf-control-hover-bg: #f2f5f3;
+    --pf-control-active-bg: #e4f1e9;
     --pf-control-active-border: #2d5a41;
-    --pf-control-active-fg: #234a34;
+    --pf-control-active-fg: #2d5a41;
     --pf-control-focus: #2d5a41;
-    --pf-control-focus-ring: rgba(45, 90, 65, 0.2);
-    --pf-control-disabled-bg: #f1f5f3;
+    --pf-control-focus-ring: #e4f1e9;
+    --pf-control-disabled-bg: #f2f5f3;
     --pf-control-disabled-fg: #94a39a;
-    --pf-control-disabled-border: #d7e0db;
+    --pf-control-disabled-border: #e1e8e4;
 
-    /* Shadows */
-    --pf-shadow-card: 0 1px 2px rgba(16, 32, 24, 0.04);
-    --pf-shadow-elevated: 0 8px 24px rgba(16, 32, 24, 0.08);
-    --pf-shadow-modal: 0 20px 60px rgba(16, 32, 24, 0.16);
+    /* Shadows (Soft & Realistic) */
+    --pf-shadow-card: 0 4px 16px rgba(16, 32, 24, 0.06);
+    --pf-shadow-elevated: 0 10px 30px rgba(16, 32, 24, 0.08);
+    --pf-shadow-modal: 0 20px 60px rgba(16, 32, 24, 0.14);
 
     /* Charts — optimised for light backgrounds */
-    --pf-chart-income: #059669;
-    --pf-chart-expense: #e11d48;
-    --pf-chart-investment: #2563eb;
-    --pf-chart-transfer: #0891b2;
-    --pf-chart-grid: #e6ece8;
+    --pf-chart-primary: #2d5a41;
+    --pf-chart-secondary: #6fa889;
+    --pf-chart-tertiary: #a5cfb7;
+    --pf-chart-income: #047857;
+    --pf-chart-expense: #be123c;
+    --pf-chart-warning: #b45309;
+    --pf-chart-ai: #6d28d9;
+    --pf-chart-neutral: #94a39b;
+    --pf-chart-investment: #0369a1;
+    --pf-chart-transfer: #0369a1;
+    --pf-chart-grid: #edf2ee;
     --pf-chart-axis: #687970;
     --pf-chart-tooltip-bg: #ffffff;
-    --pf-chart-tooltip-border: #d7e0db;
+    --pf-chart-tooltip-border: #e1e8e4;
     --pf-chart-tooltip-text: #102018;
 
-    /* Legacy aliases — do not use in new components */
+    /* Legacy aliases */
     --pf-surface-glass: var(--pf-surface-elevated);
     --pf-surface-card-bg: var(--pf-surface);
     --pf-surface-card-border: var(--pf-border);
@@ -431,10 +460,26 @@
    NAV
 ───────────────────────────────────────────────────────────────────────── */
 .pf-nav-active {
-  background: var(--pf-control-active-bg) !important;
-  color: var(--pf-control-active-fg) !important;
-  border-color: var(--pf-control-active-border) !important;
+  background: var(--pf-brand-bg) !important;
+  color: var(--pf-brand) !important;
+  font-weight: 600;
   box-shadow: none !important;
+}
+
+.pf-nav-item {
+  position: relative;
+}
+
+.pf-nav-item.pf-nav-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--pf-brand);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -445,14 +490,353 @@
 .pf-banner-danger     { background: var(--pf-danger-bg);     color: var(--pf-danger);     border-color: var(--pf-danger-border); }
 .pf-banner-warning    { background: var(--pf-warning-bg);    color: var(--pf-warning);    border-color: var(--pf-warning-border); }
 .pf-banner-info       { background: var(--pf-info-bg);       color: var(--pf-info);       border-color: var(--pf-info-border); }
-.pf-banner-ai         { background: var(--pf-ai-bg);         color: var(--pf-ai);         border-color: var(--pf-ai-border); }
+.pf-banner-ai         { background: var(--pf-ai-bg);         color: var(--pf-ai-text, var(--pf-ai)); border-color: var(--pf-ai-border); }
 .pf-banner-brand      { background: var(--pf-brand-bg);      color: var(--pf-brand);      border-color: var(--pf-brand-border); }
 .pf-banner-investment { background: var(--pf-investment-bg); color: var(--pf-investment); border-color: var(--pf-investment-border); }
 /* Financial semantic banners */
 .pf-banner-income  { background: var(--pf-income-bg);  color: var(--pf-income);  border-color: var(--pf-income-border); }
 .pf-banner-expense { background: var(--pf-expense-bg); color: var(--pf-expense); border-color: var(--pf-expense-border); }
 
+/* ─────────────────────────────────────────────────────────────────────────
+   PAIRED PILLS & BADGES
+───────────────────────────────────────────────────────────────────────── */
+.pf-pill-brand   { background: var(--pf-brand-bg);   color: var(--pf-brand);   border: 1px solid var(--pf-brand-border); }
+.pf-pill-income  { background: var(--pf-income-bg);  color: var(--pf-income);  border: 1px solid var(--pf-income-border); }
+.pf-pill-expense { background: var(--pf-expense-bg); color: var(--pf-expense); border: 1px solid var(--pf-expense-border); }
+.pf-pill-warning { background: var(--pf-warning-bg); color: var(--pf-warning); border: 1px solid var(--pf-warning-border); }
+.pf-pill-info    { background: var(--pf-info-bg);    color: var(--pf-info);    border: 1px solid var(--pf-info-border); }
+.pf-pill-ai      { background: var(--pf-ai-bg);      color: var(--pf-ai-text, var(--pf-ai)); border: 1px solid var(--pf-ai-border); }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   SEGMENTED TABS & CONTROLS
+───────────────────────────────────────────────────────────────────────── */
+.pf-tab-selected {
+  background: var(--pf-brand-bg) !important;
+  color: var(--pf-brand) !important;
+  border-color: var(--pf-brand-border) !important;
+  font-weight: 600;
+  box-shadow: none;
+}
+.pf-tab-idle {
+  background: transparent !important;
+  color: var(--pf-text-muted) !important;
+  border-color: transparent !important;
+}
+.pf-tab-idle:hover {
+  background: var(--pf-surface-muted) !important;
+  color: var(--pf-text-secondary) !important;
+}
+
 @layer components {
+  /* ─────────────────────────────────────────────────────────────────────
+     SIGNATURE WEALTH HERO SURFACE & CARDS (Visual System 2.0)
+  ───────────────────────────────────────────────────────────────────── */
+  .pf-hero-wealth {
+    background: linear-gradient(135deg, #163f2d 0%, #2d5a41 55%, #244a35 100%);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 1rem;
+    box-shadow: 0 12px 32px rgba(22, 63, 45, 0.22);
+    position: relative;
+    overflow: hidden;
+  }
+  .pf-hero-wealth::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 85% 15%, rgba(165, 207, 183, 0.18), transparent 45%),
+      radial-gradient(circle at 10% 90%, rgba(255, 255, 255, 0.06), transparent 40%);
+    pointer-events: none;
+  }
+  .pf-hero-wealth .pf-hero-subtext {
+    color: #d7eadf;
+  }
+  .pf-hero-wealth .pf-hero-accent {
+    color: #a5cfb7;
+  }
+  .pf-hero-wealth .pf-hero-title {
+    color: #ffffff;
+  }
+  .pf-hero-wealth > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .pf-dashboard-shell {
+    position: relative;
+  }
+  .light-mode .pf-dashboard-shell::before {
+    content: '';
+    position: absolute;
+    inset: -1rem -0.5rem auto -0.5rem;
+    height: 280px;
+    background:
+      radial-gradient(ellipse 70% 60% at 90% 0%, rgba(45, 90, 65, 0.07), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 5% 20%, rgba(3, 105, 161, 0.04), transparent 65%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .pf-dashboard-shell > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .pf-kpi-card {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+    padding: 1rem 1.125rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-height: 9rem;
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border);
+    border-radius: 1rem;
+    box-shadow: var(--pf-shadow-card);
+  }
+  .pf-kpi-card--interactive {
+    transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+  }
+  .pf-kpi-card--interactive:hover {
+    transform: translateY(-2px);
+    border-color: var(--pf-border-strong);
+    box-shadow: var(--pf-shadow-elevated);
+  }
+  .pf-kpi-card--hero {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 32px rgba(22, 63, 45, 0.22);
+    min-height: 9.5rem;
+  }
+  .pf-kpi-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  @media (min-width: 768px) {
+    .pf-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1024px) {
+    .pf-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .pf-kpi-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+    flex-shrink: 0;
+  }
+  .pf-kpi-card__label-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    flex: 1;
+  }
+  .pf-kpi-card__label {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    line-height: 1.25;
+    color: var(--pf-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pf-kpi-card__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.5rem;
+    flex-shrink: 0;
+  }
+  .pf-kpi-card__icon--hero {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+  }
+  .pf-kpi-card__badge {
+    flex-shrink: 0;
+    font-size: 0.625rem;
+    font-weight: 700;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: var(--pf-surface-muted);
+    color: var(--pf-text-secondary);
+    max-width: 42%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pf-kpi-card__badge--hero {
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+  }
+  .pf-kpi-card__value {
+    font-size: clamp(1.125rem, 1.4vw + 0.45rem, 1.625rem);
+    font-weight: 800;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    min-width: 0;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+  .pf-kpi-card__foot {
+    margin-top: auto;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--pf-border-subtle);
+    font-size: 0.6875rem;
+    color: var(--pf-text-muted);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .pf-kpi-card__foot--hero {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    justify-content: space-between;
+    border-top-color: rgba(255, 255, 255, 0.15);
+    color: #d7eadf;
+  }
+  .pf-kpi-card__foot--hero strong {
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .pf-kpi-card--income {
+    border-top: 3px solid var(--pf-income);
+  }
+  .pf-kpi-card--expense {
+    border-top: 3px solid var(--pf-expense);
+  }
+  .pf-kpi-card--brand {
+    border-top: 3px solid var(--pf-brand);
+  }
+  .pf-kpi-card--ai {
+    border-top: 3px solid var(--pf-ai);
+    background: linear-gradient(180deg, var(--pf-ai-bg) 0%, var(--pf-surface) 48%);
+  }
+
+  .pf-chart-panel {
+    overflow: hidden;
+  }
+  .pf-chart-wrap {
+    width: 100%;
+    height: 220px;
+    min-height: 220px;
+    position: relative;
+  }
+  .pf-chart-wrap--donut {
+    width: 160px;
+    height: 160px;
+    flex-shrink: 0;
+  }
+
+  /* Phase D — financial screen helpers */
+  .pf-txn-amount--income { color: var(--pf-income); font-weight: 800; }
+  .pf-txn-amount--expense { color: var(--pf-expense); font-weight: 800; }
+  .pf-txn-amount--transfer { color: var(--pf-investment); font-weight: 800; }
+
+  /* Phase E — Learning difficulty chips */
+  .pf-learning-chip {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.125rem 0.625rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+  }
+  .pf-learning-chip--category {
+    background: var(--pf-surface-muted);
+    color: var(--pf-text-secondary);
+    border-color: var(--pf-border);
+  }
+  .pf-learning-chip--beginner {
+    background: var(--pf-income-bg);
+    color: var(--pf-income);
+    border-color: var(--pf-income-border);
+  }
+  .pf-learning-chip--intermediate {
+    background: var(--pf-info-bg);
+    color: var(--pf-info);
+    border-color: var(--pf-info-border);
+  }
+  .pf-learning-chip--advanced {
+    background: var(--pf-ai-bg);
+    color: var(--pf-ai-text, var(--pf-ai));
+    border-color: var(--pf-ai-border);
+  }
+  .pf-learning-chip--warning {
+    background: var(--pf-warning-bg);
+    color: var(--pf-warning);
+    border-color: var(--pf-warning-border);
+  }
+
+  /* Phase E — Arthur / FIRE surfaces */
+  .pf-fire-panel {
+    border: 1px solid color-mix(in srgb, var(--pf-ai-border) 55%, var(--pf-brand-border));
+    background: linear-gradient(135deg, color-mix(in srgb, var(--pf-ai-bg) 40%, var(--pf-surface)) 0%, var(--pf-surface) 55%);
+    border-radius: 1rem;
+  }
+  .pf-arthur-surface {
+    background: var(--pf-ai-surface, var(--pf-ai-bg));
+    border: 1px solid var(--pf-ai-border);
+    border-radius: 1rem;
+  }
+
+  /* Phase F-G — touch targets & focus */
+  .pf-touch-target { min-height: 44px; min-width: 44px; }
+  .pf-nav-item:focus-visible,
+  .pf-kpi-card--interactive:focus-visible,
+  .pf-tab-idle:focus-visible,
+  .pf-tab-selected:focus-visible {
+    outline: 2px solid var(--pf-brand);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pf-kpi-card--interactive,
+    .pf-card-interactive { transition: none; }
+    .pf-kpi-card--interactive:hover,
+    .pf-card-interactive:hover { transform: none; }
+  }
+
+  .pf-card-standard {
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border);
+    border-radius: 1rem;
+  }
+
+  .pf-card-interactive {
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border);
+    border-radius: 1rem;
+    transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+  }
+  .pf-card-interactive:hover {
+    transform: translateY(-2px);
+    border-color: var(--pf-border-strong);
+    box-shadow: var(--pf-shadow-card);
+  }
+
+  .pf-card-elevated {
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border-subtle);
+    border-radius: 1rem;
+    box-shadow: var(--pf-shadow-card);
+  }
   /* ─────────────────────────────────────────────────────────────────────
      FORM FIELDS
   ───────────────────────────────────────────────────────────────────── */
@@ -468,7 +852,7 @@
   .pf-field:focus {
     outline: none;
     border-color: var(--pf-control-focus);
-    box-shadow: 0 0 0 2px var(--pf-control-focus-ring);
+    box-shadow: 0 0 0 3px var(--pf-control-focus-ring);
   }
 
   .pf-field::placeholder { color: var(--pf-text-disabled); }
@@ -501,7 +885,7 @@
   .pf-select:focus {
     outline: none;
     border-color: var(--pf-control-focus);
-    box-shadow: 0 0 0 2px var(--pf-control-focus-ring);
+    box-shadow: 0 0 0 3px var(--pf-control-focus-ring);
   }
 
   .pf-select:disabled {
@@ -531,6 +915,16 @@
   }
   .pf-btn-primary:hover { background: var(--pf-brand-hover); }
   .pf-btn-primary:active { background: var(--pf-brand-active); }
+
+  .pf-btn-soft {
+    background: var(--pf-surface-brand, var(--pf-brand-bg));
+    color: var(--pf-brand);
+    border: 1px solid var(--pf-brand-border);
+  }
+  .pf-btn-soft:hover {
+    background: var(--pf-brand-bg);
+    filter: brightness(0.98);
+  }
 
   .pf-btn-secondary {
     background: var(--pf-control-bg);
@@ -631,7 +1025,7 @@
   .pf-auth-field:focus {
     outline: none;
     border-color: var(--pf-control-focus);
-    box-shadow: 0 0 0 2px var(--pf-control-focus-ring);
+    box-shadow: 0 0 0 3px var(--pf-control-focus-ring);
   }
 
   .pf-auth-field:-webkit-autofill,
@@ -890,6 +1284,13 @@
   --mobile-header-height: 56px;
   --mobile-chart-height: 180px;
   --mobile-empty-height: 100px;
+  /* Shell z-index layers — see FRONTEND_LAYOUT_ARCHITECTURE.md */
+  --z-sidebar: 30;
+  --z-topbar: 40;
+  --z-navigation: 50;
+  --z-fab: 50;
+  --z-overlay: 120;
+  --z-critical-modal: 130;
 }
 
 .app-topbar {
@@ -931,15 +1332,19 @@
   .mobile-more-fab { display: none; }
 }
 
-.pocketfi-fab-stack { bottom: var(--mobile-fab-bottom); }
-
-.pocketfi-arthur-stack {
-  bottom: calc(var(--mobile-fab-bottom) + 3.5rem + 0.625rem);
+.pocketfi-fab-column {
+  bottom: calc(var(--mobile-nav-height) + 0.35rem);
 }
 
 @media (min-width: 1024px) {
-  .pocketfi-fab-stack { bottom: 1.5rem; }
-  .pocketfi-arthur-stack { bottom: calc(1.5rem + 3.5rem + 0.625rem); }
+  .pocketfi-fab-column {
+    bottom: 1.5rem;
+  }
+}
+
+.pocketfi-fab-stack,
+.pocketfi-arthur-stack {
+  /* legacy aliases — unified stack uses .pocketfi-fab-column */
 }
 
 .pwa-standalone .app-topbar {

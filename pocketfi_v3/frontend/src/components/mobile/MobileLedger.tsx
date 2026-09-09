@@ -1,9 +1,11 @@
-import React from 'react'
+import React, { useMemo, useState } from 'react'
 import {
-  Calendar, ChevronLeft, ChevronRight, Loader2, Plus, Sparkles, Upload,
+  Calendar, ChevronLeft, ChevronRight, Plus, Sparkles, Upload, Filter, X,
 } from 'lucide-react'
 import { formatINR } from '../../utils/formatCurrency'
 import { QuotaGate } from '../billing/PremiumGate'
+import { FilterSheet } from '../ui/FilterSheet'
+import { Skeleton } from '../ui/Skeleton'
 import {
   MobileActionRow,
   MobileChipBar,
@@ -11,7 +13,6 @@ import {
   MobileSection,
   mobileActionBtn,
   mobileCard,
-  mobileSectionTitle,
 } from './mobileLayout'
 
 const MONTH_NAMES = [
@@ -28,6 +29,8 @@ type LedgerTx = {
   merchant?: string
   description?: string
   transaction_date?: string
+  account_name?: string
+  balance?: number | string
 }
 
 export type MobileLedgerProps = {
@@ -45,6 +48,12 @@ export type MobileLedgerProps = {
   onNextPage: () => void
   filterType: string
   onFilterType: (type: string) => void
+  filterCategory?: string
+  onFilterCategory?: (category: string) => void
+  filterAccountId?: string
+  onFilterAccount?: (accountId: string) => void
+  accountOptions?: { id: string; name: string }[]
+  categoryOptions?: string[]
   onAdd: () => void
   onImportCsv: () => void
   onParseSms: () => void
@@ -68,6 +77,12 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
   onNextPage,
   filterType,
   onFilterType,
+  filterCategory = '',
+  onFilterCategory,
+  filterAccountId = '',
+  onFilterAccount,
+  accountOptions = [],
+  categoryOptions = [],
   onAdd,
   onImportCsv,
   onParseSms,
@@ -75,43 +90,54 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
   isPremium,
   csvUsageLabel,
 }) => {
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const netFlow = (monthlySummary.total_income || 0) - (monthlySummary.total_expense || 0)
   const monthLabel = `${MONTH_NAMES[selectedMonth - 1]} ${selectedYear}`
+  const activeFilterCount = [filterType, filterCategory, filterAccountId].filter(Boolean).length
+
+  const activeChips = useMemo(() => {
+    const chips: { key: string; label: string; onClear: () => void }[] = []
+    if (filterType) chips.push({ key: 'type', label: filterType, onClear: () => onFilterType('') })
+    if (filterCategory && onFilterCategory) {
+      chips.push({ key: 'cat', label: filterCategory, onClear: () => onFilterCategory('') })
+    }
+    if (filterAccountId && onFilterAccount) {
+      const acc = accountOptions.find((a) => a.id === filterAccountId)
+      chips.push({ key: 'acc', label: acc?.name || 'Account', onClear: () => onFilterAccount('') })
+    }
+    return chips
+  }, [filterType, filterCategory, filterAccountId, accountOptions, onFilterType, onFilterCategory, onFilterAccount])
 
   return (
     <div className="mobile-page space-y-4 font-sans">
       <MobileActionRow>
-        <button type="button" onClick={onAdd} className={`${mobileActionBtn} bg-brand text-brand-foreground text-black`}>
+        <button type="button" onClick={onAdd} className={`${mobileActionBtn} bg-brand text-brand-fg font-semibold shadow-sm hover:opacity-90 active:scale-[0.98]`}>
           <Plus className="w-4 h-4" /> Add
         </button>
         <QuotaGate feature="csv_import">
-          <button type="button" onClick={onImportCsv} className={`${mobileActionBtn} bg-ai-muted border border-ai-border text-ai border border-ai-border`}>
+          <button type="button" onClick={onImportCsv} className={`${mobileActionBtn} bg-brand-bg text-brand-fg border border-brand/20 font-semibold`}>
             <Upload className="w-4 h-4" /> CSV
           </button>
         </QuotaGate>
-        <button type="button" onClick={onParseSms} className={`${mobileActionBtn} bg-surface-muted pf-text-muted border border-border-subtle`}>
-          <Sparkles className="w-4 h-4" /> SMS
+        <button type="button" onClick={onParseSms} className={`${mobileActionBtn} bg-surface-muted text-text border border-border font-semibold`}>
+          <Sparkles className="w-4 h-4 text-brand" /> SMS
         </button>
       </MobileActionRow>
 
-      {!isPremium && csvUsageLabel && (
-        <p className="text-[10px] pf-text-muted font-mono">{csvUsageLabel}</p>
-      )}
+      {!isPremium && csvUsageLabel && <p className="text-[10px] text-text-muted font-mono">{csvUsageLabel}</p>}
 
       <div className="grid grid-cols-3 gap-2 font-mono text-center text-[10px]">
-        <div className={`${mobileCard()} border-success-border`}>
-          <p className={mobileSectionTitle()}>Income</p>
-          <p className="mt-1 text-sm font-extrabold text-success">+{formatINR(monthlySummary.total_income)}</p>
+        <div className={`${mobileCard()} border-income/30 bg-income-bg/30`}>
+          <p className="text-text-muted font-sans font-medium text-[11px]">Income</p>
+          <p className="mt-1 text-sm font-extrabold text-income">+{formatINR(monthlySummary.total_income)}</p>
         </div>
-        <div className={`${mobileCard()} border-danger-border`}>
-          <p className={mobileSectionTitle()}>Expense</p>
-          <p className="mt-1 text-sm font-extrabold text-danger">-{formatINR(monthlySummary.total_expense)}</p>
+        <div className={`${mobileCard()} border-expense/30 bg-expense-bg/30`}>
+          <p className="text-text-muted font-sans font-medium text-[11px]">Expense</p>
+          <p className="mt-1 text-sm font-extrabold text-expense">-{formatINR(monthlySummary.total_expense)}</p>
         </div>
-        <div className={mobileCard()}>
-          <p className={mobileSectionTitle()}>Net</p>
-          <p className={`mt-1 text-sm font-extrabold ${netFlow >= 0 ? 'text-success' : 'text-danger'}`}>
-            {formatINR(netFlow)}
-          </p>
+        <div className={`${mobileCard()} border-border bg-surface`}>
+          <p className="text-text-muted font-sans font-medium text-[11px]">Net Flow</p>
+          <p className={`mt-1 text-sm font-extrabold ${netFlow >= 0 ? 'text-income' : 'text-expense'}`}>{formatINR(netFlow)}</p>
         </div>
       </div>
 
@@ -128,8 +154,31 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
-        <span className="text-[10px] pf-text-muted font-mono">{total} total</span>
+        <button
+          type="button"
+          onClick={() => setFiltersOpen(true)}
+          className="pf-touch-target inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-muted px-3 py-2 text-xs font-bold"
+        >
+          <Filter className="w-4 h-4" />
+          Filters{activeFilterCount > 0 ? ` ${activeFilterCount}` : ''}
+        </button>
       </div>
+
+      {activeChips.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {activeChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={chip.onClear}
+              className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface-muted px-2.5 py-1 text-[10px] font-bold"
+            >
+              {chip.label}
+              <X className="w-3 h-3" />
+            </button>
+          ))}
+        </div>
+      )}
 
       <MobileChipBar
         items={[
@@ -142,14 +191,16 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
 
       <MobileSection title="Transactions">
         {loading ? (
-          <div className="flex items-center justify-center py-8 pf-text-muted text-sm gap-2">
-            <Loader2 className="w-4 h-4 animate-spin" /> Loading…
+          <div className="space-y-2">
+            <Skeleton variant="card" className="h-16" />
+            <Skeleton variant="card" className="h-16" />
+            <Skeleton variant="card" className="h-16" />
           </div>
         ) : transactions.length === 0 ? (
           <MobileEmptyState
-            title={formatINR(0)}
-            hint={`No transactions in ${monthLabel}`}
-            actionLabel="Add transaction →"
+            title="No transactions yet"
+            hint={`Add entries for ${monthLabel} or adjust filters`}
+            actionLabel="Add transaction"
             onAction={onAdd}
           />
         ) : (
@@ -160,35 +211,23 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
               const amount = parseFloat(String(tx.amount || 0))
               let cat = tx.category || 'General'
               if (cat.includes(' - ')) cat = cat.split(' - ')[0]
+              const dateLabel = tx.transaction_date
+                ? new Date(tx.transaction_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+                : ''
               return (
-                <button
-                  key={tx.id}
-                  type="button"
-                  onClick={() => onEdit(tx)}
-                  className={`w-full text-left ${mobileCard()} touch-manipulation min-h-[56px]`}
-                >
+                <button key={tx.id} type="button" onClick={() => onEdit(tx)} className={`w-full text-left ${mobileCard()} touch-manipulation min-h-[72px] space-y-1`}>
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold pf-text truncate">
-                        {tx.merchant || tx.description || cat}
-                      </p>
-                      <p className="text-[10px] pf-text-muted font-mono truncate">
-                        {cat}
-                        {tx.subcategory ? ` · ${tx.subcategory}` : ''}
-                        {tx.transaction_date ? ` · ${tx.transaction_date}` : ''}
-                      </p>
+                      <p className="text-[10px] font-mono pf-text-muted">{dateLabel}{dateLabel && cat ? ' · ' : ''}{cat}</p>
+                      <p className="text-sm font-semibold pf-text truncate">{tx.merchant || tx.description || cat}</p>
                     </div>
-                    <div className="text-right flex-shrink-0">
-                      <p
-                        className={`text-sm font-extrabold font-mono ${
-                          isIncome ? 'text-success' : isExpense ? 'text-danger' : 'text-investment'
-                        }`}
-                      >
-                        {isIncome ? '+' : isExpense ? '-' : ''}
-                        {formatINR(amount)}
-                      </p>
-                      <p className="text-[9px] uppercase pf-text-muted">{tx.type}</p>
-                    </div>
+                    <p className={`text-sm font-extrabold font-mono flex-shrink-0 ${isIncome ? 'pf-txn-amount--income' : isExpense ? 'pf-txn-amount--expense' : 'pf-text'}`}>
+                      {isIncome ? '+' : isExpense ? '-' : ''}{formatINR(amount)}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] pf-text-muted font-mono">
+                    <span className="truncate">{tx.subcategory || cat}{tx.account_name ? ` · ${tx.account_name}` : ''}</span>
+                    {tx.balance != null && <span>Bal {formatINR(parseFloat(String(tx.balance)))}</span>}
                   </div>
                 </button>
               )
@@ -199,17 +238,47 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between text-xs font-mono pf-text-muted">
-          <button type="button" disabled={page <= 1} onClick={onPrevPage} className="touch-manipulation min-h-[44px] px-2 disabled:opacity-40">
-            Previous
-          </button>
-          <span>
-            Page {page} / {totalPages}
-          </span>
-          <button type="button" disabled={page >= totalPages} onClick={onNextPage} className="touch-manipulation min-h-[44px] px-2 disabled:opacity-40">
-            Next
-          </button>
+          <button type="button" disabled={page <= 1} onClick={onPrevPage} className="touch-manipulation min-h-[44px] px-2 disabled:opacity-40">Previous</button>
+          <span>Page {page} / {totalPages}</span>
+          <button type="button" disabled={page >= totalPages} onClick={onNextPage} className="touch-manipulation min-h-[44px] px-2 disabled:opacity-40">Next</button>
         </div>
       )}
+
+      <FilterSheet
+        isOpen={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        onApply={() => undefined}
+        onClear={() => {
+          onFilterType('')
+          onFilterCategory?.('')
+          onFilterAccount?.('')
+        }}
+        activeCount={activeFilterCount}
+        title="Filters"
+      >
+        {onFilterCategory && (
+          <label className="block space-y-1">
+            <span className="text-xs font-bold pf-text">Category</span>
+            <select value={filterCategory} onChange={(e) => onFilterCategory(e.target.value)} className="pf-select w-full min-h-[44px]">
+              <option value="">All categories</option>
+              {categoryOptions.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {onFilterAccount && (
+          <label className="block space-y-1">
+            <span className="text-xs font-bold pf-text">Account</span>
+            <select value={filterAccountId} onChange={(e) => onFilterAccount(e.target.value)} className="pf-select w-full min-h-[44px]">
+              <option value="">All accounts</option>
+              {accountOptions.map((a) => (
+                <option key={a.id} value={a.id}>{a.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
+      </FilterSheet>
     </div>
   )
 }

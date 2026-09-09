@@ -5,6 +5,7 @@ import {
   isPremiumUser,
   isQuotaExhausted,
   subscribeBilling,
+  getPlanLabel,
 } from './billingStore'
 
 export const usePremiumAccess = () => {
@@ -15,6 +16,8 @@ export const usePremiumAccess = () => {
   return {
     billing,
     isPremium: billing.premium,
+    isPro: billing.plan === 'pro' || Boolean((billing.entitlements as Record<string, unknown> | null)?.is_pro),
+    planLabel: getPlanLabel(),
     canAccess: (feature: string) => billing.premium || hasFeatureAccess(feature),
     isQuotaExhausted,
   }

@@ -340,3 +340,18 @@ def build_dashboard_summary(db: Session, user_id: str, range_key: str = "ytd") -
         "goals_summary": goals_summary,
         **portfolio,
     }
+
+
+def build_dashboard_analytics(db: Session, user_id: str, range_key: str = "ytd") -> dict[str, Any]:
+    """Progressive dashboard payload: trends, allocation, goals (no hero KPIs)."""
+    summary = build_dashboard_summary(db, user_id, range_key)
+    return {
+        "range": summary["range"],
+        "start_date": summary["start_date"],
+        "end_date": summary["end_date"],
+        "monthly_trend": summary["monthly_trend"],
+        "expense_by_category": summary["expense_by_category"],
+        "income_by_category": summary["income_by_category"],
+        "wealth_summary": summary["wealth_summary"],
+        "goals_summary": summary["goals_summary"],
+    }

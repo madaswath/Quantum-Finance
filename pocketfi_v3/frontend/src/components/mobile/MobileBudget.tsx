@@ -8,8 +8,9 @@ import {
   MobileSection,
   mobileActionBtn,
   mobileCard,
-  mobileSectionTitle,
 } from './mobileLayout'
+import { Budget503020Bar } from '../budget/Budget503020Bar'
+import { getBudgetBurnBarClass, getBudgetBurnLabel, getBudgetBurnLevel } from '../../utils/budgetBurn'
 
 type BudgetRow = {
   id?: string
@@ -82,6 +83,14 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
 
   return (
     <div className="mobile-page space-y-4 font-sans">
+      <Budget503020Bar
+        monthlyTakeHome={monthlyTakeHome}
+        needsAllocated={needsAllocated}
+        wantsAllocated={wantsAllocated}
+        savingsAllocated={investAllocated}
+        className="pf-surface-card p-3 rounded-xl border border-border-subtle"
+      />
+
       <div className="grid grid-cols-3 gap-2 text-[10px] font-mono">
         <div className={`${mobileCard()} border-success-border`}>
           <p className="text-success font-bold uppercase">{needLabel.replace(' (50%)', '')}</p>
@@ -108,7 +117,7 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
         ) : (
           <PremiumGate feature="budget_auto_allocate" layout="inline" />
         )}
-        <button type="button" onClick={onAdd} className={`${mobileActionBtn} bg-brand text-brand-foreground text-black`}>
+        <button type="button" onClick={onAdd} className={`${mobileActionBtn} pf-btn-primary`}>
           <Plus className="w-4 h-4" /> Add cap
         </button>
       </MobileActionRow>
@@ -126,6 +135,7 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
               const alloc = parseFloat(String(b.allocated_amount ?? 0))
               const pct = Math.min(100, Math.round((spent / Math.max(1, alloc)) * 100))
               const isOver = spent > alloc
+              const burnLabel = getBudgetBurnLabel(spent, alloc)
               const badge = getCategoryGroupBadge(catName)
               const subs = subBudgetsMap[catName] || []
               const expanded = !!expandedCategories[catName]
@@ -141,14 +151,14 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
                       </div>
                     </div>
                     <div className="text-right font-mono text-xs flex-shrink-0">
-                      <p className={isOver ? 'text-danger font-bold' : 'pf-text font-bold'}>
+                      <p className={isOver ? 'text-expense font-bold' : 'pf-text font-bold'}>
                         {fmt(spent)} / {fmt(alloc)}
                       </p>
-                      <p className="pf-text-muted">{pct}%</p>
+                      <p className="pf-text-muted">{pct}%{burnLabel ? ` · ${burnLabel.split(' · ').pop()}` : ''}</p>
                     </div>
                   </button>
-                  <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
-                    <div className={`h-full ${isOver ? 'bg-expense' : 'bg-brand'}`} style={{ width: `${pct}%` }} />
+                  <div className="h-1.5 rounded-full bg-surface-muted overflow-hidden">
+                    <div className={`h-full ${getBudgetBurnBarClass(getBudgetBurnLevel(spent, alloc))}`} style={{ width: `${Math.min(100, pct)}%` }} />
                   </div>
                   {editingCategory === catName ? (
                     <div className="flex gap-2 items-center">

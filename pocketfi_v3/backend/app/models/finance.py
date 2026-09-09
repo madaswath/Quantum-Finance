@@ -17,6 +17,10 @@ class Account(Base):
     balance_as_of = Column(Date, nullable=True)
     currency = Column(String, nullable=False, default="INR")
     is_active = Column(Boolean, default=True)
+    sync_source = Column(String, nullable=False, default="manual")
+    aa_consent_id = Column(String, nullable=True)
+    last_synced_at = Column(DateTime(timezone=True), nullable=True)
+    needs_reauth = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -183,3 +187,43 @@ class UsageCounter(Base):
     used_count = Column(Numeric(10, 0), nullable=False, default=0)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class LedgerAuditEvent(Base):
+    __tablename__ = "ledger_audit_events"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String, nullable=False, index=True)
+    entity_type = Column(String, nullable=False)  # transaction, account, asset, liability
+    entity_id = Column(UUID(as_uuid=True), nullable=True)
+    action = Column(String, nullable=False)  # create, update, delete, reconcile
+    actor = Column(String, nullable=False, default="user")
+    source = Column(String, nullable=False, default="manual")  # manual, sms_sync, statement_import, reconciliation
+    payload = Column(Text, nullable=True)  # JSON serialized metadata or diff
+    ip_address = Column(String, nullable=True)
+    user_agent = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class BackgroundJob(Base):
+    __tablename__ = "background_jobs"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String, nullable=True, index=True)
+    job_type = Column(String, nullable=False)  # sms_batch_parse, statement_import, weekly_recap, monte_carlo_fire, reconciliation
+    status = Column(String, nullable=False, default="queued")  # queued, running, completed, failed, cancelled, dead_letter
+    idempotency_key = Column(String, nullable=True, unique=True, index=True)
+    payload = Column(Text, nullable=True)
+    result = Column(Text, nullable=True)
+    error = Column(Text, nullable=True)
+    attempts = Column(Numeric(3, 0), nullable=False, default=0)
+    max_attempts = Column(Numeric(3, 0), nullable=False, default=3)
+    progress = Column(Numeric(5, 2), nullable=False, default=0.00)
+    scheduled_at = Column(DateTime(timezone=True), nullable=True)
+    started_at = Column(DateTime(timezone=True), nullable=True)
+    last_heartbeat = Column(DateTime(timezone=True), nullable=True)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+

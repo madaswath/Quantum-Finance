@@ -3,19 +3,31 @@ import { GlassCard } from '../components/GlassCard'
 import { WealthSummaryCard } from '../components/WealthSummaryCard'
 import { GoalsProgressCard } from '../components/GoalsProgressCard'
 import { TrendingUp, TrendingDown, Briefcase, Lightbulb, Loader2, Sparkles, Target, Lock } from 'lucide-react'
-import { ResponsiveContainer, PieChart, Pie, Cell, Sector, BarChart, Bar, XAxis, YAxis, Tooltip, AreaChart, Area } from 'recharts'
+import { ResponsiveContainer, PieChart, Pie, Cell, Sector, BarChart, Bar, XAxis, YAxis, Tooltip, AreaChart, Area, CartesianGrid } from 'recharts'
 import { UserProfile, ThemePreset } from '../types'
-import { fetchDashboardSummary } from '../services/api'
+import { DailyQuestCard } from '../components/engagement/DailyQuestCard'
+import { DashboardEngagementHubPanel } from '../components/engagement/DashboardEngagementHub'
+import { WeeklyRecapModal } from '../components/engagement/WeeklyRecapModal'
+import { LearningCenterModal } from '../components/learning/LearningCenterModal'
+import { LoadingState } from '../components/ui/LoadingState'
+import { ErrorState } from '../components/ui/ErrorState'
+import { DashboardOnboardingHero } from '../components/dashboard/DashboardOnboardingHero'
+import { DashboardTimeFilters } from '../components/dashboard/DashboardTimeFilters'
 import {
   getRechartsAxisStroke,
+  getRechartsGridStroke,
   getRechartsTooltipProps,
   seriesTooltipFormatter,
 } from '../utils/chartTheme'
+import { CHART_COLORS, resolveCategoryChartColor } from '../utils/chartColors'
+import { DashboardKpiCard } from '../components/dashboard/DashboardKpiCard'
 import { formatINR, formatINRAxis } from '../utils/formatCurrency'
 import { PremiumGate } from '../components/billing/PremiumGate'
 import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 import { openUpgradeModal } from '../components/billing/BillingShell'
 import { MobileDashboard } from '../components/dashboard/MobileDashboard'
+import { fetchDashboardSummary, fetchDashboardAnalytics } from '../services/api'
+import { isFinancialEmpty, floatVal } from '../utils/financialState'
 
 interface DashboardPageProps {
   profile: UserProfile | null
@@ -34,40 +46,24 @@ const TIME_FILTER_TO_RANGE: Record<TimeFilter, string> = {
   'YTD': 'ytd',
 }
 
-const CATEGORY_COLORS: Record<string, string> = {
-  'Food & Dining': '#f97316',
-  'Groceries & Essentials': '#84cc16',
-  'Housing & Utilities': '#06b6d4',
-  'Travel & Transport': '#ef4444',
-  'Health & Medical': '#f59e0b',
-  'Entertainment & Social': '#10b981',
-  'Shopping & Personal': '#ec4899',
-  'Bills & Subscriptions': '#6366f1',
-  'Education & Learning': '#8b5cf6',
-  'Investments & Savings': '#3b82f6',
-  'Housing & Rent': '#a855f7',
-  'Salary': '#10b981',
-  'Other Expense': '#3b82f6',
-  'Other Income': '#3b82f6',
-  'Miscellaneous': '#64748b',
-  // Legacy labels (existing transactions)
-  'Food': '#f97316',
-  'Household & Utilities': '#06b6d4',
-  'Household': '#06b6d4',
-  'Transport': '#ef4444',
-  'Healthcare': '#f59e0b',
-  'Entertainment': '#10b981',
-  'Social Life & Entertainment': '#10b981',
-  'Shopping': '#ec4899',
-  'Shopping & Clothes': '#ec4899',
-  'Investments': '#3b82f6',
-  'General': '#6366f1',
+const CATEGORY_COLOR_OVERRIDES: Record<string, string> = {
+  'Food & Dining': CHART_COLORS.warning,
+  'Groceries & Essentials': CHART_COLORS.secondary,
+  'Housing & Utilities': CHART_COLORS.investment,
+  'Travel & Transport': CHART_COLORS.expense,
+  'Health & Medical': CHART_COLORS.warning,
+  'Entertainment & Social': CHART_COLORS.tertiary,
+  'Shopping & Personal': CHART_COLORS.ai,
+  'Bills & Subscriptions': CHART_COLORS.primary,
+  'Education & Learning': CHART_COLORS.ai,
+  'Investments & Savings': CHART_COLORS.investment,
+  'Salary': CHART_COLORS.income,
+  'Other Expense': CHART_COLORS.neutral,
+  'Other Income': CHART_COLORS.income,
+  'Miscellaneous': CHART_COLORS.neutral,
 }
 
-const colorPalette = ['#3b82f6', '#10b981', '#f59e0b', '#a855f7', '#ef4444', '#06b6d4', '#6366f1', '#f97316', '#14b8a6', '#ec4899']
-
 const CHART_HEIGHT = 220
-const DONUT_SIZE = 160
 const LEGEND_MAX_HEIGHT = 168
 
 interface CategoryLegendItem {
@@ -94,7 +90,7 @@ const renderPieActiveShape = (props: {
     startAngle={props.startAngle}
     endAngle={props.endAngle}
     fill={props.fill}
-    stroke="#ffffff"
+    stroke="var(--pf-surface)"
     strokeWidth={2}
   />
 )
@@ -166,8 +162,7 @@ const DonutChartPanel: React.FC<{
 
     <div className="flex flex-1 flex-col sm:flex-row items-center sm:items-stretch gap-4 min-h-0 overflow-hidden">
       <div
-        className="relative flex-shrink-0 mx-auto sm:mx-0"
-        style={{ width: DONUT_SIZE, height: DONUT_SIZE }}
+        className="relative flex-shrink-0 mx-auto sm:mx-0 pf-chart-wrap--donut"
       >
         {data.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
@@ -279,7 +274,7 @@ const FixedHeightChartCard: React.FC<{
       </div>
       {legend}
     </div>
-    <div className="w-full overflow-hidden" style={{ height: CHART_HEIGHT }}>
+    <div className="w-full overflow-hidden pf-chart-wrap" style={{ height: CHART_HEIGHT }}>
       {children}
     </div>
   </GlassCard>
@@ -347,20 +342,31 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
   const hasHealthScoreAccess = canAccess('advanced_health_score')
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('YTD')
   const [summary, setSummary] = useState<any>(null)
+  const [analytics, setAnalytics] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [analyticsLoading, setAnalyticsLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
+  const [isLearningOpen, setIsLearningOpen] = useState(false)
+  const [isRecapOpen, setIsRecapOpen] = useState(false)
 
   const loadDashboardData = async (filter: TimeFilter, options?: { silent?: boolean }) => {
     if (!options?.silent) setLoading(true)
     setLoadError('')
+    const range = TIME_FILTER_TO_RANGE[filter]
     try {
-      const data = await fetchDashboardSummary(TIME_FILTER_TO_RANGE[filter])
+      const data = await fetchDashboardSummary(range)
       setSummary(data)
+      setLoading(false)
+      setAnalyticsLoading(true)
+      fetchDashboardAnalytics(range)
+        .then(setAnalytics)
+        .catch(() => setAnalytics(null))
+        .finally(() => setAnalyticsLoading(false))
     } catch (err: any) {
       console.error(err)
       setLoadError(err.response?.data?.detail || 'Could not load dashboard data.')
       setSummary(null)
-    } finally {
+      setAnalytics(null)
       setLoading(false)
     }
   }
@@ -376,42 +382,43 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
   const netWorthValue = floatVal(summary?.net_worth)
   const transactionCount = summary?.transaction_count || 0
 
+  const chartSummary = analytics || summary
   const expenseCategoryData = useMemo(() => {
-    const items = summary?.expense_by_category || []
+    const items = chartSummary?.expense_by_category || []
     const total = totalRealExpenseSum || items.reduce((sum: number, item: any) => sum + floatVal(item.value), 0)
     return items.map((item: any, idx: number) => {
       const val = floatVal(item.value)
       return {
         name: item.name,
         value: val,
-        color: CATEGORY_COLORS[item.name] || colorPalette[idx % colorPalette.length],
+        color: resolveCategoryChartColor(item.name, idx, CATEGORY_COLOR_OVERRIDES),
         sharePct: Math.round((val / Math.max(1, total)) * 100),
       }
     })
-  }, [summary, totalRealExpenseSum])
+  }, [chartSummary, totalRealExpenseSum])
 
   const incomeCategoryData = useMemo(() => {
-    const items = summary?.income_by_category || []
+    const items = chartSummary?.income_by_category || []
     const total = totalRealIncomeSum || items.reduce((sum: number, item: any) => sum + floatVal(item.value), 0)
     return items.map((item: any, idx: number) => {
       const val = floatVal(item.value)
       return {
         name: item.name,
         value: val,
-        color: CATEGORY_COLORS[item.name] || colorPalette[idx % colorPalette.length],
+        color: resolveCategoryChartColor(item.name, idx, CATEGORY_COLOR_OVERRIDES),
         sharePct: Math.round((val / Math.max(1, total)) * 100),
       }
     })
-  }, [summary, totalRealIncomeSum])
+  }, [chartSummary, totalRealIncomeSum])
 
   const monthlyTrendData = useMemo(
     () =>
-      (summary?.monthly_trend || []).map((row: any) => ({
+      (chartSummary?.monthly_trend || []).map((row: any) => ({
         month: row.month,
         income: floatVal(row.income),
         expenses: floatVal(row.expenses),
       })),
-    [summary],
+    [chartSummary],
   )
 
   const topExpenseCategories = expenseCategoryData.slice(0, 6).map((c: any) => c.name)
@@ -420,7 +427,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
     () =>
       topExpenseCategories.map((cat: string, idx: number) => ({
         name: cat,
-        color: CATEGORY_COLORS[cat] || expenseCategoryData[idx]?.color || colorPalette[idx % colorPalette.length],
+        color: resolveCategoryChartColor(cat, idx, CATEGORY_COLOR_OVERRIDES),
       })),
     [topExpenseCategories, expenseCategoryData],
   )
@@ -431,7 +438,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
 
   const monthlyAreaSpendingData = useMemo(
     () =>
-      (summary?.monthly_trend || []).map((row: any) => {
+      (chartSummary?.monthly_trend || []).map((row: any) => {
         const record: Record<string, any> = { month: row.month }
         topExpenseCategories.forEach((cat: string) => {
           record[cat] = floatVal(row.categories?.[cat])
@@ -449,25 +456,54 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
       ? `Savings rate is ${healthScore.inputs?.savings_rate_pct ?? 0}%. Keep tracking goals and cash flow weekly.`
       : 'Add transactions and portfolio data to unlock personalized insights.')
 
+  const showOnboarding = !loading && isFinancialEmpty(summary)
+
+  const gridStroke = getRechartsGridStroke(theme)
+
   if (loading && !summary) {
+    return <LoadingState variant="hero" label="Loading your dashboard…" className="min-h-[50vh]" />
+  }
+
+  if (loadError && !summary) {
     return (
-      <div className="min-h-[50vh] flex items-center justify-center pf-text-muted text-sm gap-2">
-        <Loader2 className="w-4 h-4 animate-spin" />
-        <span>Loading dashboard from your database…</span>
-      </div>
+      <ErrorState
+        message={loadError}
+        onRetry={() => loadDashboardData(timeFilter)}
+        className="min-h-[50vh]"
+      />
     )
   }
 
   return (
     <>
+      {/* Modals for 60s Learning Bites & Weekly Money Date */}
+      <WeeklyRecapModal
+        isOpen={isRecapOpen}
+        onClose={() => setIsRecapOpen(false)}
+      />
+      <LearningCenterModal
+        isOpen={isLearningOpen}
+        onClose={() => setIsLearningOpen(false)}
+      />
+
       {/* Mobile-first command center (< lg) */}
-      <div className="lg:hidden">
+      {!showOnboarding && (
+        <div className="lg:hidden mb-4">
+          <DashboardEngagementHubPanel
+            onOpenLearning={() => setIsLearningOpen(true)}
+            onNavigateRoute={onNavigate}
+          />
+        </div>
+      )}
+      <div className="lg:hidden space-y-4">
         <MobileDashboard
           theme={theme}
           timeFilter={timeFilter}
           onTimeFilterChange={setTimeFilter}
           onNavigate={onNavigate}
           loadError={loadError}
+          loading={analyticsLoading && !analytics}
+          showOnboarding={showOnboarding}
           netWorthValue={netWorthValue}
           totalIncome={totalRealIncomeSum}
           totalExpenses={totalRealExpenseSum}
@@ -480,13 +516,24 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
           healthScoreValue={healthScoreValue}
           arthurInsightText={arthurInsightText}
           scoreOpportunity={healthScore?.top_opportunity}
-          wealth={summary?.wealth_summary || null}
-          goalsSummary={summary?.goals_summary || null}
+          wealth={chartSummary?.wealth_summary || summary?.wealth_summary || null}
+          goalsSummary={chartSummary?.goals_summary || summary?.goals_summary || null}
+        />
+        <DailyQuestCard
+          onOpenLearning={() => setIsLearningOpen(true)}
+          onOpenRecap={() => setIsRecapOpen(true)}
+          onNavigateRoute={onNavigate}
         />
       </div>
 
-      {/* Desktop dashboard (unchanged composition) */}
-      <div className="hidden lg:block space-y-4 font-sans">
+      {/* Desktop dashboard */}
+      <div className="hidden lg:block pf-dashboard-shell space-y-4 font-sans">
+      {!showOnboarding && (
+        <DashboardEngagementHubPanel
+          onOpenLearning={() => setIsLearningOpen(true)}
+          onNavigateRoute={onNavigate}
+        />
+      )}
       {/* HEADER TITLE & FILTER PILLS STRIP */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
@@ -499,104 +546,83 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
         </div>
 
         {/* TIME HORIZON FILTER PILLS */}
-        <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl text-[11px] font-mono pf-filter-bar">
-          {(['This Month', 'Last Month', '3M', '6M', '12M', 'YTD'] as const).map(tf => (
-            <button
-              key={tf}
-              onClick={() => setTimeFilter(tf)}
-              className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
-                timeFilter === tf ? 'pf-filter-active border' : 'pf-filter-idle border-transparent'
-              }`}
-            >
-              {tf}
-            </button>
-          ))}
-        </div>
+        <DashboardTimeFilters value={timeFilter} onChange={setTimeFilter} />
       </div>
 
       {loadError && (
-        <div className="p-3 rounded-xl bg-danger-muted border border-danger-border border border-danger-border text-danger text-xs">
+        <div className="p-3 rounded-xl bg-danger-muted border border-danger-border text-danger text-xs">
           {loadError}
         </div>
       )}
 
-      {!loading && transactionCount === 0 && totalAssetsValue === 0 && (
-        <div className="p-3 rounded-xl bg-surface-muted border border-border-subtle pf-text-muted text-xs">
-          No transactions or portfolio data yet. Add accounts in Portfolio, import CSV in Ledger, or complete onboarding to populate this dashboard.
-        </div>
-      )}
-
-      {/* COMPACT METRIC TILES */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono">
-        <CompactMetricTile
-          label="Net Worth"
-          value={formatINR(netWorthValue)}
-          subtext={`Assets ${formatINR(totalAssetsValue)} · Liab ${formatINR(floatVal(summary?.total_liabilities))}`}
-          icon={<Briefcase className="w-4 h-4" />}
-          iconShellClass="bg-brand-muted border border-brand-border text-brand"
-          valueClass={netWorthColorClass}
-          theme={theme}
+      {showOnboarding ? (
+        <DashboardOnboardingHero
+          onConnectAccount={() => onNavigate?.('/assets')}
+          onAddManually={() => onNavigate?.('/ledger')}
         />
-        <CompactMetricTile
+      ) : (
+      <>
+      <div className="pf-kpi-grid font-mono">
+        <DashboardKpiCard
+          variant="hero"
+          label="Net Worth"
+          badge={timeFilter}
+          value={formatINR(netWorthValue)}
+          icon={<Briefcase className="w-3.5 h-3.5" />}
+          footer={
+            <>
+              <span>Assets: <strong>{formatINR(totalAssetsValue)}</strong></span>
+              <span>Liab: <strong>{formatINR(floatVal(summary?.total_liabilities))}</strong></span>
+            </>
+          }
+        />
+
+        <DashboardKpiCard
+          variant="income"
           label={`Income (${timeFilter})`}
           value={formatINR(totalRealIncomeSum)}
-          subtext={`Inflow ₹${Math.round(monthlyInflow).toLocaleString('en-IN')}/mo`}
-          icon={<TrendingUp className="w-4 h-4" />}
-          iconShellClass="bg-income-muted border border-income-border pf-text-income"
-          valueClass="pf-text-income"
-          theme={theme}
+          icon={<TrendingUp className="w-3.5 h-3.5" />}
+          footer={`Inflow ₹${Math.round(monthlyInflow).toLocaleString('en-IN')}/mo`}
         />
-        <CompactMetricTile
+
+        <DashboardKpiCard
+          variant="expense"
           label={`Expenses (${timeFilter})`}
           value={formatINR(totalRealExpenseSum)}
-          subtext={`${expenseCategoryData.length} categories tracked`}
-          icon={<TrendingDown className="w-4 h-4" />}
-          iconShellClass="bg-expense-muted border border-expense-border pf-text-expense"
-          valueClass="pf-text-expense"
-          theme={theme}
+          icon={<TrendingDown className="w-3.5 h-3.5" />}
+          footer={`${expenseCategoryData.length} categories tracked`}
         />
+
         {hasHealthScoreAccess ? (
-          <CompactMetricTile
+          <DashboardKpiCard
+            variant="brand"
             label="PocketFi Score"
             value={healthScore ? `${healthScoreValue}/100` : '—'}
-            subtext={healthScore ? `${healthScore.grade} · Financial health` : 'Score pending data'}
-            icon={<Target className="w-4 h-4" />}
-            iconShellClass="bg-brand-muted border border-brand-border text-brand"
-            valueClass="text-brand"
-            theme={theme}
+            icon={<Target className="w-3.5 h-3.5" />}
             footer={
               healthScore ? (
-                <div className="w-full h-1.5 rounded-full overflow-hidden mt-2 bg-surface-elevated border border-border-subtle">
-                  <div
-                    className="h-full bg-brand transition-all"
-                    style={{ width: `${Math.min(100, healthScoreValue)}%` }}
-                  />
+                <div className="space-y-1 w-full">
+                  <div className="flex items-center justify-between text-[10px] pf-text-muted font-sans">
+                    <span className="truncate">{healthScore.grade} · Financial Health</span>
+                    <span className="flex-shrink-0">{healthScoreValue}%</span>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full overflow-hidden bg-surface-muted border border-border-subtle">
+                    <div className="h-full bg-brand transition-all" style={{ width: `${Math.min(100, healthScoreValue)}%` }} />
+                  </div>
                 </div>
-              ) : undefined
+              ) : (
+                'Score pending data'
+              )
             }
           />
         ) : (
-          <CompactMetricTile
+          <DashboardKpiCard
+            variant="locked"
             label="PocketFi Score"
-            value="🔒 Wealth"
-            subtext="Tap to unlock Score"
-            icon={<Lock className="w-4 h-4" />}
-            iconShellClass="bg-warning-muted border border-warning-border pf-text-warning"
-            valueClass="pf-text-warning text-sm font-bold"
-            theme={theme}
-            onClick={openUpgradeModal}
-            footer={
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  openUpgradeModal()
-                }}
-                className="mt-2 text-[10px] font-bold text-brand hover:underline block"
-              >
-                Unlock Score →
-              </button>
-            }
+            value="🔒 Wealth Score"
+            onClick={() => openUpgradeModal()}
+            icon={<Lock className="w-3.5 h-3.5" />}
+            footer={<span className="text-brand font-bold font-sans">Unlock Score →</span>}
           />
         )}
       </div>
@@ -675,12 +701,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
       {/* WEALTH & GOALS ROW */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
         <WealthSummaryCard
-          wealth={summary?.wealth_summary || null}
+          wealth={chartSummary?.wealth_summary || summary?.wealth_summary || null}
           theme={theme}
           onNavigate={onNavigate}
         />
         <GoalsProgressCard
-          goalsSummary={summary?.goals_summary || null}
+          goalsSummary={chartSummary?.goals_summary || summary?.goals_summary || null}
           theme={theme}
           onNavigate={onNavigate}
         />
@@ -698,12 +724,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
         }
       >
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={monthlyTrendData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-            <XAxis dataKey="month" stroke={axisStroke} fontSize={11} tickLine={false} />
-            <YAxis stroke={axisStroke} fontSize={11} tickFormatter={(val) => formatINRAxis(val)} tickLine={false} width={48} />
-            <Tooltip {...chartTooltip} formatter={seriesTooltipFormatter} />
-            <Bar dataKey="income" name="Income" fill="#10b981" radius={[6, 6, 0, 0]} />
-            <Bar dataKey="expenses" name="Expenses" fill="#f43f5e" radius={[6, 6, 0, 0]} />
+          <BarChart data={monthlyTrendData} margin={{ top: 12, right: 12, left: 4, bottom: 4 }} barGap={4} barCategoryGap="18%">
+            <CartesianGrid stroke={gridStroke} strokeDasharray="3 3" vertical={false} />
+            <XAxis dataKey="month" stroke={axisStroke} fontSize={11} tickLine={false} axisLine={false} />
+            <YAxis stroke={axisStroke} fontSize={11} tickFormatter={(val) => formatINRAxis(val)} tickLine={false} axisLine={false} width={52} />
+            <Tooltip {...chartTooltip} formatter={seriesTooltipFormatter} cursor={{ fill: 'var(--pf-surface-muted)', opacity: 0.35 }} />
+            <Bar dataKey="income" name="Income" fill={CHART_COLORS.income} radius={[6, 6, 0, 0]} maxBarSize={36} />
+            <Bar dataKey="expenses" name="Expenses" fill={CHART_COLORS.expense} radius={[6, 6, 0, 0]} maxBarSize={36} />
           </BarChart>
         </ResponsiveContainer>
       </FixedHeightChartCard>
@@ -734,9 +761,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
         }
       >
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={monthlyAreaSpendingData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-            <XAxis dataKey="month" stroke={axisStroke} fontSize={11} tickLine={false} />
-            <YAxis stroke={axisStroke} fontSize={11} tickFormatter={(val) => formatINRAxis(val)} tickLine={false} width={48} />
+          <AreaChart data={monthlyAreaSpendingData} margin={{ top: 12, right: 12, left: 4, bottom: 4 }}>
+            <CartesianGrid stroke={gridStroke} strokeDasharray="3 3" vertical={false} />
+            <XAxis dataKey="month" stroke={axisStroke} fontSize={11} tickLine={false} axisLine={false} />
+            <YAxis stroke={axisStroke} fontSize={11} tickFormatter={(val) => formatINRAxis(val)} tickLine={false} axisLine={false} width={52} />
             <Tooltip {...chartTooltip} formatter={seriesTooltipFormatter} />
             {trajectoryCategoryLegend.map((item) => (
               <Area
@@ -747,17 +775,21 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
                 stackId="1"
                 stroke={item.color}
                 fill={item.color}
-                fillOpacity={0.6}
+                fillOpacity={0.55}
               />
             ))}
           </AreaChart>
         </ResponsiveContainer>
       </FixedHeightChartCard>
+
+      <DailyQuestCard
+        onOpenLearning={() => setIsLearningOpen(true)}
+        onOpenRecap={() => setIsRecapOpen(true)}
+        onNavigateRoute={onNavigate}
+      />
+      </>
+      )}
       </div>
     </>
   )
-}
-
-function floatVal(v: any) {
-  return parseFloat(v || 0)
 }

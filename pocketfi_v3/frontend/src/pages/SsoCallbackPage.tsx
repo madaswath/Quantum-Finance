@@ -9,6 +9,10 @@ import {
 } from '../services/clerkSso'
 import { UserProfile } from '../types'
 import { PocketFiLogo } from '../components/PocketFiLogo'
+import { LoadingState } from '../components/ui/LoadingState'
+import { ErrorState } from '../components/ui/ErrorState'
+
+const SSO_TIMEOUT_MS = 10_000
 
 interface SsoCallbackPageProps {
   onLoginSuccess: (profile: UserProfile) => void
@@ -27,19 +31,22 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
   const clerk = useClerk()
   const { signIn, isLoaded: signInLoaded } = useSignIn()
   const { signUp, isLoaded: signUpLoaded } = useSignUp()
-  const [statusMessage, setStatusMessage] = useState('Completing secure sign-in…')
+  const [statusMessage, setStatusMessage] = useState('Signing you in…')
+  const [timedOut, setTimedOut] = useState(false)
   const startedRef = useRef(false)
 
   useEffect(() => {
     if (!clerk.loaded || !signInLoaded || !signUpLoaded || startedRef.current) return
     startedRef.current = true
 
+    const timeout = window.setTimeout(() => setTimedOut(true), SSO_TIMEOUT_MS)
+
     const completeOAuth = async () => {
       const homeUrl = getAppHomeUrl()
 
       try {
         if (hasClerkOAuthCallbackParams()) {
-          setStatusMessage('Verifying Google sign-in…')
+          setStatusMessage('Verifying your secure session…')
           await clerk.handleRedirectCallback({
             signInForceRedirectUrl: homeUrl,
             signUpForceRedirectUrl: homeUrl,
@@ -47,7 +54,7 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
             signUpFallbackRedirectUrl: homeUrl,
           })
         } else if (!clerk.session?.id) {
-          throw new Error('SSO session expired. Return to the login page and try Google again.')
+          throw new Error('SSO session expired. Return to the login page and try again.')
         }
 
         setStatusMessage('Activating session…')
@@ -78,6 +85,8 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
           'Google sign-in failed. Please sign up with email/password first, then retry Google.'
         window.history.replaceState({}, '', '/')
         onError(message)
+      } finally {
+        window.clearTimeout(timeout)
       }
     }
 
@@ -94,10 +103,33 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
     signUpLoaded,
   ])
 
+  if (timedOut) {
+    return (
+      <div className="min-h-screen min-h-[100dvh] bg-page pf-text flex flex-col items-center justify-center gap-4 font-sans p-6">
+        <PocketFiLogo size="lg" />
+        <ErrorState
+          compact
+          title="This is taking longer than expected"
+          message="Your sign-in is still processing, or the connection may have stalled."
+          onRetry={() => window.location.reload()}
+          retryLabel="Try again"
+        />
+        <button
+          type="button"
+          onClick={() => onError('Sign-in timed out. Please try again from the login page.')}
+          className="text-xs font-bold text-brand min-h-[44px]"
+        >
+          Return to login
+        </button>
+      </div>
+    )
+  }
+
   return (
-    <div className="min-h-screen bg-[#09090b] pf-text flex flex-col items-center justify-center gap-4 font-sans">
+    <div className="min-h-screen min-h-[100dvh] bg-page pf-text flex flex-col items-center justify-center gap-4 font-sans p-6">
       <PocketFiLogo size="lg" />
-      <p className="text-sm pf-text-muted">{statusMessage}</p>
+      <LoadingState label={statusMessage} />
+      <p className="text-xs pf-text-muted text-center max-w-sm">Verifying your secure session with PocketFi.</p>
     </div>
   )
 }

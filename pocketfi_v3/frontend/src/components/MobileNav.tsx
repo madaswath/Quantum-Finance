@@ -3,10 +3,11 @@ import {
   LayoutDashboard,
   ArrowUpDown,
   PieChart,
-  Target,
   Menu,
   Sliders,
+  Target,
   ShieldCheck,
+  Settings,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -28,15 +29,14 @@ type TabItem = {
   match: (path: string) => boolean
 }
 
+/** Primary bottom nav — Arthur is the floating chat FAB; Budget/Goals live under More. */
 const PRIMARY_TABS: TabItem[] = [
   { path: '/overview', label: 'Home', icon: LayoutDashboard, match: (p) => p === '/overview' },
-  { path: '/ledger', label: 'Ledger', icon: ArrowUpDown, match: (p) => p === '/ledger' },
   { path: '/assets', label: 'Portfolio', icon: PieChart, match: (p) => p === '/assets' },
-  { path: '/goals', label: 'Goals', icon: Target, match: (p) => p === '/goals' },
-  { path: '/budget', label: 'Budget', icon: Sliders, match: (p) => p === '/budget' },
+  { path: '/ledger', label: 'Ledger', icon: ArrowUpDown, match: (p) => p === '/ledger' },
 ]
 
-const MORE_PATHS = ['/admin']
+const MORE_PATHS = ['/budget', '/goals', '/settings', '/admin']
 
 export const MobileNav: React.FC<MobileNavProps> = ({
   currentPath,
@@ -57,6 +57,9 @@ export const MobileNav: React.FC<MobileNavProps> = ({
   }
 
   const moreItems: { path: string; label: string; icon: LucideIcon; adminOnly?: boolean }[] = [
+    { path: '/budget', label: 'Budget', icon: Sliders },
+    { path: '/goals', label: 'Goals & FIRE', icon: Target },
+    { path: '/settings', label: 'Settings', icon: Settings },
     { path: '/admin', label: 'Admin', icon: ShieldCheck, adminOnly: true },
   ]
   const visibleMoreItems = moreItems.filter((item) => !item.adminOnly || isAdmin)
@@ -67,30 +70,15 @@ export const MobileNav: React.FC<MobileNavProps> = ({
         <button
           type="button"
           aria-label="Close menu"
-          className="lg:hidden fixed inset-0 z-40 bg-surface-overlay backdrop-blur-[2px]"
+          className="lg:hidden fixed inset-0 z-[var(--z-navigation)] bg-surface-overlay backdrop-blur-[2px]"
           onClick={() => setMoreOpen(false)}
         />
       )}
 
-      {visibleMoreItems.length > 0 && (
-        <button
-          type="button"
-          aria-label="More navigation"
-          className={cn(
-            'lg:hidden fixed z-[45] p-2.5 rounded-full border shadow-elevated touch-manipulation mobile-more-fab',
-            'bg-surface-elevated border-border pf-text',
-            moreActive || moreOpen ? 'ring-2 ring-brand/40' : '',
-          )}
-          onClick={() => setMoreOpen((open) => !open)}
-        >
-          <Menu className="w-5 h-5" />
-        </button>
-      )}
-
-      {moreOpen && visibleMoreItems.length > 0 && (
+      {moreOpen && (
         <div
           className={cn(
-            'lg:hidden fixed inset-x-3 z-50 rounded-2xl border shadow-modal p-3 space-y-1 mobile-more-sheet',
+            'lg:hidden fixed inset-x-3 z-[var(--z-navigation)] rounded-2xl border shadow-modal p-3 space-y-1 mobile-more-sheet',
             'bg-surface-elevated border-border pf-text',
           )}
         >
@@ -131,7 +119,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
 
       <nav
         className={cn(
-          'lg:hidden fixed bottom-0 left-0 right-0 z-50 backdrop-blur-2xl border-t px-0.5 flex items-stretch justify-around mobile-bottom-nav',
+          'lg:hidden fixed bottom-0 left-0 right-0 z-[var(--z-navigation)] backdrop-blur-2xl border-t px-0.5 flex items-stretch justify-around mobile-bottom-nav',
         )}
         aria-label="Primary navigation"
       >
@@ -153,6 +141,20 @@ export const MobileNav: React.FC<MobileNavProps> = ({
             </button>
           )
         })}
+
+        <button
+          type="button"
+          onClick={() => setMoreOpen((open) => !open)}
+          className={cn(
+            'flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 min-h-[3.25rem] rounded-lg transition-colors touch-manipulation',
+            moreActive || moreOpen ? 'text-brand' : 'pf-text-muted',
+          )}
+          aria-expanded={moreOpen}
+          aria-label="More navigation"
+        >
+          <Menu className="w-5 h-5" />
+          <span className="text-[10px] font-semibold leading-none">More</span>
+        </button>
       </nav>
     </>
   )

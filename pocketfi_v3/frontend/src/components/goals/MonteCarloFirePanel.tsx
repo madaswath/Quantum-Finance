@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -15,6 +15,7 @@ import { PremiumGate } from '../billing/PremiumGate'
 import { usePremiumAccess } from '../../core/billing/usePremiumAccess'
 import { simulateMonteCarloFIRE } from '../../services/api'
 import { formatINR, formatINRAxis } from '../../utils/formatCurrency'
+import { getFireProbabilityBand } from '../arthur/ArthurStructuredMessage'
 
 type MonteCarloFirePanelProps = {
   currentAge: number
@@ -159,6 +160,7 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
   const [result, setResult] = useState<MonteCarloResult | null>(null)
   const [baselineProb, setBaselineProb] = useState<number | null>(null)
   const [activeWhatIf, setActiveWhatIf] = useState<string | null>(null)
+  const simRequestRef = useRef(0)
 
   useEffect(() => {
     setParams((prev) => ({
@@ -175,19 +177,22 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
   }, [currentAge, targetRetireAge, portfolioValue, monthlyInflow, monthlyExpense])
 
   const runSimulation = useCallback(async (payload: MonteCarloPayload, trackBaseline = false) => {
+    const requestId = ++simRequestRef.current
     setLoading(true)
     setError(null)
     try {
       const data = (await simulateMonteCarloFIRE(payload)) as MonteCarloResult
+      if (requestId !== simRequestRef.current) return
       setResult(data)
       if (trackBaseline) {
         setBaselineProb(Math.round(data.success_probability * 100))
         setActiveWhatIf(null)
       }
     } catch (err: any) {
+      if (requestId !== simRequestRef.current) return
       setError(err?.response?.data?.detail?.error?.message || 'Unable to run simulation.')
     } finally {
-      setLoading(false)
+      if (requestId === simRequestRef.current) setLoading(false)
     }
   }, [])
 
@@ -216,6 +221,7 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
   }
 
   const probPct = result ? Math.round(result.success_probability * 100) : null
+  const probBand = probPct != null ? getFireProbabilityBand(probPct) : null
   const yearsToRetire = Math.max(1, params.target_retirement_age - params.current_age)
 
   const fireTargetBreakdown = useMemo(() => {
@@ -291,7 +297,7 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
     : []
 
   return (
-    <GlassCard elevated className="border-brand/30 bg-brand-muted p-3 sm:p-4">
+    <GlassCard elevated className="pf-fire-panel p-3 sm:p-4">
       <button
         type="button"
         onClick={() => setIsExpanded((prev) => !prev)}
@@ -434,14 +440,14 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
                     key={key}
                     type="button"
                     onClick={() => applyRiskPreset(key)}
-                    className={`rounded-lg px-2.5 py-1.5 text-left text-[11px] font-bold transition-colors ${
+                    className={`rounded-xl px-3 py-2 text-left text-[11px] font-semibold transition-all ${
                       riskPreset === key
-                        ? 'bg-brand text-brand-foreground text-black'
-                        : 'border border-border-subtle bg-black/30 text-white hover:bg-surface-muted'
+                        ? 'bg-brand text-brand-fg shadow-sm'
+                        : 'border border-border bg-surface text-text hover:bg-surface-muted'
                     }`}
                   >
-                    {RISK_PRESETS[key].label}
-                    <span className="mt-0.5 block font-normal opacity-80 text-[10px]">{RISK_PRESETS[key].hint}</span>
+                    <div>{RISK_PRESETS[key].label}</div>
+                    <span className="mt-0.5 block font-normal opacity-75 text-[10px]">{RISK_PRESETS[key].hint}</span>
                   </button>
                 ))}
               </div>
@@ -614,21 +620,19 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
             </div>
           )}
 
-          {result && probPct != null && (
+          {result && probPct != null && probBand && (
             <div className="rounded-xl border border-warning-border bg-warning-muted p-3 text-xs pf-text">
-              <p className="font-bold text-amber-500">In plain English</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-bold pf-text-warning">{probBand.label}</p>
+                <span className="text-[10px] pf-text-muted">{probBand.disclaimer}</span>
+              </div>
               <p className="mt-1 leading-relaxed pf-text-secondary">
+                <strong className="pf-text">{probPct}% probability</strong> of reaching your target under the assumptions shown.
                 With your current surplus of {formatINR(monthlySurplus)}/month, there is a{' '}
                 <strong className="pf-text">{probPct}%</strong> chance you reach {formatINR(fireTargetBreakdown.target)} before age{' '}
-                {params.target_retirement_age}
-                {result.fire_year.p50 ? (
-                  <>
-                    {' '}
-                    (most likely around <strong className="pf-text">{result.fire_year.p50}</strong>)
-                  </>
-                ) : null}
-                .
+                {params.target_retirement_age}.
               </p>
+              <p className="mt-2 pf-text-muted text-[11px]">What could change this? Lower returns, higher inflation, or lower monthly savings.</p>
             </div>
           )}
 

@@ -4,6 +4,7 @@ import { chatArthurAI, fetchCurrentProfile } from '../services/api'
 import { ThemePreset } from '../types'
 import { cn } from '../utils/cn'
 import { FormattedMarkdown } from './FormattedMarkdown'
+import { ArthurStructuredMessage } from './arthur/ArthurStructuredMessage'
 import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 import { openUpgradeModal } from './billing/BillingShell'
 import { OPEN_ARTHUR_EVENT } from '../utils/arthurEvents'
@@ -121,14 +122,15 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
 
   return (
     <div
-      className={cn(
-        'arthur-chat-root fixed z-50 font-sans pocketfi-arthur-stack right-4 sm:right-6',
-        isLight && 'arthur-chat-root--light',
-      )}
+      className={cn('arthur-chat-root relative font-sans', isLight && 'arthur-chat-root--light')}
       data-theme={theme}
     >
       {isOpen && (
-        <div className="arthur-chat-panel mb-4 w-[calc(100vw-2rem)] max-w-[420px] sm:w-[420px] h-[min(70vh,520px)] rounded-3xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-200 border shadow-2xl">
+        <div
+          className="arthur-chat-panel absolute bottom-full right-0 mb-2.5 w-[calc(100vw-2rem)] max-w-[420px] sm:w-[420px] h-[min(70vh,520px)] rounded-3xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-200 border shadow-2xl z-50"
+          role="dialog"
+          aria-label="Arthur AI chat"
+        >
           <div className="arthur-chat-panel-header p-4 border-b flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="arthur-chat-avatar p-2 rounded-xl border">
@@ -154,10 +156,37 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
             <button
               onClick={() => setIsOpen(false)}
               className="arthur-chat-close p-1.5 rounded-xl transition-colors"
+              aria-label="Close Arthur chat"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
+
+          {!isPremium && arthurMeter?.limit != null && (
+            <div className="px-4 py-2 bg-surface-muted/50 border-b border-border/50 text-[10px]">
+              <div className="flex items-center justify-between font-mono mb-1">
+                <span className="text-text-muted">Arthur AI Quota</span>
+                <span className={`font-semibold ${arthurLocked ? 'text-expense' : ((arthurMeter.used ?? 0) / arthurMeter.limit) >= 0.8 ? 'text-warning' : 'text-brand'}`}>
+                  {arthurMeter.used ?? 0} / {arthurMeter.limit} chats used
+                </span>
+              </div>
+              <div className="h-1.5 w-full bg-border rounded-full overflow-hidden">
+                <div
+                  className={`h-full transition-all ${
+                    arthurLocked
+                      ? 'bg-expense'
+                      : ((arthurMeter.used ?? 0) / arthurMeter.limit) >= 0.8
+                      ? 'bg-warning'
+                      : 'bg-brand'
+                  }`}
+                  style={{ width: `${Math.min(100, Math.round(((arthurMeter.used ?? 0) / arthurMeter.limit) * 100))}%` }}
+                />
+              </div>
+              {!arthurLocked && ((arthurMeter.used ?? 0) / arthurMeter.limit) >= 0.8 && (
+                <p className="mt-1 text-warning font-sans">Arthur usage is getting close to the quota limit.</p>
+              )}
+            </div>
+          )}
 
           <div className="arthur-chat-messages flex-1 overflow-y-auto p-4 space-y-3 font-sans text-xs">
             {messages.map((m) => (
@@ -180,7 +209,7 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
                     m.sender === 'user' ? 'arthur-chat-bubble--user rounded-tr-none' : 'arthur-chat-bubble--arthur rounded-tl-none',
                   )}
                 >
-                  <FormattedMarkdown content={m.text} />
+                  {m.sender === 'arthur' ? <ArthurStructuredMessage text={m.text} /> : <FormattedMarkdown content={m.text} />}
                   <span className="arthur-chat-time block mt-1 text-[9px] font-mono text-right">
                     {m.timestamp}
                   </span>
@@ -214,7 +243,7 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
             <div className="arthur-chat-input-row p-3 border-t">
               <button
                 type="button"
-                onClick={openUpgradeModal}
+                onClick={() => openUpgradeModal()}
                 className="w-full rounded-xl border border-ai-border bg-ai-muted px-3 py-3 text-xs font-bold text-ai flex items-center justify-center gap-2"
               >
                 <Lock className="w-4 h-4" />
@@ -246,16 +275,18 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
       <button
         onClick={() => setIsOpen(!isOpen)}
         title="Chat with Arthur AI Fiduciary Advisor"
+        aria-expanded={isOpen}
+        aria-label="Open Arthur AI chat"
         className={cn(
-          'arthur-chat-fab group p-3.5 rounded-full transition-all duration-300 flex items-center justify-center border',
-          isOpen && 'arthur-chat-fab--open scale-105',
+          'arthur-chat-fab group p-3.5 rounded-full transition-colors duration-200 flex items-center justify-center border min-h-[56px] min-w-[56px]',
+          isOpen && 'arthur-chat-fab--open',
           isLight
             ? isOpen
               ? 'border-violet-400 ring-2 ring-violet-300/60 shadow-[0_8px_24px_-4px_rgba(124,58,237,0.5)]'
-              : 'border-white/80 hover:border-brand hover:scale-110 shadow-[0_8px_28px_-4px_rgba(124,58,237,0.45)] hover:shadow-[0_12px_32px_-4px_rgba(6,182,212,0.4)]'
+              : 'border-white/80 hover:border-brand shadow-[0_8px_28px_-4px_rgba(124,58,237,0.45)]'
             : isOpen
               ? 'bg-purple-600 border-purple-400 ring-2 ring-purple-400/50 shadow-2xl'
-              : 'bg-gradient-to-tr from-purple-900 via-cyan-900 to-purple-950 border-ai-border hover:border-brand hover:scale-110 shadow-2xl',
+              : 'bg-gradient-to-tr from-purple-900 via-cyan-900 to-purple-950 border-ai-border hover:border-brand shadow-2xl',
         )}
       >
         <div className="relative flex items-center justify-center">
@@ -265,13 +296,17 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
               isLight ? 'text-white group-hover:text-cyan-50' : 'text-brand group-hover:pf-text',
             )}
           />
-          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-500 rounded-full animate-ping opacity-75" />
-          <span
-            className={cn(
-              'absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-500 rounded-full',
-              isLight ? 'ring-2 ring-white' : '',
-            )}
-          />
+          {!isOpen && (
+            <>
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-500 rounded-full animate-ping opacity-75" />
+              <span
+                className={cn(
+                  'absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-500 rounded-full',
+                  isLight ? 'ring-2 ring-white' : '',
+                )}
+              />
+            </>
+          )}
         </div>
       </button>
     </div>
