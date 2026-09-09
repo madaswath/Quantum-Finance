@@ -56,7 +56,7 @@ run_remote() {
 }
 
 ensure_vm_running() {
-  local describe=(gcloud compute instances describe "$GCP_INSTANCE" --zone="$GCP_ZONE" --format=value(status))
+  local describe=(gcloud compute instances describe "$GCP_INSTANCE" --zone="$GCP_ZONE" --format='value(status)')
   if [[ -n "$GCP_PROJECT" && "$GCP_PROJECT" != "(unset)" ]]; then
     describe+=(--project="$GCP_PROJECT")
   fi
