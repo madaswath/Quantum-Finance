@@ -1,4 +1,5 @@
 import random
+import secrets
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, status, Body
 from pydantic import BaseModel
@@ -265,13 +266,21 @@ def sso_login_user(payload: Dict[str, Any] = Body(...), db: Session = Depends(ge
         }
 
     if not profile:
-        raise HTTPException(
-            status_code=401,
-            detail=(
-                f"No PocketFi account for {clean_email}. "
-                "Sign up with email and password first, verify OTP, then use Google SSO."
-            ),
+        user_id = f"user_{random.randint(10000000, 99999999)}"
+        profile = Profile(
+            user_id=user_id,
+            email=clean_email,
+            name=user_name,
+            type="personal",
+            currency="INR",
+            is_admin=is_admin_email(clean_email),
+            status="active",
+            monthly_take_home=350000.0,
+            password_hash=hash_password(secrets.token_urlsafe(32)),
         )
+        db.add(profile)
+        db.commit()
+        db.refresh(profile)
 
     profile.name = user_name or profile.name
     profile.is_admin = is_admin_email(clean_email)

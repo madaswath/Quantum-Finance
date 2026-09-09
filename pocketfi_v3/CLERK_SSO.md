@@ -35,7 +35,7 @@ Open [Clerk Dashboard](https://dashboard.clerk.com) → your application → **C
 | **After sign-in URL** | `https://pocketfi.in/app/overview` |
 | **After sign-up URL** | `https://pocketfi.in/app/overview` |
 
-**Common bug:** If **Home URL** or **After sign-in URL** is still `http://localhost:3000/...`, Google SSO on `https://pocketfi.in` will redirect users to localhost after OAuth. Update these to the production URLs above (Clerk Dashboard → Configure → Paths).
+**Common bug:** If **Home URL** is still `http://localhost:3000`, Google SSO on `https://pocketfi.in` redirects to `http://localhost:3000/sso-callback?__clerk_handshake=…`. Clerk uses **Home URL** for the OAuth handshake — update every Path above and remove localhost entries when testing production.
 
 ### Allowed redirect URLs (required)
 
@@ -148,10 +148,10 @@ Common mistakes:
 
 | Symptom | Fix |
 |---------|-----|
-| Redirect to `localhost` on production | Rebuild frontend; ensure users open `https://pocketfi.in`, not an old bookmark; check Clerk production URLs |
+| Redirect to `localhost` on production (`/sso-callback?__clerk_handshake`) | Clerk Dashboard → Paths → set **Home URL** to `https://pocketfi.in`; rebuild frontend; redeploy |
 | `redirect_uri_mismatch` | Add exact callback URL to Clerk allowed redirect URLs |
 | SSO works but backend 401 | Set `CLERK_ISSUER` + matching `CLERK_SECRET_KEY` on backend |
-| Account not found after Google | User must **sign up with email/OTP first**, then link Google (by design) |
+| Account not found after Google | First Google sign-in now creates a PocketFi profile automatically (verified Clerk email) |
 
 ---
 
