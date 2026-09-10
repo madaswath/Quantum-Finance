@@ -544,6 +544,7 @@
     content: '';
     position: absolute;
     inset: 0;
+    z-index: 0;
     background:
       radial-gradient(circle at 85% 15%, rgba(165, 207, 183, 0.18), transparent 45%),
       radial-gradient(circle at 10% 90%, rgba(255, 255, 255, 0.06), transparent 40%);
@@ -561,6 +562,17 @@
   .pf-hero-wealth > * {
     position: relative;
     z-index: 1;
+  }
+  .pf-hero-wealth .pf-kpi-card__value,
+  .pf-hero-wealth .pf-kpi-card__label,
+  .pf-hero-wealth .pf-kpi-card__foot,
+  .pf-hero-wealth .pf-kpi-card__foot strong,
+  .pf-hero-wealth .pf-kpi-card__badge {
+    position: relative;
+    z-index: 2;
+  }
+  .pf-hero-wealth .pf-kpi-card__value.pf-hero-title {
+    color: #ffffff;
   }
 
   .pf-dashboard-shell {
@@ -609,6 +621,57 @@
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow: 0 12px 32px rgba(22, 63, 45, 0.22);
     min-height: 9.5rem;
+  }
+  /* Must follow .pf-kpi-card — base card sets var(--pf-surface) which hides white hero text in light mode */
+  .pf-kpi-card.pf-hero-wealth {
+    background: linear-gradient(135deg, #163f2d 0%, #2d5a41 55%, #244a35 100%);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 32px rgba(22, 63, 45, 0.22);
+  }
+  .light-mode .pf-kpi-card.pf-hero-wealth {
+    background: linear-gradient(165deg, var(--pf-brand-50) 0%, var(--pf-surface) 38%, var(--pf-brand-100) 100%);
+    color: var(--pf-text);
+    border: 1px solid var(--pf-brand-200);
+    border-top: 3px solid var(--pf-brand-600);
+    box-shadow: var(--pf-shadow-card);
+  }
+  .light-mode .pf-kpi-card.pf-hero-wealth::after {
+    background:
+      radial-gradient(circle at 88% 12%, rgba(45, 90, 65, 0.08), transparent 42%),
+      radial-gradient(circle at 8% 92%, rgba(45, 90, 65, 0.05), transparent 38%);
+  }
+  .light-mode .pf-kpi-card.pf-hero-wealth .pf-hero-subtext,
+  .light-mode .pf-kpi-card.pf-hero-wealth .pf-kpi-card__foot--hero {
+    color: var(--pf-text-muted);
+  }
+  .light-mode .pf-kpi-card.pf-hero-wealth .pf-kpi-card__foot--hero strong {
+    color: var(--pf-text);
+  }
+  .light-mode .pf-kpi-card.pf-hero-wealth .pf-kpi-card__value.pf-hero-title {
+    color: var(--pf-brand-700);
+  }
+  .light-mode .pf-kpi-card.pf-hero-wealth .pf-kpi-card__value.pf-text-expense {
+    color: var(--pf-expense);
+  }
+  .light-mode .pf-kpi-card.pf-hero-wealth .pf-kpi-card__value.pf-text-income {
+    color: var(--pf-income);
+  }
+  .light-mode .pf-kpi-card.pf-hero-wealth .pf-kpi-card__badge--hero {
+    background: var(--pf-brand-bg);
+    color: var(--pf-brand);
+    border: 1px solid var(--pf-brand-border);
+  }
+  .light-mode .pf-kpi-card.pf-hero-wealth .pf-kpi-card__icon--hero {
+    background: var(--pf-brand-bg);
+    color: var(--pf-brand);
+    border: 1px solid var(--pf-brand-border);
+  }
+  .pf-hero-wealth .pf-kpi-card__value.pf-text-expense {
+    color: #fecdd3;
+  }
+  .pf-hero-wealth .pf-kpi-card__value.pf-text-income {
+    color: #a7f3d0;
   }
   .pf-kpi-grid {
     display: grid;
@@ -684,13 +747,14 @@
     line-height: 1.15;
     letter-spacing: -0.02em;
     min-width: 0;
+    min-height: 1.5rem;
     width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    flex: 1;
-    display: flex;
-    align-items: center;
+    flex: 1 1 auto;
+    display: block;
+    align-content: center;
   }
   .pf-kpi-card__foot {
     margin-top: auto;
@@ -740,6 +804,96 @@
     width: 160px;
     height: 160px;
     flex-shrink: 0;
+  }
+  .pf-chart-wrap--donut-premium {
+    width: 188px;
+    height: 188px;
+  }
+  .pf-chart-wrap--premium {
+    height: 260px;
+    min-height: 260px;
+  }
+  .pf-chart-grid-glow {
+    position: absolute;
+    inset: 0.75rem 0.5rem 0.5rem 3rem;
+    border-radius: 1rem;
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--pf-brand) 4%, transparent), transparent 55%),
+      repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 23px,
+        color-mix(in srgb, var(--pf-border-subtle) 55%, transparent) 23px,
+        color-mix(in srgb, var(--pf-border-subtle) 55%, transparent) 24px
+      );
+    opacity: 0.45;
+    mask-image: linear-gradient(180deg, black, transparent 92%);
+  }
+  .pf-chart-donut-hub {
+    border-radius: 999px;
+    background: radial-gradient(circle at 30% 20%, var(--pf-surface-elevated), var(--pf-surface-muted));
+    border: 1px solid var(--pf-border-subtle);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--pf-text) 6%, transparent),
+      0 8px 24px color-mix(in srgb, var(--pf-page) 35%, transparent);
+  }
+  .pf-chart-tooltip {
+    backdrop-filter: blur(10px);
+  }
+  .pf-chart-stat-chip {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    border: 1px solid var(--pf-border-subtle);
+    padding: 0.2rem 0.55rem;
+    font-size: 0.625rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    background: var(--pf-surface-muted);
+    color: var(--pf-text-secondary);
+  }
+  .pf-chart-stat-chip--income {
+    border-color: var(--pf-income-border);
+    background: color-mix(in srgb, var(--pf-income-bg) 75%, var(--pf-surface));
+    color: var(--pf-income);
+  }
+  .pf-chart-stat-chip--expense {
+    border-color: var(--pf-expense-border);
+    background: color-mix(in srgb, var(--pf-expense-bg) 75%, var(--pf-surface));
+    color: var(--pf-expense);
+  }
+  .pf-chart-stat-chip--net {
+    border-color: color-mix(in srgb, var(--pf-investment) 35%, var(--pf-border));
+    background: color-mix(in srgb, var(--pf-investment-bg) 70%, var(--pf-surface));
+    color: var(--pf-investment);
+  }
+  .pf-chart-legend-swatch {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 0.2rem;
+  }
+  .pf-chart-legend-swatch--income {
+    background: linear-gradient(180deg, var(--pf-chart-income), color-mix(in srgb, var(--pf-chart-income) 45%, transparent));
+  }
+  .pf-chart-legend-swatch--expense {
+    background: linear-gradient(180deg, var(--pf-chart-expense), color-mix(in srgb, var(--pf-chart-expense) 45%, transparent));
+  }
+  .pf-chart-legend-swatch--net {
+    background: linear-gradient(180deg, var(--pf-chart-investment), color-mix(in srgb, var(--pf-chart-investment) 45%, transparent));
+    border-radius: 999px;
+    height: 0.2rem;
+    width: 1rem;
+    align-self: center;
+  }
+  .pf-chart-accent-income {
+    border-top: 3px solid var(--pf-income);
+  }
+  .pf-chart-accent-expense {
+    border-top: 3px solid var(--pf-expense);
+  }
+  .pf-chart-accent-brand {
+    border-top: 3px solid var(--pf-brand);
   }
 
   /* Phase D — financial screen helpers */
@@ -1382,6 +1536,19 @@ html.pwa-standalone #root {
 
   .mobile-settings .space-y-8 > :not([hidden]) ~ :not([hidden]) {
     margin-top: 1.25rem;
+  }
+
+  .mobile-settings input[type='date'] {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .mobile-settings input[type='date']::-webkit-date-and-time-value {
+    min-width: 0;
+    text-align: left;
   }
 }
 

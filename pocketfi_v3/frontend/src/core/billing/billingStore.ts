@@ -25,19 +25,46 @@ export const subscribeBilling = (listener: Listener): (() => void) => {
   return () => listeners.delete(listener)
 }
 
+/** Authoritative premium comes from GET /billing/entitlements — never from payment UI alone. */
+function resolvePremiumFromEntitlements(
+  entitlements: Record<string, unknown> | null,
+  me: Record<string, unknown>,
+): boolean {
+  if (entitlements) {
+    if (typeof entitlements.is_premium === 'boolean') return entitlements.is_premium
+    if (typeof entitlements.premium === 'boolean') return entitlements.premium
+    const tier = String(entitlements.plan_tier || entitlements.plan || '')
+    if (tier === 'wealth' || tier === 'pro') return true
+  }
+  const meTier = String(me.plan_tier || me.plan || 'free')
+  return Boolean(me.premium) && (meTier === 'wealth' || meTier === 'pro')
+}
+
 export const refreshBilling = async (): Promise<BillingState> => {
   state = { ...state, loading: true }
   notify()
   try {
     const [me, entitlements] = await Promise.all([fetchBillingMe(), fetchBillingEntitlements()])
+    const ent = entitlements as Record<string, unknown> | null
+    const meRecord = me as Record<string, unknown>
+    const planTier = String(ent?.plan_tier || meRecord.plan_tier || meRecord.plan || 'free')
     state = {
       loading: false,
-      plan: me.plan_tier || me.plan || 'free',
-      status: me.subscription?.status || me.status || 'none',
-      premium: Boolean(me.premium ?? ['wealth', 'pro'].includes(me.plan_tier || '')),
-      premiumUntil: me.premium_until || me.subscription?.current_period_end || null,
-      entitlements,
-      paymentsEnabled: Boolean(me.payments_enabled),
+      plan: planTier,
+      status: String(meRecord.subscription && typeof meRecord.subscription === 'object'
+        ? (meRecord.subscription as Record<string, unknown>).status
+        : meRecord.status || 'none'),
+      premium: resolvePremiumFromEntitlements(ent, meRecord),
+      premiumUntil: String(
+        ent?.premium_until ||
+          meRecord.premium_until ||
+          (meRecord.subscription && typeof meRecord.subscription === 'object'
+            ? (meRecord.subscription as Record<string, unknown>).current_period_end
+            : null) ||
+          '',
+      ) || null,
+      entitlements: ent,
+      paymentsEnabled: Boolean(meRecord.payments_enabled),
     }
   } catch {
     state = { ...state, loading: false }
@@ -69,12 +96,11 @@ export const getPlanLabel = (): string => {
 
 export const hasFeatureAccess = (feature: string): boolean => {
   const billing = getBillingState()
-  if (billing.premium) return true
   const features = billing.entitlements?.features as Record<string, boolean> | undefined
   if (features && feature in features) {
     return Boolean(features[feature])
   }
-  return false
+  return billing.premium
 }
 
 export const isQuotaExhausted = (feature: 'csv_import' | 'exports' | 'arthur_ai'): boolean => {

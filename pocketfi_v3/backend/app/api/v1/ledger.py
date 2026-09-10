@@ -12,6 +12,13 @@ from app.schemas.finance import TransactionCreate, TransactionResponse, Paginate
 from app.api.v1.accounts import ensure_asset_for_account
 from app.services.ledger_audit_service import log_audit_event, reconcile_user_balances, get_audit_trail
 from app.services.operation_service import register_applied_operation
+from app.services.proposal_service import (
+    apply_ledger_proposal,
+    create_ledger_proposal,
+    get_ledger_proposal,
+    serialize_proposal,
+)
+from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/ledger", tags=["Transactions Ledger"])
 
@@ -420,6 +427,67 @@ def run_ledger_reconciliation(
         source="reconciliation_endpoint",
     )
     return result
+
+
+class LedgerProposalCreate(BaseModel):
+    proposal_type: str = "transaction_recategorize"
+    transaction_id: str
+    changes: Dict[str, Any] = Field(default_factory=dict)
+    reason: str = ""
+    source: str = "arthur"
+
+
+class LedgerProposalApply(BaseModel):
+    idempotency_key: str | None = None
+
+
+@router.post("/proposals")
+def create_proposal(
+    payload: LedgerProposalCreate,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Create a PROPOSED ledger mutation — no write until user confirms via /apply."""
+    op = create_ledger_proposal(
+        db,
+        user_id=current_user["user_id"],
+        proposal_type=payload.proposal_type,
+        transaction_id=payload.transaction_id,
+        changes=payload.changes,
+        reason=payload.reason,
+        source=payload.source,
+    )
+    db.commit()
+    db.refresh(op)
+    return serialize_proposal(op)
+
+
+@router.get("/proposals/{proposal_id}")
+def get_proposal(
+    proposal_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    op = get_ledger_proposal(db, current_user["user_id"], proposal_id)
+    if not op:
+        raise HTTPException(status_code=404, detail="Proposal not found.")
+    return serialize_proposal(op)
+
+
+@router.post("/proposals/{proposal_id}/apply")
+def apply_proposal(
+    proposal_id: str,
+    payload: LedgerProposalApply = Body(default=LedgerProposalApply()),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Authenticated command — applies proposal through ledger service with audit trail."""
+    return apply_ledger_proposal(
+        db,
+        user_id=current_user["user_id"],
+        proposal_id=proposal_id,
+        idempotency_key=payload.idempotency_key,
+    )
 
 
 @router.get("/audit-trail")

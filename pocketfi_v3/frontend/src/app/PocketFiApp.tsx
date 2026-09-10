@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react'
+import React, { useState, useEffect, useLayoutEffect, useCallback, Suspense, lazy } from 'react'
 import { useClerk } from '@clerk/clerk-react'
 import { Sidebar } from '../components/Sidebar'
 import { MobileNav } from '../components/MobileNav'
@@ -20,6 +20,8 @@ import { ToastProvider } from '../components/ui/Toast'
 import { Loader2 } from 'lucide-react'
 import { DailyLoginPanel, shouldShowDailyCheckin } from '../components/engagement/DailyLoginPanel'
 import { postDailyCheckin, type DailyCheckinResponse } from '../services/engagementApi'
+import { LearningCenterModal } from '../components/learning/LearningCenterModal'
+import { OPEN_LEARNING_EVENT } from '../utils/engagementEvents'
 import {
   APP_PATHS,
   DEFAULT_AUTHENTICATED_PATH,
@@ -27,6 +29,7 @@ import {
 } from '../routing/paths'
 import type { NavigateFn } from '../routing/navigation'
 import { redirectForAppEntry } from '../routing/routeArea'
+import { readStoredTheme, syncThemeDocument } from '../utils/themeDocument'
 
 const PortfolioPage = lazy(() => import('../pages/PortfolioPage').then((m) => ({ default: m.PortfolioPage })))
 const LedgerPage = lazy(() => import('../pages/LedgerPage').then((m) => ({ default: m.LedgerPage })))
@@ -80,10 +83,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
   const [userProfile, setUserProfile] = useState<UserProfile | null>(cachedProfile)
   const [loading, setLoading] = useState<boolean>(() => hasStoredSession() && !cachedProfile)
   const [showOnboarding, setShowOnboarding] = useState<boolean>(false)
-  const [theme, setTheme] = useState<ThemePreset>(() => {
-    const saved = localStorage.getItem('pocketfi_theme')
-    return saved === 'light' ? 'light' : 'dark'
-  })
+  const [theme, setTheme] = useState<ThemePreset>(() => readStoredTheme())
   const [density, setDensity] = useState<DensityMode>(() => {
     const saved = localStorage.getItem('pocketfi_density')
     return saved === 'compact' ? 'compact' : 'cozy'
@@ -98,11 +98,18 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
   const [authError, setAuthError] = useState<string>('')
   const [ssoSuspendedInfo, setSsoSuspendedInfo] = useState<{ email: string; message: string } | null>(null)
   const [dailyCheckin, setDailyCheckin] = useState<DailyCheckinResponse | null>(null)
+  const [learningOpen, setLearningOpen] = useState(false)
+
+  useEffect(() => {
+    const openLearning = () => setLearningOpen(true)
+    window.addEventListener(OPEN_LEARNING_EVENT, openLearning)
+    return () => window.removeEventListener(OPEN_LEARNING_EVENT, openLearning)
+  }, [])
 
   const runDailyCheckin = async () => {
     try {
       const checkin = await postDailyCheckin()
-      if (shouldShowDailyCheckin(checkin.date)) {
+      if (shouldShowDailyCheckin(checkin.date, { alreadyAnswered: checkin.daily_trivia.already_answered })) {
         setDailyCheckin(checkin)
       }
     } catch {
@@ -153,6 +160,10 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
       setShowOnboarding(false)
     }
   }, [userProfile])
+
+  useLayoutEffect(() => {
+    syncThemeDocument(theme)
+  }, [theme])
 
   useEffect(() => {
     localStorage.setItem('pocketfi_theme', theme)
@@ -371,6 +382,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
           <GlobalQuickActionsFab navigate={navigate} currentPath={pathname} />
         </div>
         {dailyCheckin && <DailyLoginPanel data={dailyCheckin} onClose={() => setDailyCheckin(null)} />}
+        <LearningCenterModal isOpen={learningOpen} onClose={() => setLearningOpen(false)} />
         <BillingShell />
       </div>
     </ToastProvider>

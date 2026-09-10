@@ -91,12 +91,16 @@ Use **Razorpay Dashboard → Test mode** with **`rzp_test_…`** keys.
 
 1. Add keys to `pocketfi_v3/.env`
 2. `cd backend && python main.py` (port 8000)
-3. **Use HTTPS for card checkout** (browsers block secure payment autofill on plain HTTP):
+3. **Stop plain HTTP dev first**, then start HTTPS (only one server can use port 3000):
    ```bash
+   # Ctrl+C any running `npm run dev`
    cd frontend && npm run dev:https
    ```
-   Open **https://localhost:3000** (accept the self-signed certificate warning once).
-   Or test on production **https://pocketfi.in** (already HTTPS).
+   Open **https://localhost:3000** (not `http://`). Accept the browser’s self-signed certificate warning once.
+
+   If you see `Port 3000 is already in use`, another `npm run dev` is still running — stop it and retry.
+
+   **Do not** open `https://localhost:3000` while `npm run dev` (HTTP) is active — that URL only works with `npm run dev:https`.
 4. Sign in → **Settings → Wealth → Plans**
 5. Click **Test ₹1 checkout** OR upgrade a plan
 6. Pay with test card/UPI above

@@ -5,6 +5,7 @@ import { ThemePreset } from '../types'
 import { cn } from '../utils/cn'
 import { FormattedMarkdown } from './FormattedMarkdown'
 import { ArthurStructuredMessage } from './arthur/ArthurStructuredMessage'
+import { ArthurProposalReview, type ArthurProposal } from '../domains/arthur'
 import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 import { openUpgradeModal } from './billing/BillingShell'
 import { OPEN_ARTHUR_EVENT } from '../utils/arthurEvents'
@@ -14,6 +15,7 @@ interface Message {
   sender: 'user' | 'arthur'
   text: string
   timestamp: string
+  proposals?: ArthurProposal[]
 }
 
 const ARTHUR_DISCLAIMER =
@@ -87,7 +89,8 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
         id: (Date.now() + 1).toString(),
         sender: 'arthur',
         text: replyText,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        proposals: Array.isArray(res.proposals) ? res.proposals : [],
       }
       setMessages(prev => [...prev, arthurMsg])
     } catch (e) {
@@ -210,6 +213,26 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
                   )}
                 >
                   {m.sender === 'arthur' ? <ArthurStructuredMessage text={m.text} /> : <FormattedMarkdown content={m.text} />}
+                  {m.sender === 'arthur' &&
+                    m.proposals?.map((proposal) => (
+                      <ArthurProposalReview
+                        key={proposal.proposal_id}
+                        proposal={proposal}
+                        onApplied={() =>
+                          setMessages((prev) =>
+                            prev.map((msg) =>
+                              msg.id === m.id
+                                ? {
+                                    ...msg,
+                                    text: `${msg.text}\n\nGUARDRAIL: Change confirmed and applied to your ledger.`,
+                                    proposals: [],
+                                  }
+                                : msg,
+                            ),
+                          )
+                        }
+                      />
+                    ))}
                   <span className="arthur-chat-time block mt-1 text-[9px] font-mono text-right">
                     {m.timestamp}
                   </span>

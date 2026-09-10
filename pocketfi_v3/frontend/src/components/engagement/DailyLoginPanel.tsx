@@ -47,6 +47,11 @@ export const DailyLoginPanel: React.FC<DailyLoginPanelProps> = ({ data, onClose,
         explanation: res.explanation,
         xpAwarded: res.xp?.awarded ?? 0,
       })
+      try {
+        sessionStorage.setItem(`${DISMISS_KEY_PREFIX}${data.date}`, '1')
+      } catch {
+        /* ignore */
+      }
       onComplete?.()
     } catch {
       setResult({
@@ -214,7 +219,11 @@ export const DailyLoginPanel: React.FC<DailyLoginPanelProps> = ({ data, onClose,
   )
 }
 
-export const shouldShowDailyCheckin = (dateKey: string): boolean => {
+export const shouldShowDailyCheckin = (
+  dateKey: string,
+  options?: { alreadyAnswered?: boolean },
+): boolean => {
+  if (options?.alreadyAnswered) return false
   try {
     return sessionStorage.getItem(`${DISMISS_KEY_PREFIX}${dateKey}`) !== '1'
   } catch {

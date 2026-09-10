@@ -61,6 +61,37 @@ async def arthur_chat(
         "response": reply_text,
         "timestamp": datetime.now(),
         "usage": usage,
+        "proposals": result.get("proposals") or [],
         "prompt_version": user_context.get("metadata", {}).get("prompt_version"),
         "data_categories_used": user_context.get("metadata", {}).get("data_categories_used", []),
     }
+
+
+class ArthurProposalRequest(BaseModel):
+    proposal_type: str = "transaction_recategorize"
+    transaction_id: str
+    changes: dict = {}
+    reason: str = ""
+
+
+@router.post("/proposals")
+def create_arthur_proposal(
+    payload: ArthurProposalRequest,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Stage a ledger proposal from Arthur — no mutation until user confirms via ledger apply."""
+    from app.services.proposal_service import create_ledger_proposal, serialize_proposal
+
+    op = create_ledger_proposal(
+        db,
+        user_id=current_user["user_id"],
+        proposal_type=payload.proposal_type,
+        transaction_id=payload.transaction_id,
+        changes=payload.changes,
+        reason=payload.reason,
+        source="arthur",
+    )
+    db.commit()
+    db.refresh(op)
+    return serialize_proposal(op)

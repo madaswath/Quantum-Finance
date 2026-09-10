@@ -79,6 +79,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
   const savings = Math.max(0, totalIncome - totalExpenses)
   const savingsRate =
     totalIncome > 0 ? Math.round((savings / totalIncome) * 100) : healthScore?.inputs?.savings_rate_pct ?? 0
+  const netWorthColorClass = netWorthValue >= 0 ? 'pf-text-income' : 'pf-text-expense'
   const hasCashFlowData = monthlyTrend.some((row) => row.income > 0 || row.expenses > 0)
   const hasExpenseBreakdown = expenseCategories.length > 0 && totalExpenses > 0
   const goals = (goalsSummary?.goals || []).slice(0, 3)
@@ -107,6 +108,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
         variant="hero"
         label="Net Worth"
         value={formatINR(netWorthValue)}
+        valueClassName={netWorthColorClass}
         footer={
           <>
             <span className="truncate">Assets {formatINR(totalAssets)}</span>

@@ -4,12 +4,14 @@ import { chatArthurAI, fetchCurrentProfile } from '../services/api'
 import { ThemePreset } from '../types'
 import { ArthurQuotaMeter } from '../components/arthur/ArthurQuotaMeter'
 import { ArthurStructuredMessage } from '../components/arthur/ArthurStructuredMessage'
+import { ArthurProposalReview, type ArthurProposal } from '../domains/arthur'
 import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 import { openUpgradeModal } from '../components/billing/BillingShell'
 
 interface Message {
   sender: 'user' | 'arthur'
   text: string
+  proposals?: ArthurProposal[]
 }
 
 const ARTHUR_DISCLAIMER =
@@ -52,7 +54,14 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = () => {
 
     try {
       const res = await chatArthurAI(userText)
-      setMessages((prev) => [...prev, { sender: 'arthur', text: res.response || res.reply || '' }])
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: 'arthur',
+          text: res.response || res.reply || '',
+          proposals: Array.isArray(res.proposals) ? res.proposals : [],
+        },
+      ])
     } catch (err) {
       const detail = (err as any)?.response?.data?.detail || 'Arthur AI is temporarily unavailable.'
       setMessages((prev) => [...prev, { sender: 'arthur', text: `${detail}\n\n${ARTHUR_DISCLAIMER}` }])
@@ -105,6 +114,25 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = () => {
                 }`}
               >
                 {m.sender === 'arthur' ? <ArthurStructuredMessage text={m.text} /> : m.text}
+                {m.sender === 'arthur' && m.proposals?.map((proposal) => (
+                  <ArthurProposalReview
+                    key={proposal.proposal_id}
+                    proposal={proposal}
+                    onApplied={() =>
+                      setMessages((prev) =>
+                        prev.map((msg, idx) =>
+                          idx === i
+                            ? {
+                                ...msg,
+                                text: `${msg.text}\n\nGUARDRAIL: Change confirmed and applied to your ledger.`,
+                                proposals: [],
+                              }
+                            : msg,
+                        ),
+                      )
+                    }
+                  />
+                ))}
               </div>
             </div>
           ))}

@@ -1252,40 +1252,45 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             )}
 
             <form onSubmit={handleSaveProfile} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0">
+                <div className="min-w-0">
                   <label className={LABEL_CLASS}>Full Name</label>
-                  <div className="relative">
+                  <div className="relative min-w-0">
                     <User className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
-                    <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Aswath" className={`${FIELD_CLASS} pl-9`} />
+                    <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Aswath" className={`${FIELD_CLASS} pl-9 min-w-0`} />
                   </div>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className={LABEL_CLASS}>Email Address (Readonly)</label>
-                  <input type="text" disabled value={email} className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text-muted font-mono text-sm" />
+                  <input type="text" disabled value={email} className="w-full min-w-0 max-w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text-muted font-mono text-sm box-border" />
                 </div>
-                <div>
+                <div className="min-w-0 max-w-full overflow-hidden">
                   <label className={LABEL_CLASS}>Date of Birth</label>
-                  <div className="relative">
-                    <Calendar className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
-                    <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className={`${FIELD_CLASS} pl-9`} />
+                  <div className="relative min-w-0 max-w-full">
+                    <Calendar className="w-4 h-4 pf-text-muted absolute left-3 top-3 pointer-events-none z-[1]" />
+                    <input
+                      type="date"
+                      value={dob}
+                      onChange={(e) => setDob(e.target.value)}
+                      className={`${FIELD_CLASS} pl-9 min-w-0 max-w-full box-border appearance-none`}
+                    />
                   </div>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className={LABEL_CLASS}>Occupation / Profession</label>
-                  <div className="relative">
+                  <div className="relative min-w-0">
                     <Briefcase className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
-                    <input type="text" value={occupation} onChange={(e) => setOccupation(e.target.value)} placeholder="e.g. Senior Software Architect" className={`${FIELD_CLASS} pl-9`} />
+                    <input type="text" value={occupation} onChange={(e) => setOccupation(e.target.value)} placeholder="e.g. Senior Software Architect" className={`${FIELD_CLASS} pl-9 min-w-0`} />
                   </div>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className={LABEL_CLASS}>Organisation / Company</label>
-                  <div className="relative">
+                  <div className="relative min-w-0">
                     <Building className="w-4 h-4 pf-text-muted absolute left-3 top-3" />
-                    <input type="text" value={organisation} onChange={(e) => setOrganisation(e.target.value)} placeholder="e.g. Quantum Finance Ltd" className={`${FIELD_CLASS} pl-9`} />
+                    <input type="text" value={organisation} onChange={(e) => setOrganisation(e.target.value)} placeholder="e.g. Quantum Finance Ltd" className={`${FIELD_CLASS} pl-9 min-w-0`} />
                   </div>
                 </div>
-                <div>
+                <div className="min-w-0 md:col-span-2">
                  <label className={`${LABEL_CLASS} font-semibold text-brand`}>Monthly Take-Home Salary (₹ Inflow) *</label>
                   <div className="relative">
                     <IndianRupee className="w-4 h-4 text-brand absolute left-3 top-3" />

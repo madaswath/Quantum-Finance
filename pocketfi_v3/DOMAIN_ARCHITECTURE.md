@@ -100,3 +100,20 @@ Marketing copy lives in `frontend/src/website/` — seven public pages plus four
 **404:** unknown public paths render `NotFoundPage` inside `PublicSite`.
 
 See `FRONTEND_LAYOUT_ARCHITECTURE.md` § Navigation Completeness Invariant.
+
+---
+
+## Backend architecture governance
+
+Engineering boundaries, Arthur AI mutation policy, billing consolidation, DPDP retention, and module CI rules are defined in **`ARCHITECTURE_GOVERNANCE.md`**.
+
+**Pre-launch priorities (summary):**
+
+1. Enforce modular boundaries in CI  
+2. Consolidate `user_subscriptions` → billing module with clear entitlement split  
+3. Arthur: read-only + user-confirmed apply via ledger domain services  
+4. Legal review: DPDP retention matrix + investment-advice language  
+
+The modular monolith topology is unchanged; see `POCKETFI_V3_MASTER_ARCHITECTURE_SPECIFICATION.md` for the full system spec.
+
+**Frontend governance:** `FRONTEND_ARCHITECTURE_GOVERNANCE.md` — route registry, domain modules, UX invariant CI, Arthur Review & apply, billing cache model, PWA offline policy, mutation taxonomy.

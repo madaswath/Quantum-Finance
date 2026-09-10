@@ -5,8 +5,10 @@ import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { ClerkAppProvider } from './components/ClerkAppProvider'
 import './index.css'
 import { initPwa } from './utils/pwa'
+import { applyStoredThemeDocument } from './utils/themeDocument'
 
 initPwa()
+applyStoredThemeDocument()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

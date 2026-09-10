@@ -1,4 +1,5 @@
 import { verifyBillingPayment, verifyRazorpayPayment, createPaymentOrder } from '../services/api'
+import { refreshBilling } from '../core/billing/billingStore'
 import { formatApiError } from './formatApiError'
 
 export type RazorpayCheckoutOptions = {
@@ -110,6 +111,7 @@ export const launchRazorpayCheckout = async (
           razorpay_payment_id: response.razorpay_payment_id,
           razorpay_signature: response.razorpay_signature,
         })
+          .then(() => refreshBilling())
           .then(() => resolve({ txnid }))
           .catch((err) => reject(new Error(formatApiError(err, 'Payment verification failed.'))))
       },
@@ -163,6 +165,7 @@ export const launchStandardRazorpayCheckout = async (
           razorpay_payment_id: response.razorpay_payment_id,
           razorpay_signature: response.razorpay_signature,
         })
+          .then(() => refreshBilling())
           .then(() =>
             resolve({
               order_id: response.razorpay_order_id,
