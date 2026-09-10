@@ -3,11 +3,14 @@ import { createPortal } from 'react-dom'
 import { Flame, Trophy, BookOpen, Coins, Sparkles, X } from 'lucide-react'
 import { type DashboardEngagementHub } from '../../services/engagementApi'
 import { BottomSheet } from '../ui/BottomSheet'
-import { openLearningCenter } from '../../utils/engagementEvents'
+import { APP_PATHS } from '../../routing/paths'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { TOPBAR_ACTION_CLASS } from '../../utils/topbarStyles'
 
 interface EngagementTopBarIconsProps {
   hub: DashboardEngagementHub | null
+  actionClassName?: string
+  onNavigate?: (path: string) => void
 }
 
 const LevelProgressRing: React.FC<{
@@ -151,7 +154,11 @@ const EngagementPopover: React.FC<{
   )
 }
 
-export const EngagementTopBarIcons: React.FC<EngagementTopBarIconsProps> = ({ hub }) => {
+export const EngagementTopBarIcons: React.FC<EngagementTopBarIconsProps> = ({
+  hub,
+  actionClassName = TOPBAR_ACTION_CLASS,
+  onNavigate,
+}) => {
   const [levelOpen, setLevelOpen] = useState(false)
   const [streakOpen, setStreakOpen] = useState(false)
   const levelButtonRef = useRef<HTMLButtonElement>(null)
@@ -259,12 +266,12 @@ export const EngagementTopBarIcons: React.FC<EngagementTopBarIconsProps> = ({ hu
         type="button"
         onClick={() => {
           setStreakOpen(false)
-          openLearningCenter()
+          onNavigate?.(APP_PATHS.learning)
         }}
         className="w-full flex items-center justify-center gap-2 rounded-xl border border-border-subtle bg-surface-muted py-3 text-xs font-bold pf-text min-h-[48px] touch-manipulation hover:border-brand/40 transition-colors"
       >
         <BookOpen className="w-4 h-4 text-brand" />
-        Open Learning Center
+        Open Learning
         <Sparkles className="w-3.5 h-3.5 pf-text-ai" />
       </button>
     </div>
@@ -280,14 +287,15 @@ export const EngagementTopBarIcons: React.FC<EngagementTopBarIconsProps> = ({ hu
             setStreakOpen(false)
             setLevelOpen((open) => !open)
           }}
-          className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-brand-border/40 bg-brand-bg/30 touch-manipulation transition-colors hover:bg-brand-bg/50"
+          className={`${actionClassName} h-10 w-10 relative`}
           title={`Level ${engagement.level}`}
           aria-label={`Level ${engagement.level}, ${xpProgress} percent to next level`}
           aria-expanded={levelOpen}
         >
-          <LevelProgressRing progress={xpProgress} size={32} strokeWidth={2.5}>
-            <span className="text-[10px] font-extrabold pf-text">{engagement.level}</span>
-          </LevelProgressRing>
+          <Trophy className="w-4 h-4" />
+          <span className="absolute -bottom-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-brand text-[9px] font-bold text-brand-fg px-0.5">
+            {engagement.level}
+          </span>
         </button>
 
         {isDesktop ? (
@@ -314,15 +322,14 @@ export const EngagementTopBarIcons: React.FC<EngagementTopBarIconsProps> = ({ hu
             setLevelOpen(false)
             setStreakOpen((open) => !open)
           }}
-          className="relative flex h-9 min-w-[2.35rem] items-center justify-center gap-0.5 rounded-xl border border-warning-border/50 bg-warning-bg/30 px-1.5 touch-manipulation transition-colors hover:bg-warning-bg/50"
+          className={`${actionClassName} h-10 w-10 relative`}
           title={`${engagement.current_streak}-day streak`}
           aria-label={`${engagement.current_streak} day streak, ${engagement.credit_points} credits`}
           aria-expanded={streakOpen}
         >
-          <Flame className="w-3.5 h-3.5 text-warning shrink-0" />
-          <span className="text-[10px] font-extrabold pf-text tabular-nums">{engagement.current_streak}</span>
-          <span className="absolute -bottom-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-ai text-[8px] font-bold text-ai-fg px-0.5 shadow-sm">
-            {engagement.credit_points}
+          <Flame className="w-4 h-4 text-warning" />
+          <span className="absolute -top-1 -right-1 min-w-[1rem] h-4 px-0.5 rounded-full bg-danger text-danger-foreground font-mono text-[9px] font-bold flex items-center justify-center">
+            {engagement.current_streak}
           </span>
         </button>
 

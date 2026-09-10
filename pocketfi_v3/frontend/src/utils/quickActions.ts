@@ -1,5 +1,6 @@
 export type QuickAction =
   | 'add-transaction'
+  | 'add-transfer'
   | 'import-csv'
   | 'parse-sms'
   | 'add-holding'

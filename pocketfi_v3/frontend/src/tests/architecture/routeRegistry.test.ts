@@ -31,4 +31,11 @@ describe('route registry consistency', () => {
       }
     }
   })
+
+  it('authenticated pages declare VS 3.0 navGroup', () => {
+    const pages = APP_ROUTE_REGISTRY.filter((e) => e.surface === 'app-authenticated' && e.viewKind === 'page')
+    for (const page of pages) {
+      expect(page.navGroup, `${page.id} navGroup`).toBeTruthy()
+    }
+  })
 })

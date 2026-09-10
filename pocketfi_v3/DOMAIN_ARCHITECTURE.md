@@ -30,6 +30,9 @@ Legacy paths (`/overview`, `/login`, `/sso-callback`, `/billing/success`, …) r
 
 ## Frontend routing
 
+**Visual System 3.0 (target UI):** [`VISUAL_SYSTEM_3.md`](VISUAL_SYSTEM_3.md) — Calm Wealth OS, grouped nav, narrative home.  
+**Route registry:** `frontend/src/routing/routeRegistry.ts` includes `navGroup` + `navLabel` for VS 3.0 sidebar/More.
+
 ```
 App.tsx
 ├── PUBLIC → PublicSite (website/)

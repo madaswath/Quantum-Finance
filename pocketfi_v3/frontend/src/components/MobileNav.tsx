@@ -1,113 +1,83 @@
 import React, { useState } from 'react'
-import {
-  LayoutDashboard,
-  ArrowUpDown,
-  PieChart,
-  Menu,
-  Sliders,
-  Target,
-  ShieldCheck,
-  Settings,
-  X,
-  type LucideIcon,
-} from 'lucide-react'
+import { LayoutDashboard, ArrowUpDown, Target, Menu, Plus, type LucideIcon } from 'lucide-react'
 import { cn } from '../utils/cn'
-import { ThemePreset, UserProfile } from '../types'
+import { UserProfile } from '../types'
 import { PocketFiLogoMark } from './PocketFiLogo'
 import { APP_PATHS } from '../routing/paths'
+import { getMobileMoreLinks, type NavLinkItem } from '../routing/navigationGroups'
+import { MutationSheet } from './ui/MutationSheet'
 
 interface MobileNavProps {
   currentPath: string
   navigate: (path: string) => void
   profile?: UserProfile | null
-  theme?: ThemePreset
 }
 
-type TabItem = {
-  path: string
+type TabDef = {
+  kind: 'route' | 'mutation' | 'more'
   label: string
-  icon: LucideIcon
-  match: (path: string) => boolean
+  icon?: LucideIcon
+  path?: string
+  match?: (path: string) => boolean
 }
 
-/** Primary bottom nav — Arthur is the floating chat FAB; Budget/Goals live under More. */
-const PRIMARY_TABS: TabItem[] = [
-  { path: APP_PATHS.overview, label: 'Home', icon: LayoutDashboard, match: (p) => p === APP_PATHS.overview },
-  { path: APP_PATHS.assets, label: 'Portfolio', icon: PieChart, match: (p) => p === APP_PATHS.assets },
-  { path: APP_PATHS.ledger, label: 'Ledger', icon: ArrowUpDown, match: (p) => p === APP_PATHS.ledger },
+const TABS: TabDef[] = [
+  { kind: 'route', label: 'Home', icon: LayoutDashboard, path: APP_PATHS.overview, match: (p) => p === APP_PATHS.overview },
+  { kind: 'route', label: 'Ledger', icon: ArrowUpDown, path: APP_PATHS.ledger, match: (p) => p === APP_PATHS.ledger },
+  { kind: 'mutation', label: 'Add' },
+  { kind: 'route', label: 'Goals', icon: Target, path: APP_PATHS.goals, match: (p) => p === APP_PATHS.goals },
+  { kind: 'more', label: 'More' },
 ]
 
-const MORE_PATHS = [APP_PATHS.budget, APP_PATHS.goals, APP_PATHS.settings, APP_PATHS.admin]
-
-export const MobileNav: React.FC<MobileNavProps> = ({
-  currentPath,
-  navigate,
-  profile,
-}) => {
+export const MobileNav: React.FC<MobileNavProps> = ({ currentPath, navigate, profile }) => {
   const [moreOpen, setMoreOpen] = useState(false)
+  const [mutationOpen, setMutationOpen] = useState(false)
   const isAdmin = profile?.is_admin || false
-  const moreActive = MORE_PATHS.some((path) => currentPath === path)
+  const moreItems = getMobileMoreLinks(isAdmin)
+  const moreActive = moreItems.some((i) => i.path === currentPath && i.id !== 'analytics')
 
-  const go = (path: string) => {
-    navigate(path)
+  const runMoreItem = (item: NavLinkItem) => {
+    navigate(item.path)
     setMoreOpen(false)
   }
 
-  const handleTab = (item: TabItem) => {
-    go(item.path)
-  }
-
-  const moreItems: { path: string; label: string; icon: LucideIcon; adminOnly?: boolean }[] = [
-    { path: APP_PATHS.budget, label: 'Budget', icon: Sliders },
-    { path: APP_PATHS.goals, label: 'Goals & FIRE', icon: Target },
-    { path: APP_PATHS.settings, label: 'Settings', icon: Settings },
-    { path: APP_PATHS.admin, label: 'Admin', icon: ShieldCheck, adminOnly: true },
-  ]
-  const visibleMoreItems = moreItems.filter((item) => !item.adminOnly || isAdmin)
-
   return (
     <>
+      <MutationSheet
+        open={mutationOpen}
+        onClose={() => setMutationOpen(false)}
+        navigate={navigate}
+        currentPath={currentPath}
+      />
+
       {moreOpen && (
         <button
           type="button"
           aria-label="Close menu"
-          className="lg:hidden fixed inset-0 z-[var(--z-navigation)] bg-surface-overlay backdrop-blur-[2px]"
+          className="lg:hidden fixed inset-0 z-[var(--z-navigation)] bg-surface-overlay"
           onClick={() => setMoreOpen(false)}
         />
       )}
 
       {moreOpen && (
-        <div
-          className={cn(
-            'lg:hidden fixed inset-x-3 z-[var(--z-navigation)] rounded-2xl border shadow-modal p-3 space-y-1 mobile-more-sheet',
-            'bg-surface-elevated border-border pf-text',
-          )}
-        >
-          <div className="flex items-center justify-between px-2 pb-2 border-b border-border-subtle">
+        <div className="lg:hidden fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[var(--z-navigation)] rounded-2xl border border-border-subtle shadow-modal p-3 space-y-1 bg-surface max-h-[min(60vh,420px)] overflow-y-auto">
+          <div className="flex items-center justify-between px-2 pb-2 border-b border-border-subtle sticky top-0 bg-surface">
             <div className="flex items-center gap-2">
               <PocketFiLogoMark size="sm" />
-              <span className="text-sm font-bold">More</span>
+              <span className="text-sm font-bold pf-text">More</span>
             </div>
-            <button
-              type="button"
-              onClick={() => setMoreOpen(false)}
-              className="p-2 rounded-xl hover:bg-surface-muted touch-manipulation min-h-[44px] min-w-[44px]"
-              aria-label="Close"
-            >
-              <X className="w-4 h-4" />
-            </button>
           </div>
-          {visibleMoreItems.map((item) => {
+          {moreItems.map((item) => {
             const Icon = item.icon
             const active = currentPath === item.path
             return (
               <button
-                key={item.path}
+                key={item.id}
                 type="button"
-                onClick={() => go(item.path)}
+                onClick={() => runMoreItem(item)}
                 className={cn(
-                  'w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors touch-manipulation min-h-[48px]',
-                  active ? 'pf-nav-active font-bold' : 'hover:bg-surface-muted pf-text-muted hover:pf-text',
+                  'w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium min-h-[48px]',
+                  active ? 'bg-brand-bg pf-text font-semibold' : 'hover:bg-surface-muted pf-text-muted',
                 )}
               >
                 <Icon className={cn('w-5 h-5', active && 'text-brand')} />
@@ -119,43 +89,62 @@ export const MobileNav: React.FC<MobileNavProps> = ({
       )}
 
       <nav
-        className={cn(
-          'lg:hidden fixed bottom-0 left-0 right-0 z-[var(--z-navigation)] backdrop-blur-2xl border-t px-0.5 flex items-stretch justify-around mobile-bottom-nav',
-        )}
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-[var(--z-navigation)] border-t border-border-subtle bg-surface px-1 flex items-stretch mobile-bottom-nav pb-[env(safe-area-inset-bottom)]"
         aria-label="Primary navigation"
       >
-        {PRIMARY_TABS.map((item) => {
-          const Icon = item.icon
-          const isActive = item.match(currentPath)
+        {TABS.map((tab) => {
+          if (tab.kind === 'mutation') {
+            return (
+              <button
+                key="mutation"
+                type="button"
+                onClick={() => setMutationOpen(true)}
+                className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1 min-h-[3.25rem] touch-manipulation"
+                aria-label="Add to money"
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand text-brand-fg shadow-sm">
+                  <Plus className="w-5 h-5" strokeWidth={2.5} />
+                </span>
+                <span className="text-[10px] font-semibold pf-text-muted">{tab.label}</span>
+              </button>
+            )
+          }
+
+          if (tab.kind === 'more') {
+            return (
+              <button
+                key="more"
+                type="button"
+                onClick={() => setMoreOpen((o) => !o)}
+                className={cn(
+                  'flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 min-h-[3.25rem] touch-manipulation',
+                  moreActive || moreOpen ? 'text-brand' : 'pf-text-muted',
+                )}
+                aria-expanded={moreOpen}
+              >
+                <Menu className="w-5 h-5" />
+                <span className="text-[10px] font-semibold">{tab.label}</span>
+              </button>
+            )
+          }
+
+          const Icon = tab.icon!
+          const isActive = tab.match!(currentPath)
           return (
             <button
-              key={item.label}
+              key={tab.label}
               type="button"
-              onClick={() => handleTab(item)}
+              onClick={() => navigate(tab.path!)}
               className={cn(
-                'flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 min-h-[3.25rem] rounded-lg transition-colors touch-manipulation',
+                'flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 min-h-[3.25rem] touch-manipulation',
                 isActive ? 'text-brand' : 'pf-text-muted',
               )}
             >
               <Icon className="w-5 h-5" />
-              <span className="text-[10px] font-semibold leading-none">{item.label}</span>
+              <span className="text-[10px] font-semibold">{tab.label}</span>
             </button>
           )
         })}
-
-        <button
-          type="button"
-          onClick={() => setMoreOpen((open) => !open)}
-          className={cn(
-            'flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 min-h-[3.25rem] rounded-lg transition-colors touch-manipulation',
-            moreActive || moreOpen ? 'text-brand' : 'pf-text-muted',
-          )}
-          aria-expanded={moreOpen}
-          aria-label="More navigation"
-        >
-          <Menu className="w-5 h-5" />
-          <span className="text-[10px] font-semibold leading-none">More</span>
-        </button>
       </nav>
     </>
   )

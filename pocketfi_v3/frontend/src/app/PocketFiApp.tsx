@@ -5,7 +5,7 @@ import { MobileNav } from '../components/MobileNav'
 import { TopBar } from '../components/TopBar'
 import { DashboardPage } from '../pages/DashboardPage'
 import { LoginPage } from '../pages/LoginPage'
-import { UserProfile, ThemePreset, DensityMode } from '../types'
+import { UserProfile, ThemePreset, DensityMode, AppearanceMode } from '../types'
 import {
   fetchCurrentProfile,
   clearAuthSession,
@@ -13,6 +13,7 @@ import {
   clearPendingOtp,
   PROFILE_CACHE_KEY,
 } from '../services/api'
+import { CommandPalette } from '../components/overlays/CommandPalette'
 import { GlobalQuickActionsFab } from '../components/GlobalQuickActionsFab'
 import { BillingShell, openUpgradeModal } from '../components/billing/BillingShell'
 import { refreshBilling, resetBillingStore } from '../core/billing/billingStore'
@@ -20,7 +21,6 @@ import { ToastProvider } from '../components/ui/Toast'
 import { Loader2 } from 'lucide-react'
 import { DailyLoginPanel, shouldShowDailyCheckin } from '../components/engagement/DailyLoginPanel'
 import { postDailyCheckin, type DailyCheckinResponse } from '../services/engagementApi'
-import { LearningCenterModal } from '../components/learning/LearningCenterModal'
 import { OPEN_LEARNING_EVENT } from '../utils/engagementEvents'
 import {
   APP_PATHS,
@@ -29,7 +29,7 @@ import {
 } from '../routing/paths'
 import type { NavigateFn } from '../routing/navigation'
 import { redirectForAppEntry } from '../routing/routeArea'
-import { readStoredTheme, syncThemeDocument } from '../utils/themeDocument'
+import { readStoredTheme, syncThemeDocument, readAppearanceMode, persistAppearanceMode, resolveTheme, subscribeSystemAppearance } from '../utils/themeDocument'
 
 const PortfolioPage = lazy(() => import('../pages/PortfolioPage').then((m) => ({ default: m.PortfolioPage })))
 const LedgerPage = lazy(() => import('../pages/LedgerPage').then((m) => ({ default: m.LedgerPage })))
@@ -39,6 +39,7 @@ const AdminPage = lazy(() => import('../pages/AdminPage').then((m) => ({ default
 const SettingsPage = lazy(() => import('../pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const BillingResultPage = lazy(() => import('../pages/BillingResultPage').then((m) => ({ default: m.BillingResultPage })))
 const ArthurAIPage = lazy(() => import('../pages/ArthurAIPage').then((m) => ({ default: m.ArthurAIPage })))
+const LearningPage = lazy(() => import('../pages/LearningPage').then((m) => ({ default: m.LearningPage })))
 const ArthurAIChatbotWidget = lazy(() =>
   import('../components/ArthurAIChatbotWidget').then((m) => ({ default: m.ArthurAIChatbotWidget })),
 )
@@ -84,6 +85,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
   const [loading, setLoading] = useState<boolean>(() => hasStoredSession() && !cachedProfile)
   const [showOnboarding, setShowOnboarding] = useState<boolean>(false)
   const [theme, setTheme] = useState<ThemePreset>(() => readStoredTheme())
+  const [appearanceMode, setAppearanceMode] = useState<AppearanceMode>(() => readAppearanceMode())
   const [density, setDensity] = useState<DensityMode>(() => {
     const saved = localStorage.getItem('pocketfi_density')
     return saved === 'compact' ? 'compact' : 'cozy'
@@ -98,13 +100,24 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
   const [authError, setAuthError] = useState<string>('')
   const [ssoSuspendedInfo, setSsoSuspendedInfo] = useState<{ email: string; message: string } | null>(null)
   const [dailyCheckin, setDailyCheckin] = useState<DailyCheckinResponse | null>(null)
-  const [learningOpen, setLearningOpen] = useState(false)
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
 
   useEffect(() => {
-    const openLearning = () => setLearningOpen(true)
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setCommandPaletteOpen(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  useEffect(() => {
+    const openLearning = () => navigate(APP_PATHS.learning)
     window.addEventListener(OPEN_LEARNING_EVENT, openLearning)
     return () => window.removeEventListener(OPEN_LEARNING_EVENT, openLearning)
-  }, [])
+  }, [navigate])
 
   const runDailyCheckin = async () => {
     try {
@@ -164,6 +177,14 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
   useLayoutEffect(() => {
     syncThemeDocument(theme)
   }, [theme])
+
+  useEffect(() => subscribeSystemAppearance(setTheme), [])
+
+  const handleAppearanceChange = (mode: AppearanceMode) => {
+    persistAppearanceMode(mode)
+    setAppearanceMode(mode)
+    setTheme(resolveTheme(mode))
+  }
 
   useEffect(() => {
     localStorage.setItem('pocketfi_theme', theme)
@@ -298,6 +319,12 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
         return <GoalsPage key={sessionKey} profile={userProfile} />
       case APP_PATHS.arthur:
         return <ArthurAIPage key={sessionKey} theme={theme} />
+      case APP_PATHS.learning:
+        return (
+          <Suspense fallback={<PageLoaderFallback />}>
+            <LearningPage key={sessionKey} />
+          </Suspense>
+        )
       case APP_PATHS.admin:
         return <AdminPage key={sessionKey} />
       case APP_PATHS.settings:
@@ -306,6 +333,8 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
             key={sessionKey}
             currentTheme={theme}
             setTheme={setTheme}
+            appearanceMode={appearanceMode}
+            setAppearanceMode={handleAppearanceChange}
             density={density}
             setDensity={setDensity}
             onProfileSaved={handleProfileSaved}
@@ -363,6 +392,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
             onSidebarToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
             currentPath={pathname}
             onNavigate={navigate}
+            onOpenCommandPalette={() => setCommandPaletteOpen(true)}
           />
 
           <main
@@ -374,16 +404,20 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
           </main>
         </div>
 
-        <MobileNav currentPath={pathname} navigate={navigate} profile={userProfile} theme={theme} />
-        <div className="pocketfi-fab-column fixed z-[var(--z-fab)] flex flex-col-reverse items-end gap-2.5 right-4 sm:right-6 font-sans">
+        <MobileNav currentPath={pathname} navigate={navigate} profile={userProfile} />
+        <div className="hidden lg:flex pocketfi-fab-column fixed z-[var(--z-fab)] flex-col-reverse items-end gap-2.5 right-4 sm:right-6 font-sans">
           <Suspense fallback={null}>
             <ArthurAIChatbotWidget key={sessionKey} theme={theme} />
           </Suspense>
           <GlobalQuickActionsFab navigate={navigate} currentPath={pathname} />
         </div>
         {dailyCheckin && <DailyLoginPanel data={dailyCheckin} onClose={() => setDailyCheckin(null)} />}
-        <LearningCenterModal isOpen={learningOpen} onClose={() => setLearningOpen(false)} />
         <BillingShell />
+        <CommandPalette
+          open={commandPaletteOpen}
+          onClose={() => setCommandPaletteOpen(false)}
+          onNavigate={navigate}
+        />
       </div>
     </ToastProvider>
   )

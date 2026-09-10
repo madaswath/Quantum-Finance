@@ -2,6 +2,11 @@
  * Canonical route & screen registry — single source of truth for docs, nav, and CI.
  * Documentation must derive from this file, not duplicate inventories manually.
  *
+ * PocketFi 4.0 target hierarchy (logical; flat URLs until migration):
+ *   /app/overview · /app/money/{accounts,ledger,portfolio} · /app/plan/{budget,goals,fire}
+ *   /app/intelligence/{arthur,analytics} · learning · billing · settings · admin
+ * See POCKETFI_4_UI.md §10.
+ *
  * Terminology:
  * - **Route** — URL path (APP_PATHS / PUBLIC_PATHS)
  * - **Page** — React page component mounted at a route
@@ -23,14 +28,20 @@ export type NavPlacement =
 
 export type ViewKind = 'page' | 'tab' | 'modal' | 'embedded'
 
+/** VS 3.0 sidebar / More grouping — see VISUAL_SYSTEM_3.md §3 */
+export type NavGroup = 'overview' | 'money' | 'plan' | 'intelligence' | 'more' | 'auth' | 'billing' | 'none'
+
 export interface RouteRegistryEntry {
   id: string
   title: string
+  /** VS 3.0 nav label when different from title (e.g. Wealth) */
+  navLabel?: string
   path: AppPath | PublicPath
   surface: RouteSurface
   page: string
   viewKind: ViewKind
   nav: NavPlacement[]
+  navGroup?: NavGroup
   parentId?: string
   premiumGated?: boolean
   adminOnly?: boolean
@@ -41,91 +52,111 @@ export const APP_ROUTE_REGISTRY: RouteRegistryEntry[] = [
   {
     id: 'dashboard',
     title: 'Overview / Dashboard',
+    navLabel: 'Home',
     path: APP_PATHS.overview,
     surface: 'app-authenticated',
     page: 'DashboardPage',
     viewKind: 'page',
     nav: ['sidebar', 'mobile-primary'],
-    notes: 'Executive wealth cockpit; embeds analytics charts (no separate /analytics route).',
+    navGroup: 'overview',
+    notes: 'VS 3.0 narrative wealth cockpit; embeds analytics (no /analytics route).',
   },
   {
     id: 'ledger',
     title: 'Transaction Ledger',
+    navLabel: 'Ledger',
     path: APP_PATHS.ledger,
     surface: 'app-authenticated',
     page: 'LedgerPage',
     viewKind: 'page',
     nav: ['sidebar', 'mobile-primary'],
+    navGroup: 'money',
   },
   {
     id: 'portfolio',
     title: 'Portfolio & Debt',
+    navLabel: 'Portfolio',
     path: APP_PATHS.assets,
     surface: 'app-authenticated',
     page: 'PortfolioPage',
     viewKind: 'page',
     nav: ['sidebar', 'mobile-primary'],
+    navGroup: 'money',
+    notes: 'UI copy: Portfolio. Mobile VS3: move to More tab.',
   },
   {
     id: 'accounts',
     title: 'Accounts & AA Banking',
+    navLabel: 'Accounts',
     path: APP_PATHS.assets,
     surface: 'app-authenticated',
     page: 'PortfolioPage',
     viewKind: 'tab',
     parentId: 'portfolio',
     nav: [],
+    navGroup: 'money',
     notes: 'Tab within PortfolioPage — sessionStorage pocketfi_portfolio_tab=accounts.',
   },
   {
     id: 'budget',
     title: 'Budgeting & Rules',
+    navLabel: 'Budget',
     path: APP_PATHS.budget,
     surface: 'app-authenticated',
     page: 'BudgetPage',
     viewKind: 'page',
     nav: ['sidebar', 'mobile-more'],
+    navGroup: 'plan',
   },
   {
     id: 'goals',
     title: 'Goals & FIRE',
+    navLabel: 'Goals',
     path: APP_PATHS.goals,
     surface: 'app-authenticated',
     page: 'GoalsPage',
     viewKind: 'page',
     nav: ['sidebar', 'mobile-more'],
+    navGroup: 'plan',
     premiumGated: true,
+    notes: 'VS 3.0 mobile-primary tab target.',
   },
   {
     id: 'fire',
     title: 'Monte Carlo FIRE',
+    navLabel: 'FIRE',
     path: APP_PATHS.goals,
     surface: 'app-authenticated',
     page: 'GoalsPage',
     viewKind: 'embedded',
     parentId: 'goals',
     nav: [],
-    notes: 'Panel inside GoalsPage; simulation authoritative on backend.',
+    navGroup: 'plan',
+    notes: 'Panel inside GoalsPage; progressive disclosure in VS 3.0.',
   },
   {
     id: 'analytics',
     title: 'Cash Flow & Analytics',
+    navLabel: 'Analytics',
     path: APP_PATHS.overview,
     surface: 'app-authenticated',
     page: 'DashboardPage',
     viewKind: 'embedded',
     parentId: 'dashboard',
     nav: [],
+    navGroup: 'intelligence',
   },
   {
     id: 'arthur',
     title: 'Arthur AI',
+    navLabel: 'Arthur',
     path: APP_PATHS.arthur,
     surface: 'app-authenticated',
     page: 'ArthurAIPage',
     viewKind: 'page',
-    nav: ['fab'],
-    notes: 'Full page + ArthurAIChatbotWidget FAB; proposals use Review & apply flow.',
+    nav: ['sidebar', 'fab'],
+    navGroup: 'intelligence',
+    notes: 'VS 3.0: Financial Intelligence layer; Review & apply proposals.',
   },
   {
     id: 'settings',
@@ -135,6 +166,19 @@ export const APP_ROUTE_REGISTRY: RouteRegistryEntry[] = [
     page: 'SettingsPage',
     viewKind: 'page',
     nav: ['sidebar', 'mobile-more', 'top-bar'],
+    navGroup: 'more',
+  },
+  {
+    id: 'learning',
+    title: 'Financial Learning',
+    navLabel: 'Learning',
+    path: APP_PATHS.learning,
+    surface: 'app-authenticated',
+    page: 'LearningPage',
+    viewKind: 'page',
+    nav: ['sidebar', 'mobile-more'],
+    navGroup: 'more',
+    notes: 'Full-page learning center — micro-lessons and trivia XP.',
   },
   {
     id: 'admin',
@@ -144,6 +188,7 @@ export const APP_ROUTE_REGISTRY: RouteRegistryEntry[] = [
     page: 'AdminPage',
     viewKind: 'page',
     nav: ['sidebar', 'mobile-more'],
+    navGroup: 'more',
     adminOnly: true,
   },
   {
@@ -277,6 +322,23 @@ export const ROUTE_REGISTRY_BY_ID = Object.fromEntries(
   [...APP_ROUTE_REGISTRY, ...PUBLIC_ROUTE_REGISTRY].map((e) => [e.id, e]),
 ) as Record<string, RouteRegistryEntry>
 
+/** VS 3.0 sidebar sections — derive nav from registry, not hardcoded Sidebar lists */
+export const NAV_GROUP_ORDER: NavGroup[] = ['overview', 'money', 'plan', 'intelligence', 'more']
+
+export const NAV_GROUP_LABELS: Record<NavGroup, string> = {
+  overview: 'Overview',
+  money: 'Money',
+  plan: 'Plan',
+  intelligence: 'Intelligence',
+  more: 'More',
+  auth: 'Auth',
+  billing: 'Billing',
+  none: '',
+}
+
+export const routesByNavGroup = (group: NavGroup): RouteRegistryEntry[] =>
+  APP_ROUTE_REGISTRY.filter((e) => e.navGroup === group && e.viewKind === 'page' && e.surface === 'app-authenticated')
+
 export const ROUTED_APP_PATHS: AppPath[] = [
   APP_PATHS.overview,
   APP_PATHS.assets,
@@ -284,6 +346,7 @@ export const ROUTED_APP_PATHS: AppPath[] = [
   APP_PATHS.budget,
   APP_PATHS.goals,
   APP_PATHS.arthur,
+  APP_PATHS.learning,
   APP_PATHS.settings,
   APP_PATHS.admin,
   APP_PATHS.billingSuccess,

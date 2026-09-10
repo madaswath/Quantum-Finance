@@ -4,7 +4,26 @@
 **Scores (review):** Architecture 8.5 · Design system 9 · Responsive 8.5 · Financial-safety 7.5 · Production ~80–85%  
 **Canonical routes:** `frontend/src/routing/routeRegistry.ts` (derive docs from code, not manual lists)
 
-Related: `ARCHITECTURE_GOVERNANCE.md`, `FRONTEND_LAYOUT_ARCHITECTURE.md`, `THEME_V3.md`
+Related: `ARCHITECTURE_GOVERNANCE.md`, `FRONTEND_LAYOUT_ARCHITECTURE.md`, `THEME_V3.md`, **`VISUAL_SYSTEM_3.md`**
+
+---
+
+## Visual System 3.0 (UI/UX target)
+
+**Do not rewrite the React foundation.** Substantial redesign is at the **UI/UX layer** only.
+
+| Doc | Purpose |
+|-----|---------|
+| [`POCKETFI_4_UI.md`](POCKETFI_4_UI.md) | **PocketFi 4.0** — Wealth OS hierarchy, tokens, command center, narrative dashboard |
+| [`docs/extraction/11_PocketFi_4_Implementation_Phases.md`](docs/extraction/11_PocketFi_4_Implementation_Phases.md) | Phased 4.0 engineering backlog |
+| [`VISUAL_SYSTEM_3.md`](VISUAL_SYSTEM_3.md) | Calm Wealth OS — VS 3.0 baseline (superseded in direction by 4.0) |
+| [`docs/extraction/10_VS3_Implementation_Checklist.md`](docs/extraction/10_VS3_Implementation_Checklist.md) | Screen-by-screen VS 3.0 backlog |
+| [`docs/extraction/08_Design_System.md`](docs/extraction/08_Design_System.md) | VS 2.0 baseline + VS 3.0 delta |
+| [`docs/extraction/09_Mobile_Desktop_Responsive_Spec.md`](docs/extraction/09_Mobile_Desktop_Responsive_Spec.md) | VS 3.0 mobile/desktop shells |
+
+**Principle:** `TRUST → UNDERSTAND → DECIDE → ACT`  
+**Five major experiences:** Home · Ledger · Wealth · Goals · Arthur  
+**Mobile nav target:** Home · Ledger · **＋** · Goals · More
 
 ---
 

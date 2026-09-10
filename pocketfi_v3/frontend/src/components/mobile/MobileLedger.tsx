@@ -20,6 +20,30 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ]
 
+function ledgerDayHeading(dateKey: string): string {
+  if (dateKey === 'unknown') return 'UNKNOWN DATE'
+  const txDay = new Date(`${dateKey}T12:00:00`)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const compare = new Date(txDay)
+  compare.setHours(0, 0, 0, 0)
+  const diffDays = Math.round((today.getTime() - compare.getTime()) / 86400000)
+  if (diffDays === 0) return 'TODAY'
+  if (diffDays === 1) return 'YESTERDAY'
+  return txDay.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase()
+}
+
+function groupLedgerByDay(transactions: LedgerTx[]): Array<[string, LedgerTx[]]> {
+  const map = new Map<string, LedgerTx[]>()
+  for (const tx of transactions) {
+    const key = tx.transaction_date?.slice(0, 10) || 'unknown'
+    const bucket = map.get(key)
+    if (bucket) bucket.push(tx)
+    else map.set(key, [tx])
+  }
+  return Array.from(map.entries()).sort(([a], [b]) => b.localeCompare(a))
+}
+
 type LedgerTx = {
   id: string
   type: string
@@ -107,6 +131,8 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
     }
     return chips
   }, [filterType, filterCategory, filterAccountId, accountOptions, onFilterType, onFilterCategory, onFilterAccount])
+
+  const groupedTransactions = useMemo(() => groupLedgerByDay(transactions), [transactions])
 
   return (
     <div className="mobile-page space-y-4 font-sans">
@@ -204,34 +230,35 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
             onAction={onAdd}
           />
         ) : (
-          <div className="space-y-2">
-            {transactions.map((tx) => {
+          <div className="space-y-4">
+            {groupedTransactions.map(([dayKey, dayTxs]) => (
+              <div key={dayKey} className="space-y-2">
+                <p className="pf-ledger-day-label">{ledgerDayHeading(dayKey)}</p>
+                {dayTxs.map((tx) => {
               const isIncome = tx.type === 'income'
               const isExpense = tx.type === 'expense'
               const amount = parseFloat(String(tx.amount || 0))
               let cat = tx.category || 'General'
               if (cat.includes(' - ')) cat = cat.split(' - ')[0]
-              const dateLabel = tx.transaction_date
-                ? new Date(tx.transaction_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
-                : ''
               return (
-                <button key={tx.id} type="button" onClick={() => onEdit(tx)} className={`w-full text-left ${mobileCard()} touch-manipulation min-h-[72px] space-y-1`}>
+                <button key={tx.id} type="button" onClick={() => onEdit(tx)} className={`w-full text-left ${mobileCard()} touch-manipulation min-h-[72px] space-y-1 pf-ledger-row`}>
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-mono pf-text-muted">{dateLabel}{dateLabel && cat ? ' · ' : ''}{cat}</p>
+                      <p className="text-[10px] font-mono pf-text-muted">{cat}{tx.account_name ? ` · ${tx.account_name}` : ''}</p>
                       <p className="text-sm font-semibold pf-text truncate">{tx.merchant || tx.description || cat}</p>
                     </div>
                     <p className={`text-sm font-extrabold font-mono flex-shrink-0 ${isIncome ? 'pf-txn-amount--income' : isExpense ? 'pf-txn-amount--expense' : 'pf-text'}`}>
                       {isIncome ? '+' : isExpense ? '-' : ''}{formatINR(amount)}
                     </p>
                   </div>
-                  <div className="flex items-center justify-between text-[10px] pf-text-muted font-mono">
-                    <span className="truncate">{tx.subcategory || cat}{tx.account_name ? ` · ${tx.account_name}` : ''}</span>
-                    {tx.balance != null && <span>Bal {formatINR(parseFloat(String(tx.balance)))}</span>}
-                  </div>
+                  {tx.subcategory && (
+                    <div className="text-[10px] pf-text-muted font-mono truncate">{tx.subcategory}</div>
+                  )}
                 </button>
               )
-            })}
+                })}
+              </div>
+            ))}
           </div>
         )}
       </MobileSection>

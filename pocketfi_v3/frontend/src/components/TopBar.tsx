@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react'
-import { Bell, ChevronDown, UserCheck, Sun, Moon, Check, Trash2, LogOut, ArrowRight, PanelLeftClose, PanelLeftOpen, CalendarClock, Settings, Target } from 'lucide-react'
+import {
+  Bell, ChevronDown, UserCheck, Sun, Moon, Check, Trash2, LogOut, ArrowRight,
+  PanelLeftClose, PanelLeftOpen, CalendarClock, Target, Sparkles, Search,
+} from 'lucide-react'
 import { UserProfile, ThemePreset } from '../types'
 import { fetchNotifications, resolveNotification } from '../services/api'
 import { PocketFiLogoMark } from './PocketFiLogo'
@@ -8,6 +11,10 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { APP_PATHS, resolveAppRoute } from '../routing/paths'
 import { EngagementTopBarIcons, useEngagementHub } from './engagement/EngagementTopBarIcons'
 import { claimProfileTask, type ProfileTask } from '../services/engagementApi'
+import { DASHBOARD_INSIGHT_EVENT, getDashboardInsight, type DashboardInsightPayload } from '../utils/dashboardInsight'
+import { openArthurChat } from '../utils/arthurEvents'
+import { usePremiumAccess } from '../core/billing/usePremiumAccess'
+import { TOPBAR_ACTION_CLASS } from '../utils/topbarStyles'
 
 interface TopBarProps {
   profile: UserProfile | null
@@ -18,17 +25,7 @@ interface TopBarProps {
   onSidebarToggle?: () => void
   currentPath?: string
   onNavigate?: (path: string) => void
-}
-
-const PAGE_TITLES: Record<string, string> = {
-  [APP_PATHS.overview]: 'Home',
-  [APP_PATHS.assets]: 'Portfolio',
-  [APP_PATHS.ledger]: 'Ledger',
-  [APP_PATHS.budget]: 'Budget',
-  [APP_PATHS.goals]: 'Goals',
-  [APP_PATHS.arthur]: 'Arthur',
-  [APP_PATHS.settings]: 'Settings',
-  [APP_PATHS.admin]: 'Admin',
+  onOpenCommandPalette?: () => void
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -40,6 +37,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSidebarToggle,
   currentPath = APP_PATHS.overview,
   onNavigate,
+  onOpenCommandPalette,
 }) => {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false)
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false)
@@ -47,6 +45,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   const [claimingMission, setClaimingMission] = useState<string | null>(null)
   const isMobile = useMediaQuery('(max-width: 1023px)')
   const { hub: engagementHub, reloadHub } = useEngagementHub(profile?.user_id)
+  const { canAccess } = usePremiumAccess()
+  const hasHealthScoreAccess = canAccess('advanced_health_score')
+  const [dashboardInsight, setDashboardInsightState] = useState<DashboardInsightPayload | null>(() => getDashboardInsight())
 
   const profileMissions = engagementHub?.profile_tasks ?? []
   const pendingMissions = profileMissions.filter((t) => !t.claimed)
@@ -72,6 +73,13 @@ export const TopBar: React.FC<TopBarProps> = ({
     return () => clearInterval(interval)
   }, [profile?.user_id])
 
+  useEffect(() => {
+    const syncInsight = () => setDashboardInsightState(getDashboardInsight())
+    syncInsight()
+    window.addEventListener(DASHBOARD_INSIGHT_EVENT, syncInsight)
+    return () => window.removeEventListener(DASHBOARD_INSIGHT_EVENT, syncInsight)
+  }, [])
+
   const handleClaimMission = async (task: ProfileTask) => {
     if (!task.claimable || claimingMission) return
     setClaimingMission(task.id)
@@ -83,6 +91,37 @@ export const TopBar: React.FC<TopBarProps> = ({
     } finally {
       setClaimingMission(null)
     }
+  }
+
+  const renderArthurInsight = () => {
+    if (!dashboardInsight?.text) return null
+    return (
+      <div className="mb-3 pb-3 border-b border-border-subtle space-y-2">
+        <p className="font-bold pf-text flex items-center gap-1.5 text-xs">
+          <Sparkles className="w-4 h-4 pf-text-ai" />
+          One thing to know
+        </p>
+        <div className="rounded-xl border border-ai-border/40 bg-ai-bg/20 px-3 py-2.5">
+          <p className="text-xs leading-relaxed pf-text-secondary">{dashboardInsight.text}</p>
+          {dashboardInsight.scoreOpportunity?.title && hasHealthScoreAccess ? (
+            <p className="mt-2 text-[11px] pf-text-warning">
+              <Target className="inline w-3 h-3 mr-1 align-text-bottom" />
+              {dashboardInsight.scoreOpportunity.title}: {dashboardInsight.scoreOpportunity.detail}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => {
+              setNotifDropdownOpen(false)
+              openArthurChat()
+            }}
+            className="pf-btn pf-btn-secondary mt-3 w-full sm:w-auto text-xs min-h-[44px]"
+          >
+            Explore insight
+          </button>
+        </div>
+      </div>
+    )
   }
 
   const renderMissionList = (compact = false) => (
@@ -203,129 +242,132 @@ export const TopBar: React.FC<TopBarProps> = ({
     e.preventDefault()
     e.stopPropagation()
     setProfileDropdownOpen(false)
-    if (onSignOut) {
-      onSignOut()
-    }
+    onSignOut?.()
   }
 
   return (
-    <header className="sticky top-0 z-[var(--z-topbar)] flex items-center gap-2 h-12 lg:h-14 px-2 sm:px-4 lg:px-8 app-topbar safe-top min-h-[3rem] lg:min-h-[3.5rem]">
-      <div className="flex flex-1 items-center gap-1.5 sm:gap-3 font-sans min-w-0 overflow-hidden">
-        {onSidebarToggle && (
+    <header className="pf-topbar app-topbar sticky top-0 z-[var(--z-topbar)] safe-top">
+      <div className="pf-topbar__start">
+        {onSidebarToggle ? (
           <button
             type="button"
             onClick={onSidebarToggle}
-            className="hidden lg:flex p-2 rounded-xl bg-surface-muted hover:bg-surface-muted border border-border-subtle transition-all text-brand hover:pf-text flex-shrink-0"
-            title={sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+            className={`${TOPBAR_ACTION_CLASS} hidden lg:inline-flex h-10 w-10`}
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
           </button>
-        )}
-        <div className="flex lg:hidden items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+        ) : null}
+
+        <div className="pf-topbar__brand lg:hidden">
           <PocketFiLogoMark size="sm" />
-          <span className="truncate text-sm font-bold pf-text lg:pf-text min-w-0">
-            {PAGE_TITLES[currentPath] || 'PocketFi'}
-          </span>
         </div>
-      </div>
 
-      <div className="flex items-center gap-0.5 sm:gap-1 lg:gap-2 font-sans flex-shrink-0">
-        <EngagementTopBarIcons hub={engagementHub} />
-
-        {onNavigate && (
+        {onOpenCommandPalette ? (
           <button
             type="button"
-            onClick={() => onNavigate(APP_PATHS.settings)}
-            title="Settings"
-            aria-label="Settings"
-            className={`lg:hidden flex h-9 w-9 items-center justify-center rounded-lg border transition-all touch-manipulation ${
-              currentPath === APP_PATHS.settings
-                ? 'pf-nav-active'
-                : 'bg-surface-muted hover:bg-surface-muted border-border-subtle pf-text-muted hover:pf-text'
-            }`}
+            onClick={onOpenCommandPalette}
+            className="pf-topbar-search hidden lg:flex flex-1 max-w-md mx-4"
+            aria-label="Open command palette"
           >
-            <Settings className="w-4 h-4" />
+            <Search className="w-4 h-4 pf-text-muted shrink-0" />
+            <span className="flex-1 text-left text-sm pf-text-muted truncate">Search anything…</span>
+            <kbd className="text-[10px] font-mono pf-text-muted border border-border-subtle rounded px-1.5 py-0.5 shrink-0">
+              ⌘K
+            </kbd>
           </button>
-        )}
+        ) : null}
+      </div>
 
-        {/* Theme — desktop only to save mobile top bar space */}
+      <div className="pf-topbar__end">
+        {onOpenCommandPalette ? (
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            className={`${TOPBAR_ACTION_CLASS} lg:hidden h-10 w-10`}
+            aria-label="Search"
+          >
+            <Search className="w-4 h-4" />
+          </button>
+        ) : null}
+        <div className="flex items-center gap-1 sm:gap-1.5 mr-0.5">
+          <EngagementTopBarIcons hub={engagementHub} actionClassName={TOPBAR_ACTION_CLASS} onNavigate={onNavigate} />
+        </div>
+
         <button
+          type="button"
           onClick={toggleTheme}
-          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          className="hidden lg:flex h-auto w-auto items-center justify-center rounded-xl bg-surface-muted hover:bg-surface-muted border border-border-subtle text-warning hover:pf-text transition-all p-2 gap-1.5 text-xs font-mono touch-manipulation"
+          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          className={`${TOPBAR_ACTION_CLASS} hidden lg:inline-flex h-10 w-10`}
+          aria-label="Toggle theme"
         >
-          {theme === 'dark' ? (
-            <>
-              <Moon className="w-4 h-4 text-ai" />
-              <span className="hidden lg:inline text-[11px] pf-text-secondary font-bold">Dark</span>
-            </>
-          ) : (
-            <>
-              <Sun className="w-4 h-4 text-warning" />
-              <span className="hidden lg:inline text-[11px] pf-text font-bold">Light</span>
-            </>
-          )}
+          {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
         </button>
 
-        {/* Notifications Bell Dropdown */}
         <div className="relative">
           <button
+            type="button"
             onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
-            className="flex h-9 w-9 lg:h-auto lg:w-auto items-center justify-center rounded-lg lg:rounded-xl bg-surface-muted hover:bg-surface-muted border border-border-subtle transition-all pf-text-muted hover:pf-text relative touch-manipulation lg:p-2"
+            className={`${TOPBAR_ACTION_CLASS} h-10 w-10 relative`}
             title="Notifications"
+            aria-label="Notifications"
           >
             <Bell className="w-4 h-4" />
-            {notifBadgeCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[1rem] h-4 px-0.5 rounded-full bg-danger text-danger-foreground font-mono text-[9px] font-bold flex items-center justify-center animate-pulse">
+            {notifBadgeCount > 0 ? (
+              <span className="absolute -top-1 -right-1 min-w-[1rem] h-4 px-0.5 rounded-full bg-danger text-danger-foreground font-mono text-[9px] font-bold flex items-center justify-center">
                 {notifBadgeCount}
               </span>
-            )}
+            ) : null}
           </button>
 
-          {notifDropdownOpen && !isMobile && (
-            <>
-              <div className="absolute right-0 top-10 z-50 w-80 max-h-[80vh] overflow-y-auto p-3 rounded-2xl pf-popover space-y-3 text-xs font-sans">
+          {notifDropdownOpen && !isMobile ? (
+            <div className="absolute right-0 top-11 z-50 w-80 max-h-[80vh] overflow-y-auto p-3 rounded-2xl pf-popover space-y-3 text-xs font-sans">
               <div className="flex items-center justify-between border-b border-border-subtle pb-2">
                 <span className="font-bold pf-text flex items-center gap-1.5">
                   <Bell className="w-4 h-4 text-brand" />
                   Notifications
                 </span>
-                <button onClick={() => setNotifDropdownOpen(false)} className="pf-text-muted hover:pf-text text-xs">✕</button>
+                <button type="button" onClick={() => setNotifDropdownOpen(false)} className="pf-text-muted hover:pf-text text-xs min-h-[44px] px-2">
+                  Close
+                </button>
               </div>
-
+              {renderArthurInsight()}
               {renderMissionList()}
               <p className="text-[10px] font-mono uppercase tracking-wide pf-text-muted">System alerts</p>
               {renderAlertsList()}
+            </div>
+          ) : null}
+
+          {notifDropdownOpen && isMobile ? (
+            <BottomSheet isOpen={notifDropdownOpen} onClose={() => setNotifDropdownOpen(false)} title="Notifications">
+              <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+                {renderArthurInsight()}
+                {renderMissionList(true)}
+                <p className="text-[10px] font-mono uppercase tracking-wide pf-text-muted">System alerts</p>
+                {renderAlertsList()}
               </div>
-            </>
-          )}
-          {notifDropdownOpen && isMobile && (
-              <BottomSheet isOpen={notifDropdownOpen} onClose={() => setNotifDropdownOpen(false)} title="Notifications">
-                <div className="space-y-3 max-h-[60vh] overflow-y-auto">
-                  {renderMissionList(true)}
-                  <p className="text-[10px] font-mono uppercase tracking-wide pf-text-muted">System alerts</p>
-                  {renderAlertsList()}
-                </div>
-              </BottomSheet>
-          )}
+            </BottomSheet>
+          ) : null}
         </div>
 
-        {/* User Profile & Sign Out Dropdown */}
         <div className="relative">
           <button
+            type="button"
             onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-            className="flex h-9 w-9 lg:h-auto items-center justify-center gap-1.5 rounded-lg lg:rounded-xl bg-surface-muted hover:bg-surface-muted border border-border-subtle transition-all text-xs font-medium pf-text lg:px-3 lg:py-1.5 lg:max-w-none touch-manipulation"
+            className={`${TOPBAR_ACTION_CLASS} h-10 pl-1.5 pr-2.5 gap-2 max-w-[160px]`}
             aria-label="Account menu"
+            aria-expanded={profileDropdownOpen}
           >
-            <div className="w-6 h-6 rounded-lg bg-brand-muted border border-brand-border text-brand flex items-center justify-center font-bold text-[10px] flex-shrink-0">
+            <div className="w-7 h-7 rounded-lg bg-brand-muted border border-brand-border text-brand flex items-center justify-center font-bold text-[10px] flex-shrink-0">
               {profile?.name?.charAt(0) || 'U'}
             </div>
-            <span className="truncate max-w-[72px] sm:max-w-[120px] font-bold pf-text-secondary hidden sm:inline">{profile?.name || 'User'}</span>
+            <span className="truncate text-xs font-bold pf-text hidden sm:inline">{profile?.name?.split(' ')[0] || 'User'}</span>
             <ChevronDown className="w-3.5 h-3.5 pf-text-muted hidden sm:block" />
           </button>
 
-          {profileDropdownOpen && (
-            <div className="absolute right-0 top-10 z-50 w-60 p-3 rounded-2xl pf-popover space-y-3 text-xs">
+          {profileDropdownOpen ? (
+            <div className="absolute right-0 top-11 z-50 w-60 p-3 rounded-2xl pf-popover space-y-3 text-xs">
               <div className="border-b border-border-subtle pb-2">
                 <p className="font-bold pf-text">{profile?.name || 'User'}</p>
                 <p className="text-[10px] pf-text-muted font-mono">{profile?.email || 'user@pocketfi.local'}</p>
@@ -340,19 +382,19 @@ export const TopBar: React.FC<TopBarProps> = ({
                 )}
               </div>
 
-              {/* Sign Out Option */}
               <button
+                type="button"
                 onClick={handleLogoutAction}
-                className="w-full pt-2.5 border-t border-border-subtle flex items-center justify-between text-danger hover:text-danger font-mono text-xs font-bold transition-colors group cursor-pointer"
+                className="w-full pt-2.5 border-t border-border-subtle flex items-center justify-between text-danger hover:text-danger font-mono text-xs font-bold transition-colors group cursor-pointer min-h-[44px]"
               >
                 <span className="flex items-center gap-2">
                   <LogOut className="w-4 h-4 text-danger group-hover:scale-110 transition-transform" />
-                  <span>Sign Out</span>
+                  <span>Sign out</span>
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 text-danger" />
               </button>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </header>

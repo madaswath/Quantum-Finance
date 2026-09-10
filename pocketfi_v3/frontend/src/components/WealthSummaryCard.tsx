@@ -87,14 +87,14 @@ export const WealthSummaryCard: React.FC<WealthSummaryCardProps> = ({
           <ChevronUp className="w-4 h-4 flex-shrink-0 pf-text-muted" />
         )}
         <Scale className="w-4 h-4 text-income flex-shrink-0" />
-        <h3 className="text-sm font-bold uppercase tracking-wider font-mono pf-text">Wealth</h3>
+        <h3 className="text-sm font-bold uppercase tracking-wider font-mono pf-text">Portfolio</h3>
       </button>
 
       {!collapsed && (
         <div className="space-y-5">
           {!hasData ? (
             <p className="text-xs text-center py-8 font-sans pf-text-muted">
-              No assets or liabilities yet. Add them in Portfolio to see your wealth breakdown.
+              No assets or liabilities yet. Add them in Portfolio to see your breakdown.
             </p>
           ) : (
             <>

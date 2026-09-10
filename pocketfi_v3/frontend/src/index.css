@@ -45,6 +45,24 @@
  */
 
 @layer base {
+  /* PocketFi 4.0 — spacing & radius (theme-independent) */
+  :root {
+    --pf-space-1: 4px;
+    --pf-space-2: 8px;
+    --pf-space-3: 12px;
+    --pf-space-4: 16px;
+    --pf-space-5: 20px;
+    --pf-space-6: 24px;
+    --pf-space-8: 32px;
+    --pf-space-10: 40px;
+    --pf-space-12: 48px;
+    --pf-space-16: 64px;
+    --pf-space-20: 80px;
+    --pf-radius-sm: 8px;
+    --pf-radius-md: 12px;
+    --pf-radius-lg: 16px;
+  }
+
   /* ─────────────────────────────────────────────────────────────────────────
      DARK MODE  (default / .theme-dark / .dark)
      Philosophy: Deep pine/charcoal wealth terminal
@@ -53,34 +71,34 @@
   :root,
   .theme-dark,
   .dark {
-    /* Surfaces */
-    --pf-page: #0b1210;
-    --pf-surface: #111b17;
-    --pf-surface-muted: #18231e;
-    --pf-surface-strong: #22312a;
-    --pf-surface-elevated: #16231e;
+    /* Surfaces — PocketFi 4.0 dark palette */
+    --pf-page: #09110d;
+    --pf-surface: #101a15;
+    --pf-surface-muted: #17231d;
+    --pf-surface-strong: #1f2e26;
+    --pf-surface-elevated: #101a15;
     --pf-surface-overlay: rgba(0, 0, 0, 0.75);
 
     /* Borders */
-    --pf-border: #2d3d35;
-    --pf-border-strong: #42564b;
-    --pf-border-subtle: #212f28;
+    --pf-border: #293a31;
+    --pf-border-strong: #3a4f44;
+    --pf-border-subtle: #1f2e26;
 
     /* Text */
     --pf-text: #f3f7f5;
     --pf-text-primary: #f3f7f5;
-    --pf-text-secondary: #c5d2cb;
-    --pf-text-muted: #91a39a;
+    --pf-text-secondary: #b8c7be;
+    --pf-text-muted: #84958b;
     --pf-text-disabled: #5d7267;
 
-    /* Brand — accessible mint green */
-    --pf-brand: #74c69d;
-    --pf-brand-hover: #8be0b2;
-    --pf-brand-active: #5fb88b;
-    --pf-brand-fg: #07130d;
-    --pf-brand-bg: #163a2a;
+    /* Brand — forest green accent on dark */
+    --pf-brand: #3f7658;
+    --pf-brand-hover: #4d8a68;
+    --pf-brand-active: #2d5a41;
+    --pf-brand-fg: #f3f7f5;
+    --pf-brand-bg: #1d3d2c;
     --pf-brand-border: #2d5a41;
-    --pf-brand-muted: #163a2a;
+    --pf-brand-muted: #17231d;
 
     /* Success — application state */
     --pf-success: #34d399;
@@ -113,7 +131,7 @@
     --pf-investment-border: #3730a3;
 
     /* AI — Arthur */
-    --pf-ai: #a78bfa;
+    --pf-ai: #6d5ae6;
     --pf-ai-fg: #1e1038;
     --pf-ai-bg: #24183a;
     --pf-ai-surface: #1e1430;
@@ -122,14 +140,14 @@
     --pf-ai-muted: #c4b5fd;
 
     /* Income — financial semantic: money received */
-    --pf-income: #34d399;
-    --pf-income-fg: #052e1b;
+    --pf-income: #15803d;
+    --pf-income-fg: #ecfdf3;
     --pf-income-bg: #0a2b1d;
     --pf-income-border: #165a3b;
 
     /* Expense — financial semantic: money spent */
-    --pf-expense: #fb7185;
-    --pf-expense-fg: #450a0a;
+    --pf-expense: #be123c;
+    --pf-expense-fg: #fff1f2;
     --pf-expense-bg: #3b0d14;
     --pf-expense-border: #881337;
 
@@ -187,25 +205,25 @@
   .light-mode,
   html.light,
   html[data-theme="light"] {
-    /* Surfaces */
-    --pf-page: #f7f9f8;
+    /* Surfaces — PocketFi 4.0 light palette */
+    --pf-page: #f6f8f7;
     --pf-surface: #ffffff;
-    --pf-surface-muted: #f2f5f3;
+    --pf-surface-muted: #f0f3f1;
     --pf-surface-strong: #e5ece8;
     --pf-surface-brand: #eef6f1;
     --pf-surface-elevated: #ffffff;
-    --pf-surface-overlay: rgba(16, 32, 24, 0.42);
+    --pf-surface-overlay: rgba(19, 32, 25, 0.42);
 
     /* Borders */
-    --pf-border: #e1e8e4;
+    --pf-border: #dde5e0;
     --pf-border-strong: #c8d5ce;
     --pf-border-subtle: #edf2ee;
 
     /* Text */
-    --pf-text: #102018;
-    --pf-text-primary: #102018;
-    --pf-text-secondary: #405248;
-    --pf-text-muted: #687970;
+    --pf-text: #132019;
+    --pf-text-primary: #132019;
+    --pf-text-secondary: #53635a;
+    --pf-text-muted: #7a8981;
     --pf-text-disabled: #94a39a;
 
     /* Brand Scale (brand-600 #2d5a41) */
@@ -1448,10 +1466,154 @@
 }
 
 .app-topbar {
-  background: color-mix(in srgb, var(--pf-surface-elevated) 88%, transparent);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  background: var(--pf-surface);
   border-bottom: 1px solid var(--pf-border-subtle);
+}
+
+.pf-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  height: 3.25rem;
+  padding: 0 0.75rem;
+}
+
+@media (min-width: 1024px) {
+  .pf-topbar {
+    min-height: 3.5rem;
+    height: 3.5rem;
+    padding: 0 1.5rem;
+  }
+}
+
+.pf-topbar__start,
+.pf-topbar__end {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.pf-topbar__start { flex: 1; }
+.pf-topbar__end { flex-shrink: 0; }
+
+.pf-topbar__brand {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.pf-topbar__context {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.pf-topbar__title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--pf-text);
+}
+
+.pf-topbar__subtitle {
+  font-size: 0.6875rem;
+  color: var(--pf-text-muted);
+}
+
+.pf-topbar-action {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+}
+
+.pf-topbar-search {
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  border-radius: var(--pf-radius-md);
+  border: 1px solid var(--pf-border-subtle);
+  background: var(--pf-surface-muted);
+  color: var(--pf-text-muted);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.pf-topbar-search:hover {
+  border-color: var(--pf-border);
+  background: var(--pf-surface);
+}
+
+/* PocketFi 4.0 — three visual surface levels */
+.pf-surface-level-1 {
+  border-radius: var(--pf-radius-lg);
+  border: 1px solid var(--pf-border);
+  background: var(--pf-surface);
+  padding: var(--pf-space-6);
+  box-shadow: var(--pf-shadow-card);
+}
+
+.pf-surface-level-2 {
+  border-radius: var(--pf-radius-md);
+  border: 1px solid var(--pf-border-subtle);
+  background: var(--pf-surface-muted);
+}
+
+.pf-surface-level-3 {
+  border: none;
+  background: transparent;
+}
+
+.pf-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-home-layout {
+  width: 100%;
+}
+
+.pf-home-category-grid .pf-chart-panel {
+  min-height: 16rem;
+}
+
+.pf-home-category-grid .pf-chart-panel h3 {
+  font-size: 0.6875rem;
+}
+
+@media (max-width: 639px) {
+  .pf-home-category-grid .pf-chart-wrap--donut {
+    width: 5.5rem;
+    height: 5.5rem;
+  }
+}
+
+.pf-home-split-grid > * {
+  min-width: 0;
+}
+
+@media (max-width: 639px) {
+  .pf-home-split-grid .glass-card {
+    padding: 0.75rem;
+  }
+}
+
+.pf-home-header {
+  padding-top: 0.125rem;
+}
+
+.pf-home-card {
+  min-height: 0;
+}
+
+.pf-home-hero {
+  padding: var(--pf-space-6);
+}
+
+@media (max-width: 1023px) {
+  .pf-home-hero {
+    padding: var(--pf-space-5);
+  }
 }
 
 .app-main-shell { padding-bottom: var(--mobile-nav-height); }
@@ -1557,5 +1719,163 @@ html.pwa-standalone #root {
     background: var(--pf-surface);
     border-color: var(--pf-border);
     color: var(--pf-text-muted);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   VISUAL SYSTEM 3.0 — Calm Wealth OS
+───────────────────────────────────────────────────────────────────────── */
+:root,
+.theme-dark,
+.dark {
+  --pf-page: #09110d;
+  --pf-surface: #101a15;
+  --pf-surface-muted: #17231d;
+  --pf-border-subtle: #293a31;
+  --pf-text-muted: #84958b;
+}
+
+.light-mode,
+html.light {
+  --pf-page: #f6f8f7;
+  --pf-surface: #ffffff;
+  --pf-surface-muted: #f0f3f1;
+  --pf-border-subtle: #dde5e0;
+  --pf-text: #132019;
+  --pf-text-secondary: #53635a;
+  --pf-text-muted: #7a8981;
+}
+
+:root {
+  --pf-space-1: 4px;
+  --pf-space-2: 8px;
+  --pf-space-3: 12px;
+  --pf-space-4: 16px;
+  --pf-space-5: 20px;
+  --pf-space-6: 24px;
+  --pf-space-7: 32px;
+  --pf-space-8: 40px;
+  --pf-space-9: 48px;
+  --pf-space-10: 64px;
+  --pf-ai-surface: #f5f3ff;
+  --pf-ai-accent: #6d5ae6;
+}
+
+.tabular-nums,
+.pf-money,
+.pf-money-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-sidebar-group-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pf-text-muted);
+}
+
+.pf-flat-card {
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-border-subtle);
+  border-radius: 16px;
+}
+
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  touch-action: manipulation;
+}
+
+.pf-btn-primary {
+  background: var(--pf-brand);
+  color: var(--pf-brand-fg);
+  border: 1px solid var(--pf-brand-border);
+}
+
+.pf-btn-secondary {
+  background: var(--pf-surface-muted);
+  color: var(--pf-text);
+  border: 1px solid var(--pf-border-subtle);
+}
+
+.pf-btn-tertiary {
+  background: transparent;
+  color: var(--pf-brand);
+  border: none;
+  min-height: 44px;
+  padding: 0 8px;
+  font-weight: 600;
+}
+
+.pf-btn-destructive {
+  background: var(--pf-danger-bg);
+  color: var(--pf-danger);
+  border: 1px solid var(--pf-danger-border);
+}
+
+.pf-narrative-greeting {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--pf-text);
+}
+
+.pf-narrative-lead {
+  font-size: 0.9375rem;
+  color: var(--pf-text-secondary);
+  line-height: 1.5;
+}
+
+.pf-hero-networth {
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-border-subtle);
+  border-radius: 20px;
+  padding: var(--pf-space-6);
+}
+
+.light-mode .pf-hero-networth {
+  background: linear-gradient(180deg, #f0f7f3 0%, var(--pf-surface) 100%);
+}
+
+.theme-dark .pf-hero-networth,
+.dark .pf-hero-networth {
+  background: linear-gradient(180deg, #132019 0%, var(--pf-surface) 100%);
+}
+
+.pf-ledger-day-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pf-text-muted);
+  margin: 16px 0 8px;
+}
+
+.app-main-shell {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  .app-main-shell {
+    padding-bottom: 1.5rem;
+  }
+}
+
+.pocketfi-fab-column {
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  .pocketfi-fab-column {
+    bottom: 1.5rem;
   }
 }

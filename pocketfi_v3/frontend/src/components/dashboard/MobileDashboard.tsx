@@ -1,10 +1,11 @@
 import React from 'react'
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
-import { ChevronRight, Sparkles, Target, TrendingDown, TrendingUp, Lock } from 'lucide-react'
+import { Sparkles, Target, Lock } from 'lucide-react'
 import { ThemePreset } from '../../types'
 import { formatINR, formatINRAxis } from '../../utils/formatCurrency'
 import { getRechartsAxisStroke, getRechartsGridStroke, getRechartsTooltipProps, seriesTooltipFormatter } from '../../utils/chartTheme'
-import { DashboardKpiCard } from './DashboardKpiCard'
+import { Money } from '../ui/Money'
+import { Section } from '../ui/Section'
 import { openArthurChat } from '../../utils/arthurEvents'
 import { APP_PATHS } from '../../routing/paths'
 import { usePremiumAccess } from '../../core/billing/usePremiumAccess'
@@ -26,6 +27,7 @@ type CategoryItem = {
 
 interface MobileDashboardProps {
   theme: ThemePreset
+  userName?: string
   timeFilter: DashboardTimeFilter
   onTimeFilterChange: (filter: DashboardTimeFilter) => void
   onNavigate?: (path: string) => void
@@ -50,6 +52,7 @@ interface MobileDashboardProps {
 
 export const MobileDashboard: React.FC<MobileDashboardProps> = ({
   theme,
+  userName,
   timeFilter,
   onTimeFilterChange,
   onNavigate,
@@ -79,7 +82,6 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
   const savings = Math.max(0, totalIncome - totalExpenses)
   const savingsRate =
     totalIncome > 0 ? Math.round((savings / totalIncome) * 100) : healthScore?.inputs?.savings_rate_pct ?? 0
-  const netWorthColorClass = netWorthValue >= 0 ? 'pf-text-income' : 'pf-text-expense'
   const hasCashFlowData = monthlyTrend.some((row) => row.income > 0 || row.expenses > 0)
   const hasExpenseBreakdown = expenseCategories.length > 0 && totalExpenses > 0
   const goals = (goalsSummary?.goals || []).slice(0, 3)
@@ -99,42 +101,50 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
   }
 
   return (
-    <div className="mobile-dashboard space-y-4 font-sans pb-2">
+    <div className="mobile-dashboard space-y-6 font-sans pb-2">
+      <div className="space-y-1">
+        <h1 className="pf-narrative-greeting">
+          {getGreeting()}, {userName?.split(' ')[0] || 'there'}
+        </h1>
+        <p className="pf-narrative-lead">
+          {savings > 0
+            ? `You saved ${formatINR(savings)} this period — savings rate ${savingsRate}%.`
+            : 'Add transactions to see how your money is moving.'}
+        </p>
+      </div>
+
       <DashboardTimeFilters value={timeFilter} onChange={onTimeFilterChange} />
 
       {loadError && <div className="pf-banner pf-banner-danger">{loadError}</div>}
 
-      <DashboardKpiCard
-        variant="hero"
-        label="Net Worth"
-        value={formatINR(netWorthValue)}
-        valueClassName={netWorthColorClass}
-        footer={
-          <>
-            <span className="truncate">Assets {formatINR(totalAssets)}</span>
-            <span className="truncate">Liab {formatINR(totalLiabilities)}</span>
-          </>
-        }
-      />
-
-      <div className="grid grid-cols-2 gap-3 min-w-0">
-        <DashboardKpiCard
-          variant="income"
-          label="Income"
-          value={formatINR(totalIncome)}
-          icon={<TrendingUp className="w-3.5 h-3.5" />}
-          footer={`Inflow ₹${Math.round(monthlyInflow).toLocaleString('en-IN')}/mo`}
-          className="min-h-[5.5rem]"
-        />
-        <DashboardKpiCard
-          variant="expense"
-          label="Expenses"
-          value={formatINR(totalExpenses)}
-          icon={<TrendingDown className="w-3.5 h-3.5" />}
-          footer={`Save ${formatINR(savings)} · ${savingsRate}%`}
-          className="min-h-[5.5rem]"
+      <div className="pf-hero-networth">
+        <Money
+          label="Net worth"
+          value={netWorthValue}
+          delta={savings > 0 ? `Saved ${formatINR(savings)} in period` : undefined}
+          deltaTone={netWorthValue >= 0 ? 'income' : 'expense'}
+          context={`Assets ${formatINR(totalAssets)} · Liabilities ${formatINR(totalLiabilities)}`}
+          size="display"
         />
       </div>
+
+      <Section
+        title="Where your money went"
+        action={
+          onNavigate ? (
+            <button type="button" onClick={() => onNavigate(APP_PATHS.ledger)} className="pf-btn-tertiary text-xs min-h-[44px]">
+              View cash flow →
+            </button>
+          ) : undefined
+        }
+        divider={false}
+      >
+        <div className="space-y-3 text-sm">
+          <div className="flex justify-between"><span className="pf-text-secondary">Income</span><span className="font-semibold pf-text-income tabular-nums">{formatINR(totalIncome)}</span></div>
+          <div className="flex justify-between"><span className="pf-text-secondary">Expenses</span><span className="font-semibold pf-text-expense tabular-nums">{formatINR(totalExpenses)}</span></div>
+          <div className="flex justify-between border-t border-border-subtle pt-3"><span className="pf-text font-medium">Savings</span><span className="font-bold pf-text tabular-nums">{formatINR(savings)}</span></div>
+        </div>
+      </Section>
 
       {hasHealthScoreAccess ? (
         <section className="rounded-xl border border-border-subtle bg-surface-muted px-4 py-3">
@@ -280,7 +290,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
         )}
       </section>
 
-      <section className="pf-arthur-surface px-4 py-3">
+      <section className="pf-arthur-surface px-4 py-3 rounded-2xl border border-ai-border/40">
         <div className="flex items-center gap-2 mb-2">
           <Sparkles className="w-4 h-4 pf-text-ai" />
           <p className="text-xs font-bold uppercase tracking-wide pf-text-ai">Arthur Insight</p>
@@ -295,11 +305,18 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
         <button
           type="button"
           onClick={() => openArthurChat()}
-          className="mt-3 inline-flex items-center gap-1 text-xs font-bold touch-manipulation min-h-[44px] pf-text-ai"
+          className="pf-btn pf-btn-secondary mt-3 w-full sm:w-auto"
         >
-          Ask Arthur <ChevronRight className="w-4 h-4" />
+          Explore insight
         </button>
       </section>
     </div>
   )
+}
+
+function getGreeting(): string {
+  const h = new Date().getHours()
+  if (h < 12) return 'Good morning'
+  if (h < 17) return 'Good afternoon'
+  return 'Good evening'
 }

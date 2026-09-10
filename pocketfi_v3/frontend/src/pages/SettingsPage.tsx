@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { GlassCard } from '../components/GlassCard'
-import { Moon, Sun, Palette, Repeat, Tag, ShieldAlert, ShieldCheck, Plus, Trash2, CheckCircle2, User, Building, Briefcase, Calendar, IndianRupee, Loader2, ChevronRight, LifeBuoy, Send, MessageSquare, LayoutGrid, Maximize2, Edit2, X, Download, Crown } from 'lucide-react'
-import { ThemePreset, DensityMode, UserProfile } from '../types'
+import { Moon, Sun, Monitor, Palette, Repeat, Tag, ShieldAlert, ShieldCheck, Plus, Trash2, CheckCircle2, User, Building, Briefcase, Calendar, IndianRupee, Loader2, ChevronRight, LifeBuoy, Send, MessageSquare, LayoutGrid, Maximize2, Edit2, X, Download, Crown } from 'lucide-react'
+import { ThemePreset, DensityMode, UserProfile, AppearanceMode } from '../types'
+import { resolveTheme } from '../utils/themeDocument'
 import { GroupedSelectOptions } from '../components/TaxonomySelectOptions'
 import {
   EXPENSE_TAXONOMY,
@@ -50,6 +51,8 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 interface SettingsPageProps {
   currentTheme: ThemePreset
   setTheme: (theme: ThemePreset) => void
+  appearanceMode?: AppearanceMode
+  setAppearanceMode?: (mode: AppearanceMode) => void
   density: DensityMode
   setDensity: (density: DensityMode) => void
   onProfileSaved?: (updated: UserProfile) => void
@@ -198,6 +201,8 @@ const currentPlanPresentation = (tier: string, founderMember?: boolean) => {
 export const SettingsPage: React.FC<SettingsPageProps> = ({
   currentTheme,
   setTheme,
+  appearanceMode = 'dark',
+  setAppearanceMode,
   density,
   setDensity,
   onProfileSaved,
@@ -1814,17 +1819,22 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <SettingsTabHeader icon={Palette} title="Theme & Interface Density" mobileTitle="Theme" />
 
             <div>
-              <p className={LABEL_CLASS}>Color Theme</p>
-              <div className="grid grid-cols-2 gap-3 max-w-md">
+              <p className={LABEL_CLASS}>Appearance</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-xl">
                 {[
-                  { id: 'dark' as ThemePreset, label: 'Dark Mode', icon: Moon, cls: 'bg-black text-white border-border' },
-                  { id: 'light' as ThemePreset, label: 'Light Mode', icon: Sun, cls: 'bg-slate-100 text-slate-900 border-slate-300' },
+                  { id: 'light' as AppearanceMode, label: 'Light', icon: Sun, cls: 'bg-slate-100 text-slate-900 border-slate-300' },
+                  { id: 'dark' as AppearanceMode, label: 'Dark', icon: Moon, cls: 'bg-black text-white border-border' },
+                  { id: 'system' as AppearanceMode, label: 'System', icon: Monitor, cls: 'bg-surface-muted pf-text border-border-subtle' },
                 ].map((t) => (
                   <button
                     key={t.id}
-                    onClick={() => setTheme(t.id)}
+                    type="button"
+                    onClick={() => {
+                      setAppearanceMode?.(t.id)
+                      setTheme(resolveTheme(t.id))
+                    }}
                     className={`p-4 rounded-2xl border flex flex-col items-center gap-2 transition-all text-sm ${t.cls} ${
-                      currentTheme === t.id ? 'ring-2 ring-brand scale-[1.02]' : 'opacity-80 hover:opacity-100'
+                      appearanceMode === t.id ? 'ring-2 ring-brand scale-[1.02]' : 'opacity-80 hover:opacity-100'
                     }`}
                   >
                     <t.icon className="w-5 h-5" />
@@ -1832,6 +1842,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   </button>
                 ))}
               </div>
+              <p className="mt-2 text-[11px] pf-text-muted">Resolved theme: {currentTheme === 'light' ? 'Light' : 'Dark'}</p>
             </div>
 
             <div>

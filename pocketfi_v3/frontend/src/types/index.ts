@@ -29,4 +29,7 @@ export interface SystemHealth {
 }
 
 export type ThemePreset = 'dark' | 'light'
+
+/** User preference including system — resolved to ThemePreset at runtime */
+export type AppearanceMode = 'light' | 'dark' | 'system'
 export type DensityMode = 'cozy' | 'compact'
