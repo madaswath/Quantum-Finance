@@ -10,11 +10,19 @@ REPO_DIR="${REPO_DIR:-}"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-ENV_FILE="${1:-$REPO_ROOT/.env}"
+
+if [[ -n "${1:-}" ]]; then
+  ENV_FILE="$1"
+elif [[ -f "$REPO_ROOT/.env.production" ]]; then
+  ENV_FILE="$REPO_ROOT/.env.production"
+else
+  ENV_FILE="$REPO_ROOT/.env"
+fi
 
 if [[ ! -f "$ENV_FILE" ]]; then
-  echo "Missing .env at: $ENV_FILE" >&2
-  echo "Create it from .env.example or pass a path: ./scripts/sync-env-to-vm.sh /path/to/.env" >&2
+  echo "Missing env file at: $ENV_FILE" >&2
+  echo "Create .env.production from .env.production.example, or pass a path:" >&2
+  echo "  ./scripts/sync-env-to-vm.sh /path/to/.env.production" >&2
   exit 1
 fi
 

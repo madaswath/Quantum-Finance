@@ -6,6 +6,8 @@ import path from 'path'
 const useHttps = process.env.VITE_DEV_HTTPS === '1' || process.env.VITE_DEV_HTTPS === 'true'
 
 export default defineConfig({
+  // Load VITE_* from pocketfi_v3/.env (local) or parent overrides — not frontend/.env only.
+  envDir: path.resolve(__dirname, '..'),
   plugins: [react(), ...(useHttps ? [basicSsl()] : [])],
   resolve: {
     alias: {

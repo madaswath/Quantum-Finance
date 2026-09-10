@@ -33,13 +33,9 @@ chmod +x deploy/host-setup-debian.sh scripts/redeploy-fresh.sh scripts/verify-de
 On the VM, in `pocketfi_v3/`:
 
 ```bash
-cp .env.example .env
-# Set POSTGRES_PASSWORD, SECRET_KEY, Clerk keys, GEMINI_API_KEY
-# Production URLs:
-#   VITE_APP_URL=https://pocketfi.in
-#   FRONTEND_URL=https://pocketfi.in
-#   API_PUBLIC_URL=https://pocketfi.in/api/v1
-#   NGINX_SSL_MODE=off   # required when Caddy terminates TLS (default in docker-compose)
+# On your laptop: cp .env.production.example .env.production (fill prod Clerk keys)
+# Deploy script uploads .env.production → VM .env
+./scripts/deploy-gcp.sh
 ```
 
 ## Fresh deploy (recommended)

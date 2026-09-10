@@ -83,13 +83,17 @@ EOF
 )
 
 sync_env_to_vm() {
-  local env_file
-  env_file="$(cd "$(dirname "$0")/.." && pwd)/.env"
-  if [[ ! -f "$env_file" ]]; then
-    echo "WARN: No local .env at $env_file — upload with ./scripts/sync-env-to-vm.sh" >&2
+  local root env_file
+  root="$(cd "$(dirname "$0")/.." && pwd)"
+  if [[ -f "$root/.env.production" ]]; then
+    env_file="$root/.env.production"
+  elif [[ -f "$root/.env" ]]; then
+    env_file="$root/.env"
+  else
+    echo "WARN: No .env.production or .env at $root — upload with ./scripts/sync-env-to-vm.sh" >&2
     return 0
   fi
-  echo "==> Uploading local .env to ${GCP_INSTANCE} (~/Quantum-Finance/pocketfi_v3/.env)"
+  echo "==> Uploading $(basename "$env_file") to ${GCP_INSTANCE} (~/Quantum-Finance/pocketfi_v3/.env)"
   local scp=(gcloud compute scp "$env_file" "${GCP_INSTANCE}:~/Quantum-Finance/pocketfi_v3/.env" --zone="$GCP_ZONE")
   if [[ -n "$GCP_PROJECT" && "$GCP_PROJECT" != "(unset)" ]]; then
     scp+=(--project="$GCP_PROJECT")

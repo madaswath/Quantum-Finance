@@ -2,14 +2,22 @@ import React, { useMemo } from 'react'
 import { ClerkProvider } from '@clerk/clerk-react'
 import { getAppOrigin, getClerkProviderUrls } from '../services/clerkSso'
 
-const DEFAULT_CLERK_KEY = 'pk_test_cGxlYXNpbmctb2N0b3B1cy03MS5jbGVyay5hY2NvdW50cy5kZXYk'
-
-const clerkPublishableKey =
-  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || DEFAULT_CLERK_KEY
+const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim() || ''
 
 interface ClerkAppProviderProps {
   children: React.ReactNode
 }
+
+const MissingClerkKey: React.FC = () => (
+  <div className="min-h-screen min-h-[100dvh] bg-page pf-text flex flex-col items-center justify-center gap-3 p-6 text-center font-sans">
+    <p className="text-lg font-bold">Clerk is not configured</p>
+    <p className="text-sm pf-text-muted max-w-md">
+      Set <code className="font-mono">VITE_CLERK_PUBLISHABLE_KEY</code> in{' '}
+      <code className="font-mono">pocketfi_v3/.env</code> (local) or rebuild the frontend
+      with production keys from <code className="font-mono">.env.production</code>.
+    </p>
+  </div>
+)
 
 /**
  * Resolve Clerk URLs at render time from the current browser origin so production
@@ -27,16 +35,8 @@ export const ClerkAppProvider: React.FC<ClerkAppProviderProps> = ({ children }) 
     return [...origins]
   }, [])
 
-  if (
-    typeof window !== 'undefined' &&
-    (window.location.hostname === 'pocketfi.in' ||
-      window.location.hostname === 'www.pocketfi.in') &&
-    clerkPublishableKey === DEFAULT_CLERK_KEY
-  ) {
-    console.warn(
-      '[PocketFi] VITE_CLERK_PUBLISHABLE_KEY was not baked into the production build. ' +
-        'Rebuild frontend with your Clerk key and set Clerk Dashboard Paths to https://pocketfi.in.',
-    )
+  if (!clerkPublishableKey) {
+    return <MissingClerkKey />
   }
 
   return (
