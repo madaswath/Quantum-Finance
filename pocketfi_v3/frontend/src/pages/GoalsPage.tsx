@@ -264,8 +264,8 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
               <Flame className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-base font-bold pf-text">Standard FIRE Target & Timeline Calculator</h3>
-              <p className="text-xs pf-text-muted">Powered by PocketFi master planner · readiness {readinessScore}%</p>
+              <h3 className="text-base font-bold pf-text">FIRE target</h3>
+              <p className="text-xs pf-text-muted">Retire at {targetRetireAge} · {readinessScore}% ready</p>
             </div>
           </div>
 
@@ -393,20 +393,12 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
               <div className="min-w-0">
                 <h3 className="text-sm lg:text-base font-bold pf-text flex items-center gap-2">
                   <PieChart className="w-4 h-4 lg:w-5 lg:h-5 text-ai flex-shrink-0" />
-                  <span className="lg:hidden">Invest Allocations</span>
-                  <span className="hidden lg:inline">Investment Category Allocations (Already Committed vs Suggested)</span>
+                  Investment category allocation
                 </h3>
-                <p className="text-[11px] pf-text-muted mt-0.5 lg:hidden">
-                  ₹{floatFormat(monthlyInvestSurplus)}/mo surplus · ₹{floatFormat(totalAlreadyCommittedInvestments)}/mo set
-                </p>
-                <p className="text-xs pf-text-muted mt-0.5 hidden lg:block">
-                  20% monthly invest surplus (₹{floatFormat(monthlyInvestSurplus)}/mo) split across asset classes · ₹{floatFormat(totalAlreadyCommittedInvestments)}/mo already committed via budgets & SIPs
-                </p>
               </div>
             </div>
-            <span className="self-start flex-shrink-0 px-2 py-0.5 lg:px-3 lg:py-1 rounded-full text-[10px] lg:text-xs font-mono font-bold bg-ai-muted border border-ai-border text-ai border border-ai-border sm:self-center">
-              <span className="lg:hidden">20% · ₹{floatFormat(monthlyInvestSurplus)}</span>
-              <span className="hidden lg:inline">20% Invest: ₹{floatFormat(monthlyInvestSurplus)}</span>
+            <span className="self-start flex-shrink-0 px-2 py-0.5 lg:px-3 lg:py-1 rounded-full text-[10px] lg:text-xs font-mono font-bold bg-ai-muted border border-ai-border text-ai sm:self-center">
+              ₹{floatFormat(monthlyInvestSurplus)}/mo
             </span>
           </button>
 

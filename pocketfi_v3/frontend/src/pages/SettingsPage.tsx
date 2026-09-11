@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { GlassCard } from '../components/GlassCard'
-import { Moon, Sun, Monitor, Palette, Repeat, Tag, ShieldAlert, ShieldCheck, Plus, Trash2, CheckCircle2, User, Building, Briefcase, Calendar, IndianRupee, Loader2, ChevronRight, LifeBuoy, Send, MessageSquare, LayoutGrid, Maximize2, Edit2, X, Download, Crown } from 'lucide-react'
+import { Moon, Sun, Monitor, Palette, Repeat, Tag, ShieldAlert, ShieldCheck, Plus, Trash2, CheckCircle2, User, Building, Briefcase, Calendar, IndianRupee, Loader2, ChevronRight, LifeBuoy, Send, MessageSquare, LayoutGrid, Maximize2, Edit2, X, Download, Crown, type LucideIcon } from 'lucide-react'
 import { ThemePreset, DensityMode, UserProfile, AppearanceMode } from '../types'
 import { resolveTheme } from '../utils/themeDocument'
 import { GroupedSelectOptions } from '../components/TaxonomySelectOptions'
@@ -46,6 +46,7 @@ import {
 import { PF_FIELD, PF_SELECT, PF_LABEL } from '../utils/formClasses'
 import { MobileChipBar } from '../components/mobile/mobileLayout'
 import { SettingsTabHeader } from '../components/mobile/SettingsTabHeader'
+import { SubnavShellLayout } from '../components/navigation/SubnavShellLayout'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 
 interface SettingsPageProps {
@@ -105,13 +106,6 @@ const PrivacyConsentPanel: React.FC = () => {
 const FIELD_CLASS = PF_FIELD
 const SELECT_CLASS = PF_SELECT
 const LABEL_CLASS = PF_LABEL
-
-const navButtonClass = (active: boolean) =>
-  `w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all text-left ${
-    active
-      ? 'pf-nav-active font-bold'
-      : 'pf-text-secondary hover:pf-text hover:bg-surface-muted'
-  }`
 
 const wealthSubTabClass = (active: boolean) =>
   `px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
@@ -1188,7 +1182,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     }
   }
 
-  const settingsTabs: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
+  const settingsTabs: { id: SettingsTab; label: string; icon: LucideIcon }[] = [
     { id: 'profile', label: 'Profile & Inflow', icon: User },
     { id: 'privacy', label: 'Privacy & Consent', icon: ShieldCheck },
     { id: 'wealth', label: 'PocketFi Wealth', icon: Crown },
@@ -1211,35 +1205,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   }
 
   return (
-    <div className="mobile-page mobile-settings flex flex-col lg:flex-row gap-3 lg:gap-6 font-sans text-sm">
-      <div className="lg:hidden space-y-3">
-        <MobileChipBar
-          items={settingsTabs.map(({ id }) => ({
-            id,
-            label: MOBILE_SETTINGS_TAB_LABELS[id],
-            active: activeTab === id,
-            onClick: () => setActiveTab(id),
-          }))}
-        />
-      </div>
-
-      <GlassCard elevated className="hidden lg:block w-full md:w-64 flex-shrink-0 p-3 space-y-1 self-start">
-        {settingsTabs.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            onClick={() => setActiveTab(id)}
-            className={navButtonClass(activeTab === id)}
-          >
-            <div className="flex items-center gap-2.5">
-              <Icon className="w-4 h-4 flex-shrink-0" />
-              <span>{label}</span>
-            </div>
-            {activeTab === id && <ChevronRight className="w-4 h-4 flex-shrink-0" />}
-          </button>
-        ))}
-      </GlassCard>
-
-      <div className="flex-1 space-y-3 lg:space-y-6">
+    <SubnavShellLayout
+      tabs={settingsTabs.map(({ id, label, icon }) => ({ id, label, icon, mobileLabel: MOBILE_SETTINGS_TAB_LABELS[id] }))}
+      activeTab={activeTab}
+      onTabChange={(id) => setActiveTab(id as SettingsTab)}
+      className="mobile-settings"
+    >
         {activeTab === 'profile' && (
           <GlassCard elevated>
             <SettingsTabHeader
@@ -1436,8 +1407,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               }
             />
 
-            <div className="mb-3 lg:hidden">
+            <div className="mb-2 lg:hidden">
               <MobileChipBar
+                compact
                 items={wealthSubTabs.map((tab) => ({
                   id: tab.id,
                   label: tab.label,
@@ -2339,7 +2311,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             </GlassCard>
           </div>
         )}
-      </div>
-    </div>
+    </SubnavShellLayout>
   )
 }

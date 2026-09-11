@@ -63,8 +63,9 @@ export const mobileActionBtn =
 
 export const MobileChipBar: React.FC<{
   items: { id: string; label: string; active?: boolean; onClick: () => void }[]
-}> = ({ items }) => (
-  <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none">
+  compact?: boolean
+}> = ({ items, compact = false }) => (
+  <div className={cn('flex overflow-x-auto scrollbar-none', compact ? 'gap-1 pb-0.5' : 'gap-2 pb-1 -mx-1 px-1')}>
     {items.map((item) => (
       <button
         key={item.id}
@@ -72,6 +73,7 @@ export const MobileChipBar: React.FC<{
         onClick={item.onClick}
         className={cn(
           'pf-chip flex-shrink-0',
+          compact && 'pf-chip-compact',
           item.active ? 'pf-chip-active' : '',
         )}
       >

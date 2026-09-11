@@ -219,7 +219,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
       needsAllocated={needsAllocated}
       wantsAllocated={wantsAllocated}
       savingsAllocated={savingsAllocated}
-      wealth={chartSummary?.wealth_summary || summary?.wealth_summary || null}
       goalsSummary={chartSummary?.goals_summary || summary?.goals_summary || null}
     />
   )

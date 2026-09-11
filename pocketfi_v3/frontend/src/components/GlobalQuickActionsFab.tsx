@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Plus, Target } from 'lucide-react'
+import { Plus, Sparkles, Target, Upload } from 'lucide-react'
 import { dispatchQuickAction, QuickAction } from '../utils/quickActions'
 import { APP_PATHS } from '../routing/paths'
 
@@ -15,9 +15,10 @@ type MenuItem = {
   path: string
 }
 
-/** Trimmed FAB per UX 2.0: Add Transaction, Add Account, Quick Goal */
 const MENU: MenuItem[] = [
   { id: 'add-transaction', label: 'Add Transaction', icon: <Plus className="w-4 h-4" />, path: APP_PATHS.ledger },
+  { id: 'import-csv', label: 'Import CSV', icon: <Upload className="w-4 h-4" />, path: APP_PATHS.ledger },
+  { id: 'parse-sms', label: 'Parse SMS', icon: <Sparkles className="w-4 h-4" />, path: APP_PATHS.ledger },
   { id: 'add-holding', label: 'Add Account', icon: <Plus className="w-4 h-4" />, path: APP_PATHS.assets },
   { id: 'add-goal', label: 'Quick Goal', icon: <Target className="w-4 h-4" />, path: APP_PATHS.goals },
 ]

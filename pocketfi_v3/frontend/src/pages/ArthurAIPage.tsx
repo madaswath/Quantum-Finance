@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { Bot, Send, Sparkles, User, ShieldCheck } from 'lucide-react'
-import { chatArthurAI, fetchCurrentProfile } from '../services/api'
+import { Bot, Send, Sparkles, User } from 'lucide-react'
+import { chatArthurAI } from '../services/api'
 import { ThemePreset } from '../types'
 import { ArthurQuotaMeter } from '../components/arthur/ArthurQuotaMeter'
 import { ArthurStructuredMessage } from '../components/arthur/ArthurStructuredMessage'
@@ -14,30 +14,22 @@ interface Message {
   proposals?: ArthurProposal[]
 }
 
-const ARTHUR_DISCLAIMER =
-  'Disclaimer: Arthur AI uses Groq and answers using your PocketFi profile only. This is not legal, tax, or investment advice.'
+const ARTHUR_FOOTER_NOTE =
+  'Guardrail: Arthur provides educational guidance from your PocketFi profile only — not legal, tax, or investment advice. Arthur does not execute transactions without your confirmation.'
 
 export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = () => {
   const { isPremium, billing } = usePremiumAccess()
   const arthurMeter = (billing.entitlements?.meters as Record<string, { used?: number; limit?: number | null }> | undefined)?.arthur_ai
   const arthurLocked = !isPremium && arthurMeter?.limit != null && (arthurMeter.used ?? 0) >= arthurMeter.limit
 
-  const [profile, setProfile] = useState<any>(null)
   const [messages, setMessages] = useState<Message[]>([
     {
       sender: 'arthur',
-      text:
-        'GUARDRAIL: This is educational guidance based on your profile, not financial advice.\n\nHello! I am Arthur. Ask me about budgets, goals, net worth, or spending — I only use your logged-in profile data.',
+      text: 'Hello! I am Arthur. Ask me about budgets, goals, net worth, or spending — I only use your logged-in profile data.',
     },
   ])
   const [prompt, setPrompt] = useState('')
   const [sending, setSending] = useState(false)
-
-  useEffect(() => {
-    fetchCurrentProfile()
-      .then(setProfile)
-      .catch(() => null)
-  }, [])
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -64,36 +56,15 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = () => {
       ])
     } catch (err) {
       const detail = (err as any)?.response?.data?.detail || 'Arthur AI is temporarily unavailable.'
-      setMessages((prev) => [...prev, { sender: 'arthur', text: `${detail}\n\n${ARTHUR_DISCLAIMER}` }])
+      setMessages((prev) => [...prev, { sender: 'arthur', text: detail }])
     } finally {
       setSending(false)
     }
   }
 
-  const displayName = profile?.name || 'your profile'
-
   return (
     <div className="mobile-page space-y-4 lg:space-y-6 pb-24 lg:pb-6">
-      <div className="pf-arthur-surface rounded-2xl p-4">
-        <div className="flex items-center gap-3">
-          <div className="p-3 rounded-2xl bg-ai text-ai-fg">
-            <Bot className="w-6 h-6" />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold pf-text">Arthur AI</h2>
-            <p className="text-xs pf-text-muted">Profile: {displayName}</p>
-          </div>
-        </div>
-      </div>
-
       <ArthurQuotaMeter />
-
-      <div className="pf-surface-card rounded-2xl border border-border-subtle p-3">
-        <div className="flex items-start gap-2 text-xs pf-text-muted">
-          <ShieldCheck className="w-4 h-4 text-brand flex-shrink-0 mt-0.5" />
-          <p>{ARTHUR_DISCLAIMER}</p>
-        </div>
-      </div>
 
       <div className="pf-surface-card rounded-2xl border border-border-subtle min-h-[420px] flex flex-col">
         <div className="overflow-y-auto space-y-4 p-4 flex-1">
@@ -124,7 +95,7 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = () => {
                           idx === i
                             ? {
                                 ...msg,
-                                text: `${msg.text}\n\nGUARDRAIL: Change confirmed and applied to your ledger.`,
+                                text: `${msg.text}\n\nChange confirmed and applied to your ledger.`,
                                 proposals: [],
                               }
                             : msg,
@@ -161,6 +132,10 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = () => {
             <Send className="w-4 h-4" />
           </button>
         </form>
+
+        <div className="border-t border-border-subtle px-4 py-3 bg-surface-muted/50">
+          <p className="text-[11px] leading-relaxed pf-text-muted">{ARTHUR_FOOTER_NOTE}</p>
+        </div>
       </div>
     </div>
   )

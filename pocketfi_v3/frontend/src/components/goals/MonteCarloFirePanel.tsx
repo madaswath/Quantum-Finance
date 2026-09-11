@@ -316,9 +316,6 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
           </div>
           <div className="min-w-0">
             <h3 className="text-sm font-bold pf-text">Monte Carlo FIRE Check</h3>
-            <p className="text-[11px] pf-text-muted truncate">
-              Plain-language odds of reaching financial independence
-            </p>
           </div>
         </div>
         {!isExpanded && probPct !== null && (

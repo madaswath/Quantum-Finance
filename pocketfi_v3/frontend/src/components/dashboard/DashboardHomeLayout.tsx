@@ -2,19 +2,15 @@ import React from 'react'
 import { Lock } from 'lucide-react'
 import { ThemePreset } from '../../types'
 import { formatINR } from '../../utils/formatCurrency'
-import { Money } from '../ui/Money'
 import { Section } from '../ui/Section'
 import { APP_PATHS } from '../../routing/paths'
 import { usePremiumAccess } from '../../core/billing/usePremiumAccess'
 import { openUpgradeModal } from '../billing/BillingShell'
 import type { GoalsSummaryData } from '../GoalsProgressCard'
-import type { WealthSummaryData } from '../WealthSummaryCard'
 import { DashboardTimeFilters, type DashboardTimeFilter } from './DashboardTimeFilters'
 import { DashboardOnboardingHero } from './DashboardOnboardingHero'
 import { DashboardDonutPanel } from './DashboardDonutPanel'
 import { DashboardCashFlowChart, DashboardSpendingTrajectoryChart } from './DashboardTrendCharts'
-import { WealthSummaryCard } from '../WealthSummaryCard'
-import { GoalsProgressCard } from '../GoalsProgressCard'
 import { Skeleton } from '../ui/Skeleton'
 import { Budget503020Bar } from '../budget/Budget503020Bar'
 import { PremiumGate } from '../billing/PremiumGate'
@@ -50,7 +46,6 @@ export interface DashboardHomeLayoutProps {
   needsAllocated: number
   wantsAllocated: number
   savingsAllocated: number
-  wealth: WealthSummaryData | null
   goalsSummary: GoalsSummaryData | null
 }
 
@@ -59,6 +54,26 @@ function dashboardGreeting(): string {
   if (h < 12) return 'Good morning'
   if (h < 17) return 'Good afternoon'
   return 'Good evening'
+}
+
+function MetricCard({
+  label,
+  value,
+  hint,
+  valueClass = 'pf-text',
+}: {
+  label: string
+  value: React.ReactNode
+  hint?: string
+  valueClass?: string
+}) {
+  return (
+    <div className="pf-surface-level-2 p-4 lg:p-5 min-h-[108px] flex flex-col justify-between">
+      <p className="text-[10px] font-bold uppercase tracking-wider pf-text-muted">{label}</p>
+      <p className={`mt-2 text-2xl lg:text-3xl font-bold tabular-nums ${valueClass}`}>{value}</p>
+      {hint ? <p className="mt-1 text-xs pf-text-secondary">{hint}</p> : null}
+    </div>
+  )
 }
 
 export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
@@ -85,7 +100,6 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
   needsAllocated,
   wantsAllocated,
   savingsAllocated,
-  wealth,
   goalsSummary,
 }) => {
   const { canAccess } = usePremiumAccess()
@@ -135,62 +149,28 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
 
       {loadError ? <div className="pf-banner pf-banner-danger">{loadError}</div> : null}
 
-      <section className="pf-surface-level-1 pf-home-hero">
-        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_180px] gap-4 lg:gap-6 items-end">
-          <Money
-            label="Net worth"
-            value={netWorthValue}
-            context={`Assets ${formatINR(totalAssets)} · Liabilities ${formatINR(totalLiabilities)}`}
-            size="display"
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
+        <MetricCard label="Net worth" value={formatINR(netWorthValue)} hint={periodLabel} />
+        <MetricCard label="Income" value={formatINR(totalIncome)} hint={periodLabel} valueClass="pf-text-income" />
+        <MetricCard label="Expenses" value={formatINR(totalExpenses)} hint={periodLabel} valueClass="pf-text-expense" />
+        {hasHealthScoreAccess ? (
+          <MetricCard
+            label="Financial score"
+            value={healthScore ? `${healthScoreValue}/100` : '—'}
+            hint={healthScore?.grade || 'Pending data'}
+            valueClass="text-brand"
           />
-          <div className="rounded-xl border border-border-subtle bg-surface-muted/60 p-4 min-h-[88px] flex flex-col justify-center">
-            {hasHealthScoreAccess ? (
-              <>
-                <p className="text-[10px] font-bold uppercase tracking-wider pf-text-muted">PocketFi Score</p>
-                <p className="mt-1 text-2xl font-extrabold font-mono text-brand tabular-nums">
-                  {healthScore ? `${healthScoreValue}/100` : '—'}
-                </p>
-                <div className="mt-2 h-1.5 rounded-full overflow-hidden bg-surface border border-border-subtle">
-                  <div
-                    className="h-full bg-brand transition-all"
-                    style={{ width: `${Math.min(100, healthScore ? healthScoreValue : 0)}%` }}
-                  />
-                </div>
-                <p className="mt-1.5 text-[11px] pf-text-secondary truncate">
-                  {healthScore ? healthScore.grade : 'Pending data'}
-                </p>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => openUpgradeModal()}
-                className="text-left w-full"
-              >
-                <div className="flex items-center gap-2">
-                  <Lock className="w-4 h-4 pf-text-warning shrink-0" />
-                  <p className="text-sm font-bold pf-text-warning">Unlock score</p>
-                </div>
-                <p className="mt-1 text-[11px] pf-text-muted">PocketFi health metric</p>
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <Section title={timeFilter} className="pt-0">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-4">
-          <div className="pf-surface-level-2 p-4 lg:p-5">
-            <p className="text-[10px] font-bold uppercase tracking-wider pf-text-muted">Money in</p>
-            <p className="mt-2 text-2xl lg:text-3xl font-bold pf-text-income tabular-nums">{formatINR(totalIncome)}</p>
-            <p className="mt-1 text-xs pf-text-secondary">Income recorded {periodLabel}</p>
-          </div>
-          <div className="pf-surface-level-2 p-4 lg:p-5">
-            <p className="text-[10px] font-bold uppercase tracking-wider pf-text-muted">Money out</p>
-            <p className="mt-2 text-2xl lg:text-3xl font-bold pf-text-expense tabular-nums">{formatINR(totalExpenses)}</p>
-            <p className="mt-1 text-xs pf-text-secondary">Expenses recorded {periodLabel}</p>
-          </div>
-        </div>
-      </Section>
+        ) : (
+          <button type="button" onClick={() => openUpgradeModal()} className="pf-surface-level-2 p-4 lg:p-5 text-left min-h-[108px]">
+            <div className="flex items-center gap-2">
+              <Lock className="w-4 h-4 pf-text-warning shrink-0" />
+              <p className="text-[10px] font-bold uppercase tracking-wider pf-text-muted">Financial score</p>
+            </div>
+            <p className="mt-2 text-sm font-bold pf-text-warning">Unlock score</p>
+            <p className="mt-1 text-xs pf-text-muted">PocketFi health metric</p>
+          </button>
+        )}
+      </div>
 
       {totalIncome > 0 ? (
         <Section
@@ -217,31 +197,35 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5">
         <Section
-          title="Cash flow summary"
+          title="Portfolio"
           divider={false}
           className="pf-surface-level-2 p-5"
           action={
             onNavigate ? (
-              <button type="button" onClick={() => onNavigate(APP_PATHS.ledger)} className="pf-btn-tertiary text-xs min-h-[44px]">
-                View ledger →
+              <button type="button" onClick={() => onNavigate(APP_PATHS.assets)} className="pf-btn-tertiary text-xs min-h-[44px]">
+                View portfolio →
               </button>
             ) : undefined
           }
         >
           <div className="space-y-3 text-sm">
             <div className="flex justify-between gap-3">
-              <span className="pf-text-secondary">Savings</span>
-              <span className="font-bold pf-text tabular-nums">{formatINR(savings)}</span>
+              <span className="pf-text-secondary">Assets</span>
+              <span className="font-semibold pf-text-income tabular-nums">{formatINR(totalAssets)}</span>
             </div>
             <div className="flex justify-between gap-3">
-              <span className="pf-text-secondary">Savings rate</span>
-              <span className="font-semibold text-brand tabular-nums">{savingsRate}%</span>
+              <span className="pf-text-secondary">Liabilities</span>
+              <span className="font-semibold pf-text-expense tabular-nums">{formatINR(totalLiabilities)}</span>
+            </div>
+            <div className="flex justify-between gap-3 border-t border-border-subtle pt-3">
+              <span className="pf-text font-medium">Net worth</span>
+              <span className="font-bold pf-text tabular-nums">{formatINR(netWorthValue)}</span>
             </div>
           </div>
         </Section>
 
         <Section
-          title="Your progress"
+          title="Goal progress"
           divider={false}
           className="pf-surface-level-2 p-5"
           action={
@@ -258,12 +242,22 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
             <div className="space-y-4">
               {goals.map((goal) => (
                 <div key={goal.id} className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold truncate pf-text">{goal.title}</p>
-                    <span className="text-xs font-mono font-bold text-brand tabular-nums">{goal.progress_pct}%</span>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold truncate pf-text">{goal.title}</p>
+                      <p className="text-[11px] pf-text-muted tabular-nums">
+                        Target {goal.target_year} · {goal.years_left}y left
+                      </p>
+                    </div>
+                    <span className="text-xs font-mono font-bold text-brand tabular-nums shrink-0">{goal.progress_pct}%</span>
                   </div>
                   <div className="h-2 rounded-full overflow-hidden bg-surface-muted border border-border-subtle">
                     <div className="h-full bg-brand transition-all" style={{ width: `${Math.min(100, goal.progress_pct)}%` }} />
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
+                    <span className="pf-text-muted">{formatINR(goal.current_amount)}</span>
+                    <span className="pf-text-muted">→</span>
+                    <span className="text-brand">{formatINR(goal.adjusted_target_amount)}</span>
                   </div>
                 </div>
               ))}
@@ -296,13 +290,6 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
             valueColorClass="pf-text-income"
             accentClass="pf-chart-accent-income"
           />
-        </div>
-      </Section>
-
-      <Section title="Portfolio & goals" className="pt-0">
-        <div className="grid grid-cols-2 gap-2 sm:gap-4 items-stretch pf-home-split-grid">
-          <WealthSummaryCard wealth={wealth} theme={theme} onNavigate={onNavigate} />
-          <GoalsProgressCard goalsSummary={goalsSummary} theme={theme} onNavigate={onNavigate} />
         </div>
       </Section>
 

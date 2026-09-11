@@ -293,7 +293,7 @@ export const EngagementTopBarIcons: React.FC<EngagementTopBarIconsProps> = ({
           aria-expanded={levelOpen}
         >
           <Trophy className="w-4 h-4" />
-          <span className="absolute -bottom-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-brand text-[9px] font-bold text-brand-fg px-0.5">
+          <span className="absolute -top-1 -right-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-brand text-[9px] font-bold text-brand-fg px-0.5">
             {engagement.level}
           </span>
         </button>

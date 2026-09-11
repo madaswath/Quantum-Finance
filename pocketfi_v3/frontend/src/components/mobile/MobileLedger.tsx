@@ -1,17 +1,14 @@
 import React, { useMemo, useState } from 'react'
 import {
-  Calendar, ChevronLeft, ChevronRight, Plus, Sparkles, Upload, Filter, X,
+  Calendar, ChevronLeft, ChevronRight, Filter, X,
 } from 'lucide-react'
 import { formatINR } from '../../utils/formatCurrency'
-import { QuotaGate } from '../billing/PremiumGate'
 import { FilterSheet } from '../ui/FilterSheet'
 import { Skeleton } from '../ui/Skeleton'
 import {
-  MobileActionRow,
   MobileChipBar,
   MobileEmptyState,
   MobileSection,
-  mobileActionBtn,
   mobileCard,
 } from './mobileLayout'
 
@@ -78,12 +75,7 @@ export type MobileLedgerProps = {
   onFilterAccount?: (accountId: string) => void
   accountOptions?: { id: string; name: string }[]
   categoryOptions?: string[]
-  onAdd: () => void
-  onImportCsv: () => void
-  onParseSms: () => void
   onEdit: (tx: LedgerTx) => void
-  isPremium: boolean
-  csvUsageLabel?: string
 }
 
 export const MobileLedger: React.FC<MobileLedgerProps> = ({
@@ -107,12 +99,7 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
   onFilterAccount,
   accountOptions = [],
   categoryOptions = [],
-  onAdd,
-  onImportCsv,
-  onParseSms,
   onEdit,
-  isPremium,
-  csvUsageLabel,
 }) => {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const netFlow = (monthlySummary.total_income || 0) - (monthlySummary.total_expense || 0)
@@ -136,22 +123,6 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
 
   return (
     <div className="mobile-page space-y-4 font-sans">
-      <MobileActionRow>
-        <button type="button" onClick={onAdd} className={`${mobileActionBtn} bg-brand text-brand-fg font-semibold shadow-sm hover:opacity-90 active:scale-[0.98]`}>
-          <Plus className="w-4 h-4" /> Add
-        </button>
-        <QuotaGate feature="csv_import">
-          <button type="button" onClick={onImportCsv} className={`${mobileActionBtn} bg-brand-bg text-brand-fg border border-brand/20 font-semibold`}>
-            <Upload className="w-4 h-4" /> CSV
-          </button>
-        </QuotaGate>
-        <button type="button" onClick={onParseSms} className={`${mobileActionBtn} bg-surface-muted text-text border border-border font-semibold`}>
-          <Sparkles className="w-4 h-4 text-brand" /> SMS
-        </button>
-      </MobileActionRow>
-
-      {!isPremium && csvUsageLabel && <p className="text-[10px] text-text-muted font-mono">{csvUsageLabel}</p>}
-
       <div className="grid grid-cols-3 gap-2 font-mono text-center text-[10px]">
         <div className={`${mobileCard()} border-income/30 bg-income-bg/30`}>
           <p className="text-text-muted font-sans font-medium text-[11px]">Income</p>
@@ -225,9 +196,7 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
         ) : transactions.length === 0 ? (
           <MobileEmptyState
             title="No transactions yet"
-            hint={`Add entries for ${monthLabel} or adjust filters`}
-            actionLabel="Add transaction"
-            onAction={onAdd}
+            hint={`Tap Add below to add, import CSV, or parse SMS for ${monthLabel}`}
           />
         ) : (
           <div className="space-y-4">

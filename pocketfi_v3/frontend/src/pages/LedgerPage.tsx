@@ -12,8 +12,6 @@ import { classifyTransactionType } from '../utils/transactionType'
 import { GroupedSelectOptions } from '../components/TaxonomySelectOptions'
 import { AccountResolutionForm, buildDefaultAccountResolution, AccountResolution } from '../components/AccountResolutionForm'
 import { consumeQuickAction, QUICK_ACTION_EVENT, QuickAction } from '../utils/quickActions'
-import { QuotaGate } from '../components/billing/PremiumGate'
-import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 import { MobileLedger } from '../components/mobile/MobileLedger'
 import { useToast } from '../components/ui/Toast'
 import { offerTransactionUndo } from '../utils/transactionUndo'
@@ -29,9 +27,7 @@ const TX_SELECT = 'pf-select'
 const TX_GRID = 'pf-form-grid'
 
 export const LedgerPage: React.FC = () => {
-  const { isPremium, billing } = usePremiumAccess()
   const toast = useToast()
-  const csvMeter = (billing.entitlements?.meters as Record<string, { used?: number; limit?: number | null }> | undefined)?.csv_import
   const [transactions, setTransactions] = useState<any[]>([])
   const [accounts, setAccounts] = useState<any[]>([])
   const [total, setTotal] = useState(0)
@@ -154,7 +150,14 @@ export const LedgerPage: React.FC = () => {
   }, [selectedMonth, selectedYear, filterCategory, filterSubcategory, filterAccountId, filterType, page, limit])
 
   const runLedgerQuickAction = (action: QuickAction) => {
-    if (action === 'add-transaction') setShowModal(true)
+    if (action === 'add-transaction') {
+      setActiveModalTab('expense')
+      setShowModal(true)
+    }
+    if (action === 'add-transfer') {
+      setActiveModalTab('transfer')
+      setShowModal(true)
+    }
     if (action === 'import-csv') {
       window.setTimeout(() => fileInputRef.current?.click(), 0)
     }
@@ -167,7 +170,12 @@ export const LedgerPage: React.FC = () => {
 
     const onQuickAction = (event: Event) => {
       const action = (event as CustomEvent<QuickAction>).detail
-      if (action === 'add-transaction' || action === 'import-csv' || action === 'parse-sms') {
+      if (
+        action === 'add-transaction' ||
+        action === 'add-transfer' ||
+        action === 'import-csv' ||
+        action === 'parse-sms'
+      ) {
         runLedgerQuickAction(action)
       }
     }
@@ -636,10 +644,6 @@ export const LedgerPage: React.FC = () => {
   }
 
   const totalPages = Math.ceil(total / limit) || 1
-  const csvUsageLabel =
-    !isPremium && csvMeter?.limit != null
-      ? `${csvMeter.used ?? 0}/${csvMeter.limit} CSV imports used this month`
-      : undefined
 
   return (
     <>
@@ -683,53 +687,11 @@ export const LedgerPage: React.FC = () => {
           }}
           accountOptions={accounts.map((a) => ({ id: a.id, name: a.name }))}
           categoryOptions={[...new Set(transactions.map((t) => (t.category || '').split(' - ')[0]).filter(Boolean))]}
-          onAdd={() => setShowModal(true)}
-          onImportCsv={() => fileInputRef.current?.click()}
-          onParseSms={() => setShowSMSModal(true)}
           onEdit={handleOpenEditModal}
-          isPremium={isPremium}
-          csvUsageLabel={csvUsageLabel}
         />
       </div>
 
       <div className="hidden lg:block space-y-6">
-      <GlassCard className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-ai-border bg-ai-muted">
-        <div>
-          <p className="text-sm font-bold pf-text">Import & capture transactions</p>
-          <p className="text-xs pf-text-muted">
-            CSV bulk import{!isPremium && csvMeter?.limit != null ? ` · ${csvMeter.used ?? 0}/${csvMeter.limit} used this month` : ''}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <QuotaGate feature="csv_import">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-ai-muted border border-ai-border px-3 py-2 text-xs font-bold text-ai hover:bg-ai-muted"
-            >
-              <Upload className="w-4 h-4" />
-              Import CSV
-            </button>
-          </QuotaGate>
-          <button
-            type="button"
-            onClick={() => setShowSMSModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-muted px-3 py-2 text-xs font-bold pf-text-muted hover:bg-surface-muted"
-          >
-            <Sparkles className="w-4 h-4" />
-            Parse SMS
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand text-brand-foreground px-3 py-2 text-xs font-bold text-black hover:brightness-110"
-          >
-            <Plus className="w-4 h-4" />
-            Add Transaction
-          </button>
-        </div>
-      </GlassCard>
-
       {/* Monthly Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono">
         <GlassCard className="p-4 flex items-center justify-between border-success-border bg-success-muted">
@@ -963,7 +925,7 @@ export const LedgerPage: React.FC = () => {
               {transactions.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center pf-text-muted font-mono text-xs">
-                    No transactions found for {MONTH_NAMES[selectedMonth - 1]} {selectedYear}. Click "+ Add Transaction" or "Import CSV" to begin.
+                    No transactions found for {MONTH_NAMES[selectedMonth - 1]} {selectedYear}. Use the + menu to add, import CSV, or parse SMS.
                   </td>
                 </tr>
               ) : (
