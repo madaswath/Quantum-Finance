@@ -11,6 +11,12 @@ export interface WealthGroupItem {
   item_count?: number
 }
 
+export interface WealthAccountItem {
+  name: string
+  value: number
+  subtitle?: string
+}
+
 export interface WealthSummaryData {
   total_assets: number
   total_liabilities: number
@@ -18,6 +24,8 @@ export interface WealthSummaryData {
   liabilities_pct: number
   asset_groups: WealthGroupItem[]
   liability_groups: WealthGroupItem[]
+  asset_accounts?: WealthAccountItem[]
+  liability_accounts?: WealthAccountItem[]
   asset_category_count: number
   liability_type_count: number
 }

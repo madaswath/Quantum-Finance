@@ -103,6 +103,8 @@ def build_wealth_summary(db: Session, user_id: str) -> dict[str, Any]:
 
     asset_groups: dict[str, dict[str, Any]] = defaultdict(lambda: {"value": 0.0, "item_count": 0})
     liability_groups: dict[str, dict[str, Any]] = defaultdict(lambda: {"value": 0.0, "item_count": 0})
+    asset_accounts: list[dict[str, Any]] = []
+    liability_accounts: list[dict[str, Any]] = []
 
     for asset in assets:
         category = _category_for_asset_class(asset.asset_class)
@@ -111,16 +113,40 @@ def build_wealth_summary(db: Session, user_id: str) -> dict[str, Any]:
             continue
         asset_groups[category]["value"] += val
         asset_groups[category]["item_count"] += 1
+        asset_accounts.append(
+            {
+                "name": asset.name,
+                "value": round(val, 2),
+                "subtitle": category,
+            }
+        )
 
     for acc in accounts:
         bal = float(acc.balance or 0)
         if is_account_represented(acc, linked_account_ids, asset_names, liability_names):
             continue
-        if acc.type == "credit_card" or bal <= 0:
+        if acc.type == "credit_card":
+            if bal < 0 and acc.name.lower() not in liability_names:
+                liability_accounts.append(
+                    {
+                        "name": acc.name,
+                        "value": round(abs(bal), 2),
+                        "subtitle": "Credit Card",
+                    }
+                )
+            continue
+        if bal <= 0:
             continue
         category = "Equity" if acc.type == "broker" else "Cash & Savings"
         asset_groups[category]["value"] += bal
         asset_groups[category]["item_count"] += 1
+        asset_accounts.append(
+            {
+                "name": acc.name,
+                "value": round(bal, 2),
+                "subtitle": category,
+            }
+        )
 
     for liability in liabilities:
         val = float(liability.outstanding_amount or 0)
@@ -129,6 +155,13 @@ def build_wealth_summary(db: Session, user_id: str) -> dict[str, Any]:
         label = (liability.liability_type or "Other").strip() or "Other"
         liability_groups[label]["value"] += val
         liability_groups[label]["item_count"] += 1
+        liability_accounts.append(
+            {
+                "name": liability.name,
+                "value": round(val, 2),
+                "subtitle": label,
+            }
+        )
 
     credit_card_accounts = []
     for acc in accounts:
@@ -139,6 +172,9 @@ def build_wealth_summary(db: Session, user_id: str) -> dict[str, Any]:
     if credit_card_accounts:
         liability_groups["Credit Card"]["value"] += sum(credit_card_accounts)
         liability_groups["Credit Card"]["item_count"] += len(credit_card_accounts)
+
+    asset_accounts.sort(key=lambda item: item["value"], reverse=True)
+    liability_accounts.sort(key=lambda item: item["value"], reverse=True)
 
     total_assets = sum(group["value"] for group in asset_groups.values())
     total_liabilities = sum(group["value"] for group in liability_groups.values())
@@ -182,6 +218,8 @@ def build_wealth_summary(db: Session, user_id: str) -> dict[str, Any]:
         "liabilities_pct": liabilities_pct,
         "asset_groups": asset_list,
         "liability_groups": liability_list,
+        "asset_accounts": asset_accounts,
+        "liability_accounts": liability_accounts,
         "asset_category_count": len(asset_list),
         "liability_type_count": len(liability_list),
     }

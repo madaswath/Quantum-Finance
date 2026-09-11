@@ -209,6 +209,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
       totalExpenses={totalRealExpenseSum}
       totalAssets={totalAssetsValue}
       totalLiabilities={totalLiabilitiesValue}
+      wealthSummary={wealthSummary || null}
       expenseCategories={expenseCategoryData}
       incomeCategories={incomeCategoryData}
       monthlyTrend={monthlyTrendData}

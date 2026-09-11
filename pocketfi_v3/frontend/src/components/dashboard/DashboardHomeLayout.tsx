@@ -1,5 +1,5 @@
-import React from 'react'
-import { Lock } from 'lucide-react'
+import React, { useState } from 'react'
+import { ChevronDown, ChevronRight, Lock } from 'lucide-react'
 import { ThemePreset } from '../../types'
 import { formatINR } from '../../utils/formatCurrency'
 import { Section } from '../ui/Section'
@@ -7,6 +7,7 @@ import { APP_PATHS } from '../../routing/paths'
 import { usePremiumAccess } from '../../core/billing/usePremiumAccess'
 import { openUpgradeModal } from '../billing/BillingShell'
 import type { GoalsSummaryData } from '../GoalsProgressCard'
+import type { WealthAccountItem, WealthSummaryData } from '../WealthSummaryCard'
 import { DashboardTimeFilters, type DashboardTimeFilter } from './DashboardTimeFilters'
 import { DashboardOnboardingHero } from './DashboardOnboardingHero'
 import { DashboardDonutPanel } from './DashboardDonutPanel'
@@ -36,6 +37,7 @@ export interface DashboardHomeLayoutProps {
   totalExpenses: number
   totalAssets: number
   totalLiabilities: number
+  wealthSummary: WealthSummaryData | null
   expenseCategories: CategoryItem[]
   incomeCategories: CategoryItem[]
   monthlyTrend: Array<{ month: string; income: number; expenses: number }>
@@ -60,18 +62,75 @@ function MetricCard({
   label,
   value,
   hint,
+  footer,
   valueClass = 'pf-text',
 }: {
   label: string
   value: React.ReactNode
   hint?: string
+  footer?: React.ReactNode
   valueClass?: string
 }) {
   return (
     <div className="pf-surface-level-2 p-4 lg:p-5 min-h-[108px] flex flex-col justify-between">
       <p className="text-[10px] font-bold uppercase tracking-wider pf-text-muted">{label}</p>
       <p className={`mt-2 text-2xl lg:text-3xl font-bold tabular-nums ${valueClass}`}>{value}</p>
-      {hint ? <p className="mt-1 text-xs pf-text-secondary">{hint}</p> : null}
+      {footer ? <div className="mt-1.5 space-y-0.5">{footer}</div> : null}
+      {hint ? <p className={`text-xs pf-text-secondary ${footer ? 'mt-1' : 'mt-1'}`}>{hint}</p> : null}
+    </div>
+  )
+}
+
+function PortfolioAccountSection({
+  label,
+  total,
+  items,
+  valueClass,
+  emptyMessage,
+}: {
+  label: string
+  total: number
+  items: WealthAccountItem[]
+  valueClass: string
+  emptyMessage: string
+}) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div className="rounded-xl border border-border-subtle overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left touch-manipulation min-h-[44px] hover:bg-surface-muted/60 transition-colors"
+        aria-expanded={open}
+      >
+        <span className="flex items-center gap-2 min-w-0">
+          {open ? (
+            <ChevronDown className="w-4 h-4 shrink-0 pf-text-muted" />
+          ) : (
+            <ChevronRight className="w-4 h-4 shrink-0 pf-text-muted" />
+          )}
+          <span className="text-sm font-semibold pf-text">{label}</span>
+          {items.length > 0 ? (
+            <span className="text-[10px] font-mono pf-text-muted">({items.length})</span>
+          ) : null}
+        </span>
+        <span className={`text-sm font-bold tabular-nums shrink-0 ${valueClass}`}>{formatINR(total)}</span>
+      </button>
+      {open ? (
+        <div className="border-t border-border-subtle bg-surface-muted/30 px-3 py-2 space-y-2">
+          {items.length === 0 ? (
+            <p className="text-xs pf-text-muted py-1">{emptyMessage}</p>
+          ) : (
+            items.map((item) => (
+              <div key={`${label}-${item.name}`} className="flex items-center justify-between gap-3 text-xs">
+                <p className="font-semibold pf-text truncate min-w-0">{item.name}</p>
+                <span className={`font-mono font-bold tabular-nums shrink-0 ${valueClass}`}>{formatINR(item.value)}</span>
+              </div>
+            ))
+          )}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -90,6 +149,7 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
   totalExpenses,
   totalAssets,
   totalLiabilities,
+  wealthSummary,
   expenseCategories,
   incomeCategories,
   monthlyTrend,
@@ -112,6 +172,8 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
   const firstName = userName?.split(' ')[0] || 'there'
   const goals = (goalsSummary?.goals || []).slice(0, 2)
   const periodLabel = timeFilter.toLowerCase()
+  const assetAccounts = wealthSummary?.asset_accounts || []
+  const liabilityAccounts = wealthSummary?.liability_accounts || []
 
   const narrativeLead =
     totalIncome > 0 || totalExpenses > 0
@@ -150,9 +212,21 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
       {loadError ? <div className="pf-banner pf-banner-danger">{loadError}</div> : null}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
-        <MetricCard label="Net worth" value={formatINR(netWorthValue)} hint={periodLabel} />
-        <MetricCard label="Income" value={formatINR(totalIncome)} hint={periodLabel} valueClass="pf-text-income" />
-        <MetricCard label="Expenses" value={formatINR(totalExpenses)} hint={periodLabel} valueClass="pf-text-expense" />
+        <MetricCard
+          label="Net worth"
+          value={formatINR(netWorthValue)}
+          footer={
+            <p className="text-xs tabular-nums">
+              <span className="pf-text-secondary">Assets </span>
+              <span className="font-semibold pf-text-income">{formatINR(totalAssets)}</span>
+              <span className="mx-1.5 pf-text-muted">·</span>
+              <span className="pf-text-secondary">Liabilities </span>
+              <span className="font-semibold pf-text-expense">{formatINR(totalLiabilities)}</span>
+            </p>
+          }
+        />
+        <MetricCard label="Income" value={formatINR(totalIncome)} valueClass="pf-text-income" />
+        <MetricCard label="Expenses" value={formatINR(totalExpenses)} valueClass="pf-text-expense" />
         {hasHealthScoreAccess ? (
           <MetricCard
             label="Financial score"
@@ -208,19 +282,21 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
             ) : undefined
           }
         >
-          <div className="space-y-3 text-sm">
-            <div className="flex justify-between gap-3">
-              <span className="pf-text-secondary">Assets</span>
-              <span className="font-semibold pf-text-income tabular-nums">{formatINR(totalAssets)}</span>
-            </div>
-            <div className="flex justify-between gap-3">
-              <span className="pf-text-secondary">Liabilities</span>
-              <span className="font-semibold pf-text-expense tabular-nums">{formatINR(totalLiabilities)}</span>
-            </div>
-            <div className="flex justify-between gap-3 border-t border-border-subtle pt-3">
-              <span className="pf-text font-medium">Net worth</span>
-              <span className="font-bold pf-text tabular-nums">{formatINR(netWorthValue)}</span>
-            </div>
+          <div className="space-y-2">
+            <PortfolioAccountSection
+              label="Assets"
+              total={totalAssets}
+              items={assetAccounts}
+              valueClass="pf-text-income"
+              emptyMessage="No asset accounts yet. Add holdings or cash accounts in Portfolio."
+            />
+            <PortfolioAccountSection
+              label="Liabilities"
+              total={totalLiabilities}
+              items={liabilityAccounts}
+              valueClass="pf-text-expense"
+              emptyMessage="No liabilities yet. Add loans or credit cards in Portfolio."
+            />
           </div>
         </Section>
 
