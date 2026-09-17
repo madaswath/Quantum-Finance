@@ -23,6 +23,9 @@ frontend/dist/
 frontend/build/
 *.tsbuildinfo
 
+# Documentation (local runbooks — not shipped in deploy repo)
+docs/
+
 # DR drill output (scripts/db/* stay in git)
 backups/
 

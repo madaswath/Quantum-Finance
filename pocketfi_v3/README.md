@@ -18,7 +18,7 @@ pocketfi_v3/
 └── .env.production   Production secrets (gitignored; copy from .env.production.example)
 ```
 
-Key docs: `docs/README.md`, `docs/deployment/gcp-vm-deploy.md`, `docs/security/CLERK_SSO.md`, `docs/architecture/DOMAIN_ARCHITECTURE.md`.
+Runbooks live under `docs/` (gitignored locally). Deploy: `scripts/README.md`, `scripts/sync-env-to-vm.sh`, `scripts/deploy-gcp.sh`.
 
 Cursor rules: `.cursor/README.md` · Deploy scripts: `scripts/README.md`.
 
