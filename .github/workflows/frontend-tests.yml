@@ -23,6 +23,8 @@ jobs:
           cache: npm
           cache-dependency-path: pocketfi_v3/frontend/package-lock.json
       - run: npm ci
+      - name: Run Frontend Production Dependency Security Audit
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run test
       - run: npm run build
 

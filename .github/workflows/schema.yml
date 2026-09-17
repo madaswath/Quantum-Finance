@@ -1,0 +1,75 @@
+name: Schema Contract
+
+on:
+  push:
+    paths:
+      - 'pocketfi_v3/backend/app/models/**'
+      - 'pocketfi_v3/backend/alembic/**'
+      - 'pocketfi_v3/db/**'
+      - 'pocketfi_v3/backend/main.py'
+      - '.github/workflows/schema.yml'
+  pull_request:
+    paths:
+      - 'pocketfi_v3/backend/app/models/**'
+      - 'pocketfi_v3/backend/alembic/**'
+      - 'pocketfi_v3/db/**'
+      - 'pocketfi_v3/backend/main.py'
+      - '.github/workflows/schema.yml'
+
+jobs:
+  schema-equivalence:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r pocketfi_v3/backend/requirements.txt
+          pip install pytest redis
+
+      - name: Validate schema.sql vs Alembic equivalence
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: python pocketfi_v3/db/validate_schema.py --base-url "$DATABASE_URL"
+
+      - name: Run Full PocketFi v3 Integration & Security Test Suite
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          REDIS_URL: redis://localhost:6379/0
+          ENVIRONMENT: development
+        run: |
+          cd pocketfi_v3
+          chmod +x run_tests.sh
+          ./run_tests.sh
+
