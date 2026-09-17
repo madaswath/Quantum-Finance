@@ -29,7 +29,7 @@ if [ "$use_ssl" -eq 1 ]; then
 else
   cp /etc/nginx/templates/nginx.http.conf /etc/nginx/conf.d/default.conf
   echo "nginx: using HTTP-only config (no TLS cert at $CERT_PATH)"
-  echo "nginx: obtain certs with scripts/init-ssl.sh on the VM, then restart frontend"
+  echo "nginx: production uses host Caddy for TLS — keep NGINX_SSL_MODE=off; see deploy/Caddyfile"
 fi
 
 exec nginx -g "daemon off;"

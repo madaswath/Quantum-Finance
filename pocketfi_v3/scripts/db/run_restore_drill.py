@@ -22,7 +22,7 @@ BACKEND_DIR = os.path.join(REPO_ROOT, "backend")
 BACKUP_SCRIPT = os.path.join(REPO_ROOT, "scripts/db/backup.sh")
 RESTORE_SCRIPT = os.path.join(REPO_ROOT, "scripts/db/restore.sh")
 BACKUP_DIR = os.path.join(REPO_ROOT, "backups/drill")
-EVIDENCE_FILE = os.path.join(REPO_ROOT, "docs/ops/restore-drill-2026-09-16.md")
+EVIDENCE_FILE = os.path.join(BACKUP_DIR, "restore-drill-evidence.md")
 
 # Database configs
 DB_HOST = os.getenv("DB_HOST", "localhost")

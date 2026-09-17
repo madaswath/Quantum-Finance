@@ -1,3 +1,6 @@
+# PocketFi v3 — secrets, dependencies, build output, local ops artifacts
+
+# Environment (templates tracked via !.env.*.example)
 .env
 .env.local
 .env.production
@@ -6,49 +9,24 @@
 !.env.production.example
 frontend/.env
 frontend/.env.local
-backend/.venv/
+
+# Python
 .venv/
 venv/
+backend/.venv/
+**/__pycache__/
+*.py[cod]
+
+# Frontend
 frontend/node_modules/
 frontend/dist/
 frontend/build/
-frontend/coverage/
-**/__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.tox/
-.nox/
-.coverage
-coverage.xml
-htmlcov/
 *.tsbuildinfo
-.pip_packages/
-backend/.pip_packages/
 
-# Load / benchmark generated output
-backend/load_tests/results/*
-!backend/load_tests/results/.gitkeep
-backend/load_tests/bench_load_test.db
-
-# Local disaster-recovery drill artifacts (scripts remain under scripts/db/)
+# DR drill output (scripts/db/* stay in git)
 backups/
 
-# Test runners
-playwright-report/
-test-results/
-.nyc_output/
-junit.xml
-pytest-report.xml
-
-# OS / editor debris
-.DS_Store
-Thumbs.db
+# Logs / temp
 *.log
 *.tmp
 *.bak
-*.old
-*.orig
-*.rej
-*~

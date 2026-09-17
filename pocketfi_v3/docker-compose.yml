@@ -61,7 +61,7 @@ services:
       # Do not bind host :80/:443 on this container when Caddy is running.
       - "127.0.0.1:3000:80"
     volumes:
-      # Optional: only needed for nginx-in-docker TLS (scripts/init-ssl.sh), not for host Caddy.
+      # Production: NGINX_SSL_MODE=off — host Caddy terminates TLS (see deploy/Caddyfile).
       - /etc/letsencrypt:/etc/letsencrypt:ro
     depends_on:
       - backend

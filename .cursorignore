@@ -82,7 +82,6 @@ Thumbs.db
 
 # Large exported data
 *.csv
-*.xlsx
 *.parquet
 
 # Build/deployment artifacts

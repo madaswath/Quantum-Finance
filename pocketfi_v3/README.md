@@ -18,7 +18,9 @@ pocketfi_v3/
 └── .env.production   Production secrets (gitignored; copy from .env.production.example)
 ```
 
-Key docs: `docs/deployment/gcp-vm-deploy.md`, `docs/security/CLERK_SSO.md`, `docs/architecture/DOMAIN_ARCHITECTURE.md`.
+Key docs: `docs/README.md`, `docs/deployment/gcp-vm-deploy.md`, `docs/security/CLERK_SSO.md`, `docs/architecture/DOMAIN_ARCHITECTURE.md`.
+
+Cursor rules: `.cursor/README.md` · Deploy scripts: `scripts/README.md`.
 
 ## Local development
 
