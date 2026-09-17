@@ -9,10 +9,13 @@ _POCKETFI_V3_ROOT = Path(__file__).resolve().parents[3]
 def _resolve_env_file() -> str | None:
     for candidate in (
         _POCKETFI_V3_ROOT / ".env",
+        _POCKETFI_V3_ROOT / ".env.local",
         _POCKETFI_V3_ROOT / ".env.production",
         Path.cwd() / ".env",
+        Path.cwd() / ".env.local",
         Path.cwd() / ".env.production",
         Path.cwd().parent / ".env",
+        Path.cwd().parent / ".env.local",
     ):
         if candidate.is_file():
             return str(candidate)

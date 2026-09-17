@@ -3,10 +3,9 @@ services:
     image: postgres:16-alpine
     container_name: pocketfi_v3_db
     restart: always
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-pocketfi_v3}
+    env_file:
+      - .env
+    # POSTGRES_* come from .env (no ${VAR:-default} — breaks legacy docker-compose on some VMs)
     volumes:
       - postgres_v3_data:/var/lib/postgresql/data
       - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
@@ -24,18 +23,18 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-pocketfi_v3}}
+      DATABASE_URL: ${DATABASE_URL}
       CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY}
       CLERK_SECRET_KEY: ${CLERK_SECRET_KEY}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       GROQ_API_KEY: ${GROQ_API_KEY}
-      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      GROQ_MODEL: ${GROQ_MODEL}
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID}
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET}
       RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET}
-      RAZORPAY_MODE: ${RAZORPAY_MODE:-test}
-      FRONTEND_URL: ${FRONTEND_URL:-https://pocketfi.in}
-      API_PUBLIC_URL: ${API_PUBLIC_URL:-https://pocketfi.in/api/v1}
+      RAZORPAY_MODE: ${RAZORPAY_MODE}
+      FRONTEND_URL: ${FRONTEND_URL}
+      API_PUBLIC_URL: ${API_PUBLIC_URL}
     ports:
       - "8000:8000"
     depends_on:
@@ -48,14 +47,14 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: ${VITE_API_URL:-/api/v1}
-        VITE_CLERK_PUBLISHABLE_KEY: ${VITE_CLERK_PUBLISHABLE_KEY:-${CLERK_PUBLISHABLE_KEY}}
-        VITE_APP_URL: ${VITE_APP_URL:-https://pocketfi.in}
+        VITE_API_URL: ${VITE_API_URL}
+        VITE_CLERK_PUBLISHABLE_KEY: ${VITE_CLERK_PUBLISHABLE_KEY}
+        VITE_APP_URL: ${VITE_APP_URL}
     container_name: pocketfi_v3_frontend
     restart: always
     environment:
       # off = HTTP on :80 (default with host Caddy TLS). Use auto/on only for nginx-in-docker TLS.
-      NGINX_SSL_MODE: ${NGINX_SSL_MODE:-off}
+      NGINX_SSL_MODE: ${NGINX_SSL_MODE}
     ports:
       # Production: host Caddy terminates TLS and proxies here (deploy/Caddyfile).
       # Do not bind host :80/:443 on this container when Caddy is running.

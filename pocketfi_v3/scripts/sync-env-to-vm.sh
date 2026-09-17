@@ -26,10 +26,27 @@ if [[ ! -f "$ENV_FILE" ]]; then
   exit 1
 fi
 
-REMOTE_BASE="${REPO_DIR:-\$HOME/Quantum-Finance}"
-REMOTE_PROD="${GCP_INSTANCE}:${REMOTE_BASE}/pocketfi_v3/.env.production"
+# gcloud compute scp does not expand $HOME on the remote; use ~ (same as deploy-gcp.sh).
+if [[ -n "$REPO_DIR" ]]; then
+  REMOTE_BASE="$REPO_DIR"
+else
+  REMOTE_BASE="~/Quantum-Finance"
+fi
+REMOTE_POCKETFI="${REMOTE_BASE}/pocketfi_v3"
+REMOTE_PROD="${GCP_INSTANCE}:${REMOTE_POCKETFI}/.env.production"
 
 echo "==> Uploading $ENV_FILE to ${REMOTE_PROD}"
+
+SSH=(gcloud compute ssh "$GCP_INSTANCE" --zone="$GCP_ZONE")
+if [[ -n "$GCP_PROJECT" && "$GCP_PROJECT" != "(unset)" ]]; then
+  SSH+=(--project="$GCP_PROJECT")
+fi
+if [[ "$USE_IAP" == "1" ]]; then
+  SSH+=(--tunnel-through-iap)
+fi
+SSH+=(--)
+echo "==> Ensuring ${REMOTE_POCKETFI} exists on VM"
+"${SSH[@]}" "mkdir -p ${REMOTE_POCKETFI}"
 
 SCP=(gcloud compute scp "$ENV_FILE" "$REMOTE_PROD" --zone="$GCP_ZONE")
 if [[ -n "$GCP_PROJECT" && "$GCP_PROJECT" != "(unset)" ]]; then
@@ -42,14 +59,6 @@ fi
 "${SCP[@]}"
 
 echo "==> Copying .env.production → .env on VM"
-SSH=(gcloud compute ssh "$GCP_INSTANCE" --zone="$GCP_ZONE")
-if [[ -n "$GCP_PROJECT" && "$GCP_PROJECT" != "(unset)" ]]; then
-  SSH+=(--project="$GCP_PROJECT")
-fi
-if [[ "$USE_IAP" == "1" ]]; then
-  SSH+=(--tunnel-through-iap)
-fi
-SSH+=(--)
-"${SSH[@]}" "cd ${REMOTE_BASE}/pocketfi_v3 && cp .env.production .env"
+"${SSH[@]}" "cd ${REMOTE_POCKETFI} && cp .env.production .env"
 
 echo "==> Done. Run ./scripts/deploy-gcp.sh to deploy."
