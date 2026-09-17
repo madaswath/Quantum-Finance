@@ -33,8 +33,9 @@ chmod +x deploy/host-setup-debian.sh scripts/redeploy-fresh.sh scripts/verify-de
 On the VM, in `pocketfi_v3/`:
 
 ```bash
-# On your laptop: cp .env.production.example .env.production (fill prod Clerk keys)
-# Deploy script uploads .env.production → VM .env
+# On your laptop: cp .env.production.example .env.production (fill prod secrets)
+# sync-env uploads .env.production to the VM and copies it to .env for Docker
+./scripts/sync-env-to-vm.sh
 ./scripts/deploy-gcp.sh
 ```
 

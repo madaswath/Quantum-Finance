@@ -68,9 +68,12 @@ git fetch origin
 git checkout "${BRANCH}"
 git pull origin "${BRANCH}"
 cd pocketfi_v3
+if [[ -f .env.production ]]; then
+  cp .env.production .env
+fi
 if [[ ! -f .env ]]; then
   echo "Missing pocketfi_v3/.env on VM."
-  echo "From Cloud Shell, upload yours then redeploy:"
+  echo "From Cloud Shell, upload .env.production then redeploy:"
   echo "  ./scripts/sync-env-to-vm.sh && ./scripts/deploy-gcp.sh"
   exit 1
 fi
@@ -93,8 +96,9 @@ sync_env_to_vm() {
     echo "WARN: No .env.production or .env at $root — upload with ./scripts/sync-env-to-vm.sh" >&2
     return 0
   fi
-  echo "==> Uploading $(basename "$env_file") to ${GCP_INSTANCE} (~/Quantum-Finance/pocketfi_v3/.env)"
-  local scp=(gcloud compute scp "$env_file" "${GCP_INSTANCE}:~/Quantum-Finance/pocketfi_v3/.env" --zone="$GCP_ZONE")
+  echo "==> Uploading $(basename "$env_file") to ${GCP_INSTANCE} (~/Quantum-Finance/pocketfi_v3/.env.production)"
+  local remote_base="~/Quantum-Finance/pocketfi_v3"
+  local scp=(gcloud compute scp "$env_file" "${GCP_INSTANCE}:${remote_base}/.env.production" --zone="$GCP_ZONE")
   if [[ -n "$GCP_PROJECT" && "$GCP_PROJECT" != "(unset)" ]]; then
     scp+=(--project="$GCP_PROJECT")
   fi
@@ -102,6 +106,15 @@ sync_env_to_vm() {
     scp+=(--tunnel-through-iap)
   fi
   "${scp[@]}"
+  local ssh=(gcloud compute ssh "$GCP_INSTANCE" --zone="$GCP_ZONE")
+  if [[ -n "$GCP_PROJECT" && "$GCP_PROJECT" != "(unset)" ]]; then
+    ssh+=(--project="$GCP_PROJECT")
+  fi
+  if [[ "$USE_IAP" == "1" ]]; then
+    ssh+=(--tunnel-through-iap)
+  fi
+  ssh+=(--)
+  "${ssh[@]}" "cd ${remote_base} && cp .env.production .env"
 }
 
 run_remote() {

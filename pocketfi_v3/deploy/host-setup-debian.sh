@@ -51,5 +51,5 @@ fi
 
 echo "==> Done."
 echo "Ensure GCP firewall allows tcp:80,443 for tags http-server, https-server"
-echo "Ensure pocketfi_v3/.env uses https://pocketfi.in URLs, then:"
+echo "Ensure pocketfi_v3/.env.production uses https://pocketfi.in URLs (redeploy copies it to .env), then:"
 echo "  cd $REPO_ROOT && chmod +x scripts/redeploy-fresh.sh && ./scripts/redeploy-fresh.sh"

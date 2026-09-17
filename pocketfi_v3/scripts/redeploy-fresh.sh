@@ -15,8 +15,11 @@ source "$REPO_ROOT/scripts/lib/free-port.sh"
 
 cd "$REPO_ROOT"
 
-if [[ ! -f .env ]]; then
-  echo "Missing .env in $REPO_ROOT — copy from .env.example and fill secrets." >&2
+if [[ -f .env.production ]]; then
+  echo "==> Applying .env.production → .env"
+  cp .env.production .env
+elif [[ ! -f .env ]]; then
+  echo "Missing .env in $REPO_ROOT — upload .env.production (sync-env-to-vm.sh) or copy from .env.production.example." >&2
   exit 1
 fi
 
