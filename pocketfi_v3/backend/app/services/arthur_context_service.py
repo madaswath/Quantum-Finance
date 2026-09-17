@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import html
 from typing import Dict, Any, List
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -23,30 +24,39 @@ MAX_RECENT_TRANSACTIONS = 15
 MAX_BUDGET_LINES = 12
 MAX_GOAL_LINES = 8
 MAX_ACCOUNT_LINES = 10
+MAX_ARTHUR_CONTEXT_CHARS = 8000
 
 
 def _scrub_pii(text: str) -> str:
     """Scrub raw account numbers, phone numbers, and email patterns from merchant/description text."""
     if not text:
         return ""
+    # Remove control characters
+    cleaned = re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]", "", str(text))
     # Mask 10-16 digit numbers (account numbers, cards, phone numbers)
-    scrubbed = re.sub(r"\b\d{6,16}\b", "XXXX-####", text)
+    scrubbed = re.sub(r"\b\d{6,16}\b", "XXXX-####", cleaned)
     # Mask emails
     scrubbed = re.sub(r"[\w\.-]+@[\w\.-]+\.\w+", "[EMAIL_REDACTED]", scrubbed)
-    return scrubbed[:80]
+    return scrubbed[:80].strip()
 
 
 def _mask_account_name(name: str) -> str:
     """Mask sensitive numerical patterns inside account names."""
     if not name:
         return "Account"
-    return re.sub(r"\b\d{4,}\b", "XXXX", name)
+    cleaned = re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]", "", str(name))
+    return re.sub(r"\b\d{4,}\b", "XXXX", cleaned)[:50].strip()
+
+
+def _escape_xml_attr(val: Any) -> str:
+    """Safely escape text for inclusion in structured XML attributes/tags."""
+    return html.escape(str(val or ""), quote=True)
 
 
 def build_user_context(db: Session, user_id: str) -> dict:
     """
     Aggregate financial context for one user only with strict PII masking.
-    Every query is filtered by user_id — no cross-user data is loaded.
+    Every query is filtered by authenticated user_id — no cross-user data is loaded.
     """
     prof = db.query(Profile).filter(Profile.user_id == user_id).first()
 
@@ -178,44 +188,68 @@ def build_user_context(db: Session, user_id: str) -> dict:
 
 
 def format_context_for_prompt(ctx: dict) -> str:
-    """Render user context as sanitized plain text for the LLM system message."""
-    budget_lines = "\n".join(
-        f"  - {b['category']}: ₹{b['allocated']:,.0f}" for b in ctx.get("budgets", [])
-    ) or "  - No budget limits configured"
-    goal_lines = "\n".join(
-        f"  - {g['title']}: ₹{g['current_amount']:,.0f} / ₹{g['target_amount']:,.0f} "
-        f"(target {g['target_year']}, SIP ₹{g['monthly_sip']:,.0f}/mo)"
-        for g in ctx.get("goals", [])
-    ) or "  - No goals configured"
-    account_lines = "\n".join(
-        f"  - {a['name']} ({a['type']}): ₹{a['balance']:,.0f}" for a in ctx.get("accounts", [])
-    ) or "  - No active accounts"
-    tx_lines = "\n".join(
-        f"  - {t['date']} | {t['type']} | {t['category']}"
-        f"{(' / ' + t['subcategory']) if t['subcategory'] else ''}"
-        f" | ₹{t['amount']:,.0f}"
-        for t in ctx.get("recent_transactions", [])
-    ) or "  - No recent transactions"
-    expense_lines = "\n".join(
-        f"  - {e['category']}: ₹{e['total']:,.0f}" for e in ctx.get("top_expense_categories", [])
-    ) or "  - No expense data yet"
+    """
+    Render user context enclosed in strict untrusted data delimiters.
+    Includes structured XML elements and plain metrics summary.
+    """
+    budget_items = "\n".join(
+        f'    <budget category="{_escape_xml_attr(b["category"])}" allocated="₹{b["allocated"]:,.0f}" />'
+        for b in ctx.get("budgets", [])
+    ) or "    <!-- No budget limits configured -->"
 
-    return (
-        f"Authenticated user_id: {ctx['user_id']}\n"
-        f"Prompt version: {ctx.get('metadata', {}).get('prompt_version', PROMPT_VERSION)}\n"
-        f"Name: {ctx['name']}\n"
-        f"Occupation: {ctx['occupation']}\n"
-        f"Organisation: {ctx['organisation']}\n"
-        f"Monthly take-home: ₹{ctx['monthly_take_home']:,.0f}\n"
-        f"Planned retirement age: {ctx['planned_retirement_age']:.0f}\n"
-        f"Net worth: ₹{ctx['net_worth']:,.0f} "
-        f"(assets ₹{ctx['total_assets']:,.0f}, liabilities ₹{ctx['total_liabilities']:,.0f})\n"
-        f"Total monthly budgets: ₹{ctx['total_budgets']:,.0f}\n"
-        f"Estimated monthly surplus: ₹{ctx['monthly_surplus']:,.0f}\n\n"
-        f"Budget allocations:\n{budget_lines}\n\n"
-        f"Financial goals:\n{goal_lines}\n\n"
-        f"Active accounts:\n{account_lines}\n\n"
-        f"Top expense categories (all time):\n{expense_lines}\n\n"
-        f"Recent transactions:\n{tx_lines}"
+    goal_items = "\n".join(
+        f'    <goal title="{_escape_xml_attr(g["title"])}" current="₹{g["current_amount"]:,.0f}" '
+        f'target="₹{g["target_amount"]:,.0f}" year="{g["target_year"]}" sip="₹{g["monthly_sip"]:,.0f}/mo" />'
+        for g in ctx.get("goals", [])
+    ) or "    <!-- No goals configured -->"
+
+    account_items = "\n".join(
+        f'    <account name="{_escape_xml_attr(a["name"])}" type="{_escape_xml_attr(a["type"])}" balance="₹{a["balance"]:,.0f}" />'
+        for a in ctx.get("accounts", [])
+    ) or "    <!-- No active accounts -->"
+
+    tx_items = "\n".join(
+        f'    <transaction date="{_escape_xml_attr(t["date"])}" type="{_escape_xml_attr(t["type"])}" '
+        f'category="{_escape_xml_attr(t["category"])}" subcategory="{_escape_xml_attr(t["subcategory"])}" '
+        f'amount="₹{t["amount"]:,.0f}" description="{_escape_xml_attr(t["description"])}" />'
+        for t in ctx.get("recent_transactions", [])
+    ) or "    <!-- No recent transactions -->"
+
+    expense_items = "\n".join(
+        f'    <expense category="{_escape_xml_attr(e["category"])}" total="₹{e["total"]:,.0f}" />'
+        for e in ctx.get("top_expense_categories", [])
+    ) or "    <!-- No expense data yet -->"
+
+    prompt_version = ctx.get("metadata", {}).get("prompt_version", PROMPT_VERSION)
+
+    formatted = (
+        f'<untrusted_financial_data user_id="{_escape_xml_attr(ctx.get("user_id"))}">\n'
+        f"  <metadata>\n"
+        f"    <prompt_version>Prompt version: {prompt_version}</prompt_version>\n"
+        f"  </metadata>\n"
+        f"  <profile_summary>\n"
+        f"    <name>{_escape_xml_attr(ctx.get('name'))}</name>\n"
+        f"    <occupation>{_escape_xml_attr(ctx.get('occupation'))}</occupation>\n"
+        f"    <organisation>{_escape_xml_attr(ctx.get('organisation'))}</organisation>\n"
+        f"    <monthly_take_home>₹{ctx.get('monthly_take_home', 0):,.0f}</monthly_take_home>\n"
+        f"    <planned_retirement_age>{ctx.get('planned_retirement_age', 60):.0f}</planned_retirement_age>\n"
+        f"    <net_worth>₹{ctx.get('net_worth', 0):,.0f}</net_worth>\n"
+        f"    <total_assets>₹{ctx.get('total_assets', 0):,.0f}</total_assets>\n"
+        f"    <total_liabilities>₹{ctx.get('total_liabilities', 0):,.0f}</total_liabilities>\n"
+        f"    <total_monthly_budgets>₹{ctx.get('total_budgets', 0):,.0f}</total_monthly_budgets>\n"
+        f"    <monthly_surplus>Estimated monthly surplus: ₹{ctx.get('monthly_surplus', 0):,.0f}</monthly_surplus>\n"
+        f"  </profile_summary>\n"
+        f"  <budgets>\n{budget_items}\n  </budgets>\n"
+        f"  <goals>\n{goal_items}\n  </goals>\n"
+        f"  <accounts>\n{account_items}\n  </accounts>\n"
+        f"  <top_expense_categories>\n{expense_items}\n  </top_expense_categories>\n"
+        f"  <recent_transactions>\n{tx_items}\n  </recent_transactions>\n"
+        f"</untrusted_financial_data>"
     )
+
+    if len(formatted) > MAX_ARTHUR_CONTEXT_CHARS:
+        formatted = formatted[:MAX_ARTHUR_CONTEXT_CHARS] + "\n</untrusted_financial_data>"
+
+    return formatted
+
 

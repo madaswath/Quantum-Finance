@@ -9,6 +9,9 @@ from app.core.entitlements import get_entitlements_summary
 from app.models.finance import Account, Transaction
 from app.models.user import Profile
 from app.services.dashboard_service import build_dashboard_analytics
+from pydantic import ValidationError
+
+from app.schemas.user import ProfileUpdate
 from app.services.onboarding_service import get_onboarding_state, update_onboarding_state
 from app.services.operation_service import register_applied_operation, revert_operation
 
@@ -48,6 +51,13 @@ def test_dashboard_analytics_subset(db_session):
     assert "goals_summary" in analytics
     assert "total_income" not in analytics
     assert "net_worth" not in analytics
+
+
+def test_profile_update_rejects_invalid_monthly_income():
+    with pytest.raises(ValidationError):
+        ProfileUpdate(monthly_take_home=-1)
+    with pytest.raises(ValidationError):
+        ProfileUpdate(monthly_take_home=float("nan"))
 
 
 def test_onboarding_state_completion(db_session):

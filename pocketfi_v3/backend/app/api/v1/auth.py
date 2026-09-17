@@ -1,15 +1,29 @@
 import random
 import secrets
-import jwt
-from fastapi import APIRouter, Depends, HTTPException, status, Body
+from fastapi import APIRouter, Depends, HTTPException, status, Body, Request, Response
 from pydantic import BaseModel
-from typing import Dict, Any
+from typing import Dict, Any, Literal
 from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import get_current_user, create_access_token, verify_clerk_token, fetch_clerk_user_email
+from app.core.security import get_current_user, verify_clerk_token, fetch_clerk_user_email, extract_clerk_jwt_email
 from app.core.password import hash_password, verify_password, is_legacy_plaintext
 from app.models.user import Profile, OTPVerification, DeletedEmail, SupportTicket, UserSubscription
+from app.services.auth_security_service import (
+    issue_access_token_for_profile,
+    issue_fresh_access_token_for_profile,
+    revoke_profile_sessions,
+    set_session_cookie,
+    clear_session_cookie,
+    assert_login_not_locked,
+    record_failed_login,
+    clear_login_lockout,
+    get_client_ip,
+    rotate_otp_code,
+    validate_otp_submission,
+    consume_otp,
+    assert_otp_resend_allowed,
+)
 from app.models.finance import (
     Transaction, Budget, Asset, Goal, Account, Liability,
     RecurringEntry, CustomCategory, TaxonomyOverride, BudgetRule,
@@ -48,6 +62,32 @@ def is_email_deleted(db: Session, email: str) -> bool:
 
 def clear_deleted_email(db: Session, email: str) -> None:
     db.query(DeletedEmail).filter(DeletedEmail.email == normalize_email(email)).delete(synchronize_session=False)
+
+
+def _upsert_otp_record(
+    db: Session,
+    *,
+    email: str,
+    username: str,
+    password_hash: str,
+    purpose: str,
+) -> tuple[OTPVerification, str]:
+    otp_record = db.query(OTPVerification).filter(OTPVerification.email == email).first()
+    if not otp_record:
+        otp_record = OTPVerification(
+            email=email,
+            username=username,
+            password_hash=password_hash,
+            otp_code="000000",
+            is_verified=False,
+        )
+        db.add(otp_record)
+        db.flush()
+    else:
+        otp_record.username = username
+        otp_record.password_hash = password_hash
+    otp_code = rotate_otp_code(otp_record, purpose=purpose)
+    return otp_record, otp_code
 
 
 def verify_user_password(db: Session, clean_email: str, password: str, profile: Profile) -> bool:
@@ -105,6 +145,11 @@ class ResetPasswordRequest(BaseModel):
     confirm_password: str
 
 
+class ResendOTPRequest(BaseModel):
+    email: str
+    purpose: Literal["signup", "reset", "reactivate"] = "signup"
+
+
 @router.post("/signup")
 def signup_user(payload: SignupRequest, db: Session = Depends(get_db)):
     if payload.password != payload.confirm_password:
@@ -119,24 +164,14 @@ def signup_user(payload: SignupRequest, db: Session = Depends(get_db)):
     if is_email_deleted(db, clean_email):
         clear_deleted_email(db, clean_email)
 
-    otp_code = str(random.randint(100000, 999999))
     password_hashed = hash_password(payload.password)
-
-    otp_record = db.query(OTPVerification).filter(OTPVerification.email == clean_email).first()
-    if not otp_record:
-        otp_record = OTPVerification(
-            email=clean_email,
-            username=payload.username,
-            password_hash=password_hashed,
-            otp_code=otp_code,
-            is_verified=False,
-        )
-        db.add(otp_record)
-    else:
-        otp_record.username = payload.username
-        otp_record.password_hash = password_hashed
-        otp_record.otp_code = otp_code
-        otp_record.is_verified = False
+    _, otp_code = _upsert_otp_record(
+        db,
+        email=clean_email,
+        username=payload.username,
+        password_hash=password_hashed,
+        purpose="signup",
+    )
 
     db.commit()
 
@@ -187,7 +222,7 @@ def extract_clerk_jwt_email(decoded: Dict[str, Any]) -> str | None:
 
 
 @router.post("/sso-login")
-def sso_login_user(payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db)):
+def sso_login_user(response: Response, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db)):
     clerk_token = payload.get("clerk_token") or payload.get("token")
     if not clerk_token:
         raise HTTPException(
@@ -230,20 +265,13 @@ def sso_login_user(payload: Dict[str, Any] = Body(...), db: Session = Depends(ge
         ) from exc
 
     if profile and profile.status == "suspended":
-        otp_code = str(random.randint(100000, 999999))
-        otp_record = db.query(OTPVerification).filter(OTPVerification.email == clean_email).first()
-        if not otp_record:
-            otp_record = OTPVerification(
-                email=clean_email,
-                username=profile.name,
-                password_hash=profile.password_hash or hash_password("placeholder"),
-                otp_code=otp_code,
-                is_verified=False,
-            )
-            db.add(otp_record)
-        else:
-            otp_record.otp_code = otp_code
-            otp_record.is_verified = False
+        _, otp_code = _upsert_otp_record(
+            db,
+            email=clean_email,
+            username=profile.name,
+            password_hash=profile.password_hash or hash_password("placeholder"),
+            purpose="reactivate",
+        )
         db.commit()
 
         reactivate_subject = f"PocketFi Account Reactivation Code: {otp_code}"
@@ -289,7 +317,8 @@ def sso_login_user(payload: Dict[str, Any] = Body(...), db: Session = Depends(ge
 
     _post_login_billing_hooks(db, profile.user_id)
 
-    token = create_access_token(data={"sub": profile.user_id, "email": profile.email, "is_admin": profile.is_admin})
+    token = issue_fresh_access_token_for_profile(db, profile)
+    set_session_cookie(response, token)
     return {
         "status": "success",
         "access_token": token,
@@ -300,8 +329,11 @@ def sso_login_user(payload: Dict[str, Any] = Body(...), db: Session = Depends(ge
 
 
 @router.post("/login")
-def login_user(payload: LoginRequest, db: Session = Depends(get_db)):
+def login_user(payload: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     clean_email = normalize_email(payload.email)
+    client_ip = get_client_ip(request)
+
+    assert_login_not_locked(db, clean_email)
 
     if is_email_deleted(db, clean_email):
         raise HTTPException(
@@ -311,28 +343,22 @@ def login_user(payload: LoginRequest, db: Session = Depends(get_db)):
 
     profile = db.query(Profile).filter(Profile.email == clean_email).first()
     if not profile:
+        record_failed_login(db, clean_email, ip_address=client_ip)
         raise HTTPException(
             status_code=401,
-            detail="No account found for this email. Please sign up first.",
+            detail="Invalid email address or password. Please try again.",
         )
 
     profile.is_admin = is_admin_email(clean_email)
 
     if profile.status == "suspended":
-        otp_code = str(random.randint(100000, 999999))
-        otp_record = db.query(OTPVerification).filter(OTPVerification.email == clean_email).first()
-        if not otp_record:
-            otp_record = OTPVerification(
-                email=clean_email,
-                username=profile.name,
-                password_hash=profile.password_hash or hash_password(payload.password),
-                otp_code=otp_code,
-                is_verified=False,
-            )
-            db.add(otp_record)
-        else:
-            otp_record.otp_code = otp_code
-            otp_record.is_verified = False
+        _, otp_code = _upsert_otp_record(
+            db,
+            email=clean_email,
+            username=profile.name,
+            password_hash=profile.password_hash or hash_password(payload.password),
+            purpose="reactivate",
+        )
         db.commit()
 
         reactivate_subject = f"PocketFi Account Reactivation Code: {otp_code}"
@@ -355,13 +381,16 @@ def login_user(payload: LoginRequest, db: Session = Depends(get_db)):
         }
 
     if not verify_user_password(db, clean_email, payload.password, profile):
+        record_failed_login(db, clean_email, ip_address=client_ip)
         raise HTTPException(status_code=401, detail="Invalid email address or password. Please try again.")
 
+    clear_login_lockout(db, clean_email)
     db.commit()
 
     _post_login_billing_hooks(db, profile.user_id)
 
-    token = create_access_token(data={"sub": profile.user_id, "email": profile.email, "is_admin": profile.is_admin})
+    token = issue_fresh_access_token_for_profile(db, profile)
+    set_session_cookie(response, token)
     return {
         "status": "active",
         "access_token": token,
@@ -371,14 +400,40 @@ def login_user(payload: LoginRequest, db: Session = Depends(get_db)):
     }
 
 
+@router.post("/session/refresh")
+def refresh_session(
+    response: Response,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Issue a new JWT with the current token_version (extends session without bumping tv)."""
+    profile = db.query(Profile).filter(Profile.user_id == current_user["user_id"]).first()
+    if not profile:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User account not found.")
+    token = issue_fresh_access_token_for_profile(db, profile)
+    set_session_cookie(response, token)
+    return {"access_token": token, "token_type": "bearer"}
+
+
+@router.post("/logout")
+def logout_user(
+    response: Response,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    profile = db.query(Profile).filter(Profile.user_id == current_user["user_id"]).first()
+    if profile:
+        revoke_profile_sessions(db, profile, reason="logout")
+    clear_session_cookie(response)
+    return {"status": "logged_out", "message": "Signed out successfully."}
+
+
 @router.post("/verify-otp")
-def verify_otp(payload: VerifyOTPRequest, db: Session = Depends(get_db)):
+def verify_otp(payload: VerifyOTPRequest, response: Response, db: Session = Depends(get_db)):
     clean_email = normalize_email(payload.email)
     otp_record = db.query(OTPVerification).filter(OTPVerification.email == clean_email).first()
-    if not otp_record or otp_record.otp_code != payload.otp_code.strip():
-        raise HTTPException(status_code=400, detail="Invalid or expired OTP code! Please check your email.")
-
-    otp_record.is_verified = True
+    validate_otp_submission(db, otp_record, payload.otp_code)
+    consume_otp(otp_record)
 
     profile = db.query(Profile).filter(Profile.email == clean_email).first()
     is_new_user = profile is None
@@ -417,7 +472,8 @@ def verify_otp(payload: VerifyOTPRequest, db: Session = Depends(get_db)):
     )
     send_email(to_email=clean_email, subject=welcome_subject, body_text=welcome_body)
 
-    token = create_access_token(data={"sub": profile.user_id, "email": profile.email, "is_admin": profile.is_admin})
+    token = issue_fresh_access_token_for_profile(db, profile)
+    set_session_cookie(response, token)
     return {
         "status": "success",
         "access_token": token,
@@ -451,14 +507,14 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
             email=clean_email,
             username=profile.name,
             password_hash=profile.password_hash or hash_password("placeholder"),
-            otp_code=otp_code,
+            otp_code="000000",
             is_verified=False,
         )
         db.add(otp_record)
+        db.flush()
     else:
         otp_record.username = profile.name
-        otp_record.otp_code = otp_code
-        otp_record.is_verified = False
+    otp_code = rotate_otp_code(otp_record, purpose="reset")
 
     db.commit()
 
@@ -483,6 +539,117 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
     }
 
 
+@router.post("/resend-otp")
+def resend_otp(payload: ResendOTPRequest, db: Session = Depends(get_db)):
+    clean_email = normalize_email(payload.email)
+    purpose = payload.purpose
+
+    if purpose == "signup":
+        existing_profile = db.query(Profile).filter(Profile.email == clean_email).first()
+        if existing_profile:
+            raise HTTPException(status_code=400, detail="User with this email address already exists! Please sign in.")
+        otp_record = db.query(OTPVerification).filter(OTPVerification.email == clean_email).first()
+        if not otp_record:
+            raise HTTPException(status_code=404, detail="No pending signup found for this email. Please sign up again.")
+        assert_otp_resend_allowed(otp_record)
+        otp_code = rotate_otp_code(otp_record, purpose="signup")
+        db.commit()
+        email_subject = f"Your PocketFi Verification Code: {otp_code}"
+        email_body = (
+            f"Hi {otp_record.username},\n\n"
+            f"Your new 6-Digit Email Verification OTP Code is:\n"
+            f"=========================================\n"
+            f"               {otp_code}\n"
+            f"=========================================\n\n"
+            f"Best regards,\n"
+            f"PocketFi Support Team (support@pocketfi.in)"
+        )
+        send_email(to_email=clean_email, subject=email_subject, body_text=email_body)
+        return {
+            "status": "otp_sent",
+            "email": clean_email,
+            "message": f"Verification OTP code resent to {clean_email}.",
+            "resend_cooldown_seconds": settings.OTP_RESEND_COOLDOWN_SECONDS,
+        }
+
+    profile = db.query(Profile).filter(Profile.email == clean_email).first()
+    if not profile:
+        raise HTTPException(status_code=404, detail="No account found for this email.")
+
+    if purpose == "reactivate":
+        if profile.status != "suspended":
+            raise HTTPException(status_code=400, detail="Account is not suspended.")
+        otp_record = db.query(OTPVerification).filter(OTPVerification.email == clean_email).first()
+        if not otp_record:
+            otp_record = OTPVerification(
+                email=clean_email,
+                username=profile.name,
+                password_hash=profile.password_hash or hash_password("placeholder"),
+                otp_code="000000",
+                is_verified=False,
+            )
+            db.add(otp_record)
+            db.flush()
+        assert_otp_resend_allowed(otp_record)
+        otp_code = rotate_otp_code(
+            otp_record,
+            purpose="reactivate",
+        )
+        db.commit()
+        email_subject = f"PocketFi Account Reactivation Code: {otp_code}"
+        email_body = (
+            f"Hi {profile.name},\n\n"
+            f"Your new 6-digit Activation OTP code is:\n"
+            f"=========================================\n"
+            f"               {otp_code}\n"
+            f"=========================================\n\n"
+            f"Best regards,\n"
+            f"PocketFi Support Team (support@pocketfi.in)"
+        )
+        send_email(to_email=clean_email, subject=email_subject, body_text=email_body)
+        return {
+            "status": "otp_sent",
+            "email": clean_email,
+            "message": "Reactivation code resent to your email.",
+            "resend_cooldown_seconds": settings.OTP_RESEND_COOLDOWN_SECONDS,
+        }
+
+    if purpose == "reset":
+        otp_record = db.query(OTPVerification).filter(OTPVerification.email == clean_email).first()
+        if not otp_record:
+            otp_record = OTPVerification(
+                email=clean_email,
+                username=profile.name,
+                password_hash=profile.password_hash or hash_password("placeholder"),
+                otp_code="000000",
+                is_verified=False,
+            )
+            db.add(otp_record)
+            db.flush()
+        assert_otp_resend_allowed(otp_record)
+        otp_code = rotate_otp_code(otp_record, purpose="reset")
+        db.commit()
+        email_subject = f"PocketFi Password Reset Code: {otp_code}"
+        email_body = (
+            f"Hi {profile.name},\n\n"
+            f"Your new 6-Digit Password Reset OTP Code is:\n"
+            f"=========================================\n"
+            f"               {otp_code}\n"
+            f"=========================================\n\n"
+            f"Best regards,\n"
+            f"PocketFi Support Team (support@pocketfi.in)"
+        )
+        send_email(to_email=clean_email, subject=email_subject, body_text=email_body)
+        return {
+            "status": "otp_sent",
+            "email": clean_email,
+            "message": f"Password reset OTP resent to {clean_email}.",
+            "resend_cooldown_seconds": settings.OTP_RESEND_COOLDOWN_SECONDS,
+        }
+
+    raise HTTPException(status_code=400, detail="Invalid OTP resend purpose.")
+
+
 @router.post("/reset-password")
 def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
     if payload.password != payload.confirm_password:
@@ -490,8 +657,7 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
 
     clean_email = normalize_email(payload.email)
     otp_record = db.query(OTPVerification).filter(OTPVerification.email == clean_email).first()
-    if not otp_record or otp_record.otp_code != payload.otp_code.strip():
-        raise HTTPException(status_code=400, detail="Invalid or expired OTP code! Please check your email.")
+    validate_otp_submission(db, otp_record, payload.otp_code)
 
     profile = db.query(Profile).filter(Profile.email == clean_email).first()
     if not profile:
@@ -502,12 +668,11 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
     profile.status = "active"
     profile.is_admin = is_admin_email(clean_email)
     otp_record.password_hash = password_hashed
-    otp_record.is_verified = True
-    otp_record.otp_code = payload.otp_code.strip()
-    db.commit()
+    consume_otp(otp_record)
+    revoke_profile_sessions(db, profile, reason="password_reset")
     db.refresh(profile)
 
-    token = create_access_token(data={"sub": profile.user_id, "email": profile.email, "is_admin": profile.is_admin})
+    token = issue_fresh_access_token_for_profile(db, profile)
     return {
         "status": "success",
         "access_token": token,
@@ -526,6 +691,7 @@ def suspend_current_user(
     profile = db.query(Profile).filter(Profile.user_id == user_id).first()
     if profile:
         profile.status = "suspended"
+        revoke_profile_sessions(db, profile, reason="suspend")
         db.commit()
     return {
         "status": "suspended",

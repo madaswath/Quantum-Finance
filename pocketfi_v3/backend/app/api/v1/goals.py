@@ -92,7 +92,11 @@ def update_goal(
     db: Session = Depends(get_db)
 ):
     user_id = current_user["user_id"]
-    goal = db.query(Goal).filter(Goal.id == id, Goal.user_id == user_id).first()
+    try:
+        parsed_id = uuid.UUID(str(id))
+    except (ValueError, TypeError, AttributeError):
+        parsed_id = id
+    goal = db.query(Goal).filter(Goal.id == parsed_id, Goal.user_id == user_id).first()
     if not goal:
         raise HTTPException(status_code=404, detail="Goal not found")
 

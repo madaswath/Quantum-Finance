@@ -1,3 +1,4 @@
+import uuid
 from typing import List, Optional
 from datetime import date, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -122,7 +123,11 @@ def delete_budget(
     db: Session = Depends(get_db)
 ):
     user_id = current_user["user_id"]
-    budget = db.query(Budget).filter(Budget.id == id, Budget.user_id == user_id).first()
+    try:
+        parsed_id = uuid.UUID(str(id))
+    except (ValueError, TypeError, AttributeError):
+        parsed_id = id
+    budget = db.query(Budget).filter(Budget.id == parsed_id, Budget.user_id == user_id).first()
     if not budget:
         raise HTTPException(status_code=404, detail="Budget limit record not found")
     db.delete(budget)
@@ -275,7 +280,11 @@ def delete_recurring_entry(
     db: Session = Depends(get_db)
 ):
     user_id = current_user["user_id"]
-    entry = db.query(RecurringEntry).filter(RecurringEntry.id == id, RecurringEntry.user_id == user_id).first()
+    try:
+        parsed_id = uuid.UUID(str(id))
+    except (ValueError, TypeError, AttributeError):
+        parsed_id = id
+    entry = db.query(RecurringEntry).filter(RecurringEntry.id == parsed_id, RecurringEntry.user_id == user_id).first()
     if not entry:
         raise HTTPException(status_code=404, detail="Recurring entry not found")
     db.delete(entry)
@@ -318,7 +327,11 @@ def update_custom_category(
     db: Session = Depends(get_db),
 ):
     user_id = current_user["user_id"]
-    cat = db.query(CustomCategory).filter(CustomCategory.id == id, CustomCategory.user_id == user_id).first()
+    try:
+        parsed_id = uuid.UUID(str(id))
+    except (ValueError, TypeError, AttributeError):
+        parsed_id = id
+    cat = db.query(CustomCategory).filter(CustomCategory.id == parsed_id, CustomCategory.user_id == user_id).first()
     if not cat:
         raise HTTPException(status_code=404, detail="Custom category not found")
     cat.type = payload.type
@@ -337,7 +350,11 @@ def delete_custom_category(
     db: Session = Depends(get_db),
 ):
     user_id = current_user["user_id"]
-    cat = db.query(CustomCategory).filter(CustomCategory.id == id, CustomCategory.user_id == user_id).first()
+    try:
+        parsed_id = uuid.UUID(str(id))
+    except (ValueError, TypeError, AttributeError):
+        parsed_id = id
+    cat = db.query(CustomCategory).filter(CustomCategory.id == parsed_id, CustomCategory.user_id == user_id).first()
     if not cat:
         raise HTTPException(status_code=404, detail="Custom category not found")
     db.delete(cat)
@@ -381,7 +398,11 @@ def update_taxonomy_override(
     db: Session = Depends(get_db),
 ):
     user_id = current_user["user_id"]
-    row = db.query(TaxonomyOverride).filter(TaxonomyOverride.id == id, TaxonomyOverride.user_id == user_id).first()
+    try:
+        parsed_id = uuid.UUID(str(id))
+    except (ValueError, TypeError, AttributeError):
+        parsed_id = id
+    row = db.query(TaxonomyOverride).filter(TaxonomyOverride.id == parsed_id, TaxonomyOverride.user_id == user_id).first()
     if not row:
         raise HTTPException(status_code=404, detail="Taxonomy override not found")
     row.category_type = payload.category_type
@@ -400,7 +421,11 @@ def delete_taxonomy_override(
     db: Session = Depends(get_db),
 ):
     user_id = current_user["user_id"]
-    row = db.query(TaxonomyOverride).filter(TaxonomyOverride.id == id, TaxonomyOverride.user_id == user_id).first()
+    try:
+        parsed_id = uuid.UUID(str(id))
+    except (ValueError, TypeError, AttributeError):
+        parsed_id = id
+    row = db.query(TaxonomyOverride).filter(TaxonomyOverride.id == parsed_id, TaxonomyOverride.user_id == user_id).first()
     if not row:
         raise HTTPException(status_code=404, detail="Taxonomy override not found")
     db.delete(row)

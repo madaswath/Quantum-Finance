@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
@@ -12,24 +12,40 @@ from app.models.user import Profile
 security = HTTPBearer(auto_error=False)
 
 
-def create_access_token(data: Dict[str, Any], expires_delta: Optional[timedelta] = None) -> str:
-    """Create a cryptographically signed JWT access token for PocketFi."""
+def create_access_token(
+    data: Dict[str, Any],
+    expires_delta: Optional[timedelta] = None,
+    *,
+    session_until_logout: Optional[bool] = None,
+) -> str:
+    """Create a signed PocketFi JWT. Default: no `exp` until sign-out (revoked via token_version)."""
     to_encode = data.copy()
     now_utc = datetime.now(timezone.utc)
-    expire = now_utc + (
-        expires_delta if expires_delta else timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    to_encode["iat"] = now_utc
+    until_logout = (
+        settings.SESSION_UNTIL_SIGN_OUT if session_until_logout is None else session_until_logout
     )
-    to_encode.update({"exp": expire, "iat": now_utc})
+    if not until_logout:
+        expire = now_utc + (
+            expires_delta if expires_delta else timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+        )
+        to_encode["exp"] = expire
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 
 def decode_access_token(token: str) -> Dict[str, Any]:
     """Decode and verify a signed PocketFi JWT token."""
+    until_logout = settings.SESSION_UNTIL_SIGN_OUT
+    options: Dict[str, Any] = {"verify_signature": True, "require": ["sub"]}
+    if not until_logout:
+        options["require"].append("exp")
     return jwt.decode(
         token,
         settings.SECRET_KEY,
         algorithms=[settings.JWT_ALGORITHM],
-        options={"verify_signature": True, "require": ["exp", "sub"]},
+        options=options,
+        verify_exp=True,
+        leeway=30,
     )
 
 
@@ -151,21 +167,34 @@ def extract_clerk_jwt_email(decoded: Dict[str, Any]) -> Optional[str]:
     return None
 
 
+def _assert_token_version_matches(profile: Profile, payload: Dict[str, Any]) -> None:
+    expected = int(getattr(profile, "token_version", 1) or 1)
+    token_tv = int(payload.get("tv", 1))
+    if token_tv != expected:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session has been signed out. Please sign in again.",
+        )
+
+
 def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    request: Request = None,
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
     db: Session = Depends(get_db),
 ) -> dict:
     """
     Resolve the authenticated PocketFi user strictly from a verified JWT.
+    Supports either Authorization: Bearer header OR HttpOnly session cookie.
     Raw emails, raw user_ids, and unsigned tokens are strictly rejected.
     """
-    if not credentials or not credentials.credentials:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated. Please sign in.",
-        )
+    token = None
+    if credentials and credentials.credentials:
+        token = credentials.credentials.strip()
+    elif request and request.cookies:
+        token = request.cookies.get(settings.SESSION_COOKIE_NAME)
+        if token:
+            token = token.strip()
 
-    token = credentials.credentials.strip()
     if not token or token == "dev_token_pocketfi":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -173,12 +202,13 @@ def get_current_user(
         )
 
     profile = None
+    pocketfi_payload: Optional[Dict[str, Any]] = None
 
     # 1. Verify standard PocketFi signed JWT
     try:
-        payload = decode_access_token(token)
-        sub = payload.get("sub")
-        email = payload.get("email")
+        pocketfi_payload = decode_access_token(token)
+        sub = pocketfi_payload.get("sub")
+        email = pocketfi_payload.get("email")
         if sub:
             profile = db.query(Profile).filter(Profile.user_id == sub).first()
         if not profile and email:
@@ -206,7 +236,7 @@ def get_current_user(
         except Exception:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid or tampered session token. Please sign in again.",
+                detail="Invalid session token. PocketFi JWT expected; SSO tokens must use /auth/sso-login.",
             )
 
     if not profile:
@@ -214,6 +244,9 @@ def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User account not found or session revoked. Please sign in again.",
         )
+
+    if pocketfi_payload is not None:
+        _assert_token_version_matches(profile, pocketfi_payload)
 
     if profile.status == "suspended":
         raise HTTPException(

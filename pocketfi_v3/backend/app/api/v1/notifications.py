@@ -1,3 +1,4 @@
+import uuid
 from typing import List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, Body
 from sqlalchemy.orm import Session
@@ -60,7 +61,11 @@ def resolve_notification(
     user_id = current_user["user_id"]
     action = payload.get("action", "keep")  # "keep" | "delete"
 
-    notif = db.query(Notification).filter(Notification.id == id, Notification.user_id == user_id).first()
+    try:
+        parsed_id = uuid.UUID(str(id))
+    except (ValueError, TypeError, AttributeError):
+        parsed_id = id
+    notif = db.query(Notification).filter(Notification.id == parsed_id, Notification.user_id == user_id).first()
     if not notif:
         raise HTTPException(status_code=404, detail="Notification not found")
 

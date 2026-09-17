@@ -1,3 +1,4 @@
+import uuid
 from datetime import date
 from typing import List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, Body
@@ -75,7 +76,11 @@ def update_asset(
     db: Session = Depends(get_db),
 ):
     user_id = current_user["user_id"]
-    asset = db.query(Asset).filter(Asset.id == id, Asset.user_id == user_id).first()
+    try:
+        parsed_id = uuid.UUID(str(id))
+    except (ValueError, TypeError, AttributeError):
+        parsed_id = id
+    asset = db.query(Asset).filter(Asset.id == parsed_id, Asset.user_id == user_id).first()
     if not asset:
         raise HTTPException(status_code=404, detail="Asset not found")
 
@@ -126,7 +131,11 @@ def delete_asset(
     db: Session = Depends(get_db),
 ):
     user_id = current_user["user_id"]
-    asset = db.query(Asset).filter(Asset.id == id, Asset.user_id == user_id).first()
+    try:
+        parsed_id = uuid.UUID(str(id))
+    except (ValueError, TypeError, AttributeError):
+        parsed_id = id
+    asset = db.query(Asset).filter(Asset.id == parsed_id, Asset.user_id == user_id).first()
     if not asset:
         raise HTTPException(status_code=404, detail="Asset not found")
     db.delete(asset)
@@ -185,7 +194,11 @@ def update_liability(
     db: Session = Depends(get_db),
 ):
     user_id = current_user["user_id"]
-    liability = db.query(Liability).filter(Liability.id == id, Liability.user_id == user_id).first()
+    try:
+        parsed_id = uuid.UUID(str(id))
+    except (ValueError, TypeError, AttributeError):
+        parsed_id = id
+    liability = db.query(Liability).filter(Liability.id == parsed_id, Liability.user_id == user_id).first()
     if not liability:
         raise HTTPException(status_code=404, detail="Liability not found")
 
@@ -247,7 +260,11 @@ def delete_liability_route(
     db: Session = Depends(get_db),
 ):
     user_id = current_user["user_id"]
-    liability = db.query(Liability).filter(Liability.id == id, Liability.user_id == user_id).first()
+    try:
+        parsed_id = uuid.UUID(str(id))
+    except (ValueError, TypeError, AttributeError):
+        parsed_id = id
+    liability = db.query(Liability).filter(Liability.id == parsed_id, Liability.user_id == user_id).first()
     if not liability:
         raise HTTPException(status_code=404, detail="Liability not found")
     db.delete(liability)

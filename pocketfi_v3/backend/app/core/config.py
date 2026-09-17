@@ -36,7 +36,16 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "pocketfi_v3_jwt_signing_secret_key_change_in_production"
     JWT_SECRET_KEY: str = ""
     JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # used when SESSION_UNTIL_SIGN_OUT=false
+    # When true, JWT has no exp claim; sessions end only on sign-out (token_version bump) or idle max-age cookie.
+    SESSION_UNTIL_SIGN_OUT: bool = True
+
+    SESSION_COOKIE_NAME: str = "pocketfi_session"
+    SESSION_COOKIE_PATH: str = "/"
+    SESSION_COOKIE_SAMESITE: str = "lax"
+    SESSION_COOKIE_SECURE: bool = False
+    # Browser-session cookie (0) until sign-out clears it; set e.g. 2592000 for 30-day persistent cookie.
+    SESSION_COOKIE_MAX_AGE: int = 0
 
     CLERK_PUBLISHABLE_KEY: str = ""
     CLERK_SECRET_KEY: str = ""
@@ -59,7 +68,26 @@ class Settings(BaseSettings):
 
     # Edge Security & Limits
     MAX_REQUEST_BODY_BYTES: int = 10 * 1024 * 1024  # 10 MB
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_WINDOW_SECONDS: int = 60
+    RATE_LIMIT_AUTH_PER_MINUTE: int = 20
+    RATE_LIMIT_EXPENSIVE_PER_MINUTE: int = 30
+    RATE_LIMIT_AUTH_USER_PER_MINUTE: int = 120
+    RATE_LIMIT_ANONYMOUS_PER_MINUTE: int = 60
+    RATE_LIMIT_ADMIN_PER_MINUTE: int = 60
     RATE_LIMIT_REQUESTS_PER_MINUTE: int = 120
+
+    # Observability & Metrics
+    LOG_LEVEL: str = "INFO"
+    LOG_FORMAT: str = "text"  # "json" or "text" (auto "json" in production)
+    METRICS_ENABLED: bool = True
+    METRICS_SECRET_TOKEN: str = ""
+
+    OTP_EXPIRE_MINUTES: int = 10
+    OTP_RESEND_COOLDOWN_SECONDS: int = 30
+    OTP_MAX_VERIFY_ATTEMPTS: int = 5
+    LOGIN_MAX_FAILED_ATTEMPTS: int = 3
+    LOGIN_LOCKOUT_MINUTES: int = 5
 
     @property
     def is_production(self) -> bool:
@@ -72,6 +100,9 @@ class Settings(BaseSettings):
     def model_post_init(self, __context) -> None:
         if self.JWT_SECRET_KEY and (not self.SECRET_KEY or self.SECRET_KEY.startswith("pocketfi_")):
             self.SECRET_KEY = self.JWT_SECRET_KEY
+        if self.is_production:
+            self.SESSION_COOKIE_SECURE = True
+            self.LOG_FORMAT = "json"
         self.RAZORPAY_KEY_ID = (self.RAZORPAY_KEY_ID or "").strip()
         self.RAZORPAY_KEY_SECRET = (self.RAZORPAY_KEY_SECRET or "").strip()
         self.RAZORPAY_WEBHOOK_SECRET = (self.RAZORPAY_WEBHOOK_SECRET or "").strip()
@@ -84,6 +115,10 @@ class Settings(BaseSettings):
                 raise RuntimeError(
                     "FATAL SECURITY CONFIGURATION ERROR: A strong SECRET_KEY (min 32 characters, non-default) "
                     "MUST be provided in production via environment variables."
+                )
+            if not self.DATABASE_URL:
+                raise RuntimeError(
+                    "FATAL DATABASE CONFIGURATION ERROR: Production requires a configured DATABASE_URL."
                 )
             if (self.CLERK_PUBLISHABLE_KEY or self.CLERK_SECRET_KEY) and not self.CLERK_ISSUER:
                 # Require explicit CLERK_ISSUER in production to enforce strict tenant binding

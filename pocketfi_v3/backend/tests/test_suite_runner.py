@@ -16,8 +16,8 @@ EXCEL_PATH_V3 = os.path.join(_ROOT_DIR, "PocketFi_v3_UAT_Testcase.xlsx")
 EXCEL_PATH_V2 = os.path.join(_ROOT_DIR, "PocketFi_v2_UAT_Testcase.xlsx")
 EXCEL_PATH = EXCEL_PATH_V3
 
-ADMIN_TOKEN = create_access_token({"sub": "user_admin_test", "email": "support@pocketfi.in", "is_admin": True})
-USER_TOKEN = create_access_token({"sub": "user_qa_test", "email": "test_user_qa@pocketfi.local", "is_admin": False})
+ADMIN_TOKEN = create_access_token({"sub": "user_admin_test", "email": "support@pocketfi.in", "is_admin": True, "tv": 1})
+USER_TOKEN = create_access_token({"sub": "user_qa_test", "email": "test_user_qa@pocketfi.local", "is_admin": False, "tv": 1})
 
 ADMIN_HEADERS = {
     "Content-Type": "application/json",
