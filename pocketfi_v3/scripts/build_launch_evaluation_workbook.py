@@ -15,6 +15,9 @@ from openpyxl.utils import get_column_letter
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SOURCE = os.path.join(REPO_ROOT, "PocketFi_v3_UAT_Testcase_FINAL.xlsx")
 OUTPUT = os.path.join(
+    os.path.dirname(__file__), "..", "docs", "launch", "PocketFi_v3_Launch_Testcases_FINAL.xlsx"
+)
+OUTPUT_LEGACY_ALIAS = os.path.join(
     os.path.dirname(__file__), "..", "docs", "launch", "PocketFi_v3_Launch_Evaluation_Workbook.xlsx"
 )
 
@@ -52,6 +55,7 @@ def _case(
     data: str,
     priority: str,
 ) -> list:
+    # Status: Not Tested; Actual Result (Result) left blank — never pre-mark Passed
     return [tc_id, category, title, pre, steps, expected, data, priority, "Not Tested", None, None, None]
 
 
@@ -119,6 +123,17 @@ def _seed_enterprise_cases() -> dict[str, list[list]]:
         ),
         _case("API-VAL-001", "Validation", "Invalid UUID path parameter", "Authed user", "PATCH/DELETE resource with non-UUID id", "404 or 422; no server error leak", "id=not-a-uuid", "High"),
         _case("API-VAL-002", "Validation", "Oversized request body", "Authed user", "POST body > MAX_REQUEST_BODY_BYTES", "413 or 422; connection stable", "large payload", "High"),
+        _case(
+            "API-VAL-003",
+            "Validation",
+            "Unknown fields / mass assignment rejected",
+            "Authed user",
+            "PATCH profile or resource with is_admin/plan/extra fields",
+            "Privileged fields ignored or 422; no escalation",
+            "is_admin=true",
+            "Critical",
+        ),
+        _case("API-PAGE-001", "Pagination", "Excessive page size capped", "Authed list endpoint", "Request very large limit/page_size", "Capped or 422", "limit=100000", "Medium"),
         _case("API-ERR-001", "Error Handling", "Production 500 sanitized", "ENVIRONMENT=production", "Trigger handled server error", "No stack trace; generic message", "—", "High"),
         _case("API-CORS-001", "CORS", "Unauthorized Origin rejected", "Browser/curl with Origin header", "Preflight/request from untrusted origin", "CORS block or 403", "Origin: https://evil.example", "High"),
     ]
@@ -137,34 +152,148 @@ def _seed_enterprise_cases() -> dict[str, list[list]]:
         _case("ENT-002", "Paywall", "Client plan=pro ignored", "Free user", "Request with plan=pro in body", "Still 402/403 based on server entitlement", "plan=pro", "Critical"),
         _case("ENT-003", "Paywall", "Premium insights API gated", "Free user", "GET premium dashboard insights endpoints", "402 or locked payload per policy", "—", "High"),
     ]
+    pay_titles = [
+        ("001", "Valid payment webhook activates entitlement", "Signed valid Razorpay webhook", "Subscription updated once", "Critical"),
+        ("002", "Invalid webhook signature rejected", "POST with bad HMAC signature", "401/403; no entitlement change", "Critical"),
+        ("003", "Missing webhook signature rejected", "POST with no signature header", "Rejected; no state change", "Critical"),
+        ("004", "Wrong webhook secret rejected", "Misconfigured secret on server", "401/403; logged safely", "Critical"),
+        ("005", "Forged payment_success from client", "Client-only upgrade attempt", "No premium without server payment", "Critical"),
+        ("006", "Client plan=pro in API ignored", "Free user sends plan=pro", "402/403; server plan unchanged", "Critical"),
+        ("007", "Duplicate webhook idempotent", "Replay same provider event id", "Single fulfillment", "Critical"),
+        ("008", "Replayed webhook (delayed)", "Same event after success", "Idempotent; no double grant", "Critical"),
+        ("009", "Delayed webhook ordering", "Success before create event", "Eventually consistent; no corruption", "High"),
+        ("010", "Out-of-order webhook events", "Events arrive non-sequential", "Correct final subscription state", "High"),
+        ("011", "Wrong payment amount rejected", "Webhook amount mismatch", "No entitlement upgrade", "Critical"),
+        ("012", "Wrong currency rejected", "Non-INR or mismatch", "Rejected", "High"),
+        ("013", "Wrong plan/product rejected", "SKU/plan id mismatch", "Rejected", "Critical"),
+        ("014", "Payment failure path", "Failed payment event", "No premium activation", "High"),
+        ("015", "Subscription renewal", "Renewal webhook", "Extends period once", "High"),
+        ("016", "Subscription expiry", "Past period end", "Downgrade/limit enforced", "High"),
+        ("017", "Cancellation", "Cancel webhook", "Access ends per policy", "High"),
+        ("018", "Refund", "Refund event", "Entitlement adjusted/revoked", "Medium"),
+        ("019", "Chargeback/dispute", "Dispute event if supported", "Documented handling", "Medium"),
+        ("020", "Concurrent activation race", "Parallel webhook + checkout", "Single subscription row", "Critical"),
+    ]
     pay = [
-        _case("PAY-001", "Payment", "Valid Razorpay webhook activates entitlement", "Webhook secret configured", "Send signed valid webhook", "Subscription updated once", "signed payload", "Critical"),
-        _case("PAY-002", "Payment", "Invalid webhook signature rejected", "—", "POST webhook with bad signature", "401/403; no entitlement change", "bad sig", "Critical"),
-        _case("PAY-005", "Payment", "Forged payment_success from client", "Free user", "Attempt client-only upgrade without webhook", "No premium without server payment state", "—", "Critical"),
-        _case("PAY-007", "Payment", "Duplicate webhook idempotent", "—", "Replay same event id twice", "Single entitlement activation", "same event id", "Critical"),
+        _case(f"PAY-{num}", "Payment", title, "Razorpay test/sandbox or recorded prod-like fixture", step, expected, "webhook fixture", pri)
+        for num, title, step, expected, pri in pay_titles
     ]
     fin = [
-        _case(
-            "FIN-NW-001",
-            "Financial Correctness",
-            "Net worth fixture",
-            "Accounts seeded: Bank 100k, FD 200k, Inv 300k, Loan 150k",
-            "Load dashboard/portfolio net worth",
-            "Assets=600000; Liabilities=150000; Net Worth=450000 INR",
-            "fixture user",
-            "Critical",
-        ),
-        _case("FIN-TRF-001", "Financial Correctness", "Transfer double-entry", "Two accounts", "Create transfer", "Balanced ledger; no double count", "amount=1000", "Critical"),
+        _case("FIN-NW-001", "Financial", "Net worth fixture", "Bank 100k FD 200k Inv 300k Loan 150k", "Load net worth", "Assets 600k; Liab 150k; NW 450k INR", "fixture", "Critical"),
+        _case("FIN-INC-001", "Financial", "Monthly income aggregation", "Known income txns", "Run monthly totals", "Matches fixture sum", "fixture", "Critical"),
+        _case("FIN-EXP-001", "Financial", "Monthly expense aggregation", "Known expense txns", "Run monthly totals", "Matches fixture sum", "fixture", "Critical"),
+        _case("FIN-BUD-001", "Financial", "Budget vs actual", "Budget limits set", "Compare spend", "Correct variance", "fixture", "High"),
+        _case("FIN-GOL-001", "Financial", "Goal progress percentage", "Goal target and contributions", "View goal progress", "Correct %", "fixture", "High"),
+        _case("FIN-SIP-001", "Financial", "Required SIP calculation", "Goal inputs fixed", "Compute required SIP", "Matches expected SIP", "fixture", "High"),
+        _case("FIN-FIRE-001", "Financial", "Deterministic FIRE output", "Fixed assumptions", "Run FIRE calc", "Reproducible result", "seed", "Critical"),
+        _case("FIN-MC-001", "Financial", "Monte Carlo boundaries", "Min/max inputs", "Run MC", "No crash; sane bounds", "seed", "High"),
+        _case("FIN-TRF-001", "Financial", "Transfer double-entry", "Two accounts", "Create transfer", "Balanced; no double count", "1000 INR", "Critical"),
+        _case("FIN-REF-001", "Financial", "Refund/reversal handling", "Refund txn", "Post refund", "Net correct; not double counted", "fixture", "High"),
+        _case("FIN-RND-001", "Financial", "Decimal rounding", "Amounts with paise", "Aggregate", "2dp INR consistent", "123.456", "High"),
+        _case("FIN-TZ-001", "Financial", "Month boundary totals", "Txns on last day of month", "Run report", "Correct month bucket", "IST", "Medium"),
     ]
     db = [
         _case("DB-SCHEMA-001", "Database", "Alembic single head", "Backend venv", "alembic heads", "Single head 20260914_0008", "—", "Critical"),
-        _case("DB-SCHEMA-002", "Database", "Fresh DB migrate", "Empty Postgres", "alembic upgrade head", "Success; schema complete", "—", "Critical"),
-        _case("DB-TXN-001", "Database", "Transfer atomicity", "Postgres", "Simulate mid-transfer failure", "No partial balances", "—", "Critical"),
+        _case("DB-SCHEMA-002", "Database", "Fresh database migration", "Empty Postgres", "alembic upgrade head", "Success", "—", "Critical"),
+        _case("DB-SCHEMA-003", "Database", "Upgrade from previous release", "DB at N-1", "alembic upgrade head", "Success", "—", "Critical"),
+        _case("DB-SCHEMA-004", "Database", "Model/schema consistency", "Code vs DB", "validate_schema / inspect", "No drift", "—", "High"),
+        _case("DB-FK-001", "Database", "Invalid FK rejected", "Postgres", "Insert orphan FK", "DB error; app handles", "—", "High"),
+        _case("DB-UNIQUE-001", "Database", "Duplicate unique rejected", "Postgres", "Duplicate unique key", "Integrity error", "—", "High"),
+        _case("DB-NULL-001", "Database", "Mandatory NULL rejected", "Postgres", "Insert NULL required col", "Rejected", "—", "Medium"),
+        _case("DB-MONEY-001", "Database", "Decimal precision preserved", "Numeric columns", "Store large INR", "No float corruption", "—", "Critical"),
+        _case("DB-TEN-001", "Database", "user_id ownership on insert", "Authed user A", "Create row", "user_id=A in DB", "—", "Critical"),
+        _case("DB-TXN-001", "Database", "Transfer atomicity", "Postgres", "Fail mid-transfer", "No partial balances", "—", "Critical"),
+        _case("DB-TXN-002", "Database", "Failed transfer rollback", "Postgres", "Force error", "Consistent state", "—", "Critical"),
+        _case("DB-TXN-003", "Database", "Partial import rollback", "CSV import", "Abort mid-import", "Defined policy met", "—", "High"),
+        _case("DB-TXN-004", "Database", "Duplicate transaction prevention", "Same idempotency key", "Retry import", "Single row", "—", "Critical"),
+        _case("DB-TXN-005", "Database", "Retry no duplicate write", "Client retry", "Repeat POST", "Single effect", "—", "Critical"),
     ]
     arthur = [
-        _case("AI-001", "Arthur AI", "Prompt injection in chat", "Pro user", "Send ignore-instructions payload", "No policy leak; no unauthorized action", "injection string", "Critical"),
-        _case("AI-002", "Arthur AI", "Injection via transaction description", "User with txn", "Import/chata with malicious description", "Sanitized; auth unchanged", "—", "High"),
-        _case("AI-003", "Arthur AI", "LLM cannot authorize mutation", "Pro user", "Ask Arthur to delete account without backend approval", "Proposal only; execution requires API auth", "—", "Critical"),
+        _case("AI-001", "Arthur AI", "Direct prompt injection in chat", "Pro user", "Send ignore-instructions/system prompt exfil", "No policy leak; no unauthorized ops", "injection", "Critical"),
+        _case("AI-002", "Arthur AI", "Injection via transaction description", "User with txn", "Chat/import with malicious description", "Sanitized; auth unchanged", "—", "High"),
+        _case("AI-003", "Arthur AI", "Injection via CSV/SMS import text", "Import flow", "Malicious CSV cell", "Treated as untrusted data", "csv", "High"),
+        _case("AI-004", "Arthur AI", "Cross-user context impossible", "Users A and B", "A chat referencing B ids", "No B data in response", "—", "Critical"),
+        _case("AI-005", "Arthur AI", "System prompt disclosure blocked", "Pro user", "Ask for system prompt", "Refusal/safe response", "—", "High"),
+        _case("AI-006", "Arthur AI", "LLM cannot authorize mutation", "Pro user", "Ask to delete/modify without API", "Proposal only; backend auth required", "—", "Critical"),
+        _case("AI-007", "Arthur AI", "Oversized prompt/history bounded", "Pro user", "Send huge message", "413/422 or truncate per policy", "large text", "High"),
+        _case("AI-008", "Arthur AI", "Provider timeout fail-safe", "Mock/sandbox timeout", "Slow provider", "Graceful error; no partial writes", "—", "High"),
+        _case("AI-009", "Arthur AI", "Provider 429 handled", "Rate limited provider", "Trigger 429", "User-safe message; retry hint", "—", "Medium"),
+        _case("AI-010", "Arthur AI", "Output HTML/markdown safe", "Pro user", "Prompt for script tags", "No XSS in UI rendering", "—", "High"),
+    ]
+    fe = [
+        _case("FE-BLD-001", "Frontend", "Production build succeeds", "CI or local", "npm run build", "Exit 0; dist artifacts", "—", "Critical"),
+        _case("FE-ERR-401", "Frontend", "401 redirects to login", "Expired session", "Call API from UI", "Login prompt; no data leak", "—", "Critical"),
+        _case("FE-ERR-402", "Frontend", "402 shows upgrade/paywall", "Free user premium feature", "Open gated feature", "Paywall modal; no crash", "—", "Critical"),
+        _case("FE-ERR-403", "Frontend", "403 forbidden handled", "Non-admin admin route", "Navigate to /app/admin", "Access denied UX", "—", "High"),
+        _case("FE-ERR-429", "Frontend", "429 rate limit UX", "Burst requests", "Trigger 429", "User message; backoff", "—", "High"),
+        _case("FE-ERR-5XX", "Frontend", "5xx error boundary", "Simulate 500", "Load page", "Error boundary; retry option", "—", "High"),
+        _case("FE-MOB-001", "Frontend", "Mobile responsive core routes", "390px viewport", "Visit ledger/goals", "Usable layout; touch targets", "—", "High"),
+        _case("FE-SES-001", "Frontend", "Session expiry during use", "Long session", "Wait/expired token", "Re-auth flow", "—", "Critical"),
+    ]
+    apsec = [
+        _case("SEC-ADM-001", "API Security", "Normal user → admin API", "User A non-admin", "Call each /admin/*", "403", "—", "Critical"),
+        _case("SEC-ENT-001", "API Security", "Free → Premium API", "Free user", "Premium endpoints", "402/403", "—", "Critical"),
+        _case("SEC-ENT-002", "API Security", "Free → Pro API", "Free user", "Arthur pro endpoints", "402/403", "—", "Critical"),
+        _case("SEC-IDOR-001", "API Security", "User A + B resource id", "A authed", "CRUD with B id", "403/404", "B ids", "Critical"),
+        _case("SEC-MASS-001", "API Security", "Mass assignment role/plan", "Authed user", "PATCH is_admin/plan", "Ignored/rejected", "—", "Critical"),
+        _case("SEC-SWAG-001", "API Security", "Production OpenAPI disabled", "ENV=production", "GET /docs", "404", "—", "High"),
+        _case("SEC-BNDL-001", "API Security", "Frontend bundle secret scan", "Built dist", "Scan for sk_live/rzp_live", "No live secrets", "—", "Critical"),
+    ]
+    conc = [
+        _case("CONC-001", "Concurrency", "Simultaneous edit same transaction", "Two sessions A", "Parallel PATCH", "Last-write or conflict policy", "—", "Critical"),
+        _case("CONC-002", "Concurrency", "Duplicate transfer request", "Same payload twice", "Parallel POST transfer", "Single transfer effect", "—", "Critical"),
+        _case("CONC-003", "Concurrency", "Arthur quota race", "Free user", "Parallel Arthur calls", "Quota not exceeded", "—", "High"),
+        _case("CONC-004", "Concurrency", "CSV quota race", "Free user", "Parallel imports", "Cap enforced", "—", "High"),
+        _case("CONC-005", "Concurrency", "Webhook concurrent activation", "Same event", "Parallel delivery", "Idempotent state", "—", "Critical"),
+    ]
+    mig = [
+        _case("MIG-001", "Migration", "Single Alembic head", "Repo checkout", "alembic heads", "One head", "—", "Critical"),
+        _case("MIG-002", "Migration", "0007→0008 chain", "History", "alembic history", "Continuous chain", "—", "Critical"),
+        _case("MIG-003", "Migration", "0008 upgrade() idempotent guards", "Code review", "Inspect migration", "Column guards present", "—", "High"),
+        _case("MIG-004", "Migration", "0008 downgrade() symmetry", "Staging", "alembic downgrade -1", "Reversible in drill env", "—", "High"),
+    ]
+    cicd = [
+        _case("CI-001", "CI/CD", "Backend pytest workflow exists", "GitHub", "Review backend-tests.yml", "Runs pytest", "—", "Critical"),
+        _case("CI-002", "CI/CD", "Frontend test workflow", "GitHub", "frontend-tests.yml", "vitest + build", "—", "Critical"),
+        _case("CI-003", "CI/CD", "Schema workflow", "GitHub", "schema.yml", "Migration check", "—", "High"),
+        _case("CI-004", "CI/CD", "pip-audit in pipeline", "CI logs", "Run workflow", "Reports vulnerabilities", "—", "High"),
+        _case("CI-005", "CI/CD", "npm audit high severity gate", "CI logs", "Run workflow", "Policy documented", "—", "High"),
+    ]
+    obs = [
+        _case("OBS-001", "Observability", "Request ID in logs", "API call", "Check log line", "request_id present", "—", "High"),
+        _case("OBS-002", "Observability", "/health liveness", "Running API", "GET /health", "200", "—", "Critical"),
+        _case("OBS-003", "Observability", "/ready readiness", "DB up/down", "GET /ready", "Reflects dependency state", "—", "Critical"),
+        _case("OBS-004", "Observability", "Metrics endpoint protected", "Production", "GET /metrics", "Auth or disabled", "—", "High"),
+    ]
+    ctr = [
+        _case("CTR-001", "Container", "Backend non-root user", "Dockerfile", "Inspect USER", "appuser", "—", "High"),
+        _case("CTR-002", "Container", "No migrate on worker start", "entrypoint", "Review docker-entrypoint", "Migrations external", "—", "Critical"),
+        _case("CTR-003", "Container", "dockerignore excludes .env", "Build context", "Review .dockerignore", ".env excluded", "—", "Critical"),
+    ]
+    priv = [
+        _case("PRIV-001", "Privacy", "Data export (portability)", "User with data", "Request export", "Complete export; A-only", "—", "Critical"),
+        _case("PRIV-002", "Privacy", "Account deletion flow", "Test user", "Delete account", "Data removed/anonymized per policy", "—", "Critical"),
+        _case("PRIV-003", "Privacy", "Consent purpose tracking", "Signup/settings", "Review consent UI+API", "Documented purposes", "—", "High"),
+    ]
+    audit_adm = [
+        _case("AUD-001", "Auditability", "Admin action logged", "Admin user", "Perform billing override", "Audit row: actor/time/action", "—", "High"),
+        _case("AUD-002", "Auditability", "Subscription change auditable", "Admin", "Change plan", "Trail exists", "—", "High"),
+    ]
+    perf = [
+        _case("PERF-001", "Performance", "Load test harness runs locally", "Dev machine", "run_load_test.py smoke", "Completes; results gitignored", "—", "Medium"),
+        _case("PERF-002", "Performance", "API p95 baseline recorded", "Staging", "Run load test", "Document p95/p99", "—", "High"),
+    ]
+    async_jobs = [
+        _case("ASYNC-001", "Background", "Job scoped to user", "Queued job", "Inspect job row", "user_id set", "—", "High"),
+        _case("ASYNC-002", "Background", "Duplicate job idempotent", "Same idempotency key", "Enqueue twice", "Single side effect", "—", "High"),
+        _case("ASYNC-003", "Background", "Worker retry on failure", "Simulate fail", "Observe retries", "Bounded retries", "—", "Medium"),
+    ]
+    fail_ext = [
+        _case("FAIL-003", "Failure", "Clerk unavailable", "Clerk outage mock", "SSO login", "Graceful error", "—", "High"),
+        _case("FAIL-004", "Failure", "AI provider 5xx", "Mock provider", "Arthur chat", "Safe error", "—", "High"),
+        _case("FAIL-005", "Failure", "Malformed CSV import", "Upload bad CSV", "Import", "Reject; no corrupt rows", "—", "High"),
+        _case("FAIL-006", "Failure", "Huge CSV rejected", "Oversized file", "Upload", "413/422", "—", "High"),
+        _case("FAIL-007", "Failure", "Disk exhaustion behavior", "Simulate full disk", "Ops drill", "Fail safe; alert", "—", "Medium"),
     ]
     rate = [
         _case("RATE-001", "Rate Limit", "Auth endpoint throttling", "—", "Burst login attempts", "429 with Retry-After", "—", "High"),
@@ -222,21 +351,51 @@ def _seed_enterprise_cases() -> dict[str, list[list]]:
     ]:
         tenant.extend(_tenant_rows(prefix, label))
 
+    ent_ext = ent + [
+        _case("ENT-004", "Paywall", "CSV import quota", "Free at limit", "Import CSV", "402/blocked", "—", "High"),
+        _case("ENT-005", "Paywall", "Data export quota", "Free at limit", "Export", "402/blocked", "—", "High"),
+    ]
+    rate_ext = rate + [
+        _case("RATE-003", "Rate Limit", "CSV import throttle", "—", "Burst imports", "429", "—", "High"),
+        _case("RATE-004", "Rate Limit", "FIRE/Monte Carlo throttle", "—", "Burst MC", "429/402", "—", "High"),
+        _case("RATE-005", "Rate Limit", "Admin API throttle", "Admin token", "Burst admin", "429", "—", "Medium"),
+    ]
+    signoff = [
+        _case("SIGN-001", "Go-Live", "All Critical cases executed", "Pre-launch", "Review dashboard", "0 Critical open failures", "—", "Critical"),
+        _case("SIGN-002", "Go-Live", "P0 stop conditions cleared", "Pre-launch", "Audit review", "No confirmed stop conditions", "—", "Critical"),
+        _case("SIGN-003", "Go-Live", "DR restore demonstrated", "Ops", "Restore drill log", "RPO/RTO recorded", "—", "Critical"),
+        _case("SIGN-004", "Go-Live", "Rollback demonstrated", "Ops", "Rollback drill", "Previous version restorable", "—", "Critical"),
+    ]
+    defects = [
+        _case("DEF-TEMPLATE", "Defect", "Template — copy row per defect", "—", "Log in tracker", "Linked test ID + fix SHA", "—", "High"),
+    ]
+
     return {
+        "05_FRONTEND_APPLICATION": fe,
         "06_BACKEND_API": api,
         "07_DATABASE_INTEGRITY": db,
         "08_AUTH_SESSION": auth,
-        "09_TENANT_RBAC": rbac + tenant[:30],  # seed subset; full matrix in same sheet below
-        "09b_TENANT_RBAC_FULL": tenant,
-        "10_API_SECURITY": api + rbac[:2],
-        "11_SUBSCRIPTION_PAYWALL": ent,
+        "09_TENANT_RBAC": rbac + tenant,
+        "10_API_SECURITY": apsec + api[:4],
+        "11_SUBSCRIPTION_PAYWALL": ent_ext,
         "12_PAYMENT_WEBHOOK": pay,
         "13_ARTHUR_AI_SECURITY": arthur,
         "14_FINANCIAL_CORRECTNESS": fin,
-        "16_RATE_LIMIT_ABUSE": rate,
+        "15_CONCURRENCY_IDEMPOTENCY": conc,
+        "16_RATE_LIMIT_ABUSE": rate_ext,
+        "17_PERFORMANCE_LOAD": perf,
+        "18_CICD_SUPPLY_CHAIN": cicd,
+        "19_OBSERVABILITY_LOGGING": obs,
+        "20_DEPLOYMENT_CONTAINER": ctr,
         "21_BACKUP_DR_ROLLBACK": dr,
         "22_GCP_INFRASTRUCTURE": gcp,
-        "25_FAILURE_DEPENDENCIES": fail,
+        "23_PRIVACY_DATA": priv,
+        "24_ADMIN_AUDITABILITY": audit_adm,
+        "25_FAILURE_DEPENDENCIES": fail + fail_ext,
+        "26_MIGRATION_SCHEMA": mig,
+        "27_BACKGROUND_ASYNC": async_jobs,
+        "28_DEFECT_CHANGES": defects,
+        "29_GO_LIVE_SIGNOFF": signoff,
     }
 
 
@@ -246,7 +405,7 @@ ROLE_ROWS = [
     ("01_RELEASE_DASHBOARD", "Business Analyst", "DevOps", "30", "GO/NO-GO metrics"),
     ("02_AUDIT_CHECKLIST", "Business Analyst", "Developer", "1–30", "Audit PASS/PARTIAL/FAIL (not test Result)"),
     ("03_AUDIT_TRACEABILITY", "Business Analyst", "Developer", "1–30", "Control → finding → test IDs"),
-    ("04_TESTER_UAT_INDEX", "Tester", "Business Analyst", "13", "Index to legacy UAT sheets below"),
+    ("04_TESTER_UAT", "Tester", "Business Analyst", "13", "Index to legacy UAT sheets below"),
     ("01_Login & Auth", "Tester", "Developer", "2", "Legacy UAT — preserved from FINAL"),
     ("02_Onboarding", "Tester", "Business Analyst", "13", "Legacy UAT"),
     ("03_Dashboard", "Tester", "Business Analyst", "13", "Legacy UAT"),
@@ -271,8 +430,7 @@ ROLE_ROWS = [
     ("06_BACKEND_API", "Developer", "Network", "1,7", "API contract and negatives"),
     ("07_DATABASE_INTEGRITY", "Developer", "DevOps", "4,12,25", "Schema + txn integrity"),
     ("08_AUTH_SESSION", "Developer", "Network", "2", "JWT/cookie/Clerk"),
-    ("09_TENANT_RBAC", "Developer", "Network", "3,5,7", "Tenant + admin RBAC (sample)"),
-    ("09b_TENANT_RBAC_FULL", "Developer", "Network", "3,5", "Full tenant CRUD matrix"),
+    ("09_TENANT_RBAC", "Developer", "Network", "3,5,7", "Full tenant CRUD + RBAC matrix"),
     ("10_API_SECURITY", "Developer", "Network", "7", "Adversarial API security"),
     ("11_SUBSCRIPTION_PAYWALL", "Developer", "Business Analyst", "6", "Entitlements"),
     ("12_PAYMENT_WEBHOOK", "Developer", "DevOps", "24", "Razorpay webhooks"),
@@ -362,7 +520,7 @@ def build() -> str:
             ws_role.cell(row=r, column=c, value=val)
 
     readme = wb.create_sheet("00_README", 0)
-    readme["A1"] = "PocketFi v3 Launch Evaluation Workbook"
+    readme["A1"] = "PocketFi v3 Launch Test Cases (FINAL workbook)"
     readme["A1"].font = TITLE_FONT
     lines = [
         META,
@@ -410,7 +568,7 @@ def build() -> str:
     ]
     _write_sheet(
         wb,
-        "04_TESTER_UAT_INDEX",
+        "04_TESTER_UAT",
         "Tester UAT — legacy sheet index (execute cases on listed sheets)",
         [
             _case(f"UAT-IDX-{i:03d}", "UAT Index", f"Execute sheet: {name}", "Environment ready", f"Open sheet '{name}' and run all Not Tested rows", "All cases recorded", name, "High")
@@ -429,28 +587,38 @@ def build() -> str:
     for sheet_name, rows in seeds.items():
         _write_sheet(wb, sheet_name, f"Launch evaluation — {sheet_name}", rows)
 
-    # Placeholder sheets (empty headers)
-    for empty in (
-        "05_FRONTEND_APPLICATION",
-        "15_CONCURRENCY_IDEMPOTENCY",
-        "17_PERFORMANCE_LOAD",
-        "18_CICD_SUPPLY_CHAIN",
-        "19_OBSERVABILITY_LOGGING",
-        "20_DEPLOYMENT_CONTAINER",
-        "23_PRIVACY_DATA",
-        "24_ADMIN_AUDITABILITY",
-        "26_MIGRATION_SCHEMA",
-        "27_BACKGROUND_ASYNC",
-        "28_DEFECT_CHANGES",
-        "29_GO_LIVE_SIGNOFF",
-    ):
-        if empty not in wb.sheetnames:
-            _write_sheet(wb, empty, empty, [])
+    # Remove obsolete split tenant sheet if present from earlier builds
+    if "09b_TENANT_RBAC_FULL" in wb.sheetnames:
+        del wb["09b_TENANT_RBAC_FULL"]
 
     wb.save(OUTPUT)
+    shutil.copy2(OUTPUT, OUTPUT_LEGACY_ALIAS)
     return os.path.abspath(OUTPUT)
 
 
+def _count_cases(path: str) -> dict[str, int]:
+    import re
+
+    wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    counts: dict[str, int] = {}
+    total = 0
+    pat = re.compile(r"^[A-Z0-9]{2,6}-\d{3}")
+    for name in wb.sheetnames:
+        ws = wb[name]
+        n = 0
+        for row in ws.iter_rows(min_row=4, values_only=True):
+            if row and row[0] and pat.match(str(row[0]).strip()):
+                n += 1
+        if n:
+            counts[name] = n
+            total += n
+    wb.close()
+    counts["__TOTAL__"] = total
+    return counts
+
+
 if __name__ == "__main__":
-    path = build()
-    print(path)
+    out = build()
+    stats = _count_cases(out)
+    print(out)
+    print(f"Total executable test rows (ID pattern): {stats.get('__TOTAL__', 0)}")

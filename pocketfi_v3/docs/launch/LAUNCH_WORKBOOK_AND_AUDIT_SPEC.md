@@ -4,7 +4,9 @@
 
 **Important:** The source UAT file `PocketFi_v3_UAT_Testcase_FINAL.xlsx` (repo root, gitignored) is **not overwritten**. The generated launch workbook is:
 
-- **`docs/launch/PocketFi_v3_Launch_Evaluation_Workbook.xlsx`** — copy of FINAL + enterprise sheets (regenerate: `python3 scripts/build_launch_evaluation_workbook.py`).
+- **`docs/launch/PocketFi_v3_Launch_Testcases_FINAL.xlsx`** — generated launch workbook (~373+ enterprise/UAT rows; regenerate: `python3 scripts/build_launch_evaluation_workbook.py`).
+- Alias copy: `docs/launch/PocketFi_v3_Launch_Evaluation_Workbook.xlsx` (same content).
+- **Source (unchanged):** repo-root `PocketFi_v3_UAT_Testcase_FINAL.xlsx` (gitignored).
 - **Role guide:** `docs/launch/ROLE_SHEET_EVALUATORS.md` and Excel sheet `00_ROLE_SHEET_MATRIX`.
 
 **Evaluation baseline (Git):** Record `Build / Git SHA` on every execution row when testing against a frozen tree (e.g. branch `pocketfi_v3`, SHA at audit time).

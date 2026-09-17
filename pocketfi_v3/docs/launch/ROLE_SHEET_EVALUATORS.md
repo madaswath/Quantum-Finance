@@ -1,6 +1,6 @@
 # PocketFi v3 — Workbook sheets by evaluator role
 
-**Workbook file:** [PocketFi_v3_Launch_Evaluation_Workbook.xlsx](./PocketFi_v3_Launch_Evaluation_Workbook.xlsx)  
+**Workbook file:** [PocketFi_v3_Launch_Testcases_FINAL.xlsx](./PocketFi_v3_Launch_Testcases_FINAL.xlsx) (same content as `PocketFi_v3_Launch_Evaluation_Workbook.xlsx`)  
 **Source preserved:** `PocketFi_v3_UAT_Testcase_FINAL.xlsx` (repo root, gitignored) — all legacy UAT sheets copied forward.  
 **Regenerate:** `python3 scripts/build_launch_evaluation_workbook.py` from `pocketfi_v3/`.
 
@@ -14,7 +14,7 @@ Also see sheet **`00_ROLE_SHEET_MATRIX`** inside the Excel file for the full map
 
 | Sheet | Purpose |
 |-------|---------|
-| `04_TESTER_UAT_INDEX` | Index of which legacy sheets to execute |
+| `04_TESTER_UAT` | Index of which legacy sheets to execute |
 | `01_Login & Auth` | Signup, OTP, login, SSO |
 | `02_Onboarding` | Wizard flows |
 | `03_Dashboard` | Overview / home |
