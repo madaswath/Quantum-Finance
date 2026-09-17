@@ -2,7 +2,10 @@
 
 **Purpose:** Define the launch gate workbook structure, test-case conventions, and traceability to the 30-domain enterprise readiness audit.
 
-**Important:** This document is the **authoritative spec**. The file `PocketFi_v3_UAT_Testcase_FINAL.xlsx` (repo root, gitignored) has **not** been modified by automation. When workbook editing is enabled, apply this spec to the XLSX or extend `scripts/update_uat_workbook.py` to generate sheets from this schema.
+**Important:** The source UAT file `PocketFi_v3_UAT_Testcase_FINAL.xlsx` (repo root, gitignored) is **not overwritten**. The generated launch workbook is:
+
+- **`docs/launch/PocketFi_v3_Launch_Evaluation_Workbook.xlsx`** — copy of FINAL + enterprise sheets (regenerate: `python3 scripts/build_launch_evaluation_workbook.py`).
+- **Role guide:** `docs/launch/ROLE_SHEET_EVALUATORS.md` and Excel sheet `00_ROLE_SHEET_MATRIX`.
 
 **Evaluation baseline (Git):** Record `Build / Git SHA` on every execution row when testing against a frozen tree (e.g. branch `pocketfi_v3`, SHA at audit time).
 
