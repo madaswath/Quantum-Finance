@@ -1,0 +1,14 @@
+# Monorepo root — editor/workstation debris and deliberately excluded local trees.
+# PocketFi v3 application ignores live in pocketfi_v3/.gitignore.
+
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Legacy / parallel product tree (not part of v3 release line)
+pocketfi_v2/
+
+# Local UAT workbook (superseded by post-audit launch test strategy)
+PocketFi_v3_UAT_Testcase_FINAL.xlsx

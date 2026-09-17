@@ -40,7 +40,7 @@ pocketfi_v3/
 └── .env                     Local secrets (copy from .env.example)
 ```
 
-Key docs at repo root: `DOMAIN_ARCHITECTURE.md`, `THEME_V3.md`, `FRONTEND_LAYOUT_ARCHITECTURE.md`, `FRONTEND_UX_2_0_IMPLEMENTATION_PLAN.md`, `PRODUCTION_LAUNCH_IMPLEMENTATION_PLAN.md`, `BUSINESS_PROPOSAL_AND_TECHNICAL_ARCHITECTURE.md`.
+Key docs under `docs/`: architecture (`docs/architecture/DOMAIN_ARCHITECTURE.md`), product/UX (`docs/product/`), deployment (`docs/deployment/gcp-vm-deploy.md`), security (`docs/security/CLERK_SSO.md`), operations (`docs/operations/`).
 
 ## Quick start
 
@@ -64,8 +64,8 @@ cd ../frontend && npm install && npm run dev
 - API Docs: http://localhost:8000/docs
 - API Root: http://localhost:8000/api/v1
 
-See `DOMAIN_ARCHITECTURE.md` for the pocketfi.in public site vs `/app` application split (PWA scope, Clerk, Razorpay).
-See `BUSINESS_PROPOSAL_AND_TECHNICAL_ARCHITECTURE.md` for full system architecture and roadmap.  
-See `docs/AI_CONTEXT.md` for concise Agent development context.  
-See `THEME_V3.md`, `FRONTEND_LAYOUT_ARCHITECTURE.md`, and `FRONTEND_UX_2_0_IMPLEMENTATION_PLAN.md` for frontend UX 2.0 contract and sprint plan.  
-See `DEPLOY.md` for cloud VM deployment and SSL instructions.
+See `docs/architecture/DOMAIN_ARCHITECTURE.md` for the pocketfi.in public site vs `/app` application split (PWA scope, Clerk, Razorpay).
+See `docs/product/BUSINESS_PROPOSAL_AND_TECHNICAL_ARCHITECTURE.md` for full system architecture and roadmap.
+See `docs/AI_CONTEXT.md` for concise Agent development context.
+See `docs/product/THEME_V3.md`, `docs/architecture/FRONTEND_LAYOUT_ARCHITECTURE.md`, and `docs/architecture/FRONTEND_UX_2_0_IMPLEMENTATION_PLAN.md` for frontend UX 2.0 contract and sprint plan.
+See `docs/deployment/gcp-vm-deploy.md` for cloud VM deployment and SSL instructions.

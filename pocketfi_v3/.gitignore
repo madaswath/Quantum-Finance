@@ -1,15 +1,54 @@
 .env
 .env.local
 .env.production
+!.env.example
+!.env.local.example
+!.env.production.example
 frontend/.env
 frontend/.env.local
 backend/.venv/
+.venv/
+venv/
 frontend/node_modules/
 frontend/dist/
+frontend/build/
+frontend/coverage/
 **/__pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+coverage.xml
+htmlcov/
 *.tsbuildinfo
-.tsbuildinfo
 .pip_packages/
 backend/.pip_packages/
-docs/
+
+# Load / benchmark generated output
+backend/load_tests/results/*
+!backend/load_tests/results/.gitkeep
+backend/load_tests/bench_load_test.db
+
+# Local disaster-recovery drill artifacts (scripts remain under scripts/db/)
+backups/
+
+# Test runners
+playwright-report/
+test-results/
+.nyc_output/
+junit.xml
+pytest-report.xml
+
+# OS / editor debris
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.bak
+*.old
+*.orig
+*.rej
+*~

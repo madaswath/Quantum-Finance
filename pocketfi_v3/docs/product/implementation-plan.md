@@ -28,7 +28,7 @@
 
 ### 0.2 Make v3 canonical and migrations deterministic
 
-**Files:** `backend/main.py`, `backend/alembic/`, `db/`, `.github/workflows/schema.yml`, `README.md`, `DEPLOY.md`, `walkthrough.md`, `docker-compose.yml`, `scripts/`, `backend/tests/test_suite_runner.py`, `frontend/package.json`
+**Files:** `backend/main.py`, `backend/alembic/`, `db/`, `.github/workflows/schema.yml`, `README.md`, `docs/deployment/gcp-vm-deploy.md`, `docker-compose.yml`, `scripts/`, `backend/tests/test_suite_runner.py`, `frontend/package.json`
 
 1. Treat `pocketfi_v3` as the only production tree; update all v2 labels, paths, branch names, container names, and database defaults.
 2. Decide explicitly whether untracked `pocketfi_v2/` is archived or removed; do not delete it until approved.
