@@ -1,6 +1,7 @@
 """Import all ORM models so metadata and Alembic see the full schema."""
 
 from app.models.user import (  # noqa: F401
+    AuthLoginLockout,
     DeletedEmail,
     OTPVerification,
     Profile,

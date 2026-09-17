@@ -1,4 +1,5 @@
-from sqlalchemy import Column, String, Boolean, DateTime, Float, func, Text
+import sqlalchemy as sa
+from sqlalchemy import Column, String, Boolean, DateTime, Float, func, Text, Integer
 from sqlalchemy.dialects.postgresql import UUID
 import uuid
 from app.core.database import Base
@@ -27,6 +28,7 @@ class Profile(Base):
     founder_member = Column(Boolean, default=False)
     onboarding_completed_at = Column(DateTime(timezone=True), nullable=True)
     onboarding_state = Column(Text, nullable=True)
+    token_version = Column(Integer, nullable=False, default=1, server_default="1")
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
@@ -55,7 +57,19 @@ class OTPVerification(Base):
     password_hash = Column(String, nullable=False)
     otp_code = Column(String, nullable=False)
     is_verified = Column(Boolean, default=False)
+    otp_used_at = Column(DateTime(timezone=True), nullable=True)
+    verify_fail_count = Column(Integer, nullable=False, default=0, server_default="0")
+    last_sent_at = Column(DateTime(timezone=True), nullable=True)
+    otp_purpose = Column(String, nullable=False, default="signup", server_default="signup")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class AuthLoginLockout(Base):
+    __tablename__ = "auth_login_lockouts"
+
+    email = Column(String, primary_key=True)
+    failed_attempts = Column(Integer, nullable=False, default=0, server_default="0")
+    locked_until = Column(DateTime(timezone=True), nullable=True)
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 class DeletedEmail(Base):
     __tablename__ = "deleted_emails"
