@@ -58,6 +58,14 @@ export const hasClerkOAuthCallbackParams = (): boolean => {
   )
 }
 
+/** Generic OAuth params without Clerk markers — likely tampered or wrong provider. */
+export const isSuspiciousOAuthCallback = (): boolean => {
+  const params = new URLSearchParams(window.location.search)
+  const hasGenericOAuth =
+    params.has('code') || params.has('state') || params.has('error') || params.has('session_state')
+  return hasGenericOAuth && !hasClerkOAuthCallbackParams()
+}
+
 export const waitForClerkSession = async (
   clerk: { session?: { id?: string } | null },
   attempts = 30,
@@ -112,6 +120,10 @@ export const activateClerkOAuthSession = async (
  * After Clerk OAuth completes, link Clerk identity to PocketFi backend session.
  */
 export const syncPocketFiFromClerk = async (clerk: ClerkLike) => {
+  if (!clerk.session?.id) {
+    throw new Error('SSO session is not active. Return to the login page and try again.')
+  }
+
   let token = await clerk.session?.getToken()
   let clerkUser = clerk.user
 

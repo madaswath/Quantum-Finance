@@ -6,12 +6,18 @@ import { TopBar } from '../components/TopBar'
 import { DashboardPage } from '../pages/DashboardPage'
 import { LoginPage } from '../pages/LoginPage'
 import { UserProfile, ThemePreset, DensityMode, AppearanceMode } from '../types'
+import axios from 'axios'
 import {
   fetchCurrentProfile,
   clearAuthSession,
+  logoutUser,
   setAuthSession,
   clearPendingOtp,
   PROFILE_CACHE_KEY,
+  isSessionInvalid401,
+  POCKETFI_AUTH_SESSION_EVENT,
+  hasStoredSession,
+  type AuthSessionEventDetail,
 } from '../services/api'
 import { CommandPalette } from '../components/overlays/CommandPalette'
 import { GlobalQuickActionsFab } from '../components/GlobalQuickActionsFab'
@@ -53,9 +59,6 @@ const PageLoaderFallback = () => (
 )
 
 const LOGIN_UPGRADE_KEY = 'pocketfi_login_upgrade_prompted'
-
-const hasStoredSession = (): boolean =>
-  !!localStorage.getItem('pocketfi_user_id') || !!localStorage.getItem('pocketfi_token')
 
 const readCachedProfile = (): UserProfile | null => {
   try {
@@ -152,10 +155,28 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
       sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(prof))
       await refreshBilling()
       await runDailyCheckin()
-    } catch {
-      clearAuthSession()
-      setIsAuthenticated(false)
-      setUserProfile(null)
+    } catch (err) {
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined
+      const url = axios.isAxiosError(err) ? err.config?.url || '/auth/me' : '/auth/me'
+      const cached = readCachedProfile()
+      if (isSessionInvalid401(url, status)) {
+        const detail = axios.isAxiosError(err) ? err.response?.data?.detail : undefined
+        const msg =
+          typeof detail === 'string'
+            ? detail
+            : 'Your session expired or was signed out. Please sign in again.'
+        clearAuthSession(msg)
+        setIsAuthenticated(false)
+        setUserProfile(null)
+        setAuthError(msg)
+      } else if (cached && hasStoredSession()) {
+        // Backend unreachable or transient error — keep local session; don't force logout.
+        setIsAuthenticated(true)
+        setUserProfile(cached)
+      } else if (!hasStoredSession()) {
+        setIsAuthenticated(false)
+        setUserProfile(null)
+      }
     } finally {
       setLoading(false)
     }
@@ -164,6 +185,25 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
   useEffect(() => {
     loadProfileData()
   }, [])
+
+  useEffect(() => {
+    const onAuthSessionChange = (event: Event) => {
+      const detail = (event as CustomEvent<AuthSessionEventDetail>).detail
+      if (!detail || detail.reason === 'updated') return
+      // Explicit sign-out already navigates; avoid double redirect.
+      if (detail.reason === 'cleared' && !detail.message) return
+      resetBillingStore()
+      setIsAuthenticated(false)
+      setUserProfile(null)
+      setShowOnboarding(false)
+      if (detail.message) {
+        setAuthError(detail.message)
+      }
+      navigate(DEFAULT_UNAUTHENTICATED_PATH, { replace: true })
+    }
+    window.addEventListener(POCKETFI_AUTH_SESSION_EVENT, onAuthSessionChange)
+    return () => window.removeEventListener(POCKETFI_AUTH_SESSION_EVENT, onAuthSessionChange)
+  }, [navigate])
 
   useEffect(() => {
     if (userProfile && !userProfile.onboarding_completed) {
@@ -203,19 +243,23 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
   }, [sidebarCollapsed])
 
   useEffect(() => {
-    if (isAuthenticated) {
-      refreshBilling()
-        .then((billing) => {
-          if (billing.premium || billing.plan === 'wealth') return
-          if (sessionStorage.getItem(LOGIN_UPGRADE_KEY)) return
-          sessionStorage.setItem(LOGIN_UPGRADE_KEY, '1')
-          openUpgradeModal()
-        })
-        .catch(() => null)
-    } else {
+    if (!isAuthenticated || loading) return
+    if (pathname !== APP_PATHS.overview) return
+    refreshBilling()
+      .then((billing) => {
+        if (billing.premium || billing.plan === 'wealth') return
+        if (sessionStorage.getItem(LOGIN_UPGRADE_KEY)) return
+        sessionStorage.setItem(LOGIN_UPGRADE_KEY, '1')
+        window.setTimeout(() => openUpgradeModal(), 400)
+      })
+      .catch(() => null)
+  }, [isAuthenticated, userProfile?.user_id, pathname, loading])
+
+  useEffect(() => {
+    if (!isAuthenticated) {
       resetBillingStore()
     }
-  }, [isAuthenticated, userProfile?.user_id])
+  }, [isAuthenticated])
 
   useEffect(() => {
     if (loading) return
@@ -252,6 +296,11 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
   }
 
   const handleSignOut = async () => {
+    try {
+      await logoutUser()
+    } catch {
+      // Still clear local session if network fails
+    }
     clearAuthSession()
     resetBillingStore()
     sessionStorage.removeItem('pocketfi_onboarding_prompted')

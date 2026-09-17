@@ -1385,7 +1385,8 @@
   }
 
   .pf-auth-field {
-    @apply w-full rounded-xl text-sm font-sans box-border;
+    @apply w-full rounded-xl font-sans box-border;
+    font-size: 16px;
     background-color: var(--pf-control-bg);
     border: 1px solid var(--pf-border-strong);
     color: var(--pf-text);
@@ -1424,6 +1425,24 @@
 .theme-dark .pf-auth-field {
   background-color: rgba(255, 255, 255, 0.09);
   border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* Onboarding wizard — full viewport on mobile, 16px fields, sticky footer */
+.pf-onboarding-backdrop {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.pf-onboarding-field {
+  font-size: 16px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.pf-onboarding-card input[type='date'] {
+  min-height: 44px;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────

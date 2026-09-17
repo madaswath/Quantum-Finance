@@ -8,6 +8,18 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/
 
 export const PROFILE_CACHE_KEY = 'pocketfi_profile_cache'
 
+export const POCKETFI_AUTH_SESSION_EVENT = 'pocketfi:auth-session-changed'
+
+export type AuthSessionEventDetail = {
+  reason: 'updated' | 'cleared' | 'expired'
+  message?: string
+}
+
+const emitAuthSessionEvent = (detail: AuthSessionEventDetail) => {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent(POCKETFI_AUTH_SESSION_EVENT, { detail }))
+}
+
 async function cachedGet<T>(
   namespace: string,
   keyParts: Record<string, unknown>,
@@ -32,21 +44,52 @@ export const getActiveUserEmail = (): string | null =>
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 })
 
+export const hasStoredSession = (): boolean =>
+  !!localStorage.getItem('pocketfi_user_id') || !!localStorage.getItem('pocketfi_token')
+
 export const getActiveToken = (): string | null =>
   localStorage.getItem('pocketfi_token')
 
-export const clearAuthSession = () => {
+const isPublicAuthApiPath = (url: string): boolean =>
+  url.includes('/auth/login') ||
+  url.includes('/auth/signup') ||
+  url.includes('/auth/sso-login') ||
+  url.includes('/auth/forgot-password') ||
+  url.includes('/auth/reset-password') ||
+  url.includes('/auth/verify-otp') ||
+  url.includes('/auth/resend-otp') ||
+  url.includes('/auth/logout') ||
+  url.includes('/auth/session/refresh')
+
+/** True when a 401 should end the client session (not login-form / background poll noise). */
+export const isSessionInvalid401 = (url: string, status: number | undefined): boolean => {
+  if (status !== 401) return false
+  if (isPublicAuthApiPath(url)) return false
+  if (url.includes('/billing/') || url.includes('/payments/')) return false
+  const token = localStorage.getItem('pocketfi_token')
+  if (!token || token.split('.').length !== 3) return false
+  // Only /auth/me (and explicit refresh failure) should force logout — not notification polls.
+  return url.includes('/auth/me') || url.includes('/auth/session/refresh')
+}
+
+const wipeAuthStorage = () => {
   localStorage.removeItem('pocketfi_token')
   localStorage.removeItem('pocketfi_user_id')
   localStorage.removeItem('pocketfi_user_email')
   sessionStorage.removeItem(PROFILE_CACHE_KEY)
   invalidateCache()
   delete apiClient.defaults.headers.common['Authorization']
+}
+
+export const clearAuthSession = (message?: string) => {
+  wipeAuthStorage()
+  emitAuthSessionEvent({ reason: 'cleared', message })
 }
 
 const PENDING_OTP_KEY = 'pocketfi_pending_otp'
@@ -77,7 +120,7 @@ export const clearPendingOtp = () => {
   sessionStorage.removeItem(PENDING_OTP_KEY)
 }
 
-/** First argument must be PocketFi `user_id`, not the JWT. Pass JWT as `explicitToken`. */
+/** First argument must be PocketFi `user_id`. Pass JWT as `explicitToken`. */
 export const setAuthSession = (
   userIdOrToken: string,
   email?: string,
@@ -96,7 +139,6 @@ export const setAuthSession = (
     token = explicitToken
   }
 
-  // Preserve existing signed JWT if not provided in this call
   if (!token) {
     const existing = localStorage.getItem('pocketfi_token')
     if (existing && existing.includes('.') && existing.split('.').length === 3) {
@@ -107,6 +149,7 @@ export const setAuthSession = (
   if (token) {
     localStorage.setItem('pocketfi_token', token)
     apiClient.defaults.headers.common['Authorization'] = `Bearer ${token}`
+    invalidateCache('auth:')
   }
 
   if (userId) {
@@ -114,6 +157,10 @@ export const setAuthSession = (
   }
   if (email) {
     localStorage.setItem('pocketfi_user_email', email.toLowerCase().trim())
+  }
+
+  if (token || userId) {
+    emitAuthSessionEvent({ reason: 'updated' })
   }
 }
 
@@ -126,7 +173,6 @@ export const setAuthToken = (token: string | null) => {
   }
 }
 
-// Inject active JWT token as Bearer token
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem('pocketfi_token')
   if (token) {
@@ -141,19 +187,15 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     const url = error.config?.url || ''
-    const hadSession = !!localStorage.getItem('pocketfi_user_id')
-    if (error.response?.status === 401 && hadSession) {
-      const isPublicAuthRoute =
-        url.includes('/auth/login') ||
-        url.includes('/auth/signup') ||
-        url.includes('/auth/sso-login') ||
-        url.includes('/auth/forgot-password') ||
-        url.includes('/auth/reset-password') ||
-        url.includes('/auth/verify-otp')
-      const isBillingRoute = url.includes('/billing/') || url.includes('/payments/')
-      if (!isPublicAuthRoute && !isBillingRoute) {
-        clearAuthSession()
-      }
+    const status = error.response?.status
+    if (isSessionInvalid401(url, status)) {
+      const detail = error.response?.data?.detail
+      const msg =
+        typeof detail === 'string'
+          ? detail
+          : 'Your session was signed out. Please sign in again.'
+      wipeAuthStorage()
+      emitAuthSessionEvent({ reason: 'expired', message: msg })
     }
     if (error.response?.status === 402) {
       const detail = error.response?.data?.detail
@@ -191,11 +233,28 @@ export const ssoLogin = async (payload: {
 }
 
 export const fetchCurrentProfile = async (): Promise<UserProfile> => {
-  return cachedGet('auth:profile', {}, async () => {
+  const uid = getActiveUserId() || 'anon'
+  const tokenTail = (getActiveToken() || '').slice(-12)
+  return cachedGet('auth:profile', { uid, tokenTail }, async () => {
     const response = await apiClient.get<UserProfile>('/auth/me')
     sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(response.data))
     return response.data
-  }, 60_000)
+  }, 30_000)
+}
+
+export const refreshAuthSession = async (): Promise<string | null> => {
+  if (!getActiveToken()) return null
+  try {
+    const response = await apiClient.post<{ access_token: string }>('/auth/session/refresh')
+    const accessToken = response.data?.access_token
+    if (!accessToken) return null
+    const uid = getActiveUserId()
+    const email = getActiveUserEmail()
+    if (uid) setAuthSession(uid, email || undefined, accessToken)
+    return accessToken
+  } catch {
+    return null
+  }
 }
 
 export const updateUserProfile = async (payload: any): Promise<UserProfile> => {
@@ -744,6 +803,16 @@ export const verifyOTP = async (payload: any) => {
   return response.data
 }
 
+export const resendOtp = async (payload: { email: string; purpose: 'signup' | 'reset' | 'reactivate' }) => {
+  const response = await apiClient.post('/auth/resend-otp', payload)
+  return response.data
+}
+
+export const logoutUser = async () => {
+  const response = await apiClient.post('/auth/logout')
+  return response.data
+}
+
 export const forgotPassword = async (payload: { email: string }) => {
   const response = await apiClient.post('/auth/forgot-password', payload)
   return response.data
@@ -783,7 +852,11 @@ export const replySupportTicket = async (ticketId: string, replyMessage: string)
 // --- Login & Account Management APIs ---
 export const loginUser = async (payload: any) => {
   const response = await apiClient.post('/auth/login', payload)
-  return response.data
+  const data = response.data
+  if (data?.access_token && data?.profile?.user_id) {
+    setAuthSession(data.profile.user_id, data.profile.email, data.access_token)
+  }
+  return data
 }
 
 export const suspendUserAccount = async () => {

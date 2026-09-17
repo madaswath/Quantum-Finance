@@ -88,8 +88,8 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-[var(--z-critical-modal)] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-2xl rounded-2xl border border-border-subtle bg-[#121212] pf-modal p-5 shadow-2xl">
+    <div className="fixed inset-0 z-[var(--z-critical-modal)] flex items-end sm:items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-black/70 backdrop-blur-sm overflow-y-auto">
+      <div className="w-full max-w-2xl max-h-[min(90dvh,calc(100dvh-2rem))] overflow-y-auto rounded-2xl border border-border-subtle bg-[#121212] pf-modal p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">

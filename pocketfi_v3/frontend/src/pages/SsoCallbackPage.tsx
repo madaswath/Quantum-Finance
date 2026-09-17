@@ -7,6 +7,7 @@ import {
   activateClerkOAuthSession,
   getSsoCallbackUrl,
   hasClerkOAuthCallbackParams,
+  isSuspiciousOAuthCallback,
   syncPocketFiFromClerk,
 } from '../services/clerkSso'
 import { UserProfile } from '../types'
@@ -48,6 +49,10 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
       const callbackUrl = getSsoCallbackUrl()
 
       try {
+        if (isSuspiciousOAuthCallback()) {
+          throw new Error('Invalid sign-in callback. Please start again from the login page.')
+        }
+
         if (hasClerkOAuthCallbackParams()) {
           setStatusMessage('Verifying your secure session…')
           // Stay on this origin's callback until PocketFi sync completes — do not use
@@ -60,6 +65,10 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
           })
         } else if (!clerk.session?.id) {
           throw new Error('SSO session expired. Return to the login page and try again.')
+        }
+
+        if (!clerk.session?.id) {
+          throw new Error('Could not establish a secure SSO session. Please try again.')
         }
 
         setStatusMessage('Activating session…')

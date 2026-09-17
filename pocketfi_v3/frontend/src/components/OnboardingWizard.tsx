@@ -6,8 +6,19 @@ import {
   PieChart, ArrowUpDown, Sliders, ShieldCheck, LifeBuoy, X, Check, FileText, Landmark, CreditCard, Percent, Clock, AlertTriangle, RefreshCw
 } from 'lucide-react'
 import { UserProfile } from '../types'
-import { updateUserProfile, createAccount, createAsset, createLiability, previewCSVImport, commitCSVImport, fetchFinancialSnapshot, patchOnboardingState } from '../services/api'
+import {
+  updateUserProfile,
+  createAccount,
+  createAsset,
+  createLiability,
+  previewCSVImport,
+  commitCSVImport,
+  fetchFinancialSnapshot,
+  patchOnboardingState,
+  fetchOnboardingState,
+} from '../services/api'
 import { formatINR } from '../utils/formatCurrency'
+import { parsePositiveMoney, parseRetirementAge } from '../utils/onboardingValidation'
 import { ALL_ASSET_CATEGORIES, COMMON_LIABILITY_TYPES, ASSET_CATEGORIES, LIABILITY_TYPES, getAssetSubcategories, getAssetSubcategoryGroups } from '../utils/taxonomy'
 import { GroupedSelectOptions } from './TaxonomySelectOptions'
 import { AccountResolutionForm } from './AccountResolutionForm'
@@ -23,6 +34,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
   const [saving, setSaving] = useState<boolean>(false)
   const [financialSnapshot, setFinancialSnapshot] = useState<any>(null)
   const [snapshotLoading, setSnapshotLoading] = useState(false)
+  const [onboardingHydrated, setOnboardingHydrated] = useState(false)
+  const [accountsAlreadyPersisted, setAccountsAlreadyPersisted] = useState(false)
+  const [step1Errors, setStep1Errors] = useState<Record<string, string>>({})
 
   // STEP 1 STATE: Personal & Financial Profile
   const [name, setName] = useState<string>(profile.name || '')
@@ -42,6 +56,13 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
     { id: 'safety' as const, label: 'Safety', icon: ShieldCheck, hint: 'Emergency fund' },
     { id: 'wealth' as const, label: 'Wealth', icon: PieChart, hint: 'Grow net worth' },
   ]
+
+  const handlePreviousStep = () => {
+    if (step <= 1 || saving) return
+    const prev = step - 1
+    setStep(prev)
+    void patchOnboardingState({ current_step: prev }).catch(() => null)
+  }
 
   const syncOnboardingStep = async (nextStep: number, stepsPatch?: Record<string, boolean>) => {
     const stepKeys = ['profile', 'accounts', 'snapshot', 'tour'] as const
@@ -385,20 +406,42 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
   // Complete Step 1: Save Personal Info
   const handleNextFromStep1 = async (e: React.FormEvent) => {
     e.preventDefault()
+    setStep1Errors({})
+    const incomeParsed = parsePositiveMoney(monthlyIncome)
+    const ageParsed = parseRetirementAge(retirementAge)
+    const errors: Record<string, string> = {}
+    if (incomeParsed.ok === false) errors.monthlyIncome = incomeParsed.message
+    if (ageParsed.ok === false) errors.retirementAge = ageParsed.message
+    if (incomeParsed.ok === false || ageParsed.ok === false) {
+      setStep1Errors(errors)
+      return
+    }
+
+    const monthlyTakeHome = incomeParsed.value
+    const plannedRetirementAge = ageParsed.value
+
     setSaving(true)
     try {
       await updateUserProfile({
         name,
         dob,
         place,
-        monthly_take_home: parseFloat(monthlyIncome) || 350000,
-        planned_retirement_age: parseFloat(retirementAge) || 55
+        monthly_take_home: monthlyTakeHome,
+        planned_retirement_age: plannedRetirementAge,
       })
+      await syncOnboardingStep(2, { profile: true })
       setSaving(false)
       setStep(2)
-    } catch (err) {
+    } catch (err: any) {
       setSaving(false)
-      setStep(2)
+      const detail = err?.response?.data?.detail
+      const message =
+        typeof detail === 'string'
+          ? detail
+          : Array.isArray(detail)
+            ? detail.map((d: any) => d?.msg || d).join(' ')
+            : 'Could not save profile. Check your inputs and try again.'
+      setStep1Errors({ form: message })
     }
   }
 
@@ -407,6 +450,13 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
     setSaving(true)
     setImportError('')
     try {
+      if (accountsAlreadyPersisted) {
+        await syncOnboardingStep(3, { profile: true, accounts: true })
+        setSaving(false)
+        setStep(3)
+        return
+      }
+
       for (const item of addedItems) {
         await persistManualItem(item)
       }
@@ -440,6 +490,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
 
       setSaving(false)
       await syncOnboardingStep(3, { profile: true, accounts: true })
+      setAccountsAlreadyPersisted(true)
+      setAddedItems([])
       setStep(3)
     } catch (err: any) {
       console.error('Onboarding step 2 save failed:', err)
@@ -480,76 +532,141 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
       .finally(() => setSnapshotLoading(false))
   }, [step])
 
+  useEffect(() => {
+    let cancelled = false
+    fetchOnboardingState()
+      .then((state) => {
+        if (cancelled) return
+        const savedStep = Math.max(1, Math.min(4, Number(state.current_step) || 1))
+        let resumeStep = savedStep
+        if (state.steps_completed?.profile && savedStep < 2) {
+          resumeStep = 2
+        }
+        if (state.steps_completed?.accounts && savedStep < 3) {
+          resumeStep = 3
+        }
+        setStep(resumeStep)
+        setAccountsAlreadyPersisted(Boolean(state.steps_completed?.accounts))
+        const goal = state.primary_goal
+        if (goal === 'home' || goal === 'fire' || goal === 'safety' || goal === 'wealth') {
+          setPrimaryGoal(goal)
+        }
+      })
+      .catch(() => {
+        /* first visit — keep defaults */
+      })
+      .finally(() => {
+        if (!cancelled) setOnboardingHydrated(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const stepTitle =
+    step === 1
+      ? 'Personal & Financial Profile'
+      : step === 2
+        ? 'Connect Your Money'
+        : step === 3
+          ? 'Your Financial Snapshot'
+          : 'Interactive App Tour'
+
+  const stepSubtitle =
+    step === 1
+      ? 'Step 1: Set your demographics & FIRE horizon'
+      : step === 2
+        ? 'Step 2: Add accounts, assets, liabilities, or import CSV'
+        : step === 3
+          ? 'Step 3: PocketFi calculates your wealth baseline'
+          : 'Step 4: Discover PocketFi features'
+
   return (
-    <div className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl font-sans overflow-y-auto">
-      <GlassCard elevated className="w-full max-w-3xl p-8 border border-brand/30 shadow-2xl relative my-8">
-        
-        {/* STEP PROGRESS HEADER */}
-        <div className="flex items-center justify-between border-b border-border-subtle pb-5 mb-6 relative">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-brand-muted border border-brand-border border border-brand/40 text-brand flex items-center justify-center font-extrabold text-sm">
-              {step} / 4
+    <div
+      className="pf-onboarding-backdrop fixed inset-0 z-[var(--z-overlay)] bg-black/85 backdrop-blur-xl font-sans"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pf-onboarding-title"
+    >
+      <div className="pf-onboarding-shell mx-auto flex h-[100dvh] max-h-[100dvh] w-full max-w-3xl flex-col sm:h-auto sm:max-h-[min(92dvh,calc(100dvh-1rem))] sm:py-3 sm:px-3">
+        <GlassCard
+          elevated
+          className="pf-onboarding-card relative flex min-h-0 flex-1 flex-col overflow-hidden border border-brand/30 sm:rounded-3xl sm:shadow-2xl"
+        >
+          <header className="flex-shrink-0 border-b border-border-subtle px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-8 sm:pt-5">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-brand-muted border border-brand/40 text-brand flex items-center justify-center font-extrabold text-sm flex-shrink-0">
+                {step} / 4
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 id="pf-onboarding-title" className="text-base sm:text-lg font-extrabold pf-text truncate">
+                  {stepTitle}
+                </h2>
+                <p className="text-[11px] sm:text-xs pf-text-muted leading-snug">{stepSubtitle}</p>
+              </div>
+              <div className="flex flex-shrink-0 items-center gap-1">
+                {onDismiss && (
+                  <button
+                    type="button"
+                    onClick={onDismiss}
+                    className="hidden sm:inline text-xs font-bold text-brand hover:underline min-h-[44px] px-2"
+                  >
+                    Skip for now
+                  </button>
+                )}
+                {onDismiss && (
+                  <button
+                    type="button"
+                    onClick={onDismiss}
+                    className="p-2.5 rounded-lg hover:bg-surface-muted pf-text-muted hover:pf-text min-h-[44px] min-w-[44px] flex items-center justify-center"
+                    title="Close"
+                    aria-label="Close onboarding"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
             </div>
-            <div>
-              <h2 className="text-lg font-extrabold pf-text">
-                {step === 1
-                  ? 'Personal & Financial Profile'
-                  : step === 2
-                    ? 'Connect Your Money'
-                    : step === 3
-                      ? 'Your Financial Snapshot'
-                      : 'Interactive App Tour'}
-              </h2>
-              <p className="text-xs pf-text-muted">
-                {step === 1
-                  ? 'Step 1: Set your demographics & FIRE horizon'
-                  : step === 2
-                    ? 'Step 2: Add accounts, assets, liabilities, or import CSV'
-                    : step === 3
-                      ? 'Step 3: PocketFi calculates your wealth baseline'
-                      : 'Step 4: Discover PocketFi features'}
-              </p>
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 flex-1">
+                {[1, 2, 3, 4].map((n) => (
+                  <div
+                    key={n}
+                    className={`h-2 flex-1 max-w-10 rounded-full transition-all ${step >= n ? 'bg-brand' : 'bg-white/10'}`}
+                  />
+                ))}
+              </div>
+              {onDismiss && (
+                <button
+                  type="button"
+                  onClick={onDismiss}
+                  className="sm:hidden text-xs font-bold text-brand min-h-[44px] px-1 whitespace-nowrap"
+                >
+                  Skip setup
+                </button>
+              )}
             </div>
-          </div>
+          </header>
 
-          {/* Progress Indicators */}
-          <div className="flex items-center gap-1.5">
-            <div className={`w-8 h-2 rounded-full transition-all ${step >= 1 ? 'bg-brand text-brand-foreground' : 'bg-white/10'}`} />
-            <div className={`w-8 h-2 rounded-full transition-all ${step >= 2 ? 'bg-brand text-brand-foreground' : 'bg-white/10'}`} />
-            <div className={`w-8 h-2 rounded-full transition-all ${step >= 3 ? 'bg-brand text-brand-foreground' : 'bg-white/10'}`} />
-            <div className={`w-8 h-2 rounded-full transition-all ${step >= 4 ? 'bg-brand text-brand-foreground' : 'bg-white/10'}`} />
-          </div>
-          {onDismiss && (
-            <button
-              type="button"
-              onClick={onDismiss}
-              className="text-xs font-bold text-brand hover:underline pf-touch-target px-2"
-            >
-              Skip for now
-            </button>
-          )}
-          {onDismiss && (
-            <button
-              type="button"
-              onClick={onDismiss}
-              className="p-2 rounded-lg hover:bg-surface-muted pf-text-muted hover:pf-text pf-touch-target"
-              title="Close"
-              aria-label="Close onboarding"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-8 sm:py-5">
+            {!onboardingHydrated && (
+              <p className="text-center text-xs pf-text-muted py-6">Restoring your onboarding progress…</p>
+            )}
 
-        {importError && (
-          <div className="mb-4 p-3 rounded-xl bg-danger-muted border border-danger-border border border-danger-border text-danger text-xs">
-            {importError}
-          </div>
-        )}
+            {importError && (
+              <div className="mb-4 p-3 rounded-xl bg-danger-muted border border-danger-border text-danger text-xs">
+                {importError}
+              </div>
+            )}
 
         {/* STEP 1: PERSONAL & FINANCIAL DEMOGRAPHICS FORM */}
-        {step === 1 && (
-          <form onSubmit={handleNextFromStep1} className="space-y-4 text-xs font-sans">
+        {onboardingHydrated && step === 1 && (
+          <form id="pf-onboarding-step1" onSubmit={handleNextFromStep1} className="space-y-4 text-xs font-sans">
+            {step1Errors.form && (
+              <div className="p-3 rounded-xl bg-danger-muted border border-danger-border text-danger text-xs">
+                {step1Errors.form}
+              </div>
+            )}
             <div>
               <p className="pf-section-label mb-2">What are you building toward?</p>
               <div className="grid grid-cols-2 gap-3">
@@ -600,7 +717,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                     required
                     value={dob}
                     onChange={(e) => setDob(e.target.value)}
-                    className="w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text focus:outline-none focus:border-brand font-mono"
+                    className="pf-onboarding-field w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text focus:outline-none focus:border-brand font-mono max-w-full"
                   />
                 </div>
               </div>
@@ -627,12 +744,27 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                   <input
                     type="number"
                     required
+                    min={1}
+                    step="0.01"
+                    inputMode="decimal"
                     value={monthlyIncome}
-                    onChange={(e) => setMonthlyIncome(e.target.value)}
+                    onChange={(e) => {
+                      setMonthlyIncome(e.target.value)
+                      if (step1Errors.monthlyIncome) {
+                        setStep1Errors((prev) => {
+                          const next = { ...prev }
+                          delete next.monthlyIncome
+                          return next
+                        })
+                      }
+                    }}
                     placeholder="350000"
-                    className="w-full pl-9 p-2.5 rounded-xl bg-brand-muted border border-brand/40 text-brand font-mono font-bold focus:outline-none focus:border-brand"
+                    className="pf-onboarding-field w-full pl-9 p-2.5 rounded-xl bg-brand-muted border border-brand/40 text-brand font-mono font-bold focus:outline-none focus:border-brand"
                   />
                 </div>
+                {step1Errors.monthlyIncome && (
+                  <p className="mt-1 text-[11px] text-danger">{step1Errors.monthlyIncome}</p>
+                )}
               </div>
 
               <div className="md:col-span-2">
@@ -645,30 +777,30 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                     min="35"
                     max="75"
                     value={retirementAge}
-                    onChange={(e) => setRetirementAge(e.target.value)}
+                    onChange={(e) => {
+                      setRetirementAge(e.target.value)
+                      if (step1Errors.retirementAge) {
+                        setStep1Errors((prev) => {
+                          const next = { ...prev }
+                          delete next.retirementAge
+                          return next
+                        })
+                      }
+                    }}
                     placeholder="55"
-                    className="w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono focus:outline-none focus:border-brand"
+                    className="pf-onboarding-field w-full pl-9 p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono focus:outline-none focus:border-brand"
                   />
                 </div>
+                {step1Errors.retirementAge && (
+                  <p className="mt-1 text-[11px] text-danger">{step1Errors.retirementAge}</p>
+                )}
               </div>
-            </div>
-
-            <div className="pt-4 flex justify-between gap-2">
-              <span />
-              <button
-                type="submit"
-                disabled={saving}
-                className="px-6 py-3 rounded-xl bg-brand text-brand-foreground font-bold text-xs hover:brightness-110 transition-all shadow-lg flex items-center gap-2 cursor-pointer min-h-[44px]"
-              >
-                <span>{saving ? 'Saving Info...' : 'Continue'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
             </div>
           </form>
         )}
 
         {/* STEP 2: ACCOUNTS SETUP & EXACT CSV CONFLICT RESOLUTION WIZARD */}
-        {step === 2 && (
+        {onboardingHydrated && step === 2 && (
           <div className="space-y-5 text-xs font-sans">
             {/* Tab Selection: Manual Accounts vs CSV Import Wizard */}
             <div className="flex items-center gap-3 border-b border-border-subtle pb-3">
@@ -1043,30 +1175,16 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
               </div>
             )}
 
-            <div className="pt-4 flex justify-between">
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="px-4 py-2.5 rounded-xl bg-white/10 pf-text font-bold text-xs hover:bg-white/20 cursor-pointer"
-              >
-                ← Back
-              </button>
-
-              <button
-                type="button"
-                onClick={handleNextFromStep2}
-                disabled={saving}
-                className="px-6 py-2.5 rounded-xl bg-brand text-brand-foreground font-bold text-xs hover:brightness-110 transition-all shadow-lg flex items-center gap-2 cursor-pointer"
-              >
-                <span>{saving ? 'Importing Data...' : 'Save & View Snapshot'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
+            {accountsAlreadyPersisted && (
+              <p className="text-[11px] pf-text-muted">
+                Accounts from your last session are already saved. Continue to your snapshot or add more in Portfolio later.
+              </p>
+            )}
           </div>
         )}
 
         {/* STEP 3: FINANCIAL SNAPSHOT */}
-        {step === 3 && (
+        {onboardingHydrated && step === 3 && (
           <div className="space-y-5 text-xs font-sans">
             {snapshotLoading ? (
               <p className="text-center pf-text-muted py-8">Calculating your financial snapshot…</p>
@@ -1106,16 +1224,11 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
             ) : (
               <p className="text-center pf-text-muted py-8">Could not load snapshot. You can continue to the tour.</p>
             )}
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setStep(4)} className="px-6 py-2.5 rounded-xl bg-brand text-brand-foreground font-bold">
-                Continue to Tour
-              </button>
-            </div>
           </div>
         )}
 
         {/* STEP 4: INTERACTIVE APP FEATURE TOUR (FINBOOM CAROUSEL PATTERN) */}
-        {step === 4 && (
+        {onboardingHydrated && step === 4 && (
           <div className="space-y-6 text-xs font-sans text-center">
             {/* Tour Slide Display */}
             {(() => {
@@ -1140,53 +1253,121 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
               )
             })()}
 
-            {/* Tour Carousel Controls */}
-            <div className="flex items-center justify-between pt-2">
-              <button
-                type="button"
-                onClick={() => setTourIndex(Math.max(0, tourIndex - 1))}
-                disabled={tourIndex === 0}
-                className="px-4 py-2 rounded-xl bg-white/10 pf-text font-bold disabled:opacity-30 cursor-pointer"
-              >
-                Previous
-              </button>
-
-              <div className="flex items-center gap-1.5">
-                {tourSlides.map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setTourIndex(idx)}
-                    className={`w-2.5 h-2.5 rounded-full transition-all cursor-pointer ${
-                      tourIndex === idx ? 'bg-brand text-brand-foreground w-6' : 'bg-white/20'
-                    }`}
-                  />
-                ))}
-              </div>
-
-              {tourIndex < tourSlides.length - 1 ? (
+            <div className="flex items-center justify-center gap-1.5 pt-2">
+              {tourSlides.map((_, idx) => (
                 <button
+                  key={idx}
                   type="button"
-                  onClick={() => setTourIndex(tourIndex + 1)}
-                  className="px-5 py-2 rounded-xl bg-brand text-brand-foreground font-bold cursor-pointer"
-                >
-                  Next
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleFinishOnboarding}
-                  disabled={saving}
-                  className="px-6 py-2.5 rounded-xl bg-emerald-500 text-black font-bold shadow-lg hover:bg-emerald-400 cursor-pointer flex items-center gap-2"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>{saving ? 'Launching...' : 'Get Started & Open Dashboard'}</span>
-                </button>
-              )}
+                  onClick={() => setTourIndex(idx)}
+                  aria-label={`Tour slide ${idx + 1}`}
+                  className={`h-2.5 rounded-full transition-all cursor-pointer min-w-[10px] min-h-[10px] ${
+                    tourIndex === idx ? 'bg-brand w-6' : 'bg-white/20 w-2.5'
+                  }`}
+                />
+              ))}
             </div>
           </div>
         )}
+          </div>
 
-      </GlassCard>
+          <footer className="flex-shrink-0 border-t border-border-subtle px-4 py-3 sm:px-8 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-surface/95 backdrop-blur-sm">
+            {step === 1 && onboardingHydrated && (
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  form="pf-onboarding-step1"
+                  disabled={saving}
+                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-brand text-brand-foreground font-bold text-xs hover:brightness-110 transition-all shadow-lg flex items-center justify-center gap-2 min-h-[48px]"
+                >
+                  <span>{saving ? 'Saving Info...' : 'Continue'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+            {step === 2 && onboardingHydrated && (
+              <div className="flex justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={handlePreviousStep}
+                  className="px-4 py-3 rounded-xl bg-surface-muted pf-text font-bold text-xs min-h-[48px] min-w-[44px]"
+                >
+                  ← Back
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNextFromStep2}
+                  disabled={saving}
+                  className="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-brand text-brand-foreground font-bold text-xs hover:brightness-110 shadow-lg flex items-center justify-center gap-2 min-h-[48px]"
+                >
+                  <span>{saving ? 'Importing Data...' : 'Save & View Snapshot'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+            {step === 3 && onboardingHydrated && (
+              <div className="flex justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={handlePreviousStep}
+                  className="px-4 py-3 rounded-xl bg-surface-muted pf-text font-bold text-xs min-h-[48px] min-w-[44px]"
+                >
+                  ← Back
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await syncOnboardingStep(4, { profile: true, accounts: true, snapshot: true })
+                    setStep(4)
+                  }}
+                  className="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-brand text-brand-foreground font-bold text-xs min-h-[48px]"
+                >
+                  Continue to Tour
+                </button>
+              </div>
+            )}
+            {step === 4 && onboardingHydrated && (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <button
+                  type="button"
+                  onClick={handlePreviousStep}
+                  className="px-4 py-3 rounded-xl bg-surface-muted pf-text font-bold text-xs min-h-[48px] w-full sm:w-auto sm:min-w-[44px]"
+                >
+                  ← Back
+                </button>
+                <div className="flex gap-2 w-full sm:w-auto sm:flex-1 sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setTourIndex(Math.max(0, tourIndex - 1))}
+                    disabled={tourIndex === 0}
+                    className="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-surface-muted pf-text font-bold text-xs min-h-[48px] disabled:opacity-40"
+                  >
+                    Previous slide
+                  </button>
+                  {tourIndex < tourSlides.length - 1 ? (
+                    <button
+                      type="button"
+                      onClick={() => setTourIndex(tourIndex + 1)}
+                      className="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-brand text-brand-foreground font-bold text-xs min-h-[48px]"
+                    >
+                      Next slide
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleFinishOnboarding}
+                      disabled={saving}
+                      className="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-emerald-500 text-black font-bold text-xs min-h-[48px] flex items-center justify-center gap-2"
+                    >
+                      <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                      <span>{saving ? 'Launching...' : 'Get Started'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </footer>
+        </GlassCard>
+      </div>
     </div>
   )
 }

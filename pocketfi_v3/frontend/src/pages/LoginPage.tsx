@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { GlassCard } from '../components/GlassCard'
 import { ShieldCheck, Lock, Mail, User, LogIn, UserPlus, KeyRound, CheckCircle2, AlertCircle } from 'lucide-react'
 import { PocketFiLogo } from '../components/PocketFiLogo'
-import { signupUser, verifyOTP, loginUser, forgotPassword, resetPassword, setAuthSession, savePendingOtp, readPendingOtp, clearPendingOtp } from '../services/api'
+import { signupUser, verifyOTP, loginUser, forgotPassword, resetPassword, resendOtp, setAuthSession, savePendingOtp, readPendingOtp, clearPendingOtp } from '../services/api'
 import { LoginSsoButtons, SsoDivider } from '../components/LoginSsoButtons'
 
 type AuthMode = 'login' | 'signup' | 'otp' | 'forgot' | 'reset'
@@ -47,6 +47,30 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState(initialError)
   const [infoMsg, setInfoMsg] = useState(() => pendingOtp?.message || initialInfo)
+  const [resendCooldown, setResendCooldown] = useState(0)
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return
+    const timer = window.setInterval(() => {
+      setResendCooldown((s) => (s <= 1 ? 0 : s - 1))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [resendCooldown])
+
+  const handleResendOtp = async () => {
+    if (resendCooldown > 0 || loading) return
+    setErrorMsg('')
+    setLoading(true)
+    try {
+      const res = await resendOtp({ email, purpose: otpPurpose })
+      setInfoMsg(res.message || 'Verification code resent.')
+      setResendCooldown(Number(res.resend_cooldown_seconds) || 30)
+    } catch (err: any) {
+      setErrorMsg(err.response?.data?.detail || 'Could not resend code. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
     if (initialError) {
@@ -114,6 +138,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       const message = res.message || `Verification code sent to ${email} from support@pocketfi.in!`
       savePendingOtp({ purpose: 'signup', email, message })
       setInfoMsg(message)
+      setResendCooldown(30)
     } catch (err: any) {
       setErrorMsg(err.response?.data?.detail || 'Signup failed. Please try again.')
     } finally {
@@ -355,6 +380,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{loading ? 'Verifying OTP...' : otpPurpose === 'reset' ? 'Reset Password & Sign In' : 'Verify OTP & Activate Account'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={loading || resendCooldown > 0}
+              onClick={handleResendOtp}
+              className="w-full py-2.5 rounded-xl border border-border-subtle text-xs font-semibold pf-text-muted hover:pf-text disabled:opacity-50"
+            >
+              {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend verification code'}
             </button>
 
             <button
