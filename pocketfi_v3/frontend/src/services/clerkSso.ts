@@ -4,10 +4,14 @@ import { appUrl, getAppOrigin } from '../routing/appOrigin'
 
 export { getAppOrigin, appUrl } from '../routing/appOrigin'
 
-type ClerkSessionLike = { id?: string; getToken: () => Promise<string | null> } | null | undefined
+type ClerkSessionLike = {
+  id?: string
+  getToken: (opts?: { skipCache?: boolean }) => Promise<string | null>
+} | null | undefined
 
 type ClerkLike = {
   session?: ClerkSessionLike
+  load?: () => Promise<void>
   user?: {
     primaryEmailAddress?: { emailAddress?: string } | null
     emailAddresses?: Array<{ emailAddress?: string }> | null
@@ -67,16 +71,40 @@ export const isSuspiciousOAuthCallback = (): boolean => {
   return hasGenericOAuth && !hasClerkOAuthCallbackParams()
 }
 
+const clerkSessionToken = async (clerk: ClerkLike): Promise<string | null> => {
+  try {
+    return (await clerk.session?.getToken?.({ skipCache: true })) ?? null
+  } catch {
+    try {
+      return (await clerk.session?.getToken?.()) ?? null
+    } catch {
+      return null
+    }
+  }
+}
+
+/** Poll until Clerk exposes a session JWT (custom FAPI often has no __clerk_* hash on callback). */
 export const waitForClerkSession = async (
-  clerk: { session?: { id?: string } | null },
-  attempts = 30,
+  clerk: ClerkLike,
+  attempts = 60,
   delayMs = 200,
 ): Promise<boolean> => {
   for (let i = 0; i < attempts; i++) {
-    if (clerk.session?.id) return true
+    try {
+      await clerk.load?.()
+    } catch {
+      /* ignore */
+    }
+    if (clerk.session?.id) {
+      const token = await clerkSessionToken(clerk)
+      if (token) return true
+    } else {
+      const token = await clerkSessionToken(clerk)
+      if (token) return true
+    }
     await new Promise((resolve) => setTimeout(resolve, delayMs))
   }
-  return !!clerk.session?.id
+  return !!(clerk.session?.id && (await clerkSessionToken(clerk)))
 }
 
 /**
@@ -121,16 +149,17 @@ export const activateClerkOAuthSession = async (
  * After Clerk OAuth completes, link Clerk identity to PocketFi backend session.
  */
 export const syncPocketFiFromClerk = async (clerk: ClerkLike) => {
-  if (!clerk.session?.id) {
+  const sessionReady = await waitForClerkSession(clerk, 40, 200)
+  if (!sessionReady) {
     throw new Error('SSO session is not active. Return to the login page and try again.')
   }
 
-  let token = await clerk.session?.getToken()
+  let token = await clerkSessionToken(clerk)
   let clerkUser = clerk.user
 
   if (!token || !clerkUser?.primaryEmailAddress?.emailAddress) {
     await clerk.user?.reload?.()
-    token = await clerk.session?.getToken()
+    token = await clerkSessionToken(clerk)
     clerkUser = clerk.user
   }
 

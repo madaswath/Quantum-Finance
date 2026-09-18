@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
+from urllib.parse import urlparse
 import jwt
 from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -136,9 +137,17 @@ def verify_clerk_token(token: str) -> Dict[str, Any]:
         token_iss = (decoded.get("iss") or "").rstrip("/")
         allowed = _allowed_clerk_issuers()
         if allowed and token_iss not in allowed:
-            raise jwt.InvalidIssuerError(
-                f"Token issuer {token_iss!r} not in allowed issuers (check CLERK_ISSUER vs custom FAPI domain)."
-            )
+            jwks_origin = ""
+            try:
+                parsed = urlparse(jwks_url)
+                if parsed.scheme and parsed.netloc:
+                    jwks_origin = f"{parsed.scheme}://{parsed.netloc}".rstrip("/")
+            except Exception:
+                jwks_origin = ""
+            if not jwks_origin or token_iss != jwks_origin:
+                raise jwt.InvalidIssuerError(
+                    f"Token issuer {token_iss!r} not in allowed issuers (check CLERK_ISSUER vs custom FAPI domain)."
+                )
         return decoded
     except jwt.ExpiredSignatureError:
         raise HTTPException(

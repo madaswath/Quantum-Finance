@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useClerk, useSignIn, useSignUp } from '@clerk/clerk-react'
-import { clearAuthSession, PROFILE_CACHE_KEY } from '../services/api'
+import { clearAuthSession, formatApiErrorDetail, hasStoredSession } from '../services/api'
 import { APP_PATHS } from '../routing/paths'
 import { appUrl } from '../routing/appOrigin'
 import {
@@ -19,6 +19,7 @@ import { ErrorState } from '../components/ui/ErrorState'
 const SSO_TIMEOUT_MS = 20_000
 /** Shown on login after failed SSO (full-page redirect clears React state). */
 export const SSO_ERROR_STORAGE_KEY = 'pocketfi_sso_error'
+const SSO_CALLBACK_INFLIGHT_KEY = 'pocketfi_sso_callback_inflight'
 
 interface SsoCallbackPageProps {
   onLoginSuccess: (profile: UserProfile) => void
@@ -44,9 +45,23 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
 
   useEffect(() => {
     if (!clerk.loaded || !signInLoaded || !signUpLoaded || startedRef.current) return
+    try {
+      if (sessionStorage.getItem(SSO_CALLBACK_INFLIGHT_KEY) === '1') return
+      sessionStorage.setItem(SSO_CALLBACK_INFLIGHT_KEY, '1')
+    } catch {
+      /* ignore */
+    }
     startedRef.current = true
 
     const timeout = window.setTimeout(() => setTimedOut(true), SSO_TIMEOUT_MS)
+
+    const releaseInflight = () => {
+      try {
+        sessionStorage.removeItem(SSO_CALLBACK_INFLIGHT_KEY)
+      } catch {
+        /* ignore */
+      }
+    }
 
     const completeOAuth = async () => {
       const callbackUrl = getSsoCallbackUrl()
@@ -64,19 +79,16 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
         }
 
         setStatusMessage('Verifying your secure session…')
-        if (hasClerkOAuthCallbackParams()) {
+        try {
           await clerk.handleRedirectCallback(redirectOpts)
-        } else {
-          // Prod custom FAPI (clerk.pocketfi.in): redirect often ends as /app/sso/callback# with no __clerk_* hash.
-          try {
-            await clerk.handleRedirectCallback(redirectOpts)
-          } catch {
-            /* nothing to finalize in URL */
+        } catch {
+          // Custom FAPI: callback may be /app/sso/callback# with no __clerk_* params; session comes from cookies.
+          if (hasClerkOAuthCallbackParams()) {
+            throw new Error('Could not finalize Google sign-in. Please try again from the login page.')
           }
-          await waitForClerkSession(clerk, 60, 200)
         }
 
-        if (!clerk.session?.id) {
+        if (!(await waitForClerkSession(clerk, 60, 200))) {
           throw new Error(
             'Could not establish a secure SSO session. Confirm clerk.pocketfi.in DNS/SSL and try again from the login page.',
           )
@@ -90,6 +102,7 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
 
         if (res && res.status === 'suspended_otp_required') {
           clearAuthSession()
+          releaseInflight()
           window.location.replace(appUrl(APP_PATHS.login))
           if (onSuspendedOtpRequired) {
             onSuspendedOtpRequired({ email: res.email, message: res.message })
@@ -104,21 +117,25 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
         } catch {
           /* ignore */
         }
-        sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(res))
-        window.location.replace(appUrl(APP_PATHS.overview))
+        onLoginSuccess(res as UserProfile)
+        releaseInflight()
       } catch (err: any) {
         startedRef.current = false
-        clearAuthSession()
-        const message =
-          err?.response?.data?.detail ||
+        if (!hasStoredSession()) {
+          clearAuthSession()
+        }
+        const message = formatApiErrorDetail(
+          err?.response?.data?.detail,
           err?.message ||
-          'Google sign-in failed. Please sign up with email/password first, then retry Google.'
+            'Google sign-in failed. Please sign up with email/password first, then retry Google.',
+        )
         try {
           sessionStorage.setItem(SSO_ERROR_STORAGE_KEY, String(message))
           localStorage.setItem('pocketfi_last_sso_error', String(message))
         } catch {
           /* ignore */
         }
+        releaseInflight()
         window.location.replace(appUrl(APP_PATHS.login))
         onError(message)
       } finally {

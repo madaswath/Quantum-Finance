@@ -53,6 +53,24 @@ export const apiClient = axios.create({
 export const hasStoredSession = (): boolean =>
   !!localStorage.getItem('pocketfi_user_id') || !!localStorage.getItem('pocketfi_token')
 
+/** Normalize FastAPI / axios error bodies for login and SSO banners. */
+export const formatApiErrorDetail = (detail: unknown, fallback: string): string => {
+  if (typeof detail === 'string' && detail.trim()) return detail
+  if (Array.isArray(detail)) {
+    const parts = detail
+      .map((item) => {
+        if (typeof item === 'string') return item
+        if (item && typeof item === 'object' && 'msg' in item) {
+          return String((item as { msg?: string }).msg || '')
+        }
+        return ''
+      })
+      .filter(Boolean)
+    if (parts.length) return parts.join(' ')
+  }
+  return fallback
+}
+
 export const getActiveToken = (): string | null =>
   localStorage.getItem('pocketfi_token')
 
