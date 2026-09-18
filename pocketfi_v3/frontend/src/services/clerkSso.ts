@@ -33,8 +33,9 @@ type SignUpLike = {
 export const getClerkProviderUrls = () => ({
   signInUrl: appUrl(APP_PATHS.login),
   signUpUrl: appUrl(APP_PATHS.signup),
-  afterSignInUrl: appUrl(APP_PATHS.overview),
-  afterSignUpUrl: appUrl(APP_PATHS.overview),
+  // Must hit SSO callback so syncPocketFiFromClerk runs before overview (Clerk-only session is not enough).
+  afterSignInUrl: appUrl(APP_PATHS.ssoCallback),
+  afterSignUpUrl: appUrl(APP_PATHS.ssoCallback),
 })
 
 export const getSsoCallbackUrl = (): string => appUrl(APP_PATHS.ssoCallback)

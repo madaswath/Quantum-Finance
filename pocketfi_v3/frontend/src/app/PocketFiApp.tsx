@@ -25,6 +25,7 @@ import { BillingShell, openUpgradeModal } from '../components/billing/BillingShe
 import { refreshBilling, resetBillingStore } from '../core/billing/billingStore'
 import { ToastProvider } from '../components/ui/Toast'
 import { Loader2 } from 'lucide-react'
+import { SSO_ERROR_STORAGE_KEY } from '../pages/SsoCallbackPage'
 import { DailyLoginPanel, shouldShowDailyCheckin } from '../components/engagement/DailyLoginPanel'
 import { postDailyCheckin, type DailyCheckinResponse } from '../services/engagementApi'
 import { OPEN_LEARNING_EVENT } from '../utils/engagementEvents'
@@ -33,6 +34,7 @@ import {
   DEFAULT_AUTHENTICATED_PATH,
   DEFAULT_UNAUTHENTICATED_PATH,
 } from '../routing/paths'
+import { appUrl } from '../routing/appOrigin'
 import type { NavigateFn } from '../routing/navigation'
 import { redirectForAppEntry } from '../routing/routeArea'
 import { readStoredTheme, syncThemeDocument, readAppearanceMode, persistAppearanceMode, resolveTheme, subscribeSystemAppearance } from '../utils/themeDocument'
@@ -183,6 +185,18 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
   }
 
   useEffect(() => {
+    try {
+      const ssoErr =
+        sessionStorage.getItem(SSO_ERROR_STORAGE_KEY) ||
+        localStorage.getItem('pocketfi_last_sso_error')
+      if (ssoErr) {
+        sessionStorage.removeItem(SSO_ERROR_STORAGE_KEY)
+        localStorage.removeItem('pocketfi_last_sso_error')
+        setAuthError(ssoErr)
+      }
+    } catch {
+      /* ignore */
+    }
     loadProfileData()
   }, [])
 
@@ -268,7 +282,13 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
       return
     }
     if (!isAuthenticated) {
-      if (pathname !== APP_PATHS.login && pathname !== APP_PATHS.signup) {
+      const clerkSignedIn = clerk.loaded && !!clerk.session?.id
+      const onAuthScreen = pathname === APP_PATHS.login || pathname === APP_PATHS.signup
+      if (clerkSignedIn && !authError && pathname !== APP_PATHS.ssoCallback) {
+        window.location.replace(appUrl(APP_PATHS.ssoCallback))
+        return
+      }
+      if (!onAuthScreen) {
         navigate(DEFAULT_UNAUTHENTICATED_PATH, { replace: true })
       }
       return
@@ -276,7 +296,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
     if (pathname === APP_PATHS.login || pathname === APP_PATHS.signup) {
       navigate(DEFAULT_AUTHENTICATED_PATH, { replace: true })
     }
-  }, [pathname, isAuthenticated, loading, navigate])
+  }, [pathname, isAuthenticated, loading, navigate, clerk.loaded, clerk.session?.id, authError])
 
   const handleLoginSuccess = (prof?: UserProfile) => {
     sessionStorage.removeItem('pocketfi_onboarding_prompted')

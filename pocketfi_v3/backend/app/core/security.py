@@ -59,24 +59,51 @@ def _profile_to_user(profile: Profile) -> dict:
     }
 
 
+def _frontend_api_host_from_publishable_key() -> Optional[str]:
+    """Clerk pk_live_/pk_test_ embeds the Frontend API hostname (e.g. clerk.pocketfi.in)."""
+    if not settings.CLERK_PUBLISHABLE_KEY or "_" not in settings.CLERK_PUBLISHABLE_KEY:
+        return None
+    import base64
+
+    try:
+        parts = settings.CLERK_PUBLISHABLE_KEY.split("_")
+        if len(parts) < 3:
+            return None
+        raw = parts[2]
+        padded = raw + "=" * (-len(raw) % 4)
+        return base64.b64decode(padded).decode("utf-8").rstrip("$")
+    except Exception:
+        return None
+
+
 def _resolve_clerk_jwks_url() -> Optional[str]:
-    """Derive JWKS URL from explicit config or publishable key."""
+    """Derive JWKS URL from explicit config, publishable key (FAPI), or issuer."""
     if settings.CLERK_JWKS_URL:
         return settings.CLERK_JWKS_URL
+    fapi_host = _frontend_api_host_from_publishable_key()
+    if fapi_host:
+        return f"https://{fapi_host}/.well-known/jwks.json"
     if settings.CLERK_ISSUER:
         return f"{settings.CLERK_ISSUER.rstrip('/')}/.well-known/jwks.json"
-    if settings.CLERK_PUBLISHABLE_KEY and "_" in settings.CLERK_PUBLISHABLE_KEY:
-        import base64
-        try:
-            parts = settings.CLERK_PUBLISHABLE_KEY.split("_")
-            if len(parts) >= 3:
-                raw = parts[2]
-                padded = raw + "=" * (-len(raw) % 4)
-                frontend_api = base64.b64decode(padded).decode("utf-8").rstrip("$")
-                return f"https://{frontend_api}/.well-known/jwks.json"
-        except Exception:
-            pass
     return None
+
+
+def _allowed_clerk_issuers() -> list[str]:
+    """JWT iss may be custom FAPI (clerk.pocketfi.in) or *.clerk.accounts.dev — allow both."""
+    issuers: list[str] = []
+    if settings.CLERK_ISSUER:
+        issuers.append(settings.CLERK_ISSUER.rstrip("/"))
+    fapi_host = _frontend_api_host_from_publishable_key()
+    if fapi_host:
+        issuers.append(f"https://{fapi_host}")
+    # de-dupe preserving order
+    seen: set[str] = set()
+    out: list[str] = []
+    for iss in issuers:
+        if iss not in seen:
+            seen.add(iss)
+            out.append(iss)
+    return out
 
 
 def verify_clerk_token(token: str) -> Dict[str, Any]:
@@ -96,14 +123,22 @@ def verify_clerk_token(token: str) -> Dict[str, Any]:
         signing_key = jwks_client.get_signing_key_from_jwt(token)
         decode_kwargs: Dict[str, Any] = {
             "algorithms": ["RS256"],
-            "options": {"verify_signature": True, "require": ["sub", "exp"]},
+            "options": {
+                "verify_signature": True,
+                "verify_iss": False,
+                "require": ["sub", "exp"],
+            },
         }
-        if settings.CLERK_ISSUER:
-            decode_kwargs["issuer"] = settings.CLERK_ISSUER
         if settings.CLERK_AUDIENCE:
             decode_kwargs["audience"] = settings.CLERK_AUDIENCE
 
         decoded = jwt.decode(token, signing_key.key, **decode_kwargs)
+        token_iss = (decoded.get("iss") or "").rstrip("/")
+        allowed = _allowed_clerk_issuers()
+        if allowed and token_iss not in allowed:
+            raise jwt.InvalidIssuerError(
+                f"Token issuer {token_iss!r} not in allowed issuers (check CLERK_ISSUER vs custom FAPI domain)."
+            )
         return decoded
     except jwt.ExpiredSignatureError:
         raise HTTPException(

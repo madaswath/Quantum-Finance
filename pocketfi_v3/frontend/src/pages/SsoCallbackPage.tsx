@@ -9,13 +9,16 @@ import {
   hasClerkOAuthCallbackParams,
   isSuspiciousOAuthCallback,
   syncPocketFiFromClerk,
+  waitForClerkSession,
 } from '../services/clerkSso'
 import { UserProfile } from '../types'
 import { PocketFiLogo } from '../components/PocketFiLogo'
 import { LoadingState } from '../components/ui/LoadingState'
 import { ErrorState } from '../components/ui/ErrorState'
 
-const SSO_TIMEOUT_MS = 10_000
+const SSO_TIMEOUT_MS = 20_000
+/** Shown on login after failed SSO (full-page redirect clears React state). */
+export const SSO_ERROR_STORAGE_KEY = 'pocketfi_sso_error'
 
 interface SsoCallbackPageProps {
   onLoginSuccess: (profile: UserProfile) => void
@@ -53,22 +56,30 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
           throw new Error('Invalid sign-in callback. Please start again from the login page.')
         }
 
+        const redirectOpts = {
+          signInForceRedirectUrl: callbackUrl,
+          signUpForceRedirectUrl: callbackUrl,
+          signInFallbackRedirectUrl: callbackUrl,
+          signUpFallbackRedirectUrl: callbackUrl,
+        }
+
+        setStatusMessage('Verifying your secure session…')
         if (hasClerkOAuthCallbackParams()) {
-          setStatusMessage('Verifying your secure session…')
-          // Stay on this origin's callback until PocketFi sync completes — do not use
-          // Clerk Dashboard "Home URL" (often localhost) via relative redirect paths.
-          await clerk.handleRedirectCallback({
-            signInForceRedirectUrl: callbackUrl,
-            signUpForceRedirectUrl: callbackUrl,
-            signInFallbackRedirectUrl: callbackUrl,
-            signUpFallbackRedirectUrl: callbackUrl,
-          })
-        } else if (!clerk.session?.id) {
-          throw new Error('SSO session expired. Return to the login page and try again.')
+          await clerk.handleRedirectCallback(redirectOpts)
+        } else {
+          // Prod custom FAPI (clerk.pocketfi.in): redirect often ends as /app/sso/callback# with no __clerk_* hash.
+          try {
+            await clerk.handleRedirectCallback(redirectOpts)
+          } catch {
+            /* nothing to finalize in URL */
+          }
+          await waitForClerkSession(clerk, 60, 200)
         }
 
         if (!clerk.session?.id) {
-          throw new Error('Could not establish a secure SSO session. Please try again.')
+          throw new Error(
+            'Could not establish a secure SSO session. Confirm clerk.pocketfi.in DNS/SSL and try again from the login page.',
+          )
         }
 
         setStatusMessage('Activating session…')
@@ -88,6 +99,11 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
           return
         }
 
+        try {
+          localStorage.removeItem('pocketfi_last_sso_error')
+        } catch {
+          /* ignore */
+        }
         sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(res))
         window.location.replace(appUrl(APP_PATHS.overview))
       } catch (err: any) {
@@ -97,6 +113,12 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
           err?.response?.data?.detail ||
           err?.message ||
           'Google sign-in failed. Please sign up with email/password first, then retry Google.'
+        try {
+          sessionStorage.setItem(SSO_ERROR_STORAGE_KEY, String(message))
+          localStorage.setItem('pocketfi_last_sso_error', String(message))
+        } catch {
+          /* ignore */
+        }
         window.location.replace(appUrl(APP_PATHS.login))
         onError(message)
       } finally {
