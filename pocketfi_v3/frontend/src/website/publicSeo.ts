@@ -1,4 +1,4 @@
-import { PUBLIC_PATHS } from '../routing/paths'
+import { PUBLIC_PATHS, PUBLIC_TOOL_PATHS } from '../routing/paths'
 import { getSiteOrigin } from './siteContext'
 
 export const PUBLIC_PAGE_SEO: Record<string, { title: string; description: string }> = {
@@ -46,6 +46,22 @@ export const PUBLIC_PAGE_SEO: Record<string, { title: string; description: strin
   [PUBLIC_PATHS.cancellationPolicy]: {
     title: 'PocketFi Cancellation Policy',
     description: 'How to cancel your PocketFi subscription and what happens after cancellation.',
+  },
+  [PUBLIC_PATHS.tools]: {
+    title: 'Free Financial Calculators — PocketFi Tools',
+    description: 'FIRE, SIP, and financial health calculators powered by PocketFi’s backend engines.',
+  },
+  [PUBLIC_TOOL_PATHS.fire]: {
+    title: 'FIRE Calculator India — PocketFi',
+    description: 'Calculate your Financial Independence number, timeline, and required monthly investment.',
+  },
+  [PUBLIC_TOOL_PATHS.sip]: {
+    title: 'SIP Calculator — PocketFi',
+    description: 'Project mutual fund SIP wealth with compounding returns.',
+  },
+  [PUBLIC_TOOL_PATHS.health]: {
+    title: 'Financial Health Check — PocketFi',
+    description: 'Quick savings, emergency fund, and debt health snapshot.',
   },
   notFound: {
     title: 'Page Not Found — PocketFi',

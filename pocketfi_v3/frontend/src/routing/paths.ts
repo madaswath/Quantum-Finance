@@ -14,6 +14,14 @@ export const PUBLIC_PATHS = {
   privacy: '/privacy',
   refundPolicy: '/refund-policy',
   cancellationPolicy: '/cancellation-policy',
+  tools: '/tools',
+} as const
+
+export const PUBLIC_TOOL_PATHS = {
+  hub: '/tools',
+  fire: '/tools/fire-calculator',
+  sip: '/tools/sip-calculator',
+  health: '/tools/financial-health-check',
 } as const
 
 export type PublicPath = (typeof PUBLIC_PATHS)[keyof typeof PUBLIC_PATHS]
@@ -58,10 +66,14 @@ export const LEGACY_APP_REDIRECTS: Record<string, string> = {
   '/billing/pending': APP_PATHS.billingPending,
 }
 
-const PUBLIC_PATH_SET = new Set<string>(Object.values(PUBLIC_PATHS))
+const PUBLIC_PATH_SET = new Set<string>([
+  ...Object.values(PUBLIC_PATHS),
+  ...Object.values(PUBLIC_TOOL_PATHS),
+])
 
 export function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATH_SET.has(pathname)
+  if (PUBLIC_PATH_SET.has(pathname)) return true
+  return pathname.startsWith('/tools/')
 }
 
 export function isAppPath(pathname: string): boolean {

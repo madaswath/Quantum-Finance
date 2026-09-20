@@ -17,6 +17,11 @@ import {
   RefundPolicyPage,
   TermsPage,
 } from './pages/LegalAndErrorPages'
+import { PUBLIC_TOOL_PATHS } from '../routing/paths'
+import { ToolsHubPage } from './pages/tools/ToolsHubPage'
+import { FireCalculatorPage } from './pages/tools/FireCalculatorPage'
+import { SipCalculatorPage } from './pages/tools/SipCalculatorPage'
+import { HealthCheckPage } from './pages/tools/HealthCheckPage'
 
 interface PublicSiteProps {
   pathname: string
@@ -63,6 +68,19 @@ export const PublicSite: React.FC<PublicSiteProps> = ({ pathname, navigate }) =>
       break
     case PUBLIC_PATHS.cancellationPolicy:
       page = <CancellationPolicyPage navigate={navigate} />
+      break
+    case PUBLIC_PATHS.tools:
+    case PUBLIC_TOOL_PATHS.hub:
+      page = <ToolsHubPage navigate={navigate} />
+      break
+    case PUBLIC_TOOL_PATHS.fire:
+      page = <FireCalculatorPage navigate={navigate} />
+      break
+    case PUBLIC_TOOL_PATHS.sip:
+      page = <SipCalculatorPage />
+      break
+    case PUBLIC_TOOL_PATHS.health:
+      page = <HealthCheckPage />
       break
     default:
       page = <NotFoundPage navigate={navigate} />

@@ -11,6 +11,9 @@ from fastapi import HTTPException
 from app.core.config import settings
 from app.core.observability import metrics_registry
 from app.services.arthur_context_service import ARTHUR_DISCLAIMER, format_context_for_prompt
+from app.services.arthur_proposal_parser import parse_arthur_proposals
+from app.services.financial_context_service import format_canonical_context_for_prompt
+from app.services.llm.llm_provider import complete_with_router
 
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_MODELS = [
@@ -48,7 +51,12 @@ SYSTEM_INSTRUCTION = (
     "   - Suggest a diversified allocation mix (e.g. ≈50% in equity-focused SIPs like large-cap/ELSS, ≈30% in debt/short-term bond funds, ≈20% in tax-advantaged PPF/NPS).\n"
     "   - Tailor equity exposure strategies to the user's planned retirement age (e.g. 70–80% early equity exposure shifting toward debt closer to retirement).\n"
     "   - Outline clear next steps (demat/brokerage account, automated monthly SIPs, quarterly portfolio reviews).\n"
-    "7. Keep answers structured, clear, and actionable."
+    "7. Keep answers structured, clear, and actionable.\n"
+    "8. PROPOSALS: When suggesting a concrete change (budget, category, SIP), append a JSON block:\n"
+    "   ```json\n"
+    '   {"proposals":[{"type":"budget_adjustment","title":"...","summary":"...","changes":{"category":"Dining","allocated":7000}}]}\n'
+    "   ```\n"
+    "   Never claim a change was applied — only propose it for user approval."
 )
 
 
@@ -93,112 +101,68 @@ async def get_arthur_ai_response(prompt: str, user_context: dict) -> dict:
             detail=f"Message exceeds maximum allowed length of {MAX_ARTHUR_USER_MESSAGE_LENGTH} characters.",
         )
 
-    if not settings.GROQ_API_KEY:
+    from app.core.config import settings as app_settings
+
+    if not app_settings.GROQ_API_KEY and not app_settings.GEMINI_API_KEY:
         raise HTTPException(
             status_code=503,
-            detail="Arthur AI is unavailable: GROQ_API_KEY is not configured on the server.",
+            detail="Arthur AI is unavailable: configure GROQ_API_KEY or GEMINI_API_KEY.",
         )
 
-    context_block = format_context_for_prompt(user_context)
+    if user_context.get("financial_intelligence"):
+        context_block = format_canonical_context_for_prompt(user_context)
+    else:
+        context_block = format_context_for_prompt(user_context)
     user_query_block = f"<untrusted_user_query>\n{cleaned_prompt}\n</untrusted_user_query>"
-
-    messages = [
-        {
-            "role": "system",
-            "content": f"{SYSTEM_INSTRUCTION}\n\n--- AUTHENTICATED USER CONTEXT (private, single user) ---\n{context_block}",
-        },
-        {"role": "user", "content": user_query_block},
-    ]
-
-    headers = {
-        "Authorization": f"Bearer {settings.GROQ_API_KEY}",
-        "Content-Type": "application/json",
-    }
-
-    last_error: str | None = None
-    last_status: int | None = None
-    model_used = GROQ_MODELS[0]
+    system_content = (
+        f"{SYSTEM_INSTRUCTION}\n\n--- AUTHENTICATED USER CONTEXT (private, single user) ---\n{context_block}"
+    )
 
     start_time = time.time()
-    async with httpx.AsyncClient(timeout=45.0) as client:
-        for model in GROQ_MODELS:
-            try:
-                res = await client.post(
-                    GROQ_CHAT_URL,
-                    headers=headers,
-                    json={
-                        "model": model,
-                        "messages": messages,
-                        "temperature": 0.6,
-                        "max_tokens": 1024,
-                    },
-                )
-                duration_sec = time.time() - start_time
-                if res.status_code == 429:
-                    last_status = 429
-                    last_error = "Rate limit exceeded upstream"
-                    metrics_registry.inc_counter("arthur_requests_total", labels={"provider": "groq", "model": model, "status": "429"})
-                    continue
-                if res.status_code != 200:
-                    last_status = res.status_code
-                    last_error = _sanitize_error_message(res.text)
-                    metrics_registry.inc_counter("arthur_requests_total", labels={"provider": "groq", "model": model, "status": "error"})
-                    continue
-                data = res.json()
-                content = (
-                    data.get("choices", [{}])[0]
-                    .get("message", {})
-                    .get("content", "")
-                    .strip()
-                )
-                if not content:
-                    last_error = "Empty response from provider"
-                    metrics_registry.inc_counter("arthur_requests_total", labels={"provider": "groq", "model": model, "status": "empty_response"})
-                    continue
-                model_used = model
-                reply = _append_disclaimer(content)
-                usage = data.get("usage") or {}
-                prompt_tokens = int(usage.get("prompt_tokens") or 0)
-                completion_tokens = int(usage.get("completion_tokens") or 0)
-
-                # Record successful Arthur metrics
-                metrics_registry.inc_counter("arthur_requests_total", labels={"provider": "groq", "model": model_used, "status": "success"})
-                metrics_registry.observe_histogram("arthur_request_duration_seconds", value=duration_sec, labels={"provider": "groq", "model": model_used})
-                metrics_registry.inc_counter("arthur_tokens_total", value=prompt_tokens, labels={"type": "prompt"})
-                metrics_registry.inc_counter("arthur_tokens_total", value=completion_tokens, labels={"type": "completion"})
-
-                return {
-                    "response": reply,
-                    "reply": reply,
-                    "model": model_used,
-                    "usage": {
-                        "prompt_tokens": prompt_tokens,
-                        "completion_tokens": completion_tokens,
-                        "total_tokens": int(usage.get("total_tokens") or (prompt_tokens + completion_tokens)),
-                    },
-                    "proposals": [],
-                }
-            except httpx.TimeoutException:
-                last_status = 504
-                last_error = "Provider connection timed out"
-                metrics_registry.inc_counter("arthur_requests_total", labels={"provider": "groq", "model": model, "status": "timeout"})
-                continue
-            except httpx.HTTPError as exc:
-                last_status = 502
-                last_error = _sanitize_error_message(str(exc))
-                metrics_registry.inc_counter("arthur_requests_total", labels={"provider": "groq", "model": model, "status": "http_error"})
-                continue
-
-    if last_status == 429:
-        metrics_registry.inc_counter("http_exceptions_total", labels={"category": "AI_PROVIDER"})
-        raise HTTPException(
-            status_code=503,
-            detail="Arthur AI service is currently experiencing high demand. Please try again shortly.",
+    try:
+        llm_result = await complete_with_router(
+            system=system_content,
+            user=user_query_block,
+            task="financial_chat",
         )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        metrics_registry.inc_counter("http_exceptions_total", labels={"category": "AI_PROVIDER"})
+        raise HTTPException(status_code=502, detail=f"Arthur AI provider error: {_sanitize_error_message(str(exc))}")
 
-    metrics_registry.inc_counter("http_exceptions_total", labels={"category": "AI_PROVIDER"})
-    raise HTTPException(
-        status_code=502,
-        detail=f"Arthur AI could not reach the LLM provider: {last_error or 'unknown error'}",
+    duration_sec = time.time() - start_time
+    content = (llm_result.get("content") or "").strip()
+    model_used = llm_result.get("model") or "unknown"
+    provider = llm_result.get("provider") or "unknown"
+    usage = llm_result.get("usage") or {}
+    prompt_tokens = int(usage.get("prompt_tokens") or 0)
+    completion_tokens = int(usage.get("completion_tokens") or 0)
+
+    cleaned_reply, proposals = parse_arthur_proposals(content)
+    reply = _append_disclaimer(cleaned_reply)
+
+    metrics_registry.inc_counter(
+        "arthur_requests_total",
+        labels={"provider": provider, "model": model_used, "status": "success"},
     )
+    metrics_registry.observe_histogram(
+        "arthur_request_duration_seconds", value=duration_sec, labels={"provider": provider, "model": model_used}
+    )
+    metrics_registry.inc_counter("arthur_tokens_total", value=prompt_tokens, labels={"type": "prompt"})
+    metrics_registry.inc_counter("arthur_tokens_total", value=completion_tokens, labels={"type": "completion"})
+
+    return {
+        "response": reply,
+        "reply": reply,
+        "model": model_used,
+        "provider": provider,
+        "usage": {
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": completion_tokens,
+            "total_tokens": int(usage.get("total_tokens") or (prompt_tokens + completion_tokens)),
+        },
+        "proposals": proposals,
+        "latency_ms": round(duration_sec * 1000, 1),
+    }
 

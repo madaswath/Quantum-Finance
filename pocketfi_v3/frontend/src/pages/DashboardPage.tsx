@@ -4,7 +4,8 @@ import { LoadingState } from '../components/ui/LoadingState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { CHART_COLORS, resolveCategoryChartColor } from '../utils/chartColors'
 import { DashboardHomeLayout } from '../components/dashboard/DashboardHomeLayout'
-import { fetchDashboardSummary, fetchDashboardAnalytics } from '../services/api'
+import { fetchDashboardSummary, fetchDashboardAnalytics, fetchDashboardIntelligence } from '../services/api'
+import { isOfflineLiteActive, loadDashboardSnapshot, saveDashboardSnapshot } from '../services/offlineLite'
 import { isFinancialEmpty, floatVal } from '../utils/financialState'
 import { setDashboardInsight } from '../utils/dashboardInsight'
 import { getCategoryBucket } from '../utils/budget503020'
@@ -50,20 +51,39 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
   const [loading, setLoading] = useState(true)
   const [analyticsLoading, setAnalyticsLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
+  const [intelligence, setIntelligence] = useState<any>(null)
+  const [offlineSyncedAt, setOfflineSyncedAt] = useState<string | null>(null)
 
   const loadDashboardData = async (filter: TimeFilter, options?: { silent?: boolean }) => {
     if (!options?.silent) setLoading(true)
     setLoadError('')
     const range = TIME_FILTER_TO_RANGE[filter]
+    if (isOfflineLiteActive()) {
+      const cached = await loadDashboardSnapshot()
+      if (cached?.summary) {
+        setSummary(cached.summary)
+        setIntelligence(cached.intelligence)
+        setOfflineSyncedAt(cached.synced_at)
+        setLoading(false)
+        return
+      }
+    }
     try {
       const data = await fetchDashboardSummary(range)
       setSummary(data)
+      setOfflineSyncedAt(null)
       setLoading(false)
       setAnalyticsLoading(true)
       fetchDashboardAnalytics(range)
         .then(setAnalytics)
         .catch(() => setAnalytics(null))
         .finally(() => setAnalyticsLoading(false))
+      fetchDashboardIntelligence()
+        .then(async (intel) => {
+          setIntelligence(intel)
+          await saveDashboardSnapshot(data, intel)
+        })
+        .catch(() => setIntelligence(null))
     } catch (err: any) {
       console.error(err)
       setLoadError(err.response?.data?.detail || 'Could not load dashboard data.')
@@ -221,6 +241,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
       wantsAllocated={wantsAllocated}
       savingsAllocated={savingsAllocated}
       goalsSummary={chartSummary?.goals_summary || summary?.goals_summary || null}
+      intelligence={intelligence}
+      offlineSyncedAt={offlineSyncedAt}
     />
   )
 }

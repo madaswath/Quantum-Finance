@@ -27,6 +27,7 @@ from app.api.v1 import (
     auth, admin, ledger, parser, accounts, portfolio, goals, fire,
     ai_advisor, budget, notifications, feedback, dashboard, billing, payments,
     account_data, analytics, jobs, engagement, learning, account_aggregator, operations,
+    public_calculators, commands,
 )
 
 _logger = logging.getLogger("pocketfi.main")
@@ -303,6 +304,8 @@ app.include_router(engagement.router, prefix=settings.API_V1_STR)
 app.include_router(learning.router, prefix=settings.API_V1_STR)
 app.include_router(account_aggregator.router, prefix=settings.API_V1_STR)
 app.include_router(operations.router, prefix=settings.API_V1_STR)
+app.include_router(public_calculators.router, prefix=settings.API_V1_STR)
+app.include_router(commands.router, prefix=settings.API_V1_STR)
 
 
 @app.get("/", tags=["System"])

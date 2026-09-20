@@ -343,6 +343,13 @@ export const resolveNotification = async (id: string, action: 'keep' | 'delete' 
 }
 
 // --- Dashboard APIs ---
+export const fetchDashboardIntelligence = async () => {
+  return cachedGet('dashboard:intelligence', {}, async () => {
+    const response = await apiClient.get('/dashboard/intelligence')
+    return response.data
+  }, 30_000)
+}
+
 export const fetchDashboardSummary = async (range: string = 'ytd') => {
   return cachedGet('dashboard:summary', { range }, async () => {
     const response = await apiClient.get('/dashboard/summary', { params: { range } })

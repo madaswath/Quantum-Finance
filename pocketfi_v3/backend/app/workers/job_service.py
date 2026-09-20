@@ -361,6 +361,12 @@ def run_worker_loop(poll_interval: float = 1.0, run_once: bool = False) -> None:
             elif run_once:
                 break
             else:
+                try:
+                    from app.services.domain_event_service import process_pending_events
+
+                    process_pending_events(db, limit=25)
+                except Exception as outbox_err:
+                    logger.debug("Outbox processing skipped: %s", outbox_err)
                 time.sleep(poll_interval)
         except Exception as e:
             logger.error("Worker exception in claim loop: %s", e)

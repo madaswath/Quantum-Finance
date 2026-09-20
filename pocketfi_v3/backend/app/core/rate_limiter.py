@@ -123,6 +123,9 @@ def classify_request_tier(path: str, is_authenticated: bool) -> RateLimitTier:
     if clean_path.startswith("/api/v1/admin"):
         return RateLimitTier.ADMIN
 
+    if "/public/calculators" in clean_path:
+        return RateLimitTier.EXPENSIVE
+
     # 4. General API routes
     if is_authenticated:
         return RateLimitTier.AUTHENTICATED
