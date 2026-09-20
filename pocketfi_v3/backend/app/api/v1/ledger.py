@@ -221,6 +221,14 @@ def create_transaction(
         entity_id=tx.id,
         revert_payload={"transaction_id": str(tx.id)},
     )
+    from app.services.domain_event_service import emit_domain_event
+
+    emit_domain_event(
+        db,
+        user_id=user_id,
+        event_type="TransactionCreated",
+        payload={"transaction_id": str(tx.id), "amount": float(payload.amount), "type": payload.type},
+    )
     log_audit_event(
         db=db,
         user_id=user_id,
