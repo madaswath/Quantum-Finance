@@ -120,6 +120,30 @@ If your living costs in tier-1 metro cities exceed 50%, adapt gracefully to 60/2
             }
         ],
     },
+    {
+        "slug": "fire-retire-india",
+        "title": "How much do you need to retire in India?",
+        "category": "FIRE",
+        "difficulty": "Intermediate",
+        "order_index": 4,
+        "xp_reward": 30,
+        "summary": "Translate lifestyle expenses into a FIRE corpus using inflation and safe withdrawal assumptions.",
+        "linked_tool_slug": "fire-calculator",
+        "signup_intent": "fire",
+        "conversion_cta": "Calculate your FIRE number",
+        "content_md": """### Retire on your terms
+
+FIRE planning starts with **annual lifestyle expenses**, not a random crore target.
+
+1. Estimate today's annual spending (excluding one-offs).
+2. Inflate to your planned retirement age (typically 6% in India).
+3. Multiply by 25× (4% safe withdrawal rule) for a standard FIRE corpus.
+
+Use PocketFi's public FIRE calculator for the exact math, then create the goal inside the app to track SIP progress automatically.
+""",
+        "disclaimer": "Educational illustration only. Adjust assumptions with a qualified advisor.",
+        "questions": [],
+    },
 ]
 
 
@@ -138,6 +162,9 @@ def seed_curriculum_if_needed(db: Session) -> None:
                 summary=item["summary"],
                 content_md=item["content_md"],
                 disclaimer=item["disclaimer"],
+                linked_tool_slug=item.get("linked_tool_slug"),
+                signup_intent=item.get("signup_intent"),
+                conversion_cta=item.get("conversion_cta"),
                 is_published=True,
             )
             db.add(lesson)

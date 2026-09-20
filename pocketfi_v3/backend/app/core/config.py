@@ -37,6 +37,11 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/postgres"
     REDIS_URL: str = "redis://localhost:6379/0"
+    REDIS_ENABLED: bool = False
+    UPSTASH_REDIS_REST_URL: str = ""
+    UPSTASH_REDIS_REST_TOKEN: str = ""
+    REDIS_KEY_PREFIX: str = "pocketfi:v3"
+    REDIS_DEFAULT_TTL: int = 300
 
     SECRET_KEY: str = "pocketfi_v3_jwt_signing_secret_key_change_in_production"
     JWT_SECRET_KEY: str = ""
@@ -81,6 +86,9 @@ class Settings(BaseSettings):
     RATE_LIMIT_ANONYMOUS_PER_MINUTE: int = 60
     RATE_LIMIT_ADMIN_PER_MINUTE: int = 60
     RATE_LIMIT_REQUESTS_PER_MINUTE: int = 120
+    RATE_LIMIT_ARTHUR_FREE_PER_MINUTE: int = 6
+    RATE_LIMIT_ARTHUR_PREMIUM_PER_MINUTE: int = 15
+    RATE_LIMIT_ARTHUR_PRO_PER_MINUTE: int = 30
 
     # Observability & Metrics
     LOG_LEVEL: str = "INFO"

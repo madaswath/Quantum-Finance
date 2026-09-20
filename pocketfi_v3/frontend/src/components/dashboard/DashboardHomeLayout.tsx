@@ -15,6 +15,7 @@ import { DashboardCashFlowChart, DashboardSpendingTrajectoryChart } from './Dash
 import { Skeleton } from '../ui/Skeleton'
 import { Budget503020Bar } from '../budget/Budget503020Bar'
 import { PremiumGate } from '../billing/PremiumGate'
+import { DecisionSupportPanel } from './DecisionSupportPanel'
 
 type CategoryItem = {
   name: string
@@ -49,6 +50,8 @@ export interface DashboardHomeLayoutProps {
   wantsAllocated: number
   savingsAllocated: number
   goalsSummary: GoalsSummaryData | null
+  intelligence?: any
+  offlineSyncedAt?: string | null
 }
 
 function dashboardGreeting(): string {
@@ -161,6 +164,8 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
   wantsAllocated,
   savingsAllocated,
   goalsSummary,
+  intelligence,
+  offlineSyncedAt,
 }) => {
   const { canAccess } = usePremiumAccess()
   const hasHealthScoreAccess = canAccess('advanced_health_score')
@@ -210,6 +215,14 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
       </header>
 
       {loadError ? <div className="pf-banner pf-banner-danger">{loadError}</div> : null}
+
+      {offlineSyncedAt ? (
+        <div className="pf-banner pf-banner-warning text-sm">
+          You&apos;re offline. Showing data last synced at {new Date(offlineSyncedAt).toLocaleString()}.
+        </div>
+      ) : null}
+
+      <DecisionSupportPanel intelligence={intelligence} onNavigate={onNavigate} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
         <MetricCard

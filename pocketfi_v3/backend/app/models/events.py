@@ -1,0 +1,42 @@
+"""Domain outbox events and Arthur AI audit records."""
+
+from __future__ import annotations
+
+import uuid
+
+from sqlalchemy import Column, DateTime, Integer, String, Text
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.sql import func
+
+from app.core.database import Base
+
+
+class DomainOutboxEvent(Base):
+    __tablename__ = "domain_outbox_events"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String, nullable=True, index=True)
+    event_type = Column(String, nullable=False, index=True)
+    payload = Column(Text, nullable=False, default="{}")
+    status = Column(String, nullable=False, default="pending", index=True)
+    attempts = Column(Integer, nullable=False, default=0)
+    available_at = Column(DateTime(timezone=True), server_default=func.now())
+    processed_at = Column(DateTime(timezone=True), nullable=True)
+    last_error = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class ArthurAIAuditLog(Base):
+    __tablename__ = "arthur_ai_audit_logs"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String, nullable=True, index=True)
+    provider = Column(String, nullable=False)
+    model = Column(String, nullable=True)
+    purpose = Column(String, nullable=False, default="arthur_chat")
+    context_categories = Column(Text, nullable=True)
+    prompt_tokens = Column(Integer, nullable=False, default=0)
+    completion_tokens = Column(Integer, nullable=False, default=0)
+    latency_ms = Column(Integer, nullable=True)
+    result_status = Column(String, nullable=False, default="success")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())

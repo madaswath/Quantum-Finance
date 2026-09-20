@@ -1,6 +1,7 @@
 import uuid
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user
@@ -10,6 +11,7 @@ from app.services.fire_service import calculate_fire_metrics
 from app.services.financial_planner_service import calculate_master_financial_plan
 from app.services.user_financial_metrics import load_user_financial_inputs
 from app.core.entitlements import check_numeric_limit, get_plan_tier
+from app.services.conversion_funnel_service import seed_goal_from_intent
 
 router = APIRouter(prefix="/goals", tags=["Goals & FIRE Simulator"])
 
@@ -170,3 +172,18 @@ def simulate_fire(
     db: Session = Depends(get_db),
 ):
     return calculate_fire_metrics(payload)
+
+
+class SeedFromIntentRequest(BaseModel):
+    intent: str
+    payload: dict = {}
+
+
+@router.post("/seed-from-intent")
+def seed_goal_from_calculator_intent(
+    body: SeedFromIntentRequest,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Post-signup goal initialization from public tool/learn funnel."""
+    return seed_goal_from_intent(db, current_user["user_id"], body.intent, body.payload)

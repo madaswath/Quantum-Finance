@@ -221,6 +221,14 @@ def create_transaction(
         entity_id=tx.id,
         revert_payload={"transaction_id": str(tx.id)},
     )
+    from app.services.domain_event_service import emit_domain_event
+
+    emit_domain_event(
+        db,
+        user_id=user_id,
+        event_type="TransactionCreated",
+        payload={"transaction_id": str(tx.id), "amount": float(payload.amount), "type": payload.type},
+    )
     log_audit_event(
         db=db,
         user_id=user_id,
@@ -242,6 +250,9 @@ def create_transaction(
     )
     db.commit()
     db.refresh(tx)
+    from app.services.cache_service import invalidate_user_caches
+
+    invalidate_user_caches(user_id)
 
     acc_name = None
     to_acc_name = None

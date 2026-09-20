@@ -8,8 +8,10 @@ from app.services.dashboard_service import build_dashboard_summary, build_dashbo
 from app.services.financial_health_service import build_financial_snapshot, calculate_financial_health_score
 from app.services.insight_service import build_proactive_insights
 from app.services.monthly_review_service import build_monthly_review
+from app.services.financial_intelligence_engine import build_financial_intelligence
 from app.services.snapshot_service import list_net_worth_history, record_net_worth_snapshot
 from app.core.entitlements import get_entitlements_summary, has_feature
+from app.services.cache_service import dashboard_cache_key, get_json, intelligence_cache_key, set_json
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
@@ -21,6 +23,11 @@ def get_dashboard_summary(
     db: Session = Depends(get_db),
 ):
     user_id = current_user["user_id"]
+    cache_key = dashboard_cache_key(user_id, range_key)
+    cached = get_json(cache_key)
+    if cached:
+        return cached
+
     record_net_worth_snapshot(db, user_id)
     summary = build_dashboard_summary(db, user_id, range_key)
     summary["health_score"] = calculate_financial_health_score(db, user_id)
@@ -28,6 +35,7 @@ def get_dashboard_summary(
     summary["entitlements"] = get_entitlements_summary(db, user_id)
     if has_feature(db, user_id, "net_worth_history"):
         summary["net_worth_history"] = list_net_worth_history(db, user_id, limit=180)
+    set_json(cache_key, summary, ttl_seconds=180)
     return summary
 
 
@@ -76,6 +84,23 @@ def get_proactive_insights(
     db: Session = Depends(get_db),
 ):
     return {"insights": build_proactive_insights(db, current_user["user_id"])}
+
+
+@router.get("/intelligence")
+def get_financial_intelligence(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Decision-support layer: what changed, what matters, what to do next."""
+    user_id = current_user["user_id"]
+    cache_key = intelligence_cache_key(user_id)
+    cached = get_json(cache_key)
+    if cached:
+        return cached
+    record_net_worth_snapshot(db, user_id)
+    payload = build_financial_intelligence(db, user_id)
+    set_json(cache_key, payload, ttl_seconds=120)
+    return payload
 
 
 @router.get("/monthly-review")

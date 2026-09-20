@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { PUBLIC_PATHS } from '../routing/paths'
+import { PUBLIC_PATHS, PUBLIC_TOOL_PATHS } from '../routing/paths'
 import type { NavigateFn } from '../routing/navigation'
 import { PublicLayout } from './PublicLayout'
 import { applyPublicPageSeo } from './publicSeo'
@@ -17,6 +17,26 @@ import {
   RefundPolicyPage,
   TermsPage,
 } from './pages/LegalAndErrorPages'
+import { ToolsHubPage } from './pages/tools/ToolsHubPage'
+import { FireCalculatorPage } from './pages/tools/FireCalculatorPage'
+import { SipCalculatorPage } from './pages/tools/SipCalculatorPage'
+import { StepUpSipCalculatorPage } from './pages/tools/StepUpSipCalculatorPage'
+import { HealthCheckPage } from './pages/tools/HealthCheckPage'
+import { PublicLearnHubPage } from './pages/learn/PublicLearnHubPage'
+import { PublicLearnArticlePage } from './pages/learn/PublicLearnArticlePage'
+import {
+  SimpleCalculatorPage,
+  allocationFields,
+  emergencyFields,
+  emiFields,
+  goalFields,
+  netWorthFields,
+  renderAllocation,
+  renderEmergency,
+  renderEmi,
+  renderGoal,
+  renderNetWorth,
+} from './pages/tools/SimpleCalculatorPage'
 
 interface PublicSiteProps {
   pathname: string
@@ -64,8 +84,56 @@ export const PublicSite: React.FC<PublicSiteProps> = ({ pathname, navigate }) =>
     case PUBLIC_PATHS.cancellationPolicy:
       page = <CancellationPolicyPage navigate={navigate} />
       break
+    case PUBLIC_PATHS.tools:
+    case PUBLIC_TOOL_PATHS.hub:
+      page = <ToolsHubPage navigate={navigate} />
+      break
+    case PUBLIC_TOOL_PATHS.fire:
+      page = <FireCalculatorPage navigate={navigate} />
+      break
+    case PUBLIC_TOOL_PATHS.sip:
+      page = <SipCalculatorPage />
+      break
+    case PUBLIC_TOOL_PATHS.health:
+      page = <HealthCheckPage />
+      break
+    case PUBLIC_TOOL_PATHS.goal:
+      page = <SimpleCalculatorPage title="Goal Calculator" slug="goal" fields={goalFields} renderResult={renderGoal} />
+      break
+    case PUBLIC_TOOL_PATHS.emi:
+      page = <SimpleCalculatorPage title="EMI Calculator" slug="emi" fields={emiFields} renderResult={renderEmi} />
+      break
+    case PUBLIC_TOOL_PATHS.netWorth:
+      page = <SimpleCalculatorPage title="Net Worth Calculator" slug="net-worth" fields={netWorthFields} renderResult={renderNetWorth} />
+      break
+    case PUBLIC_TOOL_PATHS.emergencyFund:
+      page = <SimpleCalculatorPage title="Emergency Fund Calculator" slug="emergency-fund" fields={emergencyFields} renderResult={renderEmergency} />
+      break
+    case PUBLIC_TOOL_PATHS.assetAllocation:
+      page = (
+        <SimpleCalculatorPage
+          title="Asset Allocation Calculator"
+          slug="asset-allocation"
+          fields={allocationFields}
+          renderResult={renderAllocation}
+        />
+      )
+      break
+    case PUBLIC_TOOL_PATHS.retirement:
+      page = <FireCalculatorPage navigate={navigate} />
+      break
+    case PUBLIC_TOOL_PATHS.stepUpSip:
+      page = <StepUpSipCalculatorPage />
+      break
+    case PUBLIC_PATHS.learn:
+      page = <PublicLearnHubPage navigate={navigate} />
+      break
     default:
-      page = <NotFoundPage navigate={navigate} />
+      if (pathname.startsWith('/learn/')) {
+        page = <PublicLearnArticlePage slug={pathname.replace('/learn/', '')} navigate={navigate} />
+      } else {
+        page = <NotFoundPage navigate={navigate} />
+      }
   }
 
   return <PublicLayout navigate={navigate}>{page}</PublicLayout>

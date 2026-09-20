@@ -18,16 +18,12 @@ REDIS_QUEUE_KEY = "pocketfi:jobs:queue"
 
 
 def _get_redis_client():
-    """Attempt connecting to Redis if configured and package installed."""
-    if not settings.REDIS_URL:
+    """Backward-compatible Redis accessor — prefers Upstash via core.redis."""
+    from app.core.redis import get_redis_client
+
+    if not settings.REDIS_ENABLED and not settings.REDIS_URL:
         return None
-    try:
-        import redis
-        client = redis.Redis.from_url(settings.REDIS_URL, socket_connect_timeout=2.0)
-        client.ping()
-        return client
-    except Exception:
-        return None
+    return get_redis_client()
 
 
 def enqueue_job(
@@ -361,6 +357,12 @@ def run_worker_loop(poll_interval: float = 1.0, run_once: bool = False) -> None:
             elif run_once:
                 break
             else:
+                try:
+                    from app.services.domain_event_service import process_pending_events
+
+                    process_pending_events(db, limit=25)
+                except Exception as outbox_err:
+                    logger.debug("Outbox processing skipped: %s", outbox_err)
                 time.sleep(poll_interval)
         except Exception as e:
             logger.error("Worker exception in claim loop: %s", e)

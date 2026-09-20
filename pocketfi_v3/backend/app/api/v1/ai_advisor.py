@@ -9,7 +9,9 @@ from app.core.security import get_current_user
 from app.core.entitlements import consume_usage_quota, get_entitlements_summary
 from app.models.user import Profile, UserSubscription
 from app.services.admin_billing_service import log_ai_usage
-from app.services.arthur_context_service import ARTHUR_DISCLAIMER, build_user_context
+from app.models.events import ArthurAIAuditLog
+from app.services.arthur_context_service import ARTHUR_DISCLAIMER
+from app.services.financial_context_service import build_canonical_financial_context
 from app.services.llm_service import get_arthur_ai_response
 
 router = APIRouter(prefix="/ai", tags=["Arthur AI Fiduciary Advisor"])
@@ -35,7 +37,14 @@ async def arthur_chat(
         raise HTTPException(status_code=404, detail="User profile not found.")
 
     usage = consume_usage_quota(db, user_id, "arthur_messages_per_month")
-    user_context = build_user_context(db, user_id)
+    purpose = (payload.get("purpose") or "arthur_chat").strip()
+    include_transactions = payload.get("include_transactions", True)
+    user_context = build_canonical_financial_context(
+        db,
+        user_id,
+        purpose=purpose,
+        include_transactions=bool(include_transactions),
+    )
     result = await get_arthur_ai_response(user_text, user_context)
 
     token_usage = result.get("usage") or {}
@@ -48,6 +57,21 @@ async def arthur_chat(
             prompt_tokens=int(token_usage.get("prompt_tokens") or 0),
             completion_tokens=int(token_usage.get("completion_tokens") or 0),
         )
+    db.add(
+        ArthurAIAuditLog(
+            user_id=user_id,
+            provider=result.get("provider") or "unknown",
+            model=result.get("model"),
+            purpose=purpose,
+            context_categories=",".join(user_context.get("metadata", {}).get("context_categories") or []),
+            prompt_tokens=int(token_usage.get("prompt_tokens") or 0),
+            completion_tokens=int(token_usage.get("completion_tokens") or 0),
+            latency_ms=int(result.get("latency_ms") or 0),
+            result_status="success",
+        )
+    )
+    if not token_usage.get("total_tokens"):
+        db.commit()
 
     reply_text = result.get("response") or result.get("reply") or ""
     if not reply_text.strip():
