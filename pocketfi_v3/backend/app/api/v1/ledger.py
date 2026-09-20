@@ -242,6 +242,9 @@ def create_transaction(
     )
     db.commit()
     db.refresh(tx)
+    from app.services.cache_service import invalidate_user_caches
+
+    invalidate_user_caches(user_id)
 
     acc_name = None
     to_acc_name = None

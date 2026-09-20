@@ -59,6 +59,10 @@ export const PUBLIC_PAGE_SEO: Record<string, { title: string; description: strin
     title: 'SIP Calculator — PocketFi',
     description: 'Project mutual fund SIP wealth with compounding returns.',
   },
+  [PUBLIC_PATHS.learn]: {
+    title: 'PocketFi Learn — Personal Finance Guides',
+    description: 'Articles on FIRE, budgeting, and investing with linked calculators and in-app goals.',
+  },
   [PUBLIC_TOOL_PATHS.health]: {
     title: 'Financial Health Check — PocketFi',
     description: 'Quick savings, emergency fund, and debt health snapshot.',

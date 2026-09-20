@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models.finance import Budget, Transaction
+from app.services.cache_service import invalidate_user_caches
 from app.services.domain_event_service import emit_domain_event
 from app.services.ledger_audit_service import log_audit_event
 from app.services.transaction_normalization_service import normalize_raw_transaction
@@ -56,6 +57,8 @@ def execute_command(
             tx.status = canonical.get("status")
         if hasattr(Transaction, "dedupe_hash"):
             tx.dedupe_hash = canonical.get("dedupe_hash")
+        if hasattr(Transaction, "idempotency_key") and payload.get("idempotency_key"):
+            tx.idempotency_key = str(payload.get("idempotency_key"))
         db.add(tx)
         db.flush()
         emit_domain_event(
@@ -76,6 +79,7 @@ def execute_command(
         )
         db.commit()
         db.refresh(tx)
+        invalidate_user_caches(user_id)
         return {"status": "ok", "command": command_type, "transaction_id": str(tx.id)}
 
     if command_type == "update_budget":
@@ -101,6 +105,7 @@ def execute_command(
             payload={"category": category, "allocated_amount": allocated},
         )
         db.commit()
+        invalidate_user_caches(user_id)
         return {"status": "ok", "command": command_type, "category": category, "allocated_amount": allocated}
 
     if command_type == "create_goal_contribution":

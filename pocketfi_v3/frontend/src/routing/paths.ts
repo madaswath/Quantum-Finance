@@ -15,13 +15,26 @@ export const PUBLIC_PATHS = {
   refundPolicy: '/refund-policy',
   cancellationPolicy: '/cancellation-policy',
   tools: '/tools',
+  learn: '/learn',
 } as const
 
 export const PUBLIC_TOOL_PATHS = {
   hub: '/tools',
   fire: '/tools/fire-calculator',
   sip: '/tools/sip-calculator',
+  stepUpSip: '/tools/step-up-sip-calculator',
   health: '/tools/financial-health-check',
+  goal: '/tools/goal-calculator',
+  emi: '/tools/emi-calculator',
+  netWorth: '/tools/net-worth-calculator',
+  emergencyFund: '/tools/emergency-fund-calculator',
+  assetAllocation: '/tools/asset-allocation-calculator',
+  retirement: '/tools/retirement-calculator',
+} as const
+
+export const PUBLIC_LEARN_PATHS = {
+  hub: '/learn',
+  articlePrefix: '/learn/',
 } as const
 
 export type PublicPath = (typeof PUBLIC_PATHS)[keyof typeof PUBLIC_PATHS]
@@ -73,7 +86,7 @@ const PUBLIC_PATH_SET = new Set<string>([
 
 export function isPublicPath(pathname: string): boolean {
   if (PUBLIC_PATH_SET.has(pathname)) return true
-  return pathname.startsWith('/tools/')
+  return pathname.startsWith('/tools/') || pathname.startsWith('/learn/')
 }
 
 export function isAppPath(pathname: string): boolean {

@@ -8,6 +8,7 @@ import { OfflinePage } from './pages/LegalAndErrorPages'
 const HEADER_NAV = [
   { label: 'Product', href: PUBLIC_PATHS.features },
   { label: 'Tools', href: PUBLIC_PATHS.tools },
+  { label: 'Learn', href: PUBLIC_PATHS.learn },
   { label: 'Pricing', href: PUBLIC_PATHS.pricing },
   { label: 'Security', href: PUBLIC_PATHS.security },
   { label: 'About', href: PUBLIC_PATHS.about },

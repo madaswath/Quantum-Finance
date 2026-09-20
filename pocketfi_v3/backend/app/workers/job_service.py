@@ -18,16 +18,12 @@ REDIS_QUEUE_KEY = "pocketfi:jobs:queue"
 
 
 def _get_redis_client():
-    """Attempt connecting to Redis if configured and package installed."""
-    if not settings.REDIS_URL:
+    """Backward-compatible Redis accessor — prefers Upstash via core.redis."""
+    from app.core.redis import get_redis_client
+
+    if not settings.REDIS_ENABLED and not settings.REDIS_URL:
         return None
-    try:
-        import redis
-        client = redis.Redis.from_url(settings.REDIS_URL, socket_connect_timeout=2.0)
-        client.ping()
-        return client
-    except Exception:
-        return None
+    return get_redis_client()
 
 
 def enqueue_job(

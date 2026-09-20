@@ -27,7 +27,7 @@ from app.api.v1 import (
     auth, admin, ledger, parser, accounts, portfolio, goals, fire,
     ai_advisor, budget, notifications, feedback, dashboard, billing, payments,
     account_data, analytics, jobs, engagement, learning, account_aggregator, operations,
-    public_calculators, commands,
+    public_calculators, commands, public_learn, sync,
 )
 
 _logger = logging.getLogger("pocketfi.main")
@@ -306,6 +306,8 @@ app.include_router(account_aggregator.router, prefix=settings.API_V1_STR)
 app.include_router(operations.router, prefix=settings.API_V1_STR)
 app.include_router(public_calculators.router, prefix=settings.API_V1_STR)
 app.include_router(commands.router, prefix=settings.API_V1_STR)
+app.include_router(public_learn.router, prefix=settings.API_V1_STR)
+app.include_router(sync.router, prefix=settings.API_V1_STR)
 
 
 @app.get("/", tags=["System"])
@@ -354,22 +356,18 @@ def readiness_check():
         metrics_registry.inc_counter("db_operations_total", labels={"status": "error"})
         metrics_registry.inc_counter("http_exceptions_total", labels={"category": ErrorCategory.DATABASE.value})
 
-    # 2. Check Redis Connectivity if configured
-    if settings.REDIS_URL:
-        try:
-            from app.workers.job_service import _get_redis_client
-            r = _get_redis_client()
-            if r and r.ping():
-                redis_status = "ok"
-                metrics_registry.inc_counter("redis_operations_total", labels={"status": "ok"})
-            else:
-                redis_status = "degraded"
-                is_degraded = True
-                metrics_registry.inc_counter("redis_operations_total", labels={"status": "fallback"})
-        except Exception:
+    # 2. Redis / Upstash — non-critical; degraded when unavailable
+    from app.core.redis import redis_health_status, redis_provider
+
+    if settings.REDIS_ENABLED or settings.REDIS_URL:
+        redis_status = redis_health_status()
+        if redis_status == "degraded":
+            is_degraded = True
+        if redis_status == "disabled" and settings.REDIS_ENABLED:
             redis_status = "degraded"
             is_degraded = True
-            metrics_registry.inc_counter("redis_operations_total", labels={"status": "fallback"})
+    else:
+        redis_status = "disabled"
 
     if not is_ready:
         return JSONResponse(
@@ -387,6 +385,7 @@ def readiness_check():
         "status": status_str,
         "database": db_status,
         "redis": redis_status,
+        "redis_provider": redis_provider() if (settings.REDIS_ENABLED or settings.REDIS_URL) else "none",
         "version": settings.VERSION,
     }
     if is_degraded:

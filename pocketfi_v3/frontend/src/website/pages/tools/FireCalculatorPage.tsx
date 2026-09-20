@@ -4,6 +4,7 @@ import { PublicLink as Link } from '../../../routing/PublicLink'
 import type { NavigateFn } from '../../../routing/navigation'
 import { runPublicFireCalculator } from '../../../services/publicCalculatorsApi'
 import { trackPublicAnalyticsEvent } from '../../../services/productAnalytics'
+import { saveConversionIntent } from '../../../services/conversionIntent'
 import { formatINR } from '../../../utils/formatCurrency'
 
 interface FireCalculatorPageProps {
@@ -80,7 +81,14 @@ export const FireCalculatorPage: React.FC<FireCalculatorPageProps> = ({ navigate
           <Link
             href={APP_PATHS.signup}
             navigate={navigate}
-            onClick={() => trackPublicAnalyticsEvent('tools_cta_clicked', { calculator: 'fire' })}
+            onClick={() => {
+              saveConversionIntent('fire', {
+                fire_number: result.fire_number,
+                years_to_fire: result.years_to_fire,
+                monthly_investment_needed: result.monthly_investment_needed,
+              })
+              trackPublicAnalyticsEvent('tools_cta_clicked', { calculator: 'fire' })
+            }}
             className="mt-6 inline-flex rounded-xl bg-white px-4 py-2 text-sm font-bold text-[#052e1a]"
           >
             Create My FIRE Plan in PocketFi

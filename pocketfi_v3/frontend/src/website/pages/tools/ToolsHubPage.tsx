@@ -5,7 +5,14 @@ import type { NavigateFn } from '../../../routing/navigation'
 
 const TOOLS = [
   { href: PUBLIC_TOOL_PATHS.fire, title: 'FIRE Calculator', blurb: 'Retirement corpus and timeline using PocketFi’s FIRE engine.' },
+  { href: PUBLIC_TOOL_PATHS.retirement, title: 'Retirement Calculator', blurb: 'Same FIRE engine with retirement-focused defaults.' },
   { href: PUBLIC_TOOL_PATHS.sip, title: 'SIP Calculator', blurb: 'Project wealth from monthly SIPs with compounding.' },
+  { href: PUBLIC_TOOL_PATHS.stepUpSip, title: 'Step-up SIP', blurb: 'Model annual SIP increases.' },
+  { href: PUBLIC_TOOL_PATHS.goal, title: 'Goal Calculator', blurb: 'Monthly SIP for inflation-adjusted goals.' },
+  { href: PUBLIC_TOOL_PATHS.emi, title: 'EMI Calculator', blurb: 'Loan EMI and total interest.' },
+  { href: PUBLIC_TOOL_PATHS.emergencyFund, title: 'Emergency Fund', blurb: 'Target liquid safety net size.' },
+  { href: PUBLIC_TOOL_PATHS.netWorth, title: 'Net Worth', blurb: 'Assets minus liabilities.' },
+  { href: PUBLIC_TOOL_PATHS.assetAllocation, title: 'Asset Allocation', blurb: 'Age and risk-based allocation guide.' },
   { href: PUBLIC_TOOL_PATHS.health, title: 'Financial Health Check', blurb: 'Quick score on savings, emergency fund, and debt.' },
 ]
 

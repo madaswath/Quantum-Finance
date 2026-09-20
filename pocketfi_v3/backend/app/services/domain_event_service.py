@@ -41,6 +41,18 @@ def process_pending_events(db: Session, *, limit: int = 50) -> int:
     processed = 0
     now = datetime.now(timezone.utc)
     for row in rows:
+        if row.user_id and row.event_type in {
+            "TransactionCreated",
+            "BudgetUpdated",
+            "GoalContributionAdded",
+            "OfflineMutationApplied",
+        }:
+            try:
+                from app.services.notification_intelligence_service import evaluate_intelligent_notifications
+
+                evaluate_intelligent_notifications(db, row.user_id)
+            except Exception:
+                pass
         row.status = "processed"
         row.processed_at = now
         row.attempts = int(row.attempts or 0) + 1

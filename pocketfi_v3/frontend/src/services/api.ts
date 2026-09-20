@@ -343,6 +343,11 @@ export const resolveNotification = async (id: string, action: 'keep' | 'delete' 
 }
 
 // --- Dashboard APIs ---
+export const seedGoalFromIntent = async (intent: string, payload: Record<string, unknown>) => {
+  const response = await apiClient.post('/goals/seed-from-intent', { intent, payload })
+  return response.data
+}
+
 export const fetchDashboardIntelligence = async () => {
   return cachedGet('dashboard:intelligence', {}, async () => {
     const response = await apiClient.get('/dashboard/intelligence')

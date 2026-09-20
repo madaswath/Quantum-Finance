@@ -30,3 +30,26 @@ export async function runPublicHealthCheck(payload: Record<string, unknown>) {
   trackPublicAnalyticsEvent('public_calculator_used', { calculator: 'health' })
   return res.data
 }
+
+export async function runPublicCalculator(slug: string, payload: Record<string, unknown>) {
+  const pathMap: Record<string, string> = {
+    emi: '/public/calculators/emi',
+    goal: '/public/calculators/goal',
+    'net-worth': '/public/calculators/net-worth',
+    'emergency-fund': '/public/calculators/emergency-fund',
+    'asset-allocation': '/public/calculators/asset-allocation',
+    retirement: '/public/calculators/retirement',
+    'step-up-sip': '/public/calculators/step-up-sip',
+  }
+  const path = pathMap[slug]
+  if (!path) throw new Error(`Unknown calculator: ${slug}`)
+  const body =
+    slug === 'asset-allocation'
+      ? { ...payload, risk_profile: payload.risk_profile || 'moderate' }
+      : slug === 'step-up-sip'
+        ? { ...payload, step_up_rate_pct: payload.step_up_rate_pct ?? 10 }
+        : payload
+  const res = await publicClient.post(path, body)
+  trackPublicAnalyticsEvent('public_calculator_used', { calculator: slug })
+  return res.data
+}

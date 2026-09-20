@@ -7,6 +7,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.core.redis import cache_key, redis_set_nx
 from app.models.finance import NetWorthSnapshot
 from app.services.user_financial_metrics import load_user_financial_inputs
 
@@ -15,6 +16,14 @@ def record_net_worth_snapshot(db: Session, user_id: str) -> NetWorthSnapshot | N
     """Upsert one snapshot row per user per calendar day."""
     inputs = load_user_financial_inputs(db, user_id)
     today = date.today()
+    lock_key = cache_key("lock", "snapshot", user_id, today.strftime("%Y-%m"))
+    if not redis_set_nx(lock_key, "1", ttl_seconds=45):
+        existing = (
+            db.query(NetWorthSnapshot)
+            .filter(NetWorthSnapshot.user_id == user_id, NetWorthSnapshot.snapshot_date == today)
+            .first()
+        )
+        return existing
 
     existing = (
         db.query(NetWorthSnapshot)
