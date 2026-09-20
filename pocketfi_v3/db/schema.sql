@@ -1,8 +1,8 @@
 -- PocketFi database schema
 -- Canonical greenfield schema (create from zero)
 -- Generated from SQLAlchemy models
--- Last synchronized: 2026-09-05
--- Expected Alembic head: 20260905_0001
+-- Last synchronized: 2026-09-20
+-- Expected Alembic head: 20260920_0010
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
@@ -15,6 +15,58 @@ END;
 $$ LANGUAGE plpgsql;
 
 
+CREATE TABLE aa_consent_handles (
+	id VARCHAR(36) NOT NULL, 
+	user_id VARCHAR(128) NOT NULL, 
+	consent_handle VARCHAR(128) NOT NULL, 
+	consent_id VARCHAR(128), 
+	status VARCHAR(32) NOT NULL, 
+	fip_ids VARCHAR(256) NOT NULL, 
+	fi_types VARCHAR(256) NOT NULL, 
+	fetch_frequency VARCHAR(32) NOT NULL, 
+	data_filter_from TIMESTAMP WITH TIME ZONE, 
+	data_filter_to TIMESTAMP WITH TIME ZONE, 
+	consent_expiry TIMESTAMP WITH TIME ZONE, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	updated_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+;
+
+
+CREATE TABLE aa_data_sessions (
+	id VARCHAR(36) NOT NULL, 
+	user_id VARCHAR(128) NOT NULL, 
+	consent_id VARCHAR(128) NOT NULL, 
+	session_id VARCHAR(128) NOT NULL, 
+	status VARCHAR(32) NOT NULL, 
+	records_count INTEGER NOT NULL, 
+	error_message TEXT, 
+	fetched_at TIMESTAMP WITH TIME ZONE, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+;
+
+
+CREATE TABLE aa_transaction_provenances (
+	id VARCHAR(36) NOT NULL, 
+	user_id VARCHAR(128) NOT NULL, 
+	transaction_id VARCHAR(128) NOT NULL, 
+	aa_session_id VARCHAR(128) NOT NULL, 
+	fip_id VARCHAR(64) NOT NULL, 
+	account_masked_number VARCHAR(32) NOT NULL, 
+	fi_type VARCHAR(32) NOT NULL, 
+	source_reference_id VARCHAR(128) NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id)
+)
+
+;
+
+
 CREATE TABLE accounts (
 	id UUID NOT NULL, 
 	user_id VARCHAR NOT NULL, 
@@ -25,6 +77,10 @@ CREATE TABLE accounts (
 	balance_as_of DATE, 
 	currency VARCHAR NOT NULL, 
 	is_active BOOLEAN, 
+	sync_source VARCHAR NOT NULL, 
+	aa_consent_id VARCHAR, 
+	last_synced_at TIMESTAMP WITH TIME ZONE, 
+	needs_reauth BOOLEAN NOT NULL, 
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	PRIMARY KEY (id)
@@ -43,6 +99,73 @@ CREATE TABLE ai_usage_logs (
 	total_tokens INTEGER NOT NULL, 
 	estimated_cost_inr NUMERIC(12, 4) NOT NULL, 
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id)
+)
+
+;
+
+
+CREATE TABLE arthur_ai_audit_logs (
+	id UUID NOT NULL, 
+	user_id VARCHAR, 
+	provider VARCHAR NOT NULL, 
+	model VARCHAR, 
+	purpose VARCHAR NOT NULL, 
+	context_categories TEXT, 
+	prompt_tokens INTEGER NOT NULL, 
+	completion_tokens INTEGER NOT NULL, 
+	latency_ms INTEGER, 
+	result_status VARCHAR NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id)
+)
+
+;
+
+
+CREATE TABLE auth_login_lockouts (
+	email VARCHAR NOT NULL, 
+	failed_attempts INTEGER DEFAULT '0' NOT NULL, 
+	locked_until TIMESTAMP WITH TIME ZONE, 
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (email)
+)
+
+;
+
+
+CREATE TABLE background_jobs (
+	id UUID NOT NULL, 
+	user_id VARCHAR, 
+	job_type VARCHAR NOT NULL, 
+	status VARCHAR NOT NULL, 
+	idempotency_key VARCHAR, 
+	payload TEXT, 
+	result TEXT, 
+	error TEXT, 
+	attempts NUMERIC(3, 0) NOT NULL, 
+	max_attempts NUMERIC(3, 0) NOT NULL, 
+	progress NUMERIC(5, 2) NOT NULL, 
+	scheduled_at TIMESTAMP WITH TIME ZONE, 
+	started_at TIMESTAMP WITH TIME ZONE, 
+	last_heartbeat TIMESTAMP WITH TIME ZONE, 
+	completed_at TIMESTAMP WITH TIME ZONE, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id)
+)
+
+;
+
+
+CREATE TABLE billing_pricing_config (
+	id UUID NOT NULL, 
+	wealth_monthly_inr NUMERIC(12, 2), 
+	wealth_annual_inr NUMERIC(12, 2), 
+	founder_annual_inr NUMERIC(12, 2), 
+	founder_lifetime_inr NUMERIC(12, 2), 
+	updated_by VARCHAR, 
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	PRIMARY KEY (id)
 )
 
@@ -89,10 +212,45 @@ CREATE TABLE custom_categories (
 ;
 
 
+CREATE TABLE daily_quests (
+	id UUID NOT NULL, 
+	user_id VARCHAR NOT NULL, 
+	quest_date DATE NOT NULL, 
+	quest_type VARCHAR NOT NULL, 
+	title VARCHAR NOT NULL, 
+	description VARCHAR NOT NULL, 
+	xp_reward INTEGER NOT NULL, 
+	action_route VARCHAR NOT NULL, 
+	completed BOOLEAN NOT NULL, 
+	completed_at TIMESTAMP WITH TIME ZONE, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id)
+)
+
+;
+
+
 CREATE TABLE deleted_emails (
 	email VARCHAR NOT NULL, 
 	deleted_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	PRIMARY KEY (email)
+)
+
+;
+
+
+CREATE TABLE domain_outbox_events (
+	id UUID NOT NULL, 
+	user_id VARCHAR, 
+	event_type VARCHAR NOT NULL, 
+	payload TEXT NOT NULL, 
+	status VARCHAR NOT NULL, 
+	attempts INTEGER NOT NULL, 
+	available_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	processed_at TIMESTAMP WITH TIME ZONE, 
+	last_error TEXT, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id)
 )
 
 ;
@@ -109,6 +267,61 @@ CREATE TABLE goals (
 	monthly_sip NUMERIC(15, 2), 
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id)
+)
+
+;
+
+
+CREATE TABLE learning_lessons (
+	id UUID NOT NULL, 
+	slug VARCHAR NOT NULL, 
+	title VARCHAR NOT NULL, 
+	category VARCHAR NOT NULL, 
+	difficulty VARCHAR NOT NULL, 
+	summary VARCHAR NOT NULL, 
+	content_md TEXT NOT NULL, 
+	disclaimer TEXT NOT NULL, 
+	xp_reward INTEGER NOT NULL, 
+	order_index INTEGER NOT NULL, 
+	is_published BOOLEAN NOT NULL, 
+	linked_tool_slug VARCHAR, 
+	signup_intent VARCHAR, 
+	conversion_cta VARCHAR, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id)
+)
+
+;
+
+
+CREATE TABLE learning_quiz_questions (
+	id UUID NOT NULL, 
+	lesson_slug VARCHAR NOT NULL, 
+	question_text VARCHAR NOT NULL, 
+	options_json TEXT NOT NULL, 
+	correct_option_index INTEGER NOT NULL, 
+	explanation TEXT NOT NULL, 
+	source_reference VARCHAR, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id)
+)
+
+;
+
+
+CREATE TABLE ledger_audit_events (
+	id UUID NOT NULL, 
+	user_id VARCHAR NOT NULL, 
+	entity_type VARCHAR NOT NULL, 
+	entity_id UUID, 
+	action VARCHAR NOT NULL, 
+	actor VARCHAR NOT NULL, 
+	source VARCHAR NOT NULL, 
+	payload TEXT, 
+	ip_address VARCHAR, 
+	user_agent VARCHAR, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	PRIMARY KEY (id)
 )
 
@@ -159,6 +372,10 @@ CREATE TABLE otp_verifications (
 	password_hash VARCHAR NOT NULL, 
 	otp_code VARCHAR NOT NULL, 
 	is_verified BOOLEAN, 
+	otp_used_at TIMESTAMP WITH TIME ZONE, 
+	verify_fail_count INTEGER DEFAULT '0' NOT NULL, 
+	last_sent_at TIMESTAMP WITH TIME ZONE, 
+	otp_purpose VARCHAR DEFAULT 'signup' NOT NULL, 
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	PRIMARY KEY (id)
 )
@@ -188,6 +405,19 @@ CREATE TABLE payments (
 ;
 
 
+CREATE TABLE processed_webhook_events (
+	event_id VARCHAR NOT NULL, 
+	provider VARCHAR NOT NULL, 
+	event_type VARCHAR NOT NULL, 
+	status VARCHAR NOT NULL, 
+	payload TEXT, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (event_id)
+)
+
+;
+
+
 CREATE TABLE profiles (
 	id UUID NOT NULL, 
 	user_id VARCHAR NOT NULL, 
@@ -208,6 +438,28 @@ CREATE TABLE profiles (
 	plan_tier VARCHAR NOT NULL, 
 	founder_member BOOLEAN, 
 	onboarding_completed_at TIMESTAMP WITH TIME ZONE, 
+	onboarding_state TEXT, 
+	token_version INTEGER DEFAULT '1' NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id)
+)
+
+;
+
+
+CREATE TABLE reversible_operations (
+	id UUID NOT NULL, 
+	user_id VARCHAR NOT NULL, 
+	operation_type VARCHAR NOT NULL, 
+	status VARCHAR NOT NULL, 
+	entity_type VARCHAR NOT NULL, 
+	entity_id UUID, 
+	revert_payload TEXT, 
+	expires_at TIMESTAMP WITH TIME ZONE, 
+	applied_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	reverted_at TIMESTAMP WITH TIME ZONE, 
+	idempotency_key VARCHAR, 
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	PRIMARY KEY (id)
@@ -276,6 +528,28 @@ CREATE TABLE usage_counters (
 ;
 
 
+CREATE TABLE user_engagement_states (
+	user_id VARCHAR NOT NULL, 
+	total_xp INTEGER NOT NULL, 
+	level INTEGER NOT NULL, 
+	level_title VARCHAR NOT NULL, 
+	current_streak INTEGER NOT NULL, 
+	longest_streak INTEGER NOT NULL, 
+	last_activity_date DATE, 
+	streak_paused BOOLEAN NOT NULL, 
+	streak_saves_available INTEGER NOT NULL, 
+	credit_points INTEGER NOT NULL, 
+	total_credits_earned INTEGER NOT NULL, 
+	credits_cycles_completed INTEGER NOT NULL, 
+	milestone_1000_xp_claimed BOOLEAN NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (user_id)
+)
+
+;
+
+
 CREATE TABLE user_entitlements (
 	id UUID NOT NULL, 
 	user_id VARCHAR NOT NULL, 
@@ -286,6 +560,36 @@ CREATE TABLE user_entitlements (
 	lifetime BOOLEAN NOT NULL, 
 	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	PRIMARY KEY (id)
+)
+
+;
+
+
+CREATE TABLE user_learning_progress (
+	id UUID NOT NULL, 
+	user_id VARCHAR NOT NULL, 
+	lesson_slug VARCHAR NOT NULL, 
+	completed BOOLEAN NOT NULL, 
+	quiz_score INTEGER NOT NULL, 
+	xp_earned INTEGER NOT NULL, 
+	completed_at TIMESTAMP WITH TIME ZONE, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id)
+)
+
+;
+
+
+CREATE TABLE user_pricing_overrides (
+	user_id VARCHAR NOT NULL, 
+	wealth_monthly_inr NUMERIC(12, 2), 
+	wealth_annual_inr NUMERIC(12, 2), 
+	founder_annual_inr NUMERIC(12, 2), 
+	founder_lifetime_inr NUMERIC(12, 2), 
+	note TEXT, 
+	updated_by VARCHAR, 
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (user_id)
 )
 
 ;
@@ -306,6 +610,35 @@ CREATE TABLE user_subscriptions (
 	current_period_end TIMESTAMP WITH TIME ZONE, 
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id)
+)
+
+;
+
+
+CREATE TABLE weekly_recaps (
+	id UUID NOT NULL, 
+	user_id VARCHAR NOT NULL, 
+	week_start_date DATE NOT NULL, 
+	week_end_date DATE NOT NULL, 
+	summary_json TEXT NOT NULL, 
+	is_reviewed BOOLEAN NOT NULL, 
+	reviewed_at TIMESTAMP WITH TIME ZONE, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id)
+)
+
+;
+
+
+CREATE TABLE xp_ledger_entries (
+	id UUID NOT NULL, 
+	user_id VARCHAR NOT NULL, 
+	activity_type VARCHAR NOT NULL, 
+	xp_amount INTEGER NOT NULL, 
+	idempotency_key VARCHAR, 
+	metadata_json TEXT, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	PRIMARY KEY (id)
 )
 
@@ -364,6 +697,11 @@ CREATE TABLE transactions (
 	merchant VARCHAR, 
 	description TEXT, 
 	transaction_date DATE DEFAULT CURRENT_DATE NOT NULL, 
+	source VARCHAR NOT NULL, 
+	external_id VARCHAR, 
+	status VARCHAR NOT NULL, 
+	dedupe_hash VARCHAR, 
+	idempotency_key VARCHAR, 
 	parsed_from_sms BOOLEAN, 
 	raw_sms TEXT, 
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
@@ -391,27 +729,61 @@ CREATE TABLE notifications (
 
 ;
 
+CREATE INDEX ix_aa_consent_handles_status ON aa_consent_handles (status);
+CREATE INDEX ix_aa_consent_handles_user_id ON aa_consent_handles (user_id);
+CREATE INDEX ix_aa_consent_handles_consent_id ON aa_consent_handles (consent_id);
+CREATE UNIQUE INDEX ix_aa_consent_handles_consent_handle ON aa_consent_handles (consent_handle);
+CREATE INDEX ix_aa_data_sessions_consent_id ON aa_data_sessions (consent_id);
+CREATE UNIQUE INDEX ix_aa_data_sessions_session_id ON aa_data_sessions (session_id);
+CREATE INDEX ix_aa_data_sessions_status ON aa_data_sessions (status);
+CREATE INDEX ix_aa_data_sessions_user_id ON aa_data_sessions (user_id);
+CREATE INDEX ix_aa_transaction_provenances_aa_session_id ON aa_transaction_provenances (aa_session_id);
+CREATE INDEX ix_aa_transaction_provenances_user_id ON aa_transaction_provenances (user_id);
+CREATE INDEX ix_aa_transaction_provenances_transaction_id ON aa_transaction_provenances (transaction_id);
+CREATE UNIQUE INDEX ix_aa_transaction_provenances_source_reference_id ON aa_transaction_provenances (source_reference_id);
 CREATE INDEX ix_accounts_user_id ON accounts (user_id);
 CREATE INDEX ix_ai_usage_logs_user_id ON ai_usage_logs (user_id);
+CREATE INDEX ix_arthur_ai_audit_logs_user_id ON arthur_ai_audit_logs (user_id);
+CREATE INDEX ix_background_jobs_user_id ON background_jobs (user_id);
+CREATE UNIQUE INDEX ix_background_jobs_idempotency_key ON background_jobs (idempotency_key);
 CREATE INDEX ix_budget_rules_user_id ON budget_rules (user_id);
 CREATE INDEX ix_budgets_user_id ON budgets (user_id);
 CREATE INDEX ix_custom_categories_user_id ON custom_categories (user_id);
+CREATE INDEX ix_daily_quests_user_id ON daily_quests (user_id);
+CREATE INDEX ix_domain_outbox_events_user_id ON domain_outbox_events (user_id);
+CREATE INDEX ix_domain_outbox_events_status ON domain_outbox_events (status);
+CREATE INDEX ix_domain_outbox_events_event_type ON domain_outbox_events (event_type);
 CREATE INDEX ix_goals_user_id ON goals (user_id);
+CREATE UNIQUE INDEX ix_learning_lessons_slug ON learning_lessons (slug);
+CREATE INDEX ix_learning_quiz_questions_lesson_slug ON learning_quiz_questions (lesson_slug);
+CREATE INDEX ix_ledger_audit_events_user_id ON ledger_audit_events (user_id);
 CREATE INDEX ix_liabilities_user_id ON liabilities (user_id);
 CREATE INDEX ix_net_worth_snapshots_user_id ON net_worth_snapshots (user_id);
 CREATE INDEX ix_otp_verifications_email ON otp_verifications (email);
-CREATE UNIQUE INDEX ix_payments_provider_txn_id ON payments (provider_txn_id);
 CREATE UNIQUE INDEX ix_payments_provider_payment_id ON payments (provider_payment_id);
 CREATE INDEX ix_payments_user_id ON payments (user_id);
+CREATE UNIQUE INDEX ix_payments_provider_txn_id ON payments (provider_txn_id);
+CREATE INDEX ix_processed_webhook_events_event_id ON processed_webhook_events (event_id);
 CREATE UNIQUE INDEX ix_profiles_user_id ON profiles (user_id);
+CREATE INDEX ix_reversible_operations_user_id ON reversible_operations (user_id);
+CREATE UNIQUE INDEX ix_reversible_operations_idempotency_key ON reversible_operations (idempotency_key);
 CREATE INDEX ix_support_tickets_user_id ON support_tickets (user_id);
 CREATE INDEX ix_taxonomy_overrides_user_id ON taxonomy_overrides (user_id);
 CREATE INDEX ix_usage_counters_user_id ON usage_counters (user_id);
+CREATE INDEX ix_user_engagement_states_user_id ON user_engagement_states (user_id);
 CREATE UNIQUE INDEX ix_user_entitlements_user_id ON user_entitlements (user_id);
+CREATE INDEX ix_user_learning_progress_user_id ON user_learning_progress (user_id);
+CREATE INDEX ix_user_learning_progress_lesson_slug ON user_learning_progress (lesson_slug);
+CREATE INDEX ix_user_pricing_overrides_user_id ON user_pricing_overrides (user_id);
 CREATE UNIQUE INDEX ix_user_subscriptions_user_id ON user_subscriptions (user_id);
+CREATE INDEX ix_weekly_recaps_user_id ON weekly_recaps (user_id);
+CREATE UNIQUE INDEX ix_xp_ledger_entries_idempotency_key ON xp_ledger_entries (idempotency_key);
+CREATE INDEX ix_xp_ledger_entries_user_id ON xp_ledger_entries (user_id);
 CREATE INDEX ix_assets_user_id ON assets (user_id);
 CREATE INDEX ix_recurring_entries_user_id ON recurring_entries (user_id);
 CREATE INDEX ix_transactions_user_id ON transactions (user_id);
+CREATE INDEX ix_transactions_idempotency_key ON transactions (idempotency_key);
+CREATE INDEX ix_transactions_dedupe_hash ON transactions (dedupe_hash);
 CREATE INDEX ix_notifications_user_id ON notifications (user_id);
 
 CREATE TRIGGER update_profiles_updated_at
