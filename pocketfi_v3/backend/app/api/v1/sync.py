@@ -6,6 +6,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -19,6 +20,8 @@ router = APIRouter(prefix="/sync", tags=["Offline Sync"])
 
 class OfflineMutation(BaseModel):
     local_id: str
+    # Opaque per user action (e.g. offline:{uuid}) — not derived from amount/merchant.
+    # Scoped to (user_id, idempotency_key) in PostgreSQL; one key → at most one committed mutation.
     idempotency_key: str = Field(..., min_length=8, max_length=128)
     operation: str
     payload: dict[str, Any] = {}
@@ -70,28 +73,53 @@ def sync_offline_mutations(
                     )
                     continue
 
-            outcome = execute_command(
-                db,
-                user_id=user_id,
-                command_type=command_type,
-                payload=payload,
-                actor="user",
-                source="offline_sync",
-            )
-            if op == "create_transaction" and mutation.idempotency_key:
-                from app.models.finance import Transaction
+            try:
+                outcome = execute_command(
+                    db,
+                    user_id=user_id,
+                    command_type=command_type,
+                    payload=payload,
+                    actor="user",
+                    source="offline_sync",
+                )
+            except IntegrityError:
+                db.rollback()
+                if op == "create_transaction":
+                    from app.models.finance import Transaction
 
-                tx = db.query(Transaction).filter(Transaction.id == outcome.get("transaction_id")).first()
-                if tx and not tx.idempotency_key:
-                    tx.idempotency_key = mutation.idempotency_key
-                    db.commit()
+                    existing = (
+                        db.query(Transaction)
+                        .filter(
+                            Transaction.user_id == user_id,
+                            Transaction.idempotency_key == mutation.idempotency_key,
+                        )
+                        .first()
+                    )
+                    if existing:
+                        results.append(
+                            {
+                                "local_id": mutation.local_id,
+                                "status": "duplicate",
+                                "transaction_id": str(existing.id),
+                            }
+                        )
+                        continue
+                results.append(
+                    {
+                        "local_id": mutation.local_id,
+                        "status": "error",
+                        "detail": "Idempotency conflict — mutation already applied",
+                    }
+                )
+                continue
             emit_domain_event(
                 db,
                 user_id=user_id,
                 event_type="OfflineMutationApplied",
                 payload={"local_id": mutation.local_id, "operation": op},
             )
-            results.append({"local_id": mutation.local_id, "status": "applied", **outcome})
+            db.commit()
+            results.append({**outcome, "local_id": mutation.local_id, "status": "applied"})
         except HTTPException as exc:
             results.append({"local_id": mutation.local_id, "status": "error", "detail": exc.detail})
         except Exception as exc:

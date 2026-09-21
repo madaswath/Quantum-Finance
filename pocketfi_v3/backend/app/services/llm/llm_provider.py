@@ -40,17 +40,26 @@ async def complete_with_router(
     from app.services.llm.gemini_provider import GeminiProvider
     from app.services.llm.groq_provider import GroqProvider
 
-    provider_key = select_provider(task)
-    provider: LLMProvider
-    if provider_key == "gemini":
-        provider = GeminiProvider()
-    else:
-        provider = GroqProvider()
-    result = await provider.complete(
-        system=system,
-        user=user,
-        temperature=temperature,
-        max_tokens=max_tokens,
-    )
-    result["provider"] = provider_key
-    return result
+    primary = select_provider(task)
+    order = [primary] + [p for p in ("groq", "gemini") if p != primary]
+    last_error: Exception | None = None
+
+    for idx, provider_key in enumerate(order):
+        provider: LLMProvider = GeminiProvider() if provider_key == "gemini" else GroqProvider()
+        try:
+            result = await provider.complete(
+                system=system,
+                user=user,
+                temperature=temperature,
+                max_tokens=max_tokens,
+            )
+            result["provider"] = provider_key
+            result["fallback_used"] = idx > 0
+            return result
+        except Exception as exc:
+            last_error = exc
+            continue
+
+    if last_error:
+        raise last_error
+    raise RuntimeError("No LLM provider available")

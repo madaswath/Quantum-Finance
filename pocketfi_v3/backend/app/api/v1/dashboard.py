@@ -12,6 +12,7 @@ from app.services.financial_intelligence_engine import build_financial_intellige
 from app.services.snapshot_service import list_net_worth_history, record_net_worth_snapshot
 from app.core.entitlements import get_entitlements_summary, has_feature
 from app.services.cache_service import dashboard_cache_key, get_json, intelligence_cache_key, set_json
+from app.services.financial_cache_token import financial_cache_token
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
@@ -24,8 +25,9 @@ def get_dashboard_summary(
 ):
     user_id = current_user["user_id"]
     cache_key = dashboard_cache_key(user_id, range_key)
+    cache_token = financial_cache_token(db, user_id)
     cached = get_json(cache_key)
-    if cached:
+    if cached and cached.get("_cache_token") == cache_token:
         return cached
 
     record_net_worth_snapshot(db, user_id)
@@ -35,6 +37,7 @@ def get_dashboard_summary(
     summary["entitlements"] = get_entitlements_summary(db, user_id)
     if has_feature(db, user_id, "net_worth_history"):
         summary["net_worth_history"] = list_net_worth_history(db, user_id, limit=180)
+    summary["_cache_token"] = cache_token
     set_json(cache_key, summary, ttl_seconds=180)
     return summary
 
@@ -94,11 +97,13 @@ def get_financial_intelligence(
     """Decision-support layer: what changed, what matters, what to do next."""
     user_id = current_user["user_id"]
     cache_key = intelligence_cache_key(user_id)
+    cache_token = financial_cache_token(db, user_id)
     cached = get_json(cache_key)
-    if cached:
+    if cached and cached.get("_cache_token") == cache_token:
         return cached
     record_net_worth_snapshot(db, user_id)
     payload = build_financial_intelligence(db, user_id)
+    payload["_cache_token"] = cache_token
     set_json(cache_key, payload, ttl_seconds=120)
     return payload
 

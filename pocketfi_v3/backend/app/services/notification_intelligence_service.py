@@ -24,14 +24,26 @@ def _has_recent_notification(db: Session, user_id: str, ntype: str, marker: str)
     )
 
 
-def evaluate_intelligent_notifications(db: Session, user_id: str) -> int:
+def _event_prefix(source_event_id: str | None) -> str:
+    if source_event_id:
+        return f"evt:{source_event_id}|"
+    return ""
+
+
+def evaluate_intelligent_notifications(
+    db: Session,
+    user_id: str,
+    *,
+    source_event_id: str | None = None,
+) -> int:
     """Create contextual notifications from intelligence analysis. Returns count created."""
     intel = build_financial_intelligence(db, user_id)
     created = 0
     month_key = date.today().strftime("%Y-%m")
+    prefix = _event_prefix(source_event_id)
 
     for alert in intel.get("analysis", {}).get("budget_pressure", [])[:2]:
-        marker = f"budget:{alert['category']}:{month_key}"
+        marker = f"{prefix}budget:{alert['category']}:{month_key}"
         if _has_recent_notification(db, user_id, "budget_intelligence", marker):
             continue
         over = alert.get("over_pct", 0)
@@ -50,7 +62,7 @@ def evaluate_intelligent_notifications(db: Session, user_id: str) -> int:
         created += 1
 
     fire = intel.get("metrics", {})
-    fire_marker = f"fire:{month_key}"
+    fire_marker = f"{prefix}fire:{month_key}"
     if not _has_recent_notification(db, user_id, "fire_intelligence", fire_marker):
         years = fire.get("fire_years_to_target")
         if years is not None:
@@ -71,7 +83,7 @@ def evaluate_intelligent_notifications(db: Session, user_id: str) -> int:
     for item in intel.get("needs_attention", [])[:2]:
         if item.get("type") != "goal_risk":
             continue
-        marker = f"goal:{item.get('title')}:{month_key}"
+        marker = f"{prefix}goal:{item.get('title')}:{month_key}"
         if _has_recent_notification(db, user_id, "goal_intelligence", marker):
             continue
         db.add(

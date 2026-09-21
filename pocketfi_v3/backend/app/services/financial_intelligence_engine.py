@@ -16,6 +16,7 @@ from app.services.insight_service import build_proactive_insights
 from app.services.snapshot_service import list_net_worth_history
 from app.services.user_financial_metrics import load_user_financial_inputs
 from app.schemas.finance import FIRESimulationRequest
+from app.services.intelligence_contract import intelligence_item
 
 
 def _portfolio_concentration(assets: list[Asset]) -> dict[str, Any] | None:
@@ -78,12 +79,35 @@ def _net_worth_delta(db: Session, user_id: str, current_nw: float) -> dict[str, 
 
     drivers: list[dict[str, Any]] = []
     if investment_inflow > 0:
-        drivers.append({"label": "Investments & savings", "amount": round(investment_inflow, 2)})
+        drivers.append(
+            {
+                "label": "Investments & savings",
+                "amount": round(investment_inflow, 2),
+                "source": "derived",
+                "calculation": "sum(expense transactions in investment categories this month)",
+            }
+        )
     if debt_paid > 0:
-        drivers.append({"label": "Debt reduction", "amount": round(debt_paid, 2)})
+        drivers.append(
+            {
+                "label": "Debt reduction",
+                "amount": round(debt_paid, 2),
+                "source": "derived",
+                "calculation": "sum(expense transactions in loan/debt categories this month)",
+            }
+        )
     residual = change - sum(d["amount"] for d in drivers)
     if abs(residual) >= 1000:
-        drivers.insert(0, {"label": "Market & other changes", "amount": round(residual, 2)})
+        drivers.insert(
+            0,
+            {
+                "label": "Market & other changes",
+                "amount": round(residual, 2),
+                "source": "derived",
+                "calculation": "net_worth_delta minus categorized expense drivers (residual)",
+                "confidence": 0.65,
+            },
+        )
 
     return {
         "change_amount": change,
@@ -196,14 +220,28 @@ def _next_best_actions(
     ]
     if behind_goals:
         g = behind_goals[0]
+        required = float(g.get("required_monthly_sip") or 0)
         actions.append(
-            {
-                "priority": len(actions) + 1,
-                "title": f"Boost SIP for {g.get('title')}",
-                "detail": f"Suggested additional SIP: ₹{g.get('required_monthly_sip', 0):,.0f}/month.",
-                "action_type": "increase_goal_sip",
-                "goal_id": g.get("id"),
-            }
+            intelligence_item(
+                item_type="increase_goal_sip",
+                title=f"Boost SIP for {g.get('title')}",
+                summary=f"Suggested monthly SIP: ₹{required:,.0f} to stay on pace.",
+                source="derived",
+                severity="warning",
+                calculation="planner.required_monthly_sip vs current funding pace",
+                evidence=[
+                    {"label": "required_monthly_sip", "value": required},
+                    {"label": "percentage_achieved", "value": g.get("percentage_achieved")},
+                    {"label": "years_left", "value": g.get("years_left")},
+                ],
+                confidence=0.8,
+                payload={
+                    "priority": len(actions) + 1,
+                    "action_type": "increase_goal_sip",
+                    "goal_id": g.get("id"),
+                    "detail": f"Suggested additional SIP: ₹{required:,.0f}/month.",
+                },
+            )
         )
 
     return actions[:5]
@@ -240,15 +278,23 @@ def build_financial_intelligence(db: Session, user_id: str) -> dict[str, Any]:
     insights = build_proactive_insights(db, user_id)
     needs_attention: list[dict[str, Any]] = []
 
-    if health["inputs"]["emergency_fund_months"] < 6:
+    ef_months = float(health["inputs"]["emergency_fund_months"])
+    if ef_months < 6:
         needs_attention.append(
-            {
-                "type": "emergency_fund",
-                "title": "Emergency fund",
-                "value": f"{health['inputs']['emergency_fund_months']:.1f} months",
-                "target": "6 months",
-                "severity": "warning",
-            }
+            intelligence_item(
+                item_type="emergency_fund",
+                title="Emergency fund",
+                summary=f"Liquid reserves cover ~{ef_months:.1f} months of expenses.",
+                severity="warning",
+                source="fact",
+                calculation="liquid_assets / monthly_outflows",
+                evidence=[
+                    {"label": "liquid_assets", "value": round(inputs["liquid_assets"], 2)},
+                    {"label": "monthly_outflows", "value": round(inputs["monthly_outflows"], 2)},
+                    {"label": "target_months", "value": 6},
+                ],
+                payload={"value": f"{ef_months:.1f} months", "target": "6 months"},
+            )
         )
     if concentration:
         needs_attention.append(
@@ -281,6 +327,19 @@ def build_financial_intelligence(db: Session, user_id: str) -> dict[str, Any]:
         concentration=concentration,
     )
 
+    structured_insights = []
+    for raw in insights:
+        structured_insights.append(
+            intelligence_item(
+                item_type=str(raw.get("type") or "insight"),
+                title=str(raw.get("title") or "Insight"),
+                summary=str(raw.get("message") or ""),
+                severity=str(raw.get("severity") or "info"),
+                source="heuristic",
+                confidence=0.75 if raw.get("premium") else 0.7,
+            )
+        )
+
     return {
         "facts": {
             "monthly_income": round(inputs["monthly_inflows"], 2),
@@ -309,7 +368,8 @@ def build_financial_intelligence(db: Session, user_id: str) -> dict[str, Any]:
             "net_worth_change": nw_delta,
             "budget_pressure": budget_alerts,
         },
-        "insights": insights,
+        "insights": structured_insights,
+        "insights_legacy": insights,
         "needs_attention": needs_attention,
         "actions": actions,
     }
