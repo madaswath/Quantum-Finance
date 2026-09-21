@@ -43,7 +43,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2 pb-4 space-y-5" aria-label="Main">
+      <nav className="flex-1 overflow-y-auto px-2 pb-4 space-y-5" aria-label="Main navigation">
         {DESKTOP_NAV_SECTIONS.map((section) => (
           <div key={section.id}>
             {!collapsed && <p className="pf-sidebar-group-label px-3 mb-1.5">{section.label}</p>}
@@ -57,9 +57,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     type="button"
                     onClick={() => resolveNavClick(item, navigate)}
                     title={collapsed ? item.label : undefined}
+                    aria-current={isActive ? 'page' : undefined}
                     className={`w-full flex items-center pf-nav-item ${
                       collapsed ? 'justify-center px-0' : 'gap-3 px-3'
-                    } py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                    } py-2.5 rounded-xl text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
                       isActive ? 'pf-nav-active' : 'pf-text-muted hover:pf-text hover:bg-surface-muted'
                     }`}
                   >

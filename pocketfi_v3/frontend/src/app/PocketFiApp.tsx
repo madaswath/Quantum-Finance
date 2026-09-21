@@ -390,15 +390,23 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
   const renderContent = () => {
     switch (pathname) {
       case APP_PATHS.overview:
-        return <DashboardPage key={sessionKey} profile={userProfile} theme={theme} onNavigate={navigate} />
+        return (
+          <DashboardPage
+            key={sessionKey}
+            profile={userProfile}
+            theme={theme}
+            onNavigate={navigate}
+            locationHash={locationHash}
+          />
+        )
       case APP_PATHS.assets:
-        return <PortfolioPage key={sessionKey} />
+        return <PortfolioPage key={sessionKey} locationHash={locationHash} />
       case APP_PATHS.ledger:
         return <LedgerPage key={sessionKey} />
       case APP_PATHS.budget:
         return <BudgetPage key={sessionKey} profile={userProfile} />
       case APP_PATHS.goals:
-        return <GoalsPage key={sessionKey} profile={userProfile} />
+        return <GoalsPage key={sessionKey} profile={userProfile} locationHash={locationHash} />
       case APP_PATHS.arthur:
         return <ArthurAIPage key={sessionKey} theme={theme} />
       case APP_PATHS.learning:
@@ -495,7 +503,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
           navigate={navigate}
           profile={userProfile}
         />
-        <div className="pocketfi-fab-column fixed z-[var(--z-fab)] flex flex-col-reverse items-end gap-2.5 right-4 sm:right-6 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-auto font-sans">
+        <div className="pocketfi-fab-column fixed z-[var(--z-fab)] flex flex-col-reverse items-end gap-2.5 right-4 sm:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] max-lg:pb-1 lg:bottom-6 font-sans pointer-events-none [&>*]:pointer-events-auto">
           <Suspense fallback={null}>
             <ArthurAIChatbotWidget key={sessionKey} theme={theme} />
           </Suspense>

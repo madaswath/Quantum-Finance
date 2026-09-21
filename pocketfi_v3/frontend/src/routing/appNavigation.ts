@@ -1,6 +1,6 @@
 /**
  * Canonical authenticated app navigation — desktop sidebar, mobile hubs, and deep links.
- * URLs stay flat (/app/*); section focus uses hash or sessionStorage where needed.
+ * URLs stay flat (/app/*); section focus uses URL hash fragments defined here only.
  */
 
 import {
@@ -20,6 +20,88 @@ import {
 } from 'lucide-react'
 import { APP_PATHS } from './paths'
 
+/** Canonical hash fragments — do not duplicate string literals in pages. */
+export const APP_ROUTE_HASH = {
+  accounts: 'accounts',
+  liabilities: 'liabilities',
+  assets: 'assets',
+  insights: 'insights',
+  fire: 'fire',
+} as const
+
+export type AppRouteHash = (typeof APP_ROUTE_HASH)[keyof typeof APP_ROUTE_HASH]
+
+export type PortfolioSubTab = 'assets' | 'liabilities' | 'accounts'
+
+export function normalizeRouteHash(locationHash: string): string {
+  return (locationHash || '').replace(/^#/, '').trim().toLowerCase()
+}
+
+export function resolvePortfolioSubTab(pathname: string, locationHash: string): PortfolioSubTab | null {
+  if (pathname !== APP_PATHS.assets) return null
+  const hash = normalizeRouteHash(locationHash)
+  if (hash === APP_ROUTE_HASH.accounts) return 'accounts'
+  if (hash === APP_ROUTE_HASH.liabilities) return 'liabilities'
+  if (hash === APP_ROUTE_HASH.assets) return 'assets'
+  return 'assets'
+}
+
+export function isAccountsRoute(pathname: string, locationHash: string): boolean {
+  return pathname === APP_PATHS.assets && normalizeRouteHash(locationHash) === APP_ROUTE_HASH.accounts
+}
+
+export function isPortfolioRoute(pathname: string, locationHash: string): boolean {
+  return pathname === APP_PATHS.assets && !isAccountsRoute(pathname, locationHash)
+}
+
+export function isFireRoute(pathname: string, locationHash: string): boolean {
+  return pathname === APP_PATHS.goals && normalizeRouteHash(locationHash) === APP_ROUTE_HASH.fire
+}
+
+export function isGoalsRoute(pathname: string, locationHash: string): boolean {
+  return pathname === APP_PATHS.goals && !isFireRoute(pathname, locationHash)
+}
+
+export function isInsightsRoute(pathname: string, locationHash: string): boolean {
+  return pathname === APP_PATHS.overview && normalizeRouteHash(locationHash) === APP_ROUTE_HASH.insights
+}
+
+export function isOverviewRoute(pathname: string, locationHash: string): boolean {
+  return pathname === APP_PATHS.overview && !isInsightsRoute(pathname, locationHash)
+}
+
+export function scrollTargetForLocation(pathname: string, locationHash: string): AppRouteHash | null {
+  const hash = normalizeRouteHash(locationHash)
+  if (pathname === APP_PATHS.overview && hash === APP_ROUTE_HASH.insights) return APP_ROUTE_HASH.insights
+  if (pathname === APP_PATHS.goals && hash === APP_ROUTE_HASH.fire) return APP_ROUTE_HASH.fire
+  return null
+}
+
+export function domIdForScrollTarget(target: AppRouteHash): string {
+  return target
+}
+
+export function navigateToPortfolioTab(
+  tab: PortfolioSubTab,
+  navigate: (path: string) => void,
+): void {
+  const hash =
+    tab === APP_ROUTE_HASH.accounts
+      ? `#${APP_ROUTE_HASH.accounts}`
+      : tab === APP_ROUTE_HASH.liabilities
+        ? `#${APP_ROUTE_HASH.liabilities}`
+        : ''
+  navigate(`${APP_PATHS.assets}${hash}`)
+}
+
+export function navigateToFire(navigate: (path: string) => void): void {
+  navigate(`${APP_PATHS.goals}#${APP_ROUTE_HASH.fire}`)
+}
+
+export function navigateToInsights(navigate: (path: string) => void): void {
+  navigate(`${APP_PATHS.overview}#${APP_ROUTE_HASH.insights}`)
+}
+
 export type AppNavItem = {
   id: string
   label: string
@@ -27,7 +109,6 @@ export type AppNavItem = {
   path: string
   adminOnly?: boolean
   premiumGated?: boolean
-  /** Paths that should mark this item active (defaults to [path]) */
   activePaths?: string[]
 }
 
@@ -35,30 +116,6 @@ export type AppNavSection = {
   id: 'overview' | 'my_money' | 'wealth' | 'intelligence' | 'learn'
   label: string
   items: AppNavItem[]
-}
-
-const PORTFOLIO_TAB_KEY = 'pocketfi_portfolio_tab'
-
-export function navigateToPortfolioTab(
-  tab: 'assets' | 'liabilities' | 'accounts',
-  navigate: (path: string) => void,
-): void {
-  if (tab === 'accounts') {
-    sessionStorage.setItem(PORTFOLIO_TAB_KEY, 'accounts')
-  } else {
-    sessionStorage.removeItem(PORTFOLIO_TAB_KEY)
-  }
-  const hash = tab === 'accounts' ? '#accounts' : tab === 'liabilities' ? '#liabilities' : ''
-  navigate(`${APP_PATHS.assets}${hash}`)
-}
-
-export function navigateToFire(navigate: (path: string) => void): void {
-  sessionStorage.setItem('pocketfi_goals_focus', 'fire')
-  navigate(`${APP_PATHS.goals}#fire`)
-}
-
-export function navigateToInsights(navigate: (path: string) => void): void {
-  navigate(`${APP_PATHS.overview}#insights`)
 }
 
 export const DESKTOP_NAV_SECTIONS: AppNavSection[] = [
@@ -206,29 +263,22 @@ export function resolveNavClick(item: AppNavItem, navigate: (path: string) => vo
 }
 
 export function isNavItemActive(item: AppNavItem, pathname: string, locationHash: string): boolean {
-  const hash = (locationHash || '').replace(/^#/, '').toLowerCase()
-  const paths = item.activePaths || [item.path]
-
-  if (item.id === 'accounts') {
-    return pathname === APP_PATHS.assets && (hash === 'accounts' || sessionStorage.getItem(PORTFOLIO_TAB_KEY) === 'accounts')
+  switch (item.id) {
+    case 'accounts':
+      return isAccountsRoute(pathname, locationHash)
+    case 'portfolio':
+      return isPortfolioRoute(pathname, locationHash)
+    case 'fire':
+      return isFireRoute(pathname, locationHash)
+    case 'goals':
+      return isGoalsRoute(pathname, locationHash)
+    case 'insights':
+      return isInsightsRoute(pathname, locationHash)
+    case 'dashboard':
+      return isOverviewRoute(pathname, locationHash)
+    default:
+      return (item.activePaths || [item.path]).includes(pathname)
   }
-  if (item.id === 'portfolio') {
-    return pathname === APP_PATHS.assets && hash !== 'accounts' && sessionStorage.getItem(PORTFOLIO_TAB_KEY) !== 'accounts'
-  }
-  if (item.id === 'fire') {
-    return pathname === APP_PATHS.goals && (hash === 'fire' || sessionStorage.getItem('pocketfi_goals_focus') === 'fire')
-  }
-  if (item.id === 'goals') {
-    return pathname === APP_PATHS.goals && hash !== 'fire' && sessionStorage.getItem('pocketfi_goals_focus') !== 'fire'
-  }
-  if (item.id === 'insights') {
-    return pathname === APP_PATHS.overview && hash === 'insights'
-  }
-  if (item.id === 'dashboard') {
-    return pathname === APP_PATHS.overview && hash !== 'insights'
-  }
-
-  return paths.includes(pathname)
 }
 
 export function mobileHubActive(

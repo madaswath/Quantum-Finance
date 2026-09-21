@@ -15,11 +15,15 @@ import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 import { buildInvestmentAllocations, getMonthlyInvestSurplus } from '../utils/budget503020'
 import { MobileGoals } from '../components/mobile/MobileGoals'
 
+import { useRouteScrollTarget } from '../hooks/useRouteScrollTarget'
+import { APP_PATHS } from '../routing/paths'
+
 interface GoalsPageProps {
   profile?: UserProfile | null
+  locationHash?: string
 }
 
-export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
+export const GoalsPage: React.FC<GoalsPageProps> = ({ profile, locationHash = '' }) => {
   const { isPremium } = usePremiumAccess()
   const FREE_GOAL_LIMIT = 2
   const [goals, setGoals] = useState<any[]>([])
@@ -122,16 +126,7 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
     loadPlannerData()
   }, [])
 
-  useEffect(() => {
-    const hash = (window.location.hash || '').replace(/^#/, '')
-    if (hash === 'fire' || sessionStorage.getItem('pocketfi_goals_focus') === 'fire') {
-      sessionStorage.removeItem('pocketfi_goals_focus')
-      const t = window.setTimeout(() => {
-        document.getElementById('fire')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }, 400)
-      return () => window.clearTimeout(t)
-    }
-  }, [loading])
+  useRouteScrollTarget(APP_PATHS.goals, locationHash, !loading)
 
   useEffect(() => {
     const openGoalModal = () => {

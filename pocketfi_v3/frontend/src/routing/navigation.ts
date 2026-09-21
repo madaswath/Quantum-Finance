@@ -10,7 +10,7 @@ export function readLocationHash(): string {
   return window.location.hash || ''
 }
 
-export function createNavigator(onPathChange: (path: string) => void): NavigateFn {
+export function createNavigator(onLocationChange: () => void): NavigateFn {
   return (path, options) => {
     const hashIndex = path.indexOf('#')
     const pathPart = hashIndex >= 0 ? path.slice(0, hashIndex) : path
@@ -23,8 +23,7 @@ export function createNavigator(onPathChange: (path: string) => void): NavigateF
       window.history.pushState({}, '', url)
     }
     sessionStorage.setItem('pocketfi_current_path', normalized)
-    onPathChange(normalized)
-    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    onLocationChange()
   }
 }
 

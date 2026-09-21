@@ -8,8 +8,8 @@ import { APP_PATHS } from './routing/paths'
 import {
   applyInitialPathRedirect,
   createNavigator,
-  subscribeToPathChanges,
 } from './routing/navigation'
+import { readAppLocation } from './routing/syncAppLocation'
 import { resolveRouteArea } from './routing/routeArea'
 import { UserProfile } from './types'
 import { savePendingOtp, setAuthSession, PROFILE_CACHE_KEY } from './services/api'
@@ -17,15 +17,25 @@ import { savePendingOtp, setAuthSession, PROFILE_CACHE_KEY } from './services/ap
 export const App: React.FC = () => {
   const [pathname, setPathname] = useState(() => applyInitialPathRedirect())
   const [locationHash, setLocationHash] = useState(() => window.location.hash)
-  const navigate = useMemo(() => createNavigator(setPathname), [])
 
-  useEffect(() => subscribeToPathChanges(setPathname), [])
+  const syncLocation = useCallback(() => {
+    const loc = readAppLocation()
+    setPathname(loc.pathname)
+    setLocationHash(loc.locationHash)
+  }, [])
+
+  const navigate = useMemo(() => createNavigator(syncLocation), [syncLocation])
 
   useEffect(() => {
+    const onPop = () => syncLocation()
     const onHash = () => setLocationHash(window.location.hash)
+    window.addEventListener('popstate', onPop)
     window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
-  }, [pathname])
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      window.removeEventListener('hashchange', onHash)
+    }
+  }, [syncLocation])
 
   useEffect(() => {
     const search = window.location.search

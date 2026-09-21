@@ -54,7 +54,12 @@ export const MobileNav: React.FC<MobileNavProps> = ({
       )}
 
       {hubOpen && (
-        <div className="lg:hidden fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[var(--z-navigation)] rounded-2xl border border-border-subtle shadow-modal p-3 space-y-1 bg-surface max-h-[min(60vh,420px)] overflow-y-auto">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${hubTitle} navigation`}
+          className="lg:hidden fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[var(--z-navigation)] rounded-2xl border border-border-subtle shadow-modal p-3 space-y-1 bg-surface max-h-[min(60vh,420px)] overflow-y-auto"
+        >
           <div className="flex items-center justify-between px-2 pb-2 border-b border-border-subtle sticky top-0 bg-surface">
             <div className="flex items-center gap-2">
               <PocketFiLogoMark size="sm" />

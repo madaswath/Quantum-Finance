@@ -10,10 +10,14 @@ import { isFinancialEmpty, floatVal } from '../utils/financialState'
 import { setDashboardInsight } from '../utils/dashboardInsight'
 import { getCategoryBucket } from '../utils/budget503020'
 
+import { useRouteScrollTarget } from '../hooks/useRouteScrollTarget'
+import { APP_PATHS } from '../routing/paths'
+
 interface DashboardPageProps {
   profile: UserProfile | null
   theme?: ThemePreset
   onNavigate?: (path: string) => void
+  locationHash?: string
 }
 
 type TimeFilter = 'This Month' | 'Last Month' | '3M' | '6M' | '12M' | 'YTD'
@@ -44,7 +48,12 @@ const CATEGORY_COLOR_OVERRIDES: Record<string, string> = {
   'Miscellaneous': CHART_COLORS.neutral,
 }
 
-export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = 'dark', onNavigate }) => {
+export const DashboardPage: React.FC<DashboardPageProps> = ({
+  profile,
+  theme = 'dark',
+  onNavigate,
+  locationHash = '',
+}) => {
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('YTD')
   const [summary, setSummary] = useState<any>(null)
   const [analytics, setAnalytics] = useState<any>(null)
@@ -200,13 +209,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
 
   const showOnboarding = !loading && isFinancialEmpty(summary)
 
-  useEffect(() => {
-    if ((window.location.hash || '').replace(/^#/, '') === 'insights') {
-      requestAnimationFrame(() => {
-        document.getElementById('insights')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      })
-    }
-  }, [loading, intelligence])
+  useRouteScrollTarget(APP_PATHS.overview, locationHash, !loading && !!intelligence)
 
   if (loading && !summary) {
     return <LoadingState variant="hero" label="Loading your dashboard…" className="min-h-[50vh]" />

@@ -3,6 +3,7 @@ import { Scale, ChevronUp, ChevronDown, TrendingUp, TrendingDown, ArrowRight } f
 import { GlassCard } from './GlassCard'
 import { ThemePreset } from '../types'
 import { formatINR } from '../utils/formatCurrency'
+import { navigateToPortfolioTab, type PortfolioSubTab } from '../routing/appNavigation'
 
 export interface WealthGroupItem {
   name: string
@@ -33,7 +34,7 @@ export interface WealthSummaryData {
 interface WealthSummaryCardProps {
   wealth: WealthSummaryData | null
   theme?: ThemePreset
-  onNavigate?: (path: string, portfolioTab?: 'assets' | 'liabilities' | 'accounts') => void
+  onNavigate?: (path: string) => void
 }
 
 const WealthGroupRow: React.FC<{
@@ -77,9 +78,9 @@ export const WealthSummaryCard: React.FC<WealthSummaryCardProps> = ({
   const liabilityGroups = wealth?.liability_groups || []
   const hasData = totalAssets > 0 || totalLiabilities > 0
 
-  const handleNav = (portfolioTab: 'assets' | 'liabilities' | 'accounts') => {
-    sessionStorage.setItem('pocketfi_portfolio_tab', portfolioTab)
-    onNavigate?.('/assets', portfolioTab)
+  const handleNav = (portfolioTab: PortfolioSubTab) => {
+    if (!onNavigate) return
+    navigateToPortfolioTab(portfolioTab, onNavigate)
   }
 
   return (
