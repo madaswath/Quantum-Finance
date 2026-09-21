@@ -6,6 +6,7 @@ import uuid
 from typing import Any
 
 from fastapi import HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.finance import Budget, Transaction
@@ -60,7 +61,25 @@ def execute_command(
         if hasattr(Transaction, "idempotency_key") and payload.get("idempotency_key"):
             tx.idempotency_key = str(payload.get("idempotency_key"))
         db.add(tx)
-        db.flush()
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            idem = str(payload.get("idempotency_key") or "")
+            if idem:
+                existing = (
+                    db.query(Transaction)
+                    .filter(Transaction.user_id == user_id, Transaction.idempotency_key == idem)
+                    .first()
+                )
+                if existing:
+                    return {
+                        "status": "ok",
+                        "command": command_type,
+                        "transaction_id": str(existing.id),
+                        "duplicate": True,
+                    }
+            raise
         emit_domain_event(
             db,
             user_id=user_id,

@@ -49,4 +49,4 @@ from app.models.account_aggregator import (  # noqa: F401
     AATransactionProvenance,
 )
 from app.models.operations import ReversibleOperation  # noqa: F401
-from app.models.events import ArthurAIAuditLog, DomainOutboxEvent  # noqa: F401
+from app.models.events import ArthurAIAuditLog, DomainOutboxConsumerReceipt, DomainOutboxEvent  # noqa: F401

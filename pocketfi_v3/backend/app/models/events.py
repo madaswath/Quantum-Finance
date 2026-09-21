@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import Boolean, Column, DateTime, Integer, String, Text
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 
@@ -23,6 +23,18 @@ class DomainOutboxEvent(Base):
     available_at = Column(DateTime(timezone=True), server_default=func.now())
     processed_at = Column(DateTime(timezone=True), nullable=True)
     last_error = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class DomainOutboxConsumerReceipt(Base):
+    """Idempotent outbox consumer completion — safe replays after worker crash."""
+
+    __tablename__ = "domain_outbox_consumer_receipts"
+    __table_args__ = (UniqueConstraint("event_id", "consumer", name="uq_outbox_consumer_receipt"),)
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    event_id = Column(UUID(as_uuid=True), ForeignKey("domain_outbox_events.id", ondelete="CASCADE"), nullable=False, index=True)
+    consumer = Column(String, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 

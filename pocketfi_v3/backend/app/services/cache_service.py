@@ -51,31 +51,34 @@ def set_json(key: str, value: Any, ttl_seconds: int | None = None) -> None:
         metrics_registry.inc_counter("redis_errors_total", labels={"operation": "set", "provider": redis_provider()})
 
 
-def delete_keys(*keys: str) -> None:
+def delete_keys(*keys: str) -> bool:
     client = get_redis_client()
     if not client or not keys:
-        return
+        return True
     try:
         client.delete(*keys)
         metrics_registry.inc_counter("redis_requests_total", labels={"operation": "delete", "status": "ok"})
+        return True
     except Exception as exc:
-        logger.debug("cache delete failed: %s", exc)
+        logger.warning("cache delete failed: %s", exc)
         metrics_registry.inc_counter("redis_errors_total", labels={"operation": "delete", "provider": redis_provider()})
+        metrics_registry.inc_counter("cache_invalidation_failures_total", labels={"provider": redis_provider()})
+        return False
 
 
 def dashboard_cache_key(user_id: str, range_key: str) -> str:
     return cache_key("cache", "dashboard", user_id, range_key)
 
 
-def invalidate_user_caches(user_id: str) -> None:
-    """Invalidate derived caches after financial mutations."""
+def invalidate_user_caches(user_id: str) -> bool:
+    """Invalidate derived caches after financial mutations. Returns False if Redis delete failed."""
     families = ("dashboard", "portfolio", "health", "fire", "intelligence")
     ranges = ("default", "ytd", "this_month", "3m", "6m", "12m", "last_month")
     keys: list[str] = []
     for fam in families:
         for rng in ranges:
             keys.append(cache_key("cache", fam, user_id, rng))
-    delete_keys(*keys)
+    return delete_keys(*keys)
 
 
 def invalidate_dashboard(user_id: str, range_key: str | None = None) -> None:

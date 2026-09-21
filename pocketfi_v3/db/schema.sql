@@ -670,6 +670,19 @@ CREATE TABLE assets (
 ;
 
 
+CREATE TABLE domain_outbox_consumer_receipts (
+	id UUID NOT NULL, 
+	event_id UUID NOT NULL, 
+	consumer VARCHAR NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_outbox_consumer_receipt UNIQUE (event_id, consumer), 
+	FOREIGN KEY(event_id) REFERENCES domain_outbox_events (id) ON DELETE CASCADE
+)
+
+;
+
+
 CREATE TABLE recurring_entries (
 	id UUID NOT NULL, 
 	user_id VARCHAR NOT NULL, 
@@ -732,30 +745,30 @@ CREATE TABLE notifications (
 
 ;
 
+CREATE INDEX ix_aa_consent_handles_consent_id ON aa_consent_handles (consent_id);
 CREATE INDEX ix_aa_consent_handles_status ON aa_consent_handles (status);
 CREATE UNIQUE INDEX ix_aa_consent_handles_consent_handle ON aa_consent_handles (consent_handle);
 CREATE INDEX ix_aa_consent_handles_user_id ON aa_consent_handles (user_id);
-CREATE INDEX ix_aa_consent_handles_consent_id ON aa_consent_handles (consent_id);
 CREATE INDEX ix_aa_data_sessions_consent_id ON aa_data_sessions (consent_id);
 CREATE UNIQUE INDEX ix_aa_data_sessions_session_id ON aa_data_sessions (session_id);
 CREATE INDEX ix_aa_data_sessions_status ON aa_data_sessions (status);
 CREATE INDEX ix_aa_data_sessions_user_id ON aa_data_sessions (user_id);
-CREATE INDEX ix_aa_transaction_provenances_aa_session_id ON aa_transaction_provenances (aa_session_id);
 CREATE INDEX ix_aa_transaction_provenances_user_id ON aa_transaction_provenances (user_id);
 CREATE INDEX ix_aa_transaction_provenances_transaction_id ON aa_transaction_provenances (transaction_id);
 CREATE UNIQUE INDEX ix_aa_transaction_provenances_source_reference_id ON aa_transaction_provenances (source_reference_id);
+CREATE INDEX ix_aa_transaction_provenances_aa_session_id ON aa_transaction_provenances (aa_session_id);
 CREATE INDEX ix_accounts_user_id ON accounts (user_id);
 CREATE INDEX ix_ai_usage_logs_user_id ON ai_usage_logs (user_id);
 CREATE INDEX ix_arthur_ai_audit_logs_user_id ON arthur_ai_audit_logs (user_id);
-CREATE INDEX ix_background_jobs_user_id ON background_jobs (user_id);
 CREATE UNIQUE INDEX ix_background_jobs_idempotency_key ON background_jobs (idempotency_key);
+CREATE INDEX ix_background_jobs_user_id ON background_jobs (user_id);
 CREATE INDEX ix_budget_rules_user_id ON budget_rules (user_id);
 CREATE INDEX ix_budgets_user_id ON budgets (user_id);
 CREATE INDEX ix_custom_categories_user_id ON custom_categories (user_id);
 CREATE INDEX ix_daily_quests_user_id ON daily_quests (user_id);
+CREATE INDEX ix_domain_outbox_events_event_type ON domain_outbox_events (event_type);
 CREATE INDEX ix_domain_outbox_events_status ON domain_outbox_events (status);
 CREATE INDEX ix_domain_outbox_events_user_id ON domain_outbox_events (user_id);
-CREATE INDEX ix_domain_outbox_events_event_type ON domain_outbox_events (event_type);
 CREATE INDEX ix_goals_user_id ON goals (user_id);
 CREATE UNIQUE INDEX ix_learning_lessons_slug ON learning_lessons (slug);
 CREATE INDEX ix_learning_quiz_questions_lesson_slug ON learning_quiz_questions (lesson_slug);
@@ -783,9 +796,10 @@ CREATE INDEX ix_weekly_recaps_user_id ON weekly_recaps (user_id);
 CREATE UNIQUE INDEX ix_xp_ledger_entries_idempotency_key ON xp_ledger_entries (idempotency_key);
 CREATE INDEX ix_xp_ledger_entries_user_id ON xp_ledger_entries (user_id);
 CREATE INDEX ix_assets_user_id ON assets (user_id);
+CREATE INDEX ix_domain_outbox_consumer_receipts_event_id ON domain_outbox_consumer_receipts (event_id);
 CREATE INDEX ix_recurring_entries_user_id ON recurring_entries (user_id);
-CREATE INDEX ix_transactions_dedupe_hash ON transactions (dedupe_hash);
 CREATE INDEX ix_transactions_idempotency_key ON transactions (idempotency_key);
+CREATE INDEX ix_transactions_dedupe_hash ON transactions (dedupe_hash);
 CREATE INDEX ix_transactions_user_id ON transactions (user_id);
 CREATE INDEX ix_notifications_user_id ON notifications (user_id);
 
