@@ -63,7 +63,7 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = () => {
   }
 
   return (
-    <div className="mobile-page space-y-4 lg:space-y-6 pb-24 lg:pb-6">
+    <div className="mobile-page space-y-4 lg:space-y-6 lg:pb-6">
       <ArthurQuotaMeter />
 
       <div className="pf-surface-card rounded-2xl border border-border-subtle min-h-[420px] flex flex-col">

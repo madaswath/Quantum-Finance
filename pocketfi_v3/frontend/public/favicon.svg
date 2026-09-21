@@ -1,23 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#F8FAFC"/>
   <defs>
-    <linearGradient id="pf-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#22d3ee"/>
-      <stop offset="1" stop-color="#a855f7"/>
+    <linearGradient id="navy" x1="12" y1="8" x2="22" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0B2D4A"/>
+      <stop offset="1" stop-color="#13466e"/>
     </linearGradient>
-    <linearGradient id="pf-shine" x1="20" y1="14" x2="44" y2="50" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#ffffff" stop-opacity="0.35"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    <linearGradient id="growth" x1="16" y1="52" x2="54" y2="10" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#059669"/>
+      <stop offset="0.45" stop-color="#10B981"/>
+      <stop offset="1" stop-color="#84cc16"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="18" fill="url(#pf-bg)"/>
-  <rect x="10" y="10" width="44" height="44" rx="14" fill="url(#pf-shine)"/>
-  <path
-    d="M22 18h12.5c6.9 0 12.5 4.4 12.5 11.5S41.4 41 34.5 41H30v9h-8V18Z"
-    fill="#09090b"
-  />
-  <path
-    d="M30 26h4.2c3.1 0 5.3 1.8 5.3 4.8 0 3-2.2 4.7-5.3 4.7H30V26Z"
-    fill="#22d3ee"
-  />
-  <circle cx="46" cy="46" r="5" fill="#09090b" stroke="#f8fafc" stroke-width="1.5"/>
+  <path d="M22 14h11.2c9.4 0 16.8 6.5 16.8 15.2S42.6 44.4 33.2 44.4H26V14h-4Z" fill="url(#growth)"/>
+  <path d="M13 8h10v48h-10V8Z" fill="url(#navy)"/>
+  <rect x="25" y="31" width="3.5" height="9" rx="0.75" fill="#0B2D4A" fill-opacity="0.55"/>
+  <rect x="30" y="27" width="3.5" height="13" rx="0.75" fill="#0B2D4A" fill-opacity="0.72"/>
+  <rect x="35" y="23" width="3.5" height="17" rx="0.75" fill="#0B2D4A" fill-opacity="0.88"/>
+  <path d="M14 50.5c10 8.5 22 9.5 34 2.5 4.5-2.8 7.5-5.5 9.5-8.5" stroke="url(#growth)" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+  <path d="M49.5 41.5 55 38.5 51.5 46.2 49.5 41.5Z" fill="#10B981"/>
 </svg>

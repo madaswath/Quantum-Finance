@@ -89,8 +89,7 @@ export const getPlanLabel = (): string => {
   const billing = getBillingState()
   const label = (billing.entitlements as any)?.plan_label
   if (label) return label
-  if (billing.plan === 'pro') return 'Pro'
-  if (billing.premium) return 'Premium'
+  if (billing.premium || billing.plan === 'pro' || billing.plan === 'wealth') return 'Pro'
   return 'Free'
 }
 

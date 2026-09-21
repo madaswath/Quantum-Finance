@@ -47,6 +47,16 @@
 @layer base {
   /* PocketFi 4.0 — spacing & radius (theme-independent) */
   :root {
+    /* PocketFi brand palette (reference) */
+    --pf-palette-trust: #0b2d4a;
+    --pf-palette-growth: #10b981;
+    --pf-palette-info: #3b82f6;
+    --pf-palette-accent: #a7f3d0;
+    --pf-palette-warning: #f59e0b;
+    --pf-palette-danger: #ef4444;
+    --pf-palette-dark-bg: #111827;
+    --pf-palette-light-bg: #f8fafc;
+
     --pf-space-1: 4px;
     --pf-space-2: 8px;
     --pf-space-3: 12px;
@@ -61,137 +71,141 @@
     --pf-radius-sm: 8px;
     --pf-radius-md: 12px;
     --pf-radius-lg: 16px;
+    --pf-text-scale: 1;
+    --pf-settings-toggle-on: #0b2d4a;
+    --pf-pro-upgrade: #a65d39;
+  }
+
+  html {
+    font-size: calc(16px * var(--pf-text-scale, 1));
   }
 
   /* ─────────────────────────────────────────────────────────────────────────
      DARK MODE  (default / .theme-dark / .dark)
-     Philosophy: Deep pine/charcoal wealth terminal
-     high-contrast mint brand green · paired semantic fg tokens
+     Philosophy: Trust navy canvas · growth emerald accents (brand guide)
   ───────────────────────────────────────────────────────────────────────── */
   :root,
   .theme-dark,
   .dark {
-    /* Surfaces — PocketFi 4.0 dark palette */
-    --pf-page: #09110d;
-    --pf-surface: #101a15;
-    --pf-surface-muted: #17231d;
-    --pf-surface-strong: #1f2e26;
-    --pf-surface-elevated: #101a15;
-    --pf-surface-overlay: rgba(0, 0, 0, 0.75);
+    --pf-page: #111827;
+    --pf-surface: #1a2332;
+    --pf-surface-muted: #243044;
+    --pf-surface-strong: #2d3748;
+    --pf-surface-elevated: #1a2332;
+    --pf-surface-overlay: rgba(0, 0, 0, 0.72);
 
-    /* Borders */
-    --pf-border: #293a31;
-    --pf-border-strong: #3a4f44;
-    --pf-border-subtle: #1f2e26;
+    --pf-border: #374151;
+    --pf-border-strong: #4b5563;
+    --pf-border-subtle: #1f2937;
 
-    /* Text */
-    --pf-text: #f3f7f5;
-    --pf-text-primary: #f3f7f5;
-    --pf-text-secondary: #b8c7be;
-    --pf-text-muted: #84958b;
-    --pf-text-disabled: #5d7267;
+    --pf-text: #f9fafb;
+    --pf-text-primary: #f9fafb;
+    --pf-text-secondary: #d1d5db;
+    --pf-text-muted: #9ca3af;
+    --pf-text-disabled: #6b7280;
 
-    /* Brand — forest green accent on dark */
-    --pf-brand: #3f7658;
-    --pf-brand-hover: #4d8a68;
-    --pf-brand-active: #2d5a41;
-    --pf-brand-fg: #f3f7f5;
-    --pf-brand-bg: #1d3d2c;
-    --pf-brand-border: #2d5a41;
-    --pf-brand-muted: #17231d;
+    --pf-brand-50: #ecfdf5;
+    --pf-brand-100: #d1fae5;
+    --pf-brand-200: #a7f3d0;
+    --pf-brand-300: #6ee7b7;
+    --pf-brand-400: #34d399;
+    --pf-brand-500: #10b981;
+    --pf-brand-600: #10b981;
+    --pf-brand-700: #059669;
+    --pf-brand-800: #047857;
+    --pf-brand-900: #0b2d4a;
+    --pf-brand: #10b981;
+    --pf-brand-hover: #34d399;
+    --pf-brand-active: #059669;
+    --pf-brand-fg: #ffffff;
+    --pf-brand-bg: rgba(16, 185, 129, 0.14);
+    --pf-brand-border: rgba(16, 185, 129, 0.35);
+    --pf-brand-muted: #1a2332;
 
-    /* Success — application state */
-    --pf-success: #34d399;
-    --pf-success-fg: #052e1b;
-    --pf-success-bg: #0a2b1d;
-    --pf-success-border: #165a3b;
+    --pf-success: #10b981;
+    --pf-success-fg: #ecfdf5;
+    --pf-success-bg: #064e3b;
+    --pf-success-border: #047857;
 
-    /* Danger — application state */
-    --pf-danger: #fb7185;
-    --pf-danger-fg: #450a0a;
-    --pf-danger-bg: #3b0d14;
-    --pf-danger-border: #881337;
+    --pf-danger: #ef4444;
+    --pf-danger-fg: #fef2f2;
+    --pf-danger-bg: #450a0a;
+    --pf-danger-border: #b91c1c;
 
-    /* Warning */
-    --pf-warning: #fbbf24;
-    --pf-warning-fg: #422006;
-    --pf-warning-bg: #331d08;
-    --pf-warning-border: #78350f;
+    --pf-warning: #f59e0b;
+    --pf-warning-fg: #fffbeb;
+    --pf-warning-bg: #451a03;
+    --pf-warning-border: #b45309;
 
-    /* Info */
-    --pf-info: #38bdf8;
-    --pf-info-fg: #082f49;
-    --pf-info-bg: #0c2d3e;
-    --pf-info-border: #0369a1;
+    --pf-info: #3b82f6;
+    --pf-info-fg: #eff6ff;
+    --pf-info-bg: #1e3a8a;
+    --pf-info-border: #2563eb;
 
-    /* Investment */
-    --pf-investment: #818cf8;
-    --pf-investment-fg: #1e1b4b;
-    --pf-investment-bg: #1e1b4b;
-    --pf-investment-border: #3730a3;
+    --pf-investment: #3b82f6;
+    --pf-investment-fg: #eff6ff;
+    --pf-investment-bg: #1e3a8a;
+    --pf-investment-border: #2563eb;
 
-    /* AI — Arthur */
-    --pf-ai: #6d5ae6;
-    --pf-ai-fg: #1e1038;
-    --pf-ai-bg: #24183a;
-    --pf-ai-surface: #1e1430;
-    --pf-ai-border: #4c3570;
-    --pf-ai-text: #f3eeff;
-    --pf-ai-muted: #c4b5fd;
+    --pf-ai: #6366f1;
+    --pf-ai-fg: #eef2ff;
+    --pf-ai-bg: #312e81;
+    --pf-ai-surface: #1e1b4b;
+    --pf-ai-border: #4f46e5;
+    --pf-ai-text: #e0e7ff;
+    --pf-ai-muted: #a5b4fc;
 
-    /* Income — financial semantic: money received */
-    --pf-income: #15803d;
-    --pf-income-fg: #ecfdf3;
-    --pf-income-bg: #0a2b1d;
-    --pf-income-border: #165a3b;
+    --pf-income: #10b981;
+    --pf-income-fg: #ecfdf5;
+    --pf-income-bg: #064e3b;
+    --pf-income-border: #047857;
 
-    /* Expense — financial semantic: money spent */
-    --pf-expense: #be123c;
-    --pf-expense-fg: #fff1f2;
-    --pf-expense-bg: #3b0d14;
-    --pf-expense-border: #881337;
+    --pf-expense: #ef4444;
+    --pf-expense-fg: #fef2f2;
+    --pf-expense-bg: #450a0a;
+    --pf-expense-border: #b91c1c;
 
-    /* Disabled */
-    --pf-disabled-bg: #18231e;
-    --pf-disabled-fg: #5d7267;
-    --pf-disabled-border: #2d3d35;
+    --pf-disabled-bg: #1f2937;
+    --pf-disabled-fg: #6b7280;
+    --pf-disabled-border: #374151;
 
-    /* Controls */
-    --pf-control-bg: #111b17;
-    --pf-control-border: #2d3d35;
-    --pf-control-hover-bg: #18231e;
-    --pf-control-active-bg: #163a2a;
-    --pf-control-active-border: #74c69d;
-    --pf-control-active-fg: #74c69d;
-    --pf-control-focus: #74c69d;
-    --pf-control-focus-ring: rgba(116, 198, 157, 0.25);
-    --pf-control-disabled-bg: #111b17;
-    --pf-control-disabled-fg: #5d7267;
-    --pf-control-disabled-border: #212f28;
+    --pf-control-bg: #1a2332;
+    --pf-control-border: #374151;
+    --pf-control-hover-bg: #243044;
+    --pf-control-active-bg: rgba(16, 185, 129, 0.12);
+    --pf-control-active-border: #10b981;
+    --pf-control-active-fg: #6ee7b7;
+    --pf-control-focus: #10b981;
+    --pf-control-focus-ring: rgba(16, 185, 129, 0.28);
+    --pf-control-disabled-bg: #1a2332;
+    --pf-control-disabled-fg: #6b7280;
+    --pf-control-disabled-border: #374151;
 
-    /* Shadows */
-    --pf-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
-    --pf-shadow-elevated: 0 8px 32px rgba(0, 0, 0, 0.6);
-    --pf-shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.7);
+    --pf-logo-icon-bg: #0b2d4a;
+    --pf-logo-icon-border: #1e3a5f;
+    --pf-logo-trust: #f9fafb;
+    --pf-logo-motto: #9ca3af;
 
-    /* Charts — independent palette */
-    --pf-chart-primary: #74c69d;
-    --pf-chart-secondary: #52b788;
-    --pf-chart-tertiary: #40916c;
-    --pf-chart-income: #34d399;
-    --pf-chart-expense: #fb7185;
-    --pf-chart-warning: #fbbf24;
-    --pf-chart-ai: #a78bfa;
-    --pf-chart-neutral: #91a39a;
-    --pf-chart-investment: #818cf8;
-    --pf-chart-transfer: #38bdf8;
-    --pf-chart-grid: #212f28;
-    --pf-chart-axis: #91a39a;
-    --pf-chart-tooltip-bg: #111b17;
-    --pf-chart-tooltip-border: #2d3d35;
-    --pf-chart-tooltip-text: #f3f7f5;
+    --pf-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.45);
+    --pf-shadow-elevated: 0 8px 32px rgba(0, 0, 0, 0.55);
+    --pf-shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.65);
 
-    /* Legacy aliases */
+    --pf-chart-primary: #10b981;
+    --pf-chart-secondary: #3b82f6;
+    --pf-chart-tertiary: #a7f3d0;
+    --pf-chart-income: #10b981;
+    --pf-chart-expense: #ef4444;
+    --pf-chart-warning: #f59e0b;
+    --pf-chart-ai: #6366f1;
+    --pf-chart-neutral: #9ca3af;
+    --pf-chart-investment: #3b82f6;
+    --pf-chart-transfer: #3b82f6;
+    --pf-chart-grid: #374151;
+    --pf-chart-axis: #9ca3af;
+    --pf-chart-tooltip-bg: #1a2332;
+    --pf-chart-tooltip-border: #374151;
+    --pf-chart-tooltip-text: #f9fafb;
+
     --pf-surface-glass: var(--pf-surface-elevated);
     --pf-surface-card-bg: var(--pf-surface);
     --pf-surface-card-border: var(--pf-border);
@@ -205,138 +219,126 @@
   .light-mode,
   html.light,
   html[data-theme="light"] {
-    /* Surfaces — PocketFi 4.0 light palette */
-    --pf-page: #f6f8f7;
+    --pf-page: #f8fafc;
     --pf-surface: #ffffff;
-    --pf-surface-muted: #f0f3f1;
-    --pf-surface-strong: #e5ece8;
-    --pf-surface-brand: #eef6f1;
+    --pf-surface-muted: #f1f5f9;
+    --pf-surface-strong: #e2e8f0;
+    --pf-surface-brand: #ecfdf5;
     --pf-surface-elevated: #ffffff;
-    --pf-surface-overlay: rgba(19, 32, 25, 0.42);
+    --pf-surface-overlay: rgba(11, 45, 74, 0.38);
 
-    /* Borders */
-    --pf-border: #dde5e0;
-    --pf-border-strong: #c8d5ce;
-    --pf-border-subtle: #edf2ee;
+    --pf-border: #e2e8f0;
+    --pf-border-strong: #cbd5e1;
+    --pf-border-subtle: #f1f5f9;
 
-    /* Text */
-    --pf-text: #132019;
-    --pf-text-primary: #132019;
-    --pf-text-secondary: #53635a;
-    --pf-text-muted: #7a8981;
-    --pf-text-disabled: #94a39a;
+    --pf-text: #0b2d4a;
+    --pf-text-primary: #0b2d4a;
+    --pf-text-secondary: #475569;
+    --pf-text-muted: #64748b;
+    --pf-text-disabled: #94a3b8;
 
-    /* Brand Scale (brand-600 #2d5a41) */
-    --pf-brand-50: #f1f8f4;
-    --pf-brand-100: #e4f1e9;
-    --pf-brand-200: #c9e3d3;
-    --pf-brand-300: #a5cfb7;
-    --pf-brand-400: #6fa889;
-    --pf-brand-500: #3f7658;
-    --pf-brand-600: #2d5a41;
-    --pf-brand-700: #244a35;
-    --pf-brand-800: #193b2a;
-    --pf-brand-900: #102c20;
-    --pf-brand: var(--pf-brand-600);
-    --pf-brand-hover: var(--pf-brand-700);
-    --pf-brand-active: var(--pf-brand-800);
+    --pf-brand-50: #ecfdf5;
+    --pf-brand-100: #d1fae5;
+    --pf-brand-200: #a7f3d0;
+    --pf-brand-300: #6ee7b7;
+    --pf-brand-400: #34d399;
+    --pf-brand-500: #10b981;
+    --pf-brand-600: #10b981;
+    --pf-brand-700: #059669;
+    --pf-brand-800: #047857;
+    --pf-brand-900: #0b2d4a;
+    --pf-brand: #10b981;
+    --pf-brand-hover: #059669;
+    --pf-brand-active: #047857;
     --pf-brand-fg: #ffffff;
-    --pf-brand-bg: var(--pf-brand-100);
-    --pf-brand-border: var(--pf-brand-200);
-    --pf-brand-muted: var(--pf-brand-100);
+    --pf-brand-bg: #ecfdf5;
+    --pf-brand-border: #a7f3d0;
+    --pf-brand-muted: #ecfdf5;
 
-    /* Success — application state */
-    --pf-success: #047857;
+    --pf-success: #10b981;
     --pf-success-fg: #ffffff;
     --pf-success-bg: #ecfdf5;
     --pf-success-border: #a7f3d0;
 
-    /* Danger — application state */
-    --pf-danger: #be123c;
+    --pf-danger: #ef4444;
     --pf-danger-fg: #ffffff;
-    --pf-danger-bg: #fff1f2;
-    --pf-danger-border: #fecdd3;
+    --pf-danger-bg: #fef2f2;
+    --pf-danger-border: #fecaca;
 
-    /* Warning */
-    --pf-warning: #b45309;
+    --pf-warning: #f59e0b;
     --pf-warning-fg: #ffffff;
     --pf-warning-bg: #fffbeb;
     --pf-warning-border: #fde68a;
 
-    /* Info */
-    --pf-info: #0369a1;
+    --pf-info: #3b82f6;
     --pf-info-fg: #ffffff;
     --pf-info-bg: #eff6ff;
-    --pf-info-border: #bae6fd;
+    --pf-info-border: #bfdbfe;
 
-    /* Investment */
-    --pf-investment: #1d4ed8;
+    --pf-investment: #3b82f6;
     --pf-investment-fg: #ffffff;
     --pf-investment-bg: #eff6ff;
     --pf-investment-border: #bfdbfe;
 
-    /* AI — Arthur */
-    --pf-ai: #6d28d9;
+    --pf-ai: #6366f1;
     --pf-ai-fg: #ffffff;
-    --pf-ai-bg: #f5f3ff;
-    --pf-ai-surface: #faf8ff;
-    --pf-ai-border: #ddd0ff;
-    --pf-ai-text: #5b21b6;
-    --pf-ai-muted: #7c3aed;
+    --pf-ai-bg: #eef2ff;
+    --pf-ai-surface: #f5f7ff;
+    --pf-ai-border: #c7d2fe;
+    --pf-ai-text: #3730a3;
+    --pf-ai-muted: #6366f1;
 
-    /* Income — financial semantic: money received (distinct from brand green) */
-    --pf-income: #047857;
-    --pf-income-fg: #065f46;
+    --pf-income: #10b981;
+    --pf-income-fg: #047857;
     --pf-income-bg: #ecfdf5;
     --pf-income-border: #a7f3d0;
 
-    /* Expense — financial semantic: money spent */
-    --pf-expense: #be123c;
-    --pf-expense-fg: #9f1239;
-    --pf-expense-bg: #fff1f2;
-    --pf-expense-border: #fecdd3;
+    --pf-expense: #ef4444;
+    --pf-expense-fg: #b91c1c;
+    --pf-expense-bg: #fef2f2;
+    --pf-expense-border: #fecaca;
 
-    /* Disabled */
-    --pf-disabled-bg: #f2f5f3;
-    --pf-disabled-fg: #94a39a;
-    --pf-disabled-border: #e1e8e4;
+    --pf-disabled-bg: #f1f5f9;
+    --pf-disabled-fg: #94a3b8;
+    --pf-disabled-border: #e2e8f0;
 
-    /* Controls */
     --pf-control-bg: #ffffff;
-    --pf-control-border: #e1e8e4;
-    --pf-control-hover-bg: #f2f5f3;
-    --pf-control-active-bg: #e4f1e9;
-    --pf-control-active-border: #2d5a41;
-    --pf-control-active-fg: #2d5a41;
-    --pf-control-focus: #2d5a41;
-    --pf-control-focus-ring: #e4f1e9;
-    --pf-control-disabled-bg: #f2f5f3;
-    --pf-control-disabled-fg: #94a39a;
-    --pf-control-disabled-border: #e1e8e4;
+    --pf-control-border: #e2e8f0;
+    --pf-control-hover-bg: #f8fafc;
+    --pf-control-active-bg: #ecfdf5;
+    --pf-control-active-border: #10b981;
+    --pf-control-active-fg: #047857;
+    --pf-control-focus: #10b981;
+    --pf-control-focus-ring: rgba(16, 185, 129, 0.22);
+    --pf-control-disabled-bg: #f1f5f9;
+    --pf-control-disabled-fg: #94a3b8;
+    --pf-control-disabled-border: #e2e8f0;
 
-    /* Shadows (Soft & Realistic) */
-    --pf-shadow-card: 0 4px 16px rgba(16, 32, 24, 0.06);
-    --pf-shadow-elevated: 0 10px 30px rgba(16, 32, 24, 0.08);
-    --pf-shadow-modal: 0 20px 60px rgba(16, 32, 24, 0.14);
+    --pf-logo-icon-bg: #ffffff;
+    --pf-logo-icon-border: #e2e8f0;
+    --pf-logo-trust: #0b2d4a;
+    --pf-logo-motto: #64748b;
 
-    /* Charts — optimised for light backgrounds */
-    --pf-chart-primary: #2d5a41;
-    --pf-chart-secondary: #6fa889;
-    --pf-chart-tertiary: #a5cfb7;
-    --pf-chart-income: #047857;
-    --pf-chart-expense: #be123c;
-    --pf-chart-warning: #b45309;
-    --pf-chart-ai: #6d28d9;
-    --pf-chart-neutral: #94a39b;
-    --pf-chart-investment: #0369a1;
-    --pf-chart-transfer: #0369a1;
-    --pf-chart-grid: #edf2ee;
-    --pf-chart-axis: #687970;
+    --pf-shadow-card: 0 4px 16px rgba(11, 45, 74, 0.06);
+    --pf-shadow-elevated: 0 10px 30px rgba(11, 45, 74, 0.08);
+    --pf-shadow-modal: 0 20px 60px rgba(11, 45, 74, 0.12);
+
+    --pf-chart-primary: #10b981;
+    --pf-chart-secondary: #3b82f6;
+    --pf-chart-tertiary: #a7f3d0;
+    --pf-chart-income: #10b981;
+    --pf-chart-expense: #ef4444;
+    --pf-chart-warning: #f59e0b;
+    --pf-chart-ai: #6366f1;
+    --pf-chart-neutral: #94a3b8;
+    --pf-chart-investment: #3b82f6;
+    --pf-chart-transfer: #3b82f6;
+    --pf-chart-grid: #e2e8f0;
+    --pf-chart-axis: #64748b;
     --pf-chart-tooltip-bg: #ffffff;
-    --pf-chart-tooltip-border: #e1e8e4;
-    --pf-chart-tooltip-text: #102018;
+    --pf-chart-tooltip-border: #e2e8f0;
+    --pf-chart-tooltip-text: #0b2d4a;
 
-    /* Legacy aliases */
     --pf-surface-glass: var(--pf-surface-elevated);
     --pf-surface-card-bg: var(--pf-surface);
     --pf-surface-card-border: var(--pf-border);
@@ -362,6 +364,53 @@
 /* ─────────────────────────────────────────────────────────────────────────
    TEXT UTILITIES
 ───────────────────────────────────────────────────────────────────────── */
+.pf-logo-icon-shell {
+  background: var(--pf-logo-icon-bg);
+  border: 1px solid var(--pf-logo-icon-border);
+  box-shadow: var(--pf-shadow-card);
+}
+.pf-logo-word-trust {
+  color: var(--pf-logo-trust);
+}
+.pf-logo-word-fi {
+  background: linear-gradient(135deg, #10b981 0%, #34d399 52%, #84cc16 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.pf-logo-motto {
+  color: var(--pf-logo-motto);
+}
+
+.pf-pro-upgrade-link {
+  color: var(--pf-pro-upgrade);
+}
+.pf-pro-upgrade-link:hover {
+  text-decoration: underline;
+}
+
+.pf-settings-toggle-off {
+  background: var(--pf-border-strong);
+}
+.pf-settings-toggle-on {
+  background: var(--pf-settings-toggle-on);
+}
+
+.pf-fx-status-banner {
+  background: var(--pf-success-bg);
+  border-color: var(--pf-success-border);
+  color: var(--pf-text);
+}
+
+.pf-text-size-step {
+  background: var(--pf-surface-muted);
+  border-color: var(--pf-border);
+  color: var(--pf-text);
+}
+.pf-text-size-step:hover:not(:disabled) {
+  background: var(--pf-control-hover-bg);
+}
+
 .pf-text { color: var(--pf-text); }
 .hover\:pf-text:hover { color: var(--pf-text); }
 .group:hover .group-hover\:pf-text { color: var(--pf-text); }
@@ -1669,8 +1718,14 @@
   --app-safe-right: env(safe-area-inset-right, 0px);
   --app-safe-bottom: env(safe-area-inset-bottom, 0px);
   --app-safe-left: env(safe-area-inset-left, 0px);
-  --mobile-nav-height: calc(4.25rem + var(--app-safe-bottom));
-  --mobile-fab-bottom: calc(var(--mobile-nav-height) + 0.75rem);
+  --mobile-header-height: 3.25rem;
+  --mobile-topbar-total: calc(var(--mobile-header-height) + var(--app-safe-top));
+  --mobile-nav-bar: 4.75rem;
+  --mobile-nav-height: calc(var(--mobile-nav-bar) + var(--app-safe-bottom));
+  --mobile-arthur-clearance: 4.25rem;
+  --mobile-main-padding-bottom: calc(var(--mobile-nav-height) + var(--mobile-arthur-clearance));
+  --mobile-fab-bottom: calc(var(--mobile-nav-height) + 0.5rem);
+  --mobile-sheet-max-height: calc(100dvh - var(--mobile-nav-height) - var(--mobile-topbar-total) - 0.75rem);
   --mobile-page-padding: 16px;
   --mobile-section-gap: 16px;
   --mobile-card-padding: 14px;
@@ -1838,10 +1893,86 @@
   }
 }
 
-.app-main-shell { padding-bottom: var(--mobile-nav-height); }
+.safe-top {
+  padding-top: var(--app-safe-top);
+}
+
+@media (max-width: 1023px) {
+  .pf-authenticated-shell {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .pf-app-column {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .pf-app-column > header,
+  .pf-app-column > .offline-sync-banner {
+    flex-shrink: 0;
+  }
+
+  .mobile-bottom-nav {
+    flex-shrink: 0;
+  }
+
+  .app-main-shell {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: var(--mobile-main-padding-bottom);
+    scroll-padding-top: calc(var(--mobile-topbar-total) + 0.5rem);
+    scroll-padding-bottom: var(--mobile-main-padding-bottom);
+  }
+
+  .mobile-page,
+  .pf-subnav-shell {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-wrap: break-word;
+  }
+
+  .app-main-shell :where(.glass-card, .glass-card-elevated, .pf-card, .pf-card-elevated, .pf-surface-card) {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .app-main-shell :where(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .app-main-shell :where(pre, code, table) {
+    max-width: 100%;
+  }
+
+  .app-main-shell table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .arthur-chat-panel {
+    max-height: min(70dvh, calc(100dvh - var(--mobile-nav-height) - var(--mobile-topbar-total) - 5rem)) !important;
+  }
+}
 
 @media (min-width: 1024px) {
-  .app-main-shell { padding-bottom: 0; }
+  .app-main-shell {
+    padding-bottom: 1.5rem;
+  }
 }
 
 .mobile-bottom-nav {
@@ -1854,9 +1985,15 @@
 
 .mobile-more-sheet {
   bottom: var(--mobile-nav-height);
+  max-height: var(--mobile-sheet-max-height);
   background: var(--pf-surface-elevated);
   border-color: var(--pf-border);
   color: var(--pf-text);
+}
+
+.mobile-quick-sheet {
+  bottom: var(--mobile-nav-height);
+  max-height: var(--mobile-sheet-max-height);
 }
 
 .mobile-more-fab {
@@ -1871,7 +2008,7 @@
 }
 
 .pocketfi-fab-column {
-  bottom: calc(var(--mobile-nav-height) + 0.35rem);
+  bottom: var(--mobile-fab-bottom);
 }
 
 @media (min-width: 1024px) {
@@ -2087,22 +2224,3 @@ html.light {
   margin: 16px 0 8px;
 }
 
-.app-main-shell {
-  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
-}
-
-@media (min-width: 1024px) {
-  .app-main-shell {
-    padding-bottom: 1.5rem;
-  }
-}
-
-.pocketfi-fab-column {
-  bottom: calc(5.5rem + env(safe-area-inset-bottom));
-}
-
-@media (min-width: 1024px) {
-  .pocketfi-fab-column {
-    bottom: 1.5rem;
-  }
-}

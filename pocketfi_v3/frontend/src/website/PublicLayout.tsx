@@ -36,9 +36,9 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children, navigate }
   }, [])
 
   return (
-    <div className="min-h-screen min-h-[100dvh] bg-[#09090b] text-slate-100 font-sans">
+    <div className="min-h-screen min-h-[100dvh] bg-[#111827] text-slate-100 font-sans">
       {offline && <OfflinePage onRetry={() => window.location.reload()} />}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#09090b]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#111827]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link href={PUBLIC_PATHS.home} navigate={navigate} className="shrink-0">
             <PocketFiLogo size="sm" showWordmark />

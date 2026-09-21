@@ -4,7 +4,7 @@ import { LoadingState } from '../components/ui/LoadingState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { CHART_COLORS, resolveCategoryChartColor } from '../utils/chartColors'
 import { DashboardHomeLayout } from '../components/dashboard/DashboardHomeLayout'
-import { fetchDashboardSummary, fetchDashboardAnalytics, fetchDashboardIntelligence } from '../services/api'
+import { fetchDashboardSummary, fetchDashboardAnalytics } from '../services/api'
 import { isOfflineLiteActive, loadDashboardSnapshot, saveDashboardSnapshot } from '../services/offlineLite'
 import { isFinancialEmpty, floatVal } from '../utils/financialState'
 import { setDashboardInsight } from '../utils/dashboardInsight'
@@ -60,7 +60,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const [loading, setLoading] = useState(true)
   const [analyticsLoading, setAnalyticsLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
-  const [intelligence, setIntelligence] = useState<any>(null)
   const [offlineSyncedAt, setOfflineSyncedAt] = useState<string | null>(null)
 
   const loadDashboardData = async (filter: TimeFilter, options?: { silent?: boolean }) => {
@@ -71,7 +70,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       const cached = await loadDashboardSnapshot()
       if (cached?.summary) {
         setSummary(cached.summary)
-        setIntelligence(cached.intelligence)
         setOfflineSyncedAt(cached.synced_at)
         setLoading(false)
         return
@@ -87,12 +85,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         .then(setAnalytics)
         .catch(() => setAnalytics(null))
         .finally(() => setAnalyticsLoading(false))
-      fetchDashboardIntelligence()
-        .then(async (intel) => {
-          setIntelligence(intel)
-          await saveDashboardSnapshot(data, intel)
-        })
-        .catch(() => setIntelligence(null))
+      saveDashboardSnapshot(data, null).catch(() => {})
     } catch (err: any) {
       console.error(err)
       setLoadError(err.response?.data?.detail || 'Could not load dashboard data.')
@@ -209,7 +202,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   const showOnboarding = !loading && isFinancialEmpty(summary)
 
-  useRouteScrollTarget(APP_PATHS.overview, locationHash, !loading && !!intelligence)
+  useRouteScrollTarget(APP_PATHS.overview, locationHash, !loading && !!summary)
 
   if (loading && !summary) {
     return <LoadingState variant="hero" label="Loading your dashboard…" className="min-h-[50vh]" />
@@ -252,7 +245,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       wantsAllocated={wantsAllocated}
       savingsAllocated={savingsAllocated}
       goalsSummary={chartSummary?.goals_summary || summary?.goals_summary || null}
-      intelligence={intelligence}
       offlineSyncedAt={offlineSyncedAt}
     />
   )

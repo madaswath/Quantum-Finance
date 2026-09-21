@@ -31,6 +31,7 @@ import { appUrl } from '../routing/appOrigin'
 import { formatApiError } from '../utils/formatApiError'
 import { RazorpayTestCheckoutPanel } from '../components/billing/RazorpayTestCheckoutPanel'
 import { UsageMeter } from '../components/billing/UsageMeter'
+import { ProUpgradePanel } from '../components/billing/ProUpgradePanel'
 import { QuotaGate } from '../components/billing/PremiumGate'
 import { openUpgradeModal } from '../components/billing/BillingShell'
 import { refreshBilling } from '../core/billing/billingStore'
@@ -48,6 +49,9 @@ import { MobileChipBar } from '../components/mobile/mobileLayout'
 import { SettingsTabHeader } from '../components/mobile/SettingsTabHeader'
 import { SubnavShellLayout } from '../components/navigation/SubnavShellLayout'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { CurrencyFxSettingsCard } from '../components/settings/CurrencyFxSettingsCard'
+import { TextSizeSettingsCard } from '../components/settings/TextSizeSettingsCard'
+import { NotificationSettingsCard } from '../components/settings/NotificationSettingsCard'
 
 interface SettingsPageProps {
   currentTheme: ThemePreset
@@ -130,7 +134,7 @@ type BillingPlan = {
   limited?: boolean
 }
 
-const PREMIUM_PLAN_IDS = ['wealth_monthly', 'wealth_quarterly', 'wealth_semiannual', 'wealth_annual'] as const
+/** Legacy wealth_* checkout IDs remain on the server; UI sells Pro plans only. */
 const PRO_PLAN_IDS = ['pro_monthly', 'pro_quarterly', 'pro_semiannual', 'pro_annual'] as const
 const FOUNDER_PLAN_IDS = ['founder_annual'] as const
 
@@ -183,11 +187,8 @@ const currentPlanPresentation = (tier: string, founderMember?: boolean) => {
   if (founderMember) {
     return { label: 'Founding Member', chip: 'border-warning-border text-amber-600 dark:text-warning bg-warning-muted' }
   }
-  if (tier === 'wealth') {
-    return { label: 'PocketFi Premium', chip: 'border-primary/35 text-primary bg-primary/[0.06]' }
-  }
-  if (tier === 'pro') {
-    return { label: 'PocketFi Pro', chip: 'border-ai-border text-ai bg-ai-bg/30' }
+  if (tier === 'wealth' || tier === 'pro') {
+    return { label: 'Pro', chip: 'border-brand/35 text-brand bg-brand-bg/40' }
   }
   return { label: 'Free', chip: 'border-border-subtle text-slate-500 dark:text-slate-400 bg-surface-muted' }
 }
@@ -214,6 +215,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [monthlyTakeHome, setMonthlyTakeHome] = useState('350000')
   const [savingProfile, setSavingProfile] = useState(false)
   const [profileSuccessMsg, setProfileSuccessMsg] = useState('')
+  const [profileCurrency, setProfileCurrency] = useState('INR')
 
   // High-friction account deletion & suspension states
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
@@ -354,6 +356,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         setOccupation((prof as any).occupation || '')
         setOrganisation((prof as any).organisation || '')
         setMonthlyTakeHome(((prof as any).monthly_take_home || 350000).toString())
+        setProfileCurrency(prof.currency || 'INR')
       }
 
       setRecurringList(rData || [])
@@ -393,14 +396,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     setRuleCat('')
   }, [ruleType])
 
-  const premiumPlans = useMemo(
-    () =>
-      PREMIUM_PLAN_IDS.map((id) => billingPlans.find((plan) => plan.id === id)).filter(
-        (plan): plan is BillingPlan => Boolean(plan),
-      ),
-    [billingPlans],
-  )
-
   const proPlans = useMemo(
     () =>
       PRO_PLAN_IDS.map((id) => billingPlans.find((plan) => plan.id === id)).filter(
@@ -424,6 +419,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   const billingManage = billingStatus?.manage
   const isWealthPlan = billingStatus?.plan_tier === 'wealth'
+  const isProSubscriber =
+    billingStatus?.plan_tier === 'pro' ||
+    billingStatus?.plan_tier === 'wealth' ||
+    Boolean(billingStatus?.founder_member)
 
   const wealthSubTabs = useMemo(() => {
     if (isWealthPlan) {
@@ -1531,73 +1530,19 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             {wealthSubTab === 'plans' && (
               <div className="space-y-4 text-xs">
                 <div className="rounded-xl border border-border-subtle bg-surface-muted p-4 space-y-4">
-                  {!isWealthPlan && (
-                    <>
-                      <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-primary mb-3">
-                          Premium plans
-                        </p>
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                          {premiumPlans.map((plan) => {
-                            const isChanging = upgradingPlanId === plan.id
-                            return (
-                              <button
-                                key={plan.id}
-                                type="button"
-                                disabled={Boolean(upgradingPlanId)}
-                                onClick={() => handleUpgradePlan(plan.id)}
-                                className={`rounded-lg border px-2.5 py-2 text-left transition-colors disabled:opacity-60 ${
-                                  PLAN_BUTTON_STYLES[plan.id] || 'border-border-subtle hover:bg-surface-muted'
-                                }`}
-                              >
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="text-[10px] font-bold pf-text">{planCycleLabel(plan.cycle)}</span>
-                                  {plan.badge && (
-                                    <span className="text-[8px] font-bold uppercase text-primary">{plan.badge}</span>
-                                  )}
-                                </div>
-                                <p className="mt-0.5 text-[11px] font-bold pf-text">{catalogPlanPriceLabel(plan)}</p>
-                                {isChanging && (
-                                  <p className="mt-0.5 flex items-center gap-1 text-[9px] pf-text-muted">
-                                    <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                                    Activating…
-                                  </p>
-                                )}
-                              </button>
-                            )
-                          })}
-                        </div>
-                      </div>
-
-                      {founderPlans.length > 0 && (
-                        <div>
-                          <p className="text-[11px] font-bold uppercase tracking-wide pf-text-warning mb-3">
-                            Founding member
-                          </p>
-                          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                            {founderPlans.map((plan) => (
-                              <button
-                                key={plan.id}
-                                type="button"
-                                disabled={Boolean(upgradingPlanId)}
-                                onClick={() => handleUpgradePlan(plan.id)}
-                                className={`rounded-lg border px-2.5 py-2 text-left transition-colors disabled:opacity-60 ${
-                                  PLAN_BUTTON_STYLES[plan.id] || 'border-border-subtle hover:bg-surface-muted'
-                                }`}
-                              >
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="text-[10px] font-bold pf-text">{planCycleLabel(plan.cycle)}</span>
-                                  {plan.limited && (
-                                    <span className="text-[8px] font-bold uppercase text-amber-600 dark:text-warning">Ltd</span>
-                                  )}
-                                </div>
-                                <p className="mt-0.5 text-[11px] font-bold pf-text">{catalogPlanPriceLabel(plan)}</p>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </>
+                  {!isProSubscriber && (
+                    <ProUpgradePanel
+                      planTier={billingStatus?.plan_tier}
+                      entitlements={billingStatus?.entitlements}
+                      plans={[...proPlans, ...founderPlans]}
+                      upgradingPlanId={upgradingPlanId}
+                      promoCode={promoCode}
+                      onPromoCodeChange={setPromoCode}
+                      onRedeemPromo={handleRedeemPromo}
+                      redeemingPromo={redeemingPromo}
+                      onSelectPlan={handleUpgradePlan}
+                      onStartTrial={() => openUpgradeModal('pro_annual')}
+                    />
                   )}
 
                   {isWealthPlan && (
@@ -1638,69 +1583,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                           )
                         })}
                       </div>
-                    </div>
-                  )}
-
-                  {billingStatus?.plan_tier !== 'pro' && proPlans.length > 0 && (
-                    <div>
-                      <p className={`text-[11px] font-bold uppercase tracking-wide pf-text-ai ${isWealthPlan ? 'mb-1' : 'mb-3'}`}>
-                        {isWealthPlan ? 'Upgrade to Pro' : 'Pro plans'}
-                      </p>
-                      {isWealthPlan && (
-                        <p className="text-[10px] pf-text-muted mb-3">
-                          Unlock 500 Arthur credits/mo, AI scenarios, and everything in Premium.
-                        </p>
-                      )}
-                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                        {proPlans.map((plan) => {
-                          const isChanging = upgradingPlanId === plan.id
-                          return (
-                            <button
-                              key={plan.id}
-                              type="button"
-                              disabled={Boolean(upgradingPlanId)}
-                              onClick={() => handleUpgradePlan(plan.id)}
-                              className={`rounded-lg border px-2.5 py-2 text-left transition-colors disabled:opacity-60 ${
-                                PLAN_BUTTON_STYLES[plan.id] || 'border-border-subtle hover:bg-surface-muted'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="text-[10px] font-bold pf-text">{planCycleLabel(plan.cycle)}</span>
-                                {plan.badge && (
-                                  <span className="text-[8px] font-bold uppercase pf-text-ai">{plan.badge}</span>
-                                )}
-                              </div>
-                              <p className="mt-0.5 text-[11px] font-bold pf-text">{catalogPlanPriceLabel(plan)}</p>
-                              {isChanging && (
-                                <p className="mt-0.5 flex items-center gap-1 text-[9px] pf-text-muted">
-                                  <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                                  Activating…
-                                </p>
-                              )}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {!isWealthPlan && (
-                    <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-4">
-                      <input
-                        type="text"
-                        value={promoCode}
-                        onChange={(e) => setPromoCode(e.target.value)}
-                        placeholder="Promo code (e.g. pocketfi100)"
-                        className="min-w-0 flex-1 h-9 rounded-lg border border-border-subtle bg-surface-muted px-3 text-xs pf-text placeholder:pf-text-muted"
-                      />
-                      <button
-                        type="button"
-                        disabled={redeemingPromo}
-                        onClick={handleRedeemPromo}
-                        className="h-9 rounded-lg border border-border-subtle bg-surface-muted px-3 text-[11px] font-bold pf-text hover:bg-surface-muted disabled:opacity-60"
-                      >
-                        {redeemingPromo ? 'Applying…' : 'Apply Promo'}
-                      </button>
                     </div>
                   )}
 
@@ -1787,6 +1669,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         )}
 
         {activeTab === 'appearance' && (
+          <div className="space-y-4 lg:space-y-5">
           <GlassCard elevated className="space-y-6 lg:space-y-8">
             <SettingsTabHeader icon={Palette} title="Theme & Interface Density" mobileTitle="Theme" />
 
@@ -1839,6 +1722,20 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
             </div>
           </GlassCard>
+
+          <CurrencyFxSettingsCard
+            profileCurrency={profileCurrency}
+            onProfileSaved={() => {
+              void fetchCurrentProfile().then((prof) => {
+                if (!prof) return
+                setProfileCurrency(prof.currency || 'INR')
+                onProfileSaved?.(prof)
+              })
+            }}
+          />
+          <TextSizeSettingsCard />
+          <NotificationSettingsCard />
+          </div>
         )}
 
         {activeTab === 'recurring' && (

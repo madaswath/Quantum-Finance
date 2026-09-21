@@ -1,27 +1,12 @@
 import React, { useState } from 'react'
-import { Plus, Sparkles, Target, Upload } from 'lucide-react'
-import { dispatchQuickAction, QuickAction } from '../utils/quickActions'
-import { APP_PATHS } from '../routing/paths'
+import { Plus } from 'lucide-react'
+import { dispatchQuickAction } from '../utils/quickActions'
+import { QUICK_ACTION_MENU } from './navigation/quickActionsMenu'
 
 interface GlobalQuickActionsFabProps {
   navigate: (path: string) => void
   currentPath: string
 }
-
-type MenuItem = {
-  id: QuickAction
-  label: string
-  icon: React.ReactNode
-  path: string
-}
-
-const MENU: MenuItem[] = [
-  { id: 'add-transaction', label: 'Add Transaction', icon: <Plus className="w-4 h-4" />, path: APP_PATHS.ledger },
-  { id: 'import-csv', label: 'Import CSV', icon: <Upload className="w-4 h-4" />, path: APP_PATHS.ledger },
-  { id: 'parse-sms', label: 'Parse SMS', icon: <Sparkles className="w-4 h-4" />, path: APP_PATHS.ledger },
-  { id: 'add-holding', label: 'Add Account', icon: <Plus className="w-4 h-4" />, path: APP_PATHS.assets },
-  { id: 'add-goal', label: 'Quick Goal', icon: <Target className="w-4 h-4" />, path: APP_PATHS.goals },
-]
 
 const menuBtnClass =
   'flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs shadow-elevated transition-all border ' +
@@ -30,10 +15,10 @@ const menuBtnClass =
 export const GlobalQuickActionsFab: React.FC<GlobalQuickActionsFabProps> = ({ navigate, currentPath }) => {
   const [open, setOpen] = useState(false)
 
-  const run = (item: MenuItem) => {
-    dispatchQuickAction(item.id)
-    if (currentPath !== item.path) {
-      navigate(item.path)
+  const run = (path: string, action: (typeof QUICK_ACTION_MENU)[number]['id']) => {
+    dispatchQuickAction(action)
+    if (currentPath !== path) {
+      navigate(path)
     }
     setOpen(false)
   }
@@ -42,12 +27,20 @@ export const GlobalQuickActionsFab: React.FC<GlobalQuickActionsFabProps> = ({ na
     <>
       {open && (
         <div className="flex flex-col items-end space-y-2 mb-2">
-          {MENU.map((item) => (
-            <button key={item.id} type="button" onClick={() => run(item)} className={menuBtnClass}>
-              {item.icon}
-              <span>{item.label}</span>
-            </button>
-          ))}
+          {QUICK_ACTION_MENU.map((item) => {
+            const Icon = item.icon
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => run(item.path, item.id)}
+                className={menuBtnClass}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{item.label}</span>
+              </button>
+            )
+          })}
         </div>
       )}
 

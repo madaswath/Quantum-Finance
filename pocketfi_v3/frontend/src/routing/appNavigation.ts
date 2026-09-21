@@ -8,8 +8,9 @@ import {
   BookOpen,
   Flame,
   LayoutDashboard,
-  Lightbulb,
+  LayoutGrid,
   PieChart,
+  Plus,
   Settings,
   ShieldCheck,
   Sliders,
@@ -26,6 +27,7 @@ export const APP_ROUTE_HASH = {
   liabilities: 'liabilities',
   assets: 'assets',
   insights: 'insights',
+  goals: 'goals',
   fire: 'fire',
 } as const
 
@@ -54,8 +56,8 @@ export function isPortfolioRoute(pathname: string, locationHash: string): boolea
   return pathname === APP_PATHS.assets && !isAccountsRoute(pathname, locationHash)
 }
 
-export function isFireRoute(pathname: string, locationHash: string): boolean {
-  return pathname === APP_PATHS.goals && normalizeRouteHash(locationHash) === APP_ROUTE_HASH.fire
+export function isFireRoute(pathname: string, _locationHash = ''): boolean {
+  return pathname === APP_PATHS.fire
 }
 
 export function isGoalsRoute(pathname: string, locationHash: string): boolean {
@@ -74,6 +76,7 @@ export function scrollTargetForLocation(pathname: string, locationHash: string):
   const hash = normalizeRouteHash(locationHash)
   if (pathname === APP_PATHS.overview && hash === APP_ROUTE_HASH.insights) return APP_ROUTE_HASH.insights
   if (pathname === APP_PATHS.goals && hash === APP_ROUTE_HASH.fire) return APP_ROUTE_HASH.fire
+  if (pathname === APP_PATHS.goals && hash === APP_ROUTE_HASH.goals) return APP_ROUTE_HASH.goals
   return null
 }
 
@@ -95,7 +98,11 @@ export function navigateToPortfolioTab(
 }
 
 export function navigateToFire(navigate: (path: string) => void): void {
-  navigate(`${APP_PATHS.goals}#${APP_ROUTE_HASH.fire}`)
+  navigate(APP_PATHS.fire)
+}
+
+export function navigateToGoals(navigate: (path: string) => void): void {
+  navigate(APP_PATHS.goals)
 }
 
 export function navigateToInsights(navigate: (path: string) => void): void {
@@ -110,6 +117,18 @@ export type AppNavItem = {
   adminOnly?: boolean
   premiumGated?: boolean
   activePaths?: string[]
+}
+
+/** Pro-only nav entries are omitted entirely on the free plan (no lock teasers). */
+export function filterNavItemsForPlan(
+  items: AppNavItem[],
+  opts: { isPremium: boolean; isAdmin?: boolean },
+): AppNavItem[] {
+  return items.filter((item) => {
+    if (item.adminOnly && !opts.isAdmin) return false
+    if (item.premiumGated && !opts.isPremium) return false
+    return true
+  })
 }
 
 export type AppNavSection = {
@@ -172,16 +191,15 @@ export const DESKTOP_NAV_SECTIONS: AppNavSection[] = [
         label: 'Goals',
         icon: Target,
         path: APP_PATHS.goals,
-        premiumGated: true,
         activePaths: [APP_PATHS.goals],
       },
       {
         id: 'fire',
         label: 'FIRE',
         icon: Flame,
-        path: APP_PATHS.goals,
+        path: APP_PATHS.fire,
         premiumGated: true,
-        activePaths: [APP_PATHS.goals],
+        activePaths: [APP_PATHS.fire],
       },
     ],
   },
@@ -194,13 +212,6 @@ export const DESKTOP_NAV_SECTIONS: AppNavSection[] = [
         label: 'Arthur',
         icon: Sparkles,
         path: APP_PATHS.arthur,
-      },
-      {
-        id: 'insights',
-        label: 'Insights',
-        icon: Lightbulb,
-        path: APP_PATHS.overview,
-        activePaths: [APP_PATHS.overview],
       },
     ],
   },
@@ -223,23 +234,30 @@ export const FOOTER_NAV_ITEMS: AppNavItem[] = [
   { id: 'admin', label: 'Admin', icon: ShieldCheck, path: APP_PATHS.admin, adminOnly: true },
 ]
 
-export const MOBILE_PRIMARY_TABS = [
+export type MobilePrimaryTab =
+  | { id: string; label: string; icon: LucideIcon; path: string }
+  | { id: 'quick'; label: string; icon: LucideIcon; action: 'quick' }
+  | { id: 'more'; label: string; icon: LucideIcon; action: 'more' }
+
+/** Bottom bar: Home · Transactions · (+) · Portfolio · More */
+export const MOBILE_PRIMARY_TABS: MobilePrimaryTab[] = [
   { id: 'home', label: 'Home', icon: LayoutDashboard, path: APP_PATHS.overview },
-  { id: 'money', label: 'Money', icon: Wallet, hub: 'money' as const },
-  { id: 'wealth', label: 'Wealth', icon: PieChart, hub: 'wealth' as const },
-  { id: 'arthur', label: 'Arthur', icon: Sparkles, path: APP_PATHS.arthur },
-]
-
-export const MOBILE_MONEY_HUB: AppNavItem[] = [
   { id: 'ledger', label: 'Transactions', icon: ArrowUpDown, path: APP_PATHS.ledger },
-  { id: 'accounts', label: 'Accounts', icon: Wallet, path: APP_PATHS.assets },
-  { id: 'budget', label: 'Budget', icon: Sliders, path: APP_PATHS.budget },
+  { id: 'quick', label: 'Add', icon: Plus, action: 'quick' },
+  { id: 'portfolio', label: 'Portfolio', icon: PieChart, path: APP_PATHS.assets },
+  { id: 'more', label: 'More', icon: LayoutGrid, action: 'more' },
 ]
 
-export const MOBILE_WEALTH_HUB: AppNavItem[] = [
-  { id: 'portfolio', label: 'Portfolio', icon: PieChart, path: APP_PATHS.assets },
-  { id: 'goals', label: 'Goals', icon: Target, path: APP_PATHS.goals, premiumGated: true },
-  { id: 'fire', label: 'FIRE', icon: Flame, path: APP_PATHS.goals, premiumGated: true },
+/** Grid sheet (Finboom-style) — secondary destinations; Arthur is not a primary tab. */
+export const MOBILE_MORE_ITEMS: AppNavItem[] = [
+  { id: 'budget', label: 'Budget', icon: Sliders, path: APP_PATHS.budget },
+  { id: 'accounts', label: 'Accounts', icon: Wallet, path: APP_PATHS.assets },
+  { id: 'goals', label: 'Goals', icon: Target, path: APP_PATHS.goals },
+  { id: 'fire', label: 'FIRE', icon: Flame, path: APP_PATHS.fire, premiumGated: true },
+  { id: 'arthur', label: 'Arthur AI', icon: Sparkles, path: APP_PATHS.arthur },
+  { id: 'learning', label: 'Learning', icon: BookOpen, path: APP_PATHS.learning },
+  { id: 'settings', label: 'Settings', icon: Settings, path: APP_PATHS.settings },
+  { id: 'admin', label: 'Admin', icon: ShieldCheck, path: APP_PATHS.admin, adminOnly: true },
 ]
 
 export function resolveNavClick(item: AppNavItem, navigate: (path: string) => void): void {
@@ -253,6 +271,10 @@ export function resolveNavClick(item: AppNavItem, navigate: (path: string) => vo
   }
   if (item.id === 'fire') {
     navigateToFire(navigate)
+    return
+  }
+  if (item.id === 'goals') {
+    navigate(APP_PATHS.goals)
     return
   }
   if (item.id === 'insights') {
@@ -281,11 +303,6 @@ export function isNavItemActive(item: AppNavItem, pathname: string, locationHash
   }
 }
 
-export function mobileHubActive(
-  hub: 'money' | 'wealth',
-  pathname: string,
-  locationHash: string,
-): boolean {
-  const items = hub === 'money' ? MOBILE_MONEY_HUB : MOBILE_WEALTH_HUB
-  return items.some((item) => isNavItemActive(item, pathname, locationHash))
+export function mobileMoreActive(pathname: string, locationHash: string): boolean {
+  return MOBILE_MORE_ITEMS.some((item) => isNavItemActive(item, pathname, locationHash))
 }

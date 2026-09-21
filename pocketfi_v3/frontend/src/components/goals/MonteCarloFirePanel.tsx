@@ -27,6 +27,8 @@ type MonteCarloFirePanelProps = {
   onMonthlyInflowChange?: (amount: number) => void
   monthlyExpense: number
   onMonthlyExpenseChange?: (amount: number) => void
+  /** Open panel by default (FIRE tab on mobile). */
+  defaultExpanded?: boolean
 }
 
 type MonteCarloPayload = {
@@ -139,6 +141,7 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
   onMonthlyInflowChange,
   monthlyExpense,
   onMonthlyExpenseChange,
+  defaultExpanded = false,
 }) => {
   const { canAccess } = usePremiumAccess()
   const hasMonteCarloAccess = canAccess('monte_carlo_fire')
@@ -154,7 +157,7 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
   )
   const [showHowItWorks, setShowHowItWorks] = useState(false)
   const [showAdvanced, setShowAdvanced] = useState(false)
-  const [isExpanded, setIsExpanded] = useState(false)
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<MonteCarloResult | null>(null)

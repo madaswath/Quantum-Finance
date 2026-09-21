@@ -1,46 +1,46 @@
 import React, { useState, useEffect } from 'react'
 import { GlassCard } from '../components/GlassCard'
-import { Target, Flame, Sparkles, Plus, Edit2, Trash2, PieChart, Clock, Layers, CheckCircle2, ChevronRight, ChevronDown } from 'lucide-react'
-import {
-  fetchGoals, createGoal, updateGoal, deleteGoal,
-  fetchBudgets, fetchAssets, fetchRecurringEntries,
-  fetchMasterPlannerSummary, simulateFIRE,
-} from '../services/api'
+import { Flame, Plus, Edit2, Trash2, Clock } from 'lucide-react'
+import { createGoal, updateGoal, deleteGoal } from '../services/api'
 import { UserProfile } from '../types'
 import { consumeQuickAction, QUICK_ACTION_EVENT, QuickAction } from '../utils/quickActions'
 import { PremiumGate } from '../components/billing/PremiumGate'
-import { MonteCarloFirePanel } from '../components/goals/MonteCarloFirePanel'
-import { openUpgradeModal } from '../components/billing/BillingShell'
 import { usePremiumAccess } from '../core/billing/usePremiumAccess'
-import { buildInvestmentAllocations, getMonthlyInvestSurplus } from '../utils/budget503020'
 import { MobileGoals } from '../components/mobile/MobileGoals'
-
-import { useRouteScrollTarget } from '../hooks/useRouteScrollTarget'
-import { APP_PATHS } from '../routing/paths'
+import { useGoalsPlannerData } from '../hooks/useGoalsPlannerData'
+import type { NavigateFn } from '../routing/navigation'
 
 interface GoalsPageProps {
   profile?: UserProfile | null
-  locationHash?: string
+  navigate: NavigateFn
 }
 
-export const GoalsPage: React.FC<GoalsPageProps> = ({ profile, locationHash = '' }) => {
+export const GoalsPage: React.FC<GoalsPageProps> = ({ profile, navigate }) => {
   const { isPremium } = usePremiumAccess()
   const FREE_GOAL_LIMIT = 2
-  const [goals, setGoals] = useState<any[]>([])
-  const [budgets, setBudgets] = useState<any[]>([])
-  const [assets, setAssets] = useState<any[]>([])
-  const [recurring, setRecurring] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [plannerSummary, setPlannerSummary] = useState<any>(null)
-  const [fireResult, setFireResult] = useState<any>(null)
-
-  // FIRE Parameters State
-  const [currentAge, setCurrentAge] = useState<number>(30)
-  const [targetRetireAge, setTargetRetireAge] = useState<number>(50)
-  const [fireMonthlyInflow, setFireMonthlyInflow] = useState<number>(350000)
-  const [fireMonthlyExpense, setFireMonthlyExpense] = useState<number>(280000)
-  const [expectedReturnRate, setExpectedReturnRate] = useState<number>(12.0)
-  const [inflationRateVal, setInflationRateVal] = useState<number>(6.0)
+  const planner = useGoalsPlannerData(profile)
+  const {
+    goals,
+    loading,
+    currentAge,
+    setCurrentAge,
+    targetRetireAge,
+    setTargetRetireAge,
+    fireMonthlyInflow,
+    setFireMonthlyInflow,
+    fireMonthlyExpense,
+    setFireMonthlyExpense,
+    yearsUntilRetirement,
+    standardFireNumber,
+    futureAnnualExpensesAtRetire,
+    fireAchievedPct,
+    yearsToFIRE,
+    readinessScore,
+    netMonthlySurplus,
+    totalCurrentPortfolio,
+    monthlyInvestSurplus,
+    loadPlannerData,
+  } = planner
 
   // Goal Modal State
   const [showModal, setShowModal] = useState(false)
@@ -51,83 +51,6 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile, locationHash = ''
   const [targetYear, setTargetYear] = useState('2038')
   const [inflationRate, setInflationRate] = useState('6.0')
   const [monthlySip, setMonthlySip] = useState('')
-  const [investmentAllocExpanded, setInvestmentAllocExpanded] = useState(false)
-
-  const loadPlannerData = async () => {
-    setLoading(true)
-    try {
-      const [gData, bData, aData, rData, planner] = await Promise.all([
-        fetchGoals().catch(() => []),
-        fetchBudgets().catch(() => []),
-        fetchAssets().catch(() => []),
-        fetchRecurringEntries().catch(() => []),
-        fetchMasterPlannerSummary().catch(() => null),
-      ])
-      setGoals(gData || [])
-      setBudgets(bData || [])
-      setAssets(aData || [])
-      setRecurring(rData || [])
-      setPlannerSummary(planner)
-
-      const profileInflow = parseFloat(String(profile?.monthly_take_home || 0))
-      const plannerInflow = parseFloat(String(planner?.cashflow_summary?.monthly_inflows || 0))
-      const plannerOutflow = parseFloat(String(planner?.cashflow_summary?.monthly_outflows || 0))
-      const budgetOutflow = (bData || [])
-        .filter((b: any) => !b.category.toLowerCase().includes('invest') && !b.category.toLowerCase().includes('saving') && !b.category.toLowerCase().includes('sip'))
-        .reduce((sum: number, b: any) => sum + parseFloat(b.allocated_amount || 0), 0)
-      const resolvedInflow = plannerInflow || profileInflow || 350000
-      const resolvedExpense = plannerOutflow || budgetOutflow || resolvedInflow * 0.8
-      setFireMonthlyInflow(resolvedInflow)
-      setFireMonthlyExpense(resolvedExpense)
-
-      if (profile?.planned_retirement_age) {
-        setTargetRetireAge(Number(profile.planned_retirement_age))
-      }
-      if (profile?.dob) {
-        const birth = new Date(profile.dob)
-        const today = new Date()
-        let age = today.getFullYear() - birth.getFullYear()
-        const m = today.getMonth() - birth.getMonth()
-        if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--
-        setCurrentAge(Math.max(18, age))
-      }
-    } catch (e) {
-      console.error(e)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    const runFireSim = async () => {
-      if (!plannerSummary) return
-      const portfolioValue = assets.reduce((sum, a) => sum + parseFloat(a.current_value || a.invested_value || 0), 0)
-      const monthlySurplus = Math.max(0, fireMonthlyInflow - fireMonthlyExpense)
-      try {
-        const result = await simulateFIRE({
-          current_age: currentAge,
-          target_retirement_age: targetRetireAge,
-          current_annual_expense: fireMonthlyExpense * 12,
-          current_portfolio_value: portfolioValue,
-          monthly_investment: monthlySurplus,
-          expected_return_rate: expectedReturnRate,
-          inflation_rate: inflationRateVal,
-          swr_rate: 4.0,
-        })
-        setFireResult(result)
-      } catch (err) {
-        console.error(err)
-      }
-    }
-    runFireSim()
-  }, [plannerSummary, currentAge, targetRetireAge, fireMonthlyInflow, fireMonthlyExpense, expectedReturnRate, inflationRateVal, assets])
-
-  useEffect(() => {
-    loadPlannerData()
-  }, [])
-
-  useRouteScrollTarget(APP_PATHS.goals, locationHash, !loading)
-
   useEffect(() => {
     const openGoalModal = () => {
       setEditingId(null)
@@ -151,7 +74,6 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile, locationHash = ''
 
   const handleOpenAddModal = () => {
     if (!isPremium && goals.length >= FREE_GOAL_LIMIT) {
-      openUpgradeModal()
       return
     }
     setEditingId(null)
@@ -209,32 +131,7 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile, locationHash = ''
     }
   }
 
-  // Backend-driven planner metrics (fallback to local estimates while loading)
-  const monthlyInflow = plannerSummary?.cashflow_summary?.monthly_inflows || profile?.monthly_take_home || 350000
-  const needsWantsAllocatedBudgets = budgets
-    .filter(b => !b.category.toLowerCase().includes('invest') && !b.category.toLowerCase().includes('saving') && !b.category.toLowerCase().includes('sip'))
-    .reduce((sum, b) => sum + parseFloat(b.allocated_amount || 0), 0)
-  const totalAllocatedBudgets = needsWantsAllocatedBudgets || (monthlyInflow * 0.80)
-  const netMonthlySurplus = Math.max(0, fireMonthlyInflow - fireMonthlyExpense)
-  const totalCurrentPortfolio = assets.reduce((sum, a) => sum + parseFloat(a.current_value || a.invested_value || 0), 0)
-  const yearsUntilRetirement = Math.max(1, targetRetireAge - currentAge)
-  const standardFireNumber = fireResult?.fire_number || plannerSummary?.fire_tiers?.standard_fire || 0
-  const futureAnnualExpensesAtRetire = fireMonthlyExpense * 12 * Math.pow(1 + inflationRateVal / 100, yearsUntilRetirement)
-  const fireAchievedPct = standardFireNumber > 0
-    ? Math.min(100, Math.round((totalCurrentPortfolio / standardFireNumber) * 100))
-    : 0
-  const yearsToFIRE = fireResult?.years_to_fire ?? yearsUntilRetirement
-  const readinessScore = plannerSummary?.cashflow_summary?.readiness_score_pct ?? 0
-
-  const monthlyInvestSurplus = getMonthlyInvestSurplus(fireMonthlyInflow)
-
-  const investmentAllocations = buildInvestmentAllocations(fireMonthlyInflow, {
-    budgets,
-    recurring,
-    goals,
-  })
-
-  const totalAlreadyCommittedInvestments = investmentAllocations.reduce((sum, row) => sum + row.doneAmount, 0)
+  const expectedReturnRate = 12.0
 
   return (
     <>
@@ -262,7 +159,6 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile, locationHash = ''
       </div>
 
       <div className="hidden lg:block space-y-6 font-sans">
-      {/* STANDARD FIRE TARGET & RETIREMENT AGE WORKSPACE */}
       <div id="fire" className="scroll-mt-24">
       <GlassCard elevated className="border-warning-border bg-warning-muted">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-border-subtle pb-4">
@@ -371,119 +267,16 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile, locationHash = ''
       </GlassCard>
       </div>
 
-      <MonteCarloFirePanel
-        currentAge={currentAge}
-        onCurrentAgeChange={setCurrentAge}
-        targetRetireAge={targetRetireAge}
-        onTargetRetireAgeChange={setTargetRetireAge}
-        portfolioValue={totalCurrentPortfolio}
-        monthlyInflow={fireMonthlyInflow}
-        onMonthlyInflowChange={setFireMonthlyInflow}
-        monthlyExpense={fireMonthlyExpense}
-        onMonthlyExpenseChange={setFireMonthlyExpense}
-      />
-
-      {/* SURPLUS INVESTMENT ALLOCATION WITH ALREADY ALLOCATED VS SUGGESTED — Wealth only */}
-        <GlassCard className="!p-4 lg:!p-6">
-          <button
-            type="button"
-            onClick={() => setInvestmentAllocExpanded((prev) => !prev)}
-            className={`flex w-full flex-col gap-2 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${
-              investmentAllocExpanded ? 'border-b border-border-subtle pb-3' : ''
-            }`}
-          >
-            <div className="flex min-w-0 items-start gap-2">
-              {investmentAllocExpanded ? (
-                <ChevronDown className="mt-0.5 h-4 w-4 flex-shrink-0 text-ai" />
-              ) : (
-                <ChevronRight className="mt-0.5 h-4 w-4 flex-shrink-0 pf-text-muted" />
-              )}
-              <div className="min-w-0">
-                <h3 className="text-sm lg:text-base font-bold pf-text flex items-center gap-2">
-                  <PieChart className="w-4 h-4 lg:w-5 lg:h-5 text-ai flex-shrink-0" />
-                  Investment category allocation
-                </h3>
-              </div>
-            </div>
-            <span className="self-start flex-shrink-0 px-2 py-0.5 lg:px-3 lg:py-1 rounded-full text-[10px] lg:text-xs font-mono font-bold bg-ai-muted border border-ai-border text-ai sm:self-center">
-              ₹{floatFormat(monthlyInvestSurplus)}/mo
-            </span>
-          </button>
-
-          {investmentAllocExpanded && (
-          <PremiumGate feature="investment_allocations" layout="section">
-          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-xs">
-            {investmentAllocations.map((item) => {
-              const gap = Math.max(0, item.suggestedAmount - item.doneAmount)
-              const allocPct = Math.min(100, Math.round((item.doneAmount / Math.max(1, item.suggestedAmount)) * 100))
-
-              return (
-                <div key={item.type} className="p-4 rounded-2xl bg-surface-muted border border-border-subtle space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="pf-text font-sans font-bold text-sm">{item.type}</span>
-                    <span className={`px-2 py-0.5 rounded text-[10px] ${item.bg} ${item.color} font-bold border ${item.border}`}>
-                      {item.sharePct}% Target
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 text-xs">
-                    <div>
-                      <span className="pf-text-muted text-[10px] block uppercase">
-                        <span className="lg:hidden">Target</span>
-                        <span className="hidden lg:inline">Suggested Target</span>
-                      </span>
-                      <span className={`font-bold ${item.color}`}>₹{floatFormat(item.suggestedAmount)}/mo</span>
-                    </div>
-
-                    <div>
-                      <span className="pf-text-muted text-[10px] block uppercase">
-                        <span className="lg:hidden">Set</span>
-                        <span className="hidden lg:inline">Already Allocated</span>
-                      </span>
-                      <span className="font-bold text-success">₹{floatFormat(item.doneAmount)}/mo</span>
-                    </div>
-
-                    <div>
-                      <span className="pf-text-muted text-[10px] block uppercase">
-                        <span className="lg:hidden">Gap</span>
-                        <span className="hidden lg:inline">Remaining Gap</span>
-                      </span>
-                      <span className="font-bold text-warning">₹{floatFormat(gap)}/mo</span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-[10px] pf-text-muted">
-                      <span>Allocation Progress:</span>
-                      <span className="pf-text font-bold">{allocPct}% Allocated</span>
-                    </div>
-                    <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full transition-all duration-300 ${allocPct >= 100 ? 'bg-emerald-400' : 'bg-brand text-brand-foreground'}`}
-                        style={{ width: `${allocPct}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-          </PremiumGate>
-          )}
-        </GlassCard>
-
-      {/* FINANCIAL GOALS LIST GRID */}
+      <div id="goals" className="scroll-mt-24">
       <GlassCard>
         <div className="flex items-center justify-between mb-4 border-b border-border-subtle pb-3">
           <div>
             <h3 className="text-base font-bold pf-text">Your Financial Goals</h3>
-            <p className="text-xs pf-text-muted">
-              Track current progress & inflated future targets. Required monthly SIPs are a Wealth feature.
-            </p>
+            <p className="text-xs pf-text-muted">Track progress and inflated targets.</p>
           </div>
 
           {!isPremium && goals.length >= FREE_GOAL_LIMIT ? (
-            <PremiumGate feature="goals" layout="inline" />
+            <span className="text-[11px] pf-text-muted font-mono">Goal limit reached</span>
           ) : (
             <button
               onClick={handleOpenAddModal}
@@ -552,7 +345,7 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile, locationHash = ''
                       <span className="pf-text-muted">Current Accumulated:</span>
                       <span className="text-slate-200">₹{floatFormat(currentVal)}</span>
                     </div>
-                    <PremiumGate feature="goal_required_sip" layout="inline">
+                    <PremiumGate feature="goal_required_sip" variant="hide" layout="inline">
                       <div className="flex justify-between items-center w-full">
                         <span className="pf-text-muted">Required Monthly SIP:</span>
                         <span className="text-success font-bold">₹{floatFormat(reqSip)} / mo</span>
@@ -575,6 +368,8 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile, locationHash = ''
           </div>
         )}
       </GlassCard>
+      </div>
+
       </div>
 
       {/* Add / Edit Goal Modal */}

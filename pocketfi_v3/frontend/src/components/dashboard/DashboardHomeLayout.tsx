@@ -1,11 +1,10 @@
 import React, { useState } from 'react'
-import { ChevronDown, ChevronRight, Lock } from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { ThemePreset } from '../../types'
 import { formatINR } from '../../utils/formatCurrency'
 import { Section } from '../ui/Section'
 import { APP_PATHS } from '../../routing/paths'
 import { usePremiumAccess } from '../../core/billing/usePremiumAccess'
-import { openUpgradeModal } from '../billing/BillingShell'
 import type { GoalsSummaryData } from '../GoalsProgressCard'
 import type { WealthAccountItem, WealthSummaryData } from '../WealthSummaryCard'
 import { DashboardTimeFilters, type DashboardTimeFilter } from './DashboardTimeFilters'
@@ -14,8 +13,6 @@ import { DashboardDonutPanel } from './DashboardDonutPanel'
 import { DashboardCashFlowChart, DashboardSpendingTrajectoryChart } from './DashboardTrendCharts'
 import { Skeleton } from '../ui/Skeleton'
 import { Budget503020Bar } from '../budget/Budget503020Bar'
-import { PremiumGate } from '../billing/PremiumGate'
-import { DecisionSupportPanel } from './DecisionSupportPanel'
 
 type CategoryItem = {
   name: string
@@ -50,7 +47,6 @@ export interface DashboardHomeLayoutProps {
   wantsAllocated: number
   savingsAllocated: number
   goalsSummary: GoalsSummaryData | null
-  intelligence?: any
   offlineSyncedAt?: string | null
 }
 
@@ -164,7 +160,6 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
   wantsAllocated,
   savingsAllocated,
   goalsSummary,
-  intelligence,
   offlineSyncedAt,
 }) => {
   const { canAccess } = usePremiumAccess()
@@ -222,9 +217,9 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
         </div>
       ) : null}
 
-      <DecisionSupportPanel intelligence={intelligence} onNavigate={onNavigate} />
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
+      <div
+        className={`grid grid-cols-2 gap-3 lg:gap-4 ${hasHealthScoreAccess ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}
+      >
         <MetricCard
           label="Net worth"
           value={formatINR(netWorthValue)}
@@ -247,16 +242,7 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
             hint={healthScore?.grade || 'Pending data'}
             valueClass="text-brand"
           />
-        ) : (
-          <button type="button" onClick={() => openUpgradeModal()} className="pf-surface-level-2 p-4 lg:p-5 text-left min-h-[108px]">
-            <div className="flex items-center gap-2">
-              <Lock className="w-4 h-4 pf-text-warning shrink-0" />
-              <p className="text-[10px] font-bold uppercase tracking-wider pf-text-muted">Financial score</p>
-            </div>
-            <p className="mt-2 text-sm font-bold pf-text-warning">Unlock score</p>
-            <p className="mt-1 text-xs pf-text-muted">PocketFi health metric</p>
-          </button>
-        )}
+        ) : null}
       </div>
 
       {totalIncome > 0 ? (
@@ -389,14 +375,12 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
           ) : (
             <>
               <DashboardCashFlowChart data={monthlyTrend} theme={theme} />
-              {monthlyAreaSpendingData.length > 0 ? (
-                <PremiumGate feature="advanced_health_score" layout="inline">
-                  <DashboardSpendingTrajectoryChart
-                    data={monthlyAreaSpendingData}
-                    legendItems={trajectoryCategoryLegend}
-                    theme={theme}
-                  />
-                </PremiumGate>
+              {hasHealthScoreAccess && monthlyAreaSpendingData.length > 0 ? (
+                <DashboardSpendingTrajectoryChart
+                  data={monthlyAreaSpendingData}
+                  legendItems={trajectoryCategoryLegend}
+                  theme={theme}
+                />
               ) : null}
             </>
           )}

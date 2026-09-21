@@ -49,7 +49,7 @@ export const OfflineSyncBanner: React.FC = () => {
   if (justSynced) {
     return (
       <div
-        className="flex items-center gap-2 px-4 py-2 text-sm border-b border-border-subtle bg-success-muted text-success"
+        className="offline-sync-banner flex items-center gap-2 px-4 py-2 text-sm border-b border-border-subtle bg-success-muted text-success"
         role="status"
       >
         <Check className="w-4 h-4 shrink-0" aria-hidden />
@@ -62,7 +62,7 @@ export const OfflineSyncBanner: React.FC = () => {
     return (
       <div
         className={cn(
-          'flex items-center gap-2 px-4 py-2 text-sm border-b border-border-subtle',
+          'offline-sync-banner flex items-center gap-2 px-4 py-2 text-sm border-b border-border-subtle',
           pending > 0 ? 'bg-warning/10 text-warning-fg' : 'bg-surface-muted pf-text-muted',
         )}
         role="status"
@@ -78,7 +78,7 @@ export const OfflineSyncBanner: React.FC = () => {
   if (pending > 0) {
     return (
       <div
-        className="flex items-center gap-2 px-4 py-2 text-sm border-b border-border-subtle bg-brand-bg/80 pf-text"
+        className="offline-sync-banner flex items-center gap-2 px-4 py-2 text-sm border-b border-border-subtle bg-brand-bg/80 pf-text"
         role="status"
       >
         <RefreshCw className="w-4 h-4 shrink-0 animate-spin text-brand" aria-hidden />

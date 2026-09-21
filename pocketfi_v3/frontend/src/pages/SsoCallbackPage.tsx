@@ -16,9 +16,11 @@ import { PocketFiLogo } from '../components/PocketFiLogo'
 import { LoadingState } from '../components/ui/LoadingState'
 import { ErrorState } from '../components/ui/ErrorState'
 
-const SSO_TIMEOUT_MS = 20_000
+const SSO_TIMEOUT_MS = 25_000
+const CLERK_READY_TIMEOUT_MS = 20_000
 /** Shown on login after failed SSO (full-page redirect clears React state). */
 export const SSO_ERROR_STORAGE_KEY = 'pocketfi_sso_error'
+/** Legacy key — cleared on mount so a prior reload cannot block the callback forever. */
 const SSO_CALLBACK_INFLIGHT_KEY = 'pocketfi_sso_callback_inflight'
 
 interface SsoCallbackPageProps {
@@ -44,46 +46,77 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
   const startedRef = useRef(false)
 
   useEffect(() => {
-    if (!clerk.loaded || !signInLoaded || !signUpLoaded || startedRef.current) return
     try {
-      if (sessionStorage.getItem(SSO_CALLBACK_INFLIGHT_KEY) === '1') return
-      sessionStorage.setItem(SSO_CALLBACK_INFLIGHT_KEY, '1')
+      sessionStorage.removeItem(SSO_CALLBACK_INFLIGHT_KEY)
     } catch {
       /* ignore */
     }
+  }, [])
+
+  useEffect(() => {
+    if (clerk.loaded && signInLoaded && signUpLoaded) return
+    const t = window.setTimeout(() => setTimedOut(true), CLERK_READY_TIMEOUT_MS)
+    return () => window.clearTimeout(t)
+  }, [clerk.loaded, signInLoaded, signUpLoaded])
+
+  useEffect(() => {
+    if (!clerk.loaded || !signInLoaded || !signUpLoaded || startedRef.current) return
     startedRef.current = true
 
     const timeout = window.setTimeout(() => setTimedOut(true), SSO_TIMEOUT_MS)
 
-    const releaseInflight = () => {
+    const failAndReturnToLogin = async (err: unknown) => {
+      startedRef.current = false
+      if (!hasStoredSession()) {
+        clearAuthSession()
+      }
       try {
-        sessionStorage.removeItem(SSO_CALLBACK_INFLIGHT_KEY)
+        if (clerk.loaded) {
+          await clerk.signOut()
+        }
       } catch {
         /* ignore */
       }
+      const message = formatApiErrorDetail(
+        (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail,
+        (err as Error)?.message ||
+          'Google sign-in failed. Please sign up with email/password first, then retry Google.',
+      )
+      try {
+        sessionStorage.setItem(SSO_ERROR_STORAGE_KEY, String(message))
+        localStorage.setItem('pocketfi_last_sso_error', String(message))
+      } catch {
+        /* ignore */
+      }
+      window.location.replace(appUrl(APP_PATHS.login))
+      onError(message)
     }
 
     const completeOAuth = async () => {
       const callbackUrl = getSsoCallbackUrl()
+      const loginUrl = appUrl(APP_PATHS.login)
 
       try {
         if (isSuspiciousOAuthCallback()) {
           throw new Error('Invalid sign-in callback. Please start again from the login page.')
         }
 
-        const redirectOpts = {
-          signInForceRedirectUrl: callbackUrl,
-          signUpForceRedirectUrl: callbackUrl,
-          signInFallbackRedirectUrl: callbackUrl,
-          signUpFallbackRedirectUrl: callbackUrl,
+        if (!hasClerkOAuthCallbackParams() && !(await waitForClerkSession(clerk, 8, 150))) {
+          throw new Error('No active Google sign-in session. Start again from the login page.')
         }
 
         setStatusMessage('Verifying your secure session…')
-        try {
-          await clerk.handleRedirectCallback(redirectOpts)
-        } catch {
-          // Custom FAPI: callback may be /app/sso/callback# with no __clerk_* params; session comes from cookies.
-          if (hasClerkOAuthCallbackParams()) {
+
+        if (hasClerkOAuthCallbackParams()) {
+          try {
+            await clerk.handleRedirectCallback({
+              signInForceRedirectUrl: loginUrl,
+              signUpForceRedirectUrl: loginUrl,
+              signInFallbackRedirectUrl: loginUrl,
+              signUpFallbackRedirectUrl: loginUrl,
+              redirectUrl: callbackUrl,
+            })
+          } catch {
             throw new Error('Could not finalize Google sign-in. Please try again from the login page.')
           }
         }
@@ -102,7 +135,6 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
 
         if (res && res.status === 'suspended_otp_required') {
           clearAuthSession()
-          releaseInflight()
           window.location.replace(appUrl(APP_PATHS.login))
           if (onSuspendedOtpRequired) {
             onSuspendedOtpRequired({ email: res.email, message: res.message })
@@ -118,26 +150,8 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
           /* ignore */
         }
         onLoginSuccess(res as UserProfile)
-        releaseInflight()
-      } catch (err: any) {
-        startedRef.current = false
-        if (!hasStoredSession()) {
-          clearAuthSession()
-        }
-        const message = formatApiErrorDetail(
-          err?.response?.data?.detail,
-          err?.message ||
-            'Google sign-in failed. Please sign up with email/password first, then retry Google.',
-        )
-        try {
-          sessionStorage.setItem(SSO_ERROR_STORAGE_KEY, String(message))
-          localStorage.setItem('pocketfi_last_sso_error', String(message))
-        } catch {
-          /* ignore */
-        }
-        releaseInflight()
-        window.location.replace(appUrl(APP_PATHS.login))
-        onError(message)
+      } catch (err: unknown) {
+        await failAndReturnToLogin(err)
       } finally {
         window.clearTimeout(timeout)
       }
@@ -156,6 +170,10 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
     signUpLoaded,
   ])
 
+  const returnToLogin = () => {
+    window.location.replace(appUrl(APP_PATHS.login))
+  }
+
   if (timedOut) {
     return (
       <div className="min-h-screen min-h-[100dvh] bg-page pf-text flex flex-col items-center justify-center gap-4 font-sans p-6">
@@ -169,7 +187,7 @@ export const SsoCallbackPage: React.FC<SsoCallbackPageProps> = ({
         />
         <button
           type="button"
-          onClick={() => onError('Sign-in timed out. Please try again from the login page.')}
+          onClick={returnToLogin}
           className="text-xs font-bold text-brand min-h-[44px]"
         >
           Return to login

@@ -60,6 +60,6 @@ export const BillingShell: React.FC<BillingShellProps> = () => {
   )
 }
 
-export const openUpgradeModal = (planId = 'wealth_annual'): void => {
+export const openUpgradeModal = (planId = 'pro_annual'): void => {
   window.dispatchEvent(new CustomEvent('pocketfi-open-upgrade', { detail: { planId } }))
 }

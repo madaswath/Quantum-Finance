@@ -16,12 +16,13 @@ export const MobilePageHeader: React.FC<{
 )
 
 export const MobileSection: React.FC<{
+  id?: string
   title: string
   action?: React.ReactNode
   children: React.ReactNode
   className?: string
-}> = ({ title, action, children, className }) => (
-  <section className={cn('space-y-2', className)}>
+}> = ({ id, title, action, children, className }) => (
+  <section id={id} className={cn('space-y-2 scroll-mt-24', className)}>
     <div className="flex items-center justify-between gap-2">
       <p className={mobileSectionTitle()}>{title}</p>
       {action}

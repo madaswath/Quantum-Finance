@@ -1,6 +1,6 @@
 import React from 'react'
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
-import { Sparkles, Target, Lock } from 'lucide-react'
+import { Sparkles, Target } from 'lucide-react'
 import { ThemePreset } from '../../types'
 import { formatINR, formatINRAxis } from '../../utils/formatCurrency'
 import { getRechartsAxisStroke, getRechartsGridStroke, getRechartsTooltipProps, seriesTooltipFormatter } from '../../utils/chartTheme'
@@ -9,7 +9,6 @@ import { Section } from '../ui/Section'
 import { openArthurChat } from '../../utils/arthurEvents'
 import { APP_PATHS } from '../../routing/paths'
 import { usePremiumAccess } from '../../core/billing/usePremiumAccess'
-import { openUpgradeModal } from '../billing/BillingShell'
 import { CHART_COLORS } from '../../utils/chartColors'
 import type { GoalsSummaryData } from '../GoalsProgressCard'
 import type { WealthSummaryData } from '../WealthSummaryCard'
@@ -165,22 +164,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
             <p className="mt-2 text-xs pf-text-muted">Add data to calculate score</p>
           )}
         </section>
-      ) : (
-        <section
-          onClick={() => openUpgradeModal()}
-          className="rounded-xl border border-warning-border bg-warning-muted px-4 py-3 cursor-pointer transition-all"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Lock className="w-3.5 h-3.5 pf-text-warning" />
-              <p className="text-xs font-bold uppercase tracking-wider pf-text-warning">PocketFi Score · Wealth</p>
-            </div>
-            <button type="button" onClick={(e) => { e.stopPropagation(); openUpgradeModal() }} className="text-[11px] font-bold text-brand hover:underline">
-              Unlock →
-            </button>
-          </div>
-        </section>
-      )}
+      ) : null}
 
       <section className="border-t border-border pt-4">
         <div className="flex items-center justify-between mb-2">

@@ -156,31 +156,23 @@ export const FEATURE_META: Record<string, FeatureMeta> = {
 export const getFeatureMeta = (feature: string): FeatureMeta =>
   FEATURE_META[feature] || FEATURE_META.subscription
 
-export const WEALTH_BENEFITS = [
-  'Unlimited accounts & goals',
-  'Unlimited CSV imports & exports',
-  '100 Arthur AI credits / month',
-  'Advanced health score & insights',
-  'Monte Carlo FIRE simulations',
-  'Investment category allocation planner',
-  'Monthly financial review',
+export const PRO_BENEFITS = [
+  'Unlimited assets & goals',
+  'Income & expense insights',
+  'Live price refresh',
+  'Family profiles',
+  'Net worth tracking',
+  'Import from any broker',
+  'Monte Carlo FIRE & allocation planner',
+  '500 Arthur AI credits / month',
 ]
 
-export const PRO_BENEFITS = [
-  'Everything in Premium',
-  '500 Arthur AI credits / month',
-  'AI scenario planning & what-if reviews',
-  'Priority structured Arthur responses',
-  'Learning center + daily trivia XP',
-]
+/** @deprecated Use PRO_BENEFITS — Premium and Pro are unified as Pro in the product UI. */
+export const WEALTH_BENEFITS = PRO_BENEFITS
 
 export const PRICING_OPTIONS = [
-  { id: 'wealth_monthly', label: 'Premium Monthly', price: '₹99', cycle: '/mo', tier: 'premium' as const },
-  { id: 'wealth_quarterly', label: 'Premium Quarterly', price: '₹299', cycle: '/qtr', tier: 'premium' as const },
-  { id: 'wealth_semiannual', label: 'Premium Half-year', price: '₹499', cycle: '/6 mo', tier: 'premium' as const },
-  { id: 'wealth_annual', label: 'Premium Yearly', price: '₹899', cycle: '/yr', badge: 'Best Value', tier: 'premium' as const },
   { id: 'pro_monthly', label: 'Pro Monthly', price: '₹199', cycle: '/mo', tier: 'pro' as const },
   { id: 'pro_quarterly', label: 'Pro Quarterly', price: '₹499', cycle: '/qtr', tier: 'pro' as const },
-  { id: 'pro_semiannual', label: 'Pro Half-year', price: '₹899', cycle: '/6 mo', tier: 'pro' as const },
-  { id: 'pro_annual', label: 'Pro Yearly', price: '₹1,199', cycle: '/yr', badge: '20% off', tier: 'pro' as const },
+  { id: 'pro_semiannual', label: 'Pro 6 months', price: '₹899', cycle: '/6 mo', tier: 'pro' as const },
+  { id: 'pro_annual', label: 'Pro Yearly', price: '₹1,199', cycle: '/yr', badge: 'Recommended', tier: 'pro' as const },
 ] as const

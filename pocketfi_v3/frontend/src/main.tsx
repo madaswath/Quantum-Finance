@@ -6,9 +6,11 @@ import { ClerkAppProvider } from './components/ClerkAppProvider'
 import './index.css'
 import { initPwa } from './utils/pwa'
 import { applyStoredThemeDocument } from './utils/themeDocument'
+import { applyTextScale } from './utils/settingsPreferences'
 
 initPwa()
 applyStoredThemeDocument()
+applyTextScale()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

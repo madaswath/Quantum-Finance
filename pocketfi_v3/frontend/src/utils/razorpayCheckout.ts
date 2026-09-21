@@ -99,7 +99,7 @@ export const launchRazorpayCheckout = async (
       description: options.description || 'PocketFi Wealth',
       order_id: options.order_id,
       prefill: options.prefill,
-      theme: options.theme || { color: '#22d3ee' },
+      theme: options.theme || { color: '#10B981' },
       handler: (response: {
         razorpay_payment_id: string
         razorpay_order_id: string
@@ -153,7 +153,7 @@ export const launchStandardRazorpayCheckout = async (
       description: options.description || 'PocketFi payment',
       order_id: options.order_id,
       prefill: options.prefill,
-      theme: options.theme || { color: '#22d3ee' },
+      theme: options.theme || { color: '#10B981' },
       handler: (response: {
         razorpay_payment_id: string
         razorpay_order_id: string

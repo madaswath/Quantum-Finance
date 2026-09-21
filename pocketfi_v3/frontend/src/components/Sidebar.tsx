@@ -1,5 +1,4 @@
 import React from 'react'
-import { Lock } from 'lucide-react'
 import { UserProfile } from '../types'
 import { PocketFiLogo, PocketFiLogoMark } from './PocketFiLogo'
 import { useIsPremium } from '../core/billing/usePremiumAccess'
@@ -7,6 +6,7 @@ import { SidebarPlanFooter } from './navigation/SidebarPlanFooter'
 import {
   DESKTOP_NAV_SECTIONS,
   FOOTER_NAV_ITEMS,
+  filterNavItemsForPlan,
   isNavItemActive,
   resolveNavClick,
 } from '../routing/appNavigation'
@@ -28,6 +28,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const isAdmin = profile?.is_admin || false
   const isPremium = useIsPremium()
+  const navSections = DESKTOP_NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: filterNavItemsForPlan(section.items, { isPremium, isAdmin }),
+  })).filter((section) => section.items.length > 0)
 
   return (
     <aside
@@ -39,12 +43,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {collapsed ? (
           <PocketFiLogoMark size="sm" />
         ) : (
-          <PocketFiLogo size="sm" tagline="Calm wealth OS" />
+          <PocketFiLogo size="sm" tagline="Your financial life in one place" />
         )}
       </div>
 
       <nav className="flex-1 overflow-y-auto px-2 pb-4 space-y-5" aria-label="Main navigation">
-        {DESKTOP_NAV_SECTIONS.map((section) => (
+        {navSections.map((section) => (
           <div key={section.id}>
             {!collapsed && <p className="pf-sidebar-group-label px-3 mb-1.5">{section.label}</p>}
             <div className="space-y-0.5">
@@ -65,14 +69,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }`}
                   >
                     <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-brand' : ''}`} />
-                    {!collapsed && (
-                      <span className="flex items-center gap-1.5 truncate">
-                        {item.label}
-                        {!isPremium && item.premiumGated && (
-                          <Lock className="w-3 h-3 text-warning/80 shrink-0" aria-hidden />
-                        )}
-                      </span>
-                    )}
+                    {!collapsed && <span className="truncate">{item.label}</span>}
                   </button>
                 )
               })}

@@ -34,18 +34,19 @@ import {
   DEFAULT_AUTHENTICATED_PATH,
   DEFAULT_UNAUTHENTICATED_PATH,
 } from '../routing/paths'
-import { appUrl } from '../routing/appOrigin'
 import type { NavigateFn } from '../routing/navigation'
 import { redirectForAppEntry } from '../routing/routeArea'
 import { readStoredTheme, syncThemeDocument, readAppearanceMode, persistAppearanceMode, resolveTheme, subscribeSystemAppearance } from '../utils/themeDocument'
 import { flushOfflineMutationQueue } from '../services/offlineQueue'
 import { ConversionIntentPrompt } from '../components/conversion/ConversionIntentPrompt'
 import { OfflineSyncBanner } from '../components/OfflineSyncBanner'
+import { applyTextScale } from '../utils/settingsPreferences'
 
 const PortfolioPage = lazy(() => import('../pages/PortfolioPage').then((m) => ({ default: m.PortfolioPage })))
 const LedgerPage = lazy(() => import('../pages/LedgerPage').then((m) => ({ default: m.LedgerPage })))
 const BudgetPage = lazy(() => import('../pages/BudgetPage').then((m) => ({ default: m.BudgetPage })))
 const GoalsPage = lazy(() => import('../pages/GoalsPage').then((m) => ({ default: m.GoalsPage })))
+const FirePage = lazy(() => import('../pages/FirePage').then((m) => ({ default: m.FirePage })))
 const AdminPage = lazy(() => import('../pages/AdminPage').then((m) => ({ default: m.AdminPage })))
 const SettingsPage = lazy(() => import('../pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const BillingResultPage = lazy(() => import('../pages/BillingResultPage').then((m) => ({ default: m.BillingResultPage })))
@@ -59,7 +60,7 @@ const OnboardingWizard = lazy(() => import('../components/OnboardingWizard').the
 const PageLoaderFallback = () => (
   <div className="flex flex-col items-center justify-center min-h-[400px] w-full gap-3 py-16">
     <Loader2 className="w-8 h-8 animate-spin text-accent" />
-    <span className="text-xs text-muted-foreground font-medium tracking-wide">Loading module‚Ä¶</span>
+    <span className="text-xs text-muted-foreground font-medium tracking-wide">Loading moduleù</span>
   </div>
 )
 
@@ -136,6 +137,10 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
     return () => window.removeEventListener('online', onOnline)
   }, [])
 
+  useEffect(() => {
+    applyTextScale()
+  }, [])
+
   const runDailyCheckin = async () => {
     try {
       const checkin = await postDailyCheckin()
@@ -185,7 +190,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
         setUserProfile(null)
         setAuthError(msg)
       } else if (cached && hasStoredSession()) {
-        // Backend unreachable or transient error ‚Äî keep local session; don't force logout.
+        // Backend unreachable or transient error ù keep local session; don't force logout.
         setIsAuthenticated(true)
         setUserProfile(cached)
       } else if (!hasStoredSession()) {
@@ -295,12 +300,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
       return
     }
     if (!isAuthenticated) {
-      const clerkSignedIn = clerk.loaded && !!clerk.session?.id
       const onAuthScreen = pathname === APP_PATHS.login || pathname === APP_PATHS.signup
-      if (clerkSignedIn && !authError && pathname !== APP_PATHS.ssoCallback) {
-        window.location.replace(appUrl(APP_PATHS.ssoCallback))
-        return
-      }
       if (!onAuthScreen) {
         navigate(DEFAULT_UNAUTHENTICATED_PATH, { replace: true })
       }
@@ -309,7 +309,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
     if (pathname === APP_PATHS.login || pathname === APP_PATHS.signup) {
       navigate(DEFAULT_AUTHENTICATED_PATH, { replace: true })
     }
-  }, [pathname, isAuthenticated, loading, navigate, clerk.loaded, clerk.session?.id, authError])
+  }, [pathname, isAuthenticated, loading, navigate, authError])
 
   const handleLoginSuccess = (prof?: UserProfile) => {
     sessionStorage.removeItem('pocketfi_onboarding_prompted')
@@ -366,7 +366,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
   if (loading) {
     return (
       <div className="min-h-screen min-h-[100dvh] bg-page pf-text flex flex-col items-center justify-center gap-4 font-sans safe-top">
-        <p className="text-sm pf-text-muted">Loading PocketFi‚Ä¶</p>
+        <p className="text-sm pf-text-muted">Loading PocketFiù</p>
       </div>
     )
   }
@@ -406,7 +406,15 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
       case APP_PATHS.budget:
         return <BudgetPage key={sessionKey} profile={userProfile} />
       case APP_PATHS.goals:
-        return <GoalsPage key={sessionKey} profile={userProfile} locationHash={locationHash} />
+        return (
+          <GoalsPage key={sessionKey} profile={userProfile} navigate={navigate} />
+        )
+      case APP_PATHS.fire:
+        return (
+          <Suspense fallback={<PageLoaderFallback />}>
+            <FirePage key={sessionKey} profile={userProfile} navigate={navigate} />
+          </Suspense>
+        )
       case APP_PATHS.arthur:
         return <ArthurAIPage key={sessionKey} theme={theme} />
       case APP_PATHS.learning:
@@ -444,7 +452,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
   return (
     <ToastProvider>
       <div
-        className={`min-h-screen flex flex-col font-sans bg-page ${
+        className={`pf-authenticated-shell min-h-screen flex flex-col font-sans bg-page ${
           theme === 'light' ? 'light-mode pf-text' : 'theme-dark pf-text'
         } ${density === 'compact' ? 'density-compact' : 'density-cozy'}`}
       >
@@ -470,7 +478,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
         />
 
         <div
-          className={`flex flex-1 flex-col min-w-0 transition-all duration-300 ml-0 ${
+          className={`pf-app-column flex flex-1 flex-col min-w-0 min-h-0 transition-all duration-300 ml-0 ${
             sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'
           }`}
         >
@@ -489,7 +497,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
           <OfflineSyncBanner />
 
           <main
-            className={`flex-1 min-w-0 overflow-x-hidden app-main-shell ${
+            className={`flex-1 min-w-0 min-h-0 app-main-shell ${
               density === 'compact' ? 'p-4 lg:p-4' : 'p-4 lg:p-6'
             }`}
           >
@@ -503,11 +511,13 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
           navigate={navigate}
           profile={userProfile}
         />
-        <div className="pocketfi-fab-column fixed z-[var(--z-fab)] flex flex-col-reverse items-end gap-2.5 right-4 sm:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] max-lg:pb-1 lg:bottom-6 font-sans pointer-events-none [&>*]:pointer-events-auto">
+        <div className="pocketfi-fab-column fixed z-[var(--z-fab)] flex flex-col-reverse items-end gap-2.5 right-4 sm:right-6 lg:bottom-6 font-sans pointer-events-none [&>*]:pointer-events-auto">
           <Suspense fallback={null}>
             <ArthurAIChatbotWidget key={sessionKey} theme={theme} />
           </Suspense>
-          <GlobalQuickActionsFab navigate={navigate} currentPath={pathname} />
+          <div className="hidden lg:block">
+            <GlobalQuickActionsFab navigate={navigate} currentPath={pathname} />
+          </div>
         </div>
         {dailyCheckin && <DailyLoginPanel data={dailyCheckin} onClose={() => setDailyCheckin(null)} />}
         <BillingShell />
