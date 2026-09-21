@@ -45,7 +45,10 @@ export const DecisionSupportPanel: React.FC<DecisionSupportPanelProps> = ({ inte
             {needs.map((item: any) => (
               <li key={item.title} className="text-sm text-slate-200">
                 <span className="font-semibold text-white">{item.title}</span>
-                <span className="block text-slate-400">{item.value} · target {item.target}</span>
+                <span className="block text-slate-400">
+                  {item.summary || item.value}
+                  {item.target ? ` · target ${item.target}` : ''}
+                </span>
               </li>
             ))}
           </ul>
@@ -57,7 +60,7 @@ export const DecisionSupportPanel: React.FC<DecisionSupportPanelProps> = ({ inte
             {actions.slice(0, 3).map((action: any) => (
               <li key={action.title} className="text-sm text-slate-200">
                 {action.title}
-                <span className="block text-slate-400 text-xs">{action.detail}</span>
+                <span className="block text-slate-400 text-xs">{action.summary || action.detail}</span>
               </li>
             ))}
           </ol>

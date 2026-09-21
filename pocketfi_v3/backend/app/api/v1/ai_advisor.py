@@ -45,9 +45,25 @@ async def arthur_chat(
         purpose=purpose,
         include_transactions=bool(include_transactions),
     )
-    result = await get_arthur_ai_response(user_text, user_context)
+    try:
+        result = await get_arthur_ai_response(user_text, user_context)
+    except HTTPException as exc:
+        db.add(
+            ArthurAIAuditLog(
+                user_id=user_id,
+                provider="unknown",
+                model=None,
+                purpose=purpose,
+                context_categories=",".join(user_context.get("metadata", {}).get("context_categories") or []),
+                result_status="failure",
+                response_type="error",
+            )
+        )
+        db.commit()
+        raise exc
 
     token_usage = result.get("usage") or {}
+    proposals = result.get("proposals") or []
     if token_usage.get("total_tokens"):
         log_ai_usage(
             db,
@@ -68,6 +84,9 @@ async def arthur_chat(
             completion_tokens=int(token_usage.get("completion_tokens") or 0),
             latency_ms=int(result.get("latency_ms") or 0),
             result_status="success",
+            fallback_used=bool(result.get("fallback_used")),
+            proposal_generated=bool(proposals),
+            response_type="proposal" if proposals else "answer",
         )
     )
     if not token_usage.get("total_tokens"):

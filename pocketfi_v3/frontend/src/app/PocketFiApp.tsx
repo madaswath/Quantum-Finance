@@ -9,7 +9,6 @@ import { UserProfile, ThemePreset, DensityMode, AppearanceMode } from '../types'
 import axios from 'axios'
 import {
   fetchCurrentProfile,
-  seedGoalFromIntent,
   clearAuthSession,
   logoutUser,
   setAuthSession,
@@ -40,7 +39,7 @@ import type { NavigateFn } from '../routing/navigation'
 import { redirectForAppEntry } from '../routing/routeArea'
 import { readStoredTheme, syncThemeDocument, readAppearanceMode, persistAppearanceMode, resolveTheme, subscribeSystemAppearance } from '../utils/themeDocument'
 import { flushOfflineMutationQueue } from '../services/offlineQueue'
-import { clearConversionIntent, peekConversionIntent } from '../services/conversionIntent'
+import { ConversionIntentPrompt } from '../components/conversion/ConversionIntentPrompt'
 
 const PortfolioPage = lazy(() => import('../pages/PortfolioPage').then((m) => ({ default: m.PortfolioPage })))
 const LedgerPage = lazy(() => import('../pages/LedgerPage').then((m) => ({ default: m.LedgerPage })))
@@ -169,12 +168,6 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
       await refreshBilling()
       await runDailyCheckin()
       void flushOfflineMutationQueue()
-      const pendingIntent = peekConversionIntent()
-      if (pendingIntent) {
-        void seedGoalFromIntent(pendingIntent.intent, pendingIntent.payload)
-          .catch(() => {})
-          .finally(() => clearConversionIntent())
-      }
     } catch (err) {
       const status = axios.isAxiosError(err) ? err.response?.status : undefined
       const url = axios.isAxiosError(err) ? err.config?.url || '/auth/me' : '/auth/me'
@@ -500,6 +493,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
         </div>
         {dailyCheckin && <DailyLoginPanel data={dailyCheckin} onClose={() => setDailyCheckin(null)} />}
         <BillingShell />
+        {isAuthenticated && <ConversionIntentPrompt />}
         <CommandPalette
           open={commandPaletteOpen}
           onClose={() => setCommandPaletteOpen(false)}

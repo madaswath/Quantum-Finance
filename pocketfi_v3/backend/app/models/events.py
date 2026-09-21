@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import Column, DateTime, Integer, String, Text
+from sqlalchemy import Boolean, Column, DateTime, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 
@@ -39,4 +39,7 @@ class ArthurAIAuditLog(Base):
     completion_tokens = Column(Integer, nullable=False, default=0)
     latency_ms = Column(Integer, nullable=True)
     result_status = Column(String, nullable=False, default="success")
+    fallback_used = Column(Boolean, nullable=False, default=False)
+    proposal_generated = Column(Boolean, nullable=False, default=False)
+    response_type = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
