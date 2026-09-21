@@ -40,6 +40,7 @@ import { redirectForAppEntry } from '../routing/routeArea'
 import { readStoredTheme, syncThemeDocument, readAppearanceMode, persistAppearanceMode, resolveTheme, subscribeSystemAppearance } from '../utils/themeDocument'
 import { flushOfflineMutationQueue } from '../services/offlineQueue'
 import { ConversionIntentPrompt } from '../components/conversion/ConversionIntentPrompt'
+import { OfflineSyncBanner } from '../components/OfflineSyncBanner'
 
 const PortfolioPage = lazy(() => import('../pages/PortfolioPage').then((m) => ({ default: m.PortfolioPage })))
 const LedgerPage = lazy(() => import('../pages/LedgerPage').then((m) => ({ default: m.LedgerPage })))
@@ -79,10 +80,11 @@ const readCachedProfile = (): UserProfile | null => {
 
 interface PocketFiAppProps {
   pathname: string
+  locationHash?: string
   navigate: NavigateFn
 }
 
-export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) => {
+export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash = '', navigate }) => {
   const clerk = useClerk()
   const cachedProfile = readCachedProfile()
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
@@ -454,6 +456,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
         <Sidebar
           collapsed={sidebarCollapsed}
           currentPath={pathname}
+          locationHash={locationHash}
           navigate={navigate}
           profile={userProfile}
         />
@@ -475,6 +478,8 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
             onOpenCommandPalette={() => setCommandPaletteOpen(true)}
           />
 
+          <OfflineSyncBanner />
+
           <main
             className={`flex-1 min-w-0 overflow-x-hidden app-main-shell ${
               density === 'compact' ? 'p-4 lg:p-4' : 'p-4 lg:p-6'
@@ -484,8 +489,13 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, navigate }) 
           </main>
         </div>
 
-        <MobileNav currentPath={pathname} navigate={navigate} profile={userProfile} />
-        <div className="hidden lg:flex pocketfi-fab-column fixed z-[var(--z-fab)] flex-col-reverse items-end gap-2.5 right-4 sm:right-6 font-sans">
+        <MobileNav
+          currentPath={pathname}
+          locationHash={locationHash}
+          navigate={navigate}
+          profile={userProfile}
+        />
+        <div className="pocketfi-fab-column fixed z-[var(--z-fab)] flex flex-col-reverse items-end gap-2.5 right-4 sm:right-6 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-auto font-sans">
           <Suspense fallback={null}>
             <ArthurAIChatbotWidget key={sessionKey} theme={theme} />
           </Suspense>

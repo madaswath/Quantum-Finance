@@ -5,6 +5,22 @@ import { apiClient } from './api'
 const QUEUE_DB = 'pocketfi_offline_queue'
 const STORE = 'mutations'
 
+const queueListeners = new Set<() => void>()
+
+function notifyQueueChange() {
+  queueListeners.forEach((fn) => fn())
+}
+
+export function subscribeOfflineQueue(listener: () => void): () => void {
+  queueListeners.add(listener)
+  return () => queueListeners.delete(listener)
+}
+
+export async function getOfflineQueueCount(): Promise<number> {
+  const rows = await listQueuedMutations()
+  return rows.length
+}
+
 /** One opaque idempotency key per queued user action (never derived from tx fields). */
 export function newOfflineIdempotencyKey(): string {
   return `offline:${crypto.randomUUID()}`
@@ -38,7 +54,10 @@ export async function enqueueOfflineMutation(mutation: Omit<QueuedMutation, 'cre
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite')
     tx.objectStore(STORE).put({ ...mutation, created_at: new Date().toISOString() })
-    tx.oncomplete = () => resolve()
+    tx.oncomplete = () => {
+      notifyQueueChange()
+      resolve()
+    }
     tx.onerror = () => reject(tx.error)
   })
   db.close()
@@ -62,7 +81,10 @@ async function removeMutation(localId: string) {
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite')
     tx.objectStore(STORE).delete(localId)
-    tx.oncomplete = () => resolve()
+    tx.oncomplete = () => {
+      notifyQueueChange()
+      resolve()
+    }
     tx.onerror = () => reject(tx.error)
   })
   db.close()
@@ -86,4 +108,5 @@ export async function flushOfflineMutationQueue(): Promise<void> {
       await removeMutation(row.local_id)
     }
   }
+  notifyQueueChange()
 }

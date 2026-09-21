@@ -16,9 +16,16 @@ import { savePendingOtp, setAuthSession, PROFILE_CACHE_KEY } from './services/ap
 
 export const App: React.FC = () => {
   const [pathname, setPathname] = useState(() => applyInitialPathRedirect())
+  const [locationHash, setLocationHash] = useState(() => window.location.hash)
   const navigate = useMemo(() => createNavigator(setPathname), [])
 
   useEffect(() => subscribeToPathChanges(setPathname), [])
+
+  useEffect(() => {
+    const onHash = () => setLocationHash(window.location.hash)
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [pathname])
 
   useEffect(() => {
     const search = window.location.search
@@ -62,7 +69,7 @@ export const App: React.FC = () => {
     return <PublicSite pathname={pathname} navigate={navigate} />
   }
 
-  return <PocketFiApp pathname={pathname} navigate={navigate} />
+  return <PocketFiApp pathname={pathname} locationHash={locationHash} navigate={navigate} />
 }
 
 export default App

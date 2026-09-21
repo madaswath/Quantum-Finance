@@ -3,11 +3,17 @@ import { Lock } from 'lucide-react'
 import { UserProfile } from '../types'
 import { PocketFiLogo, PocketFiLogoMark } from './PocketFiLogo'
 import { useIsPremium } from '../core/billing/usePremiumAccess'
-import { getGroupedNavLinks } from '../routing/navigationGroups'
 import { SidebarPlanFooter } from './navigation/SidebarPlanFooter'
+import {
+  DESKTOP_NAV_SECTIONS,
+  FOOTER_NAV_ITEMS,
+  isNavItemActive,
+  resolveNavClick,
+} from '../routing/appNavigation'
 
 interface SidebarProps {
   currentPath: string
+  locationHash?: string
   navigate: (path: string) => void
   profile?: UserProfile | null
   collapsed?: boolean
@@ -15,13 +21,13 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({
   currentPath,
+  locationHash = '',
   navigate,
   profile,
   collapsed = false,
 }) => {
   const isAdmin = profile?.is_admin || false
   const isPremium = useIsPremium()
-  const groups = getGroupedNavLinks(isAdmin)
 
   return (
     <aside
@@ -37,19 +43,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2 pb-4 space-y-5">
-        {groups.map(({ group, label, items }) => (
-          <div key={group}>
-            {!collapsed && <p className="pf-sidebar-group-label px-3 mb-1.5">{label}</p>}
+      <nav className="flex-1 overflow-y-auto px-2 pb-4 space-y-5" aria-label="Main">
+        {DESKTOP_NAV_SECTIONS.map((section) => (
+          <div key={section.id}>
+            {!collapsed && <p className="pf-sidebar-group-label px-3 mb-1.5">{section.label}</p>}
             <div className="space-y-0.5">
-              {items.map((item) => {
-                const isActive = currentPath === item.path
+              {section.items.map((item) => {
+                const isActive = isNavItemActive(item, currentPath, locationHash)
                 const Icon = item.icon
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => navigate(item.path)}
+                    onClick={() => resolveNavClick(item, navigate)}
                     title={collapsed ? item.label : undefined}
                     className={`w-full flex items-center pf-nav-item ${
                       collapsed ? 'justify-center px-0' : 'gap-3 px-3'
@@ -73,6 +79,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         ))}
       </nav>
+
+      <div className="px-2 pb-2 space-y-0.5 border-t border-border-subtle pt-2">
+        {FOOTER_NAV_ITEMS.filter((i) => !i.adminOnly || isAdmin).map((item) => {
+          const isActive = currentPath === item.path
+          const Icon = item.icon
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => navigate(item.path)}
+              title={collapsed ? item.label : undefined}
+              className={`w-full flex items-center pf-nav-item ${
+                collapsed ? 'justify-center px-0' : 'gap-3 px-3'
+              } py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                isActive ? 'pf-nav-active' : 'pf-text-muted hover:pf-text hover:bg-surface-muted'
+              }`}
+            >
+              <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-brand' : ''}`} />
+              {!collapsed && <span className="truncate">{item.label}</span>}
+            </button>
+          )
+        })}
+      </div>
 
       <SidebarPlanFooter collapsed={collapsed} onNavigate={navigate} />
     </aside>

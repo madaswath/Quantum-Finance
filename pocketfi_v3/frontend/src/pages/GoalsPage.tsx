@@ -123,6 +123,17 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
   }, [])
 
   useEffect(() => {
+    const hash = (window.location.hash || '').replace(/^#/, '')
+    if (hash === 'fire' || sessionStorage.getItem('pocketfi_goals_focus') === 'fire') {
+      sessionStorage.removeItem('pocketfi_goals_focus')
+      const t = window.setTimeout(() => {
+        document.getElementById('fire')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 400)
+      return () => window.clearTimeout(t)
+    }
+  }, [loading])
+
+  useEffect(() => {
     const openGoalModal = () => {
       setEditingId(null)
       setTitle('')
@@ -257,6 +268,7 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
 
       <div className="hidden lg:block space-y-6 font-sans">
       {/* STANDARD FIRE TARGET & RETIREMENT AGE WORKSPACE */}
+      <div id="fire" className="scroll-mt-24">
       <GlassCard elevated className="border-warning-border bg-warning-muted">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-border-subtle pb-4">
           <div className="flex items-center gap-3">
@@ -362,6 +374,7 @@ export const GoalsPage: React.FC<GoalsPageProps> = ({ profile }) => {
           </div>
         </div>
       </GlassCard>
+      </div>
 
       <MonteCarloFirePanel
         currentAge={currentAge}

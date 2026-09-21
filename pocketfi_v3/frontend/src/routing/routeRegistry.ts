@@ -327,8 +327,8 @@ export const NAV_GROUP_ORDER: NavGroup[] = ['overview', 'money', 'plan', 'intell
 
 export const NAV_GROUP_LABELS: Record<NavGroup, string> = {
   overview: 'Overview',
-  money: 'Money',
-  plan: 'Plan',
+  money: 'My Money',
+  plan: 'Wealth',
   intelligence: 'Intelligence',
   more: 'More',
   auth: 'Auth',

@@ -16,7 +16,7 @@ export const DecisionSupportPanel: React.FC<DecisionSupportPanelProps> = ({ inte
   const actions = intelligence.actions || []
 
   return (
-    <Section title="Decision support">
+    <Section title="Decision support" id="insights">
       <p className="mb-4 text-sm pf-text-secondary">What changed, what matters, and what to do next.</p>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="rounded-2xl border border-white/10 bg-white/5 p-4">

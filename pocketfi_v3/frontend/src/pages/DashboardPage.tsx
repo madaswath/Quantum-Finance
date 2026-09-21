@@ -200,6 +200,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile, theme = '
 
   const showOnboarding = !loading && isFinancialEmpty(summary)
 
+  useEffect(() => {
+    if ((window.location.hash || '').replace(/^#/, '') === 'insights') {
+      requestAnimationFrame(() => {
+        document.getElementById('insights')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+  }, [loading, intelligence])
+
   if (loading && !summary) {
     return <LoadingState variant="hero" label="Loading your dashboard…" className="min-h-[50vh]" />
   }

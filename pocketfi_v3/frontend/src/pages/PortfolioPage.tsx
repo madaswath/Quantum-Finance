@@ -131,11 +131,15 @@ export const PortfolioPage: React.FC = () => {
 
   useEffect(() => {
     loadData()
+    const hash = (window.location.hash || '').replace(/^#/, '').toLowerCase()
+    const fromHash =
+      hash === 'accounts' ? 'accounts' : hash === 'liabilities' ? 'liabilities' : hash === 'assets' ? 'assets' : null
     const savedTab = sessionStorage.getItem('pocketfi_portfolio_tab') as 'assets' | 'liabilities' | 'accounts' | null
-    if (savedTab === 'assets' || savedTab === 'liabilities' || savedTab === 'accounts') {
-      setActiveSubTab(savedTab)
-      sessionStorage.removeItem('pocketfi_portfolio_tab')
+    const nextTab = fromHash || savedTab
+    if (nextTab === 'assets' || nextTab === 'liabilities' || nextTab === 'accounts') {
+      setActiveSubTab(nextTab)
     }
+    if (savedTab) sessionStorage.removeItem('pocketfi_portfolio_tab')
   }, [])
 
   // CONSOLIDATED CALCULATIONS — no double-counting between accounts and holdings
