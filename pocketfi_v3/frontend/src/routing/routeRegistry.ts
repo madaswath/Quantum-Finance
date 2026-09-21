@@ -95,7 +95,7 @@ export const APP_ROUTE_REGISTRY: RouteRegistryEntry[] = [
     parentId: 'portfolio',
     nav: [],
     navGroup: 'money',
-    notes: 'Tab within PortfolioPage — sessionStorage pocketfi_portfolio_tab=accounts.',
+    notes: 'Tab within PortfolioPage — deep link /app/assets#accounts (see appNavigation.ts).',
   },
   {
     id: 'budget',
