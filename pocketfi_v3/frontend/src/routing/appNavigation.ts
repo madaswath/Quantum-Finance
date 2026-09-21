@@ -1,0 +1,291 @@
+/**
+ * Canonical authenticated app navigation — desktop sidebar, mobile hubs, and deep links.
+ * URLs stay flat (/app/*); section focus uses URL hash fragments defined here only.
+ */
+
+import {
+  ArrowUpDown,
+  BookOpen,
+  Flame,
+  LayoutDashboard,
+  Lightbulb,
+  PieChart,
+  Settings,
+  ShieldCheck,
+  Sliders,
+  Sparkles,
+  Target,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
+import { APP_PATHS } from './paths'
+
+/** Canonical hash fragments — do not duplicate string literals in pages. */
+export const APP_ROUTE_HASH = {
+  accounts: 'accounts',
+  liabilities: 'liabilities',
+  assets: 'assets',
+  insights: 'insights',
+  fire: 'fire',
+} as const
+
+export type AppRouteHash = (typeof APP_ROUTE_HASH)[keyof typeof APP_ROUTE_HASH]
+
+export type PortfolioSubTab = 'assets' | 'liabilities' | 'accounts'
+
+export function normalizeRouteHash(locationHash: string): string {
+  return (locationHash || '').replace(/^#/, '').trim().toLowerCase()
+}
+
+export function resolvePortfolioSubTab(pathname: string, locationHash: string): PortfolioSubTab | null {
+  if (pathname !== APP_PATHS.assets) return null
+  const hash = normalizeRouteHash(locationHash)
+  if (hash === APP_ROUTE_HASH.accounts) return 'accounts'
+  if (hash === APP_ROUTE_HASH.liabilities) return 'liabilities'
+  if (hash === APP_ROUTE_HASH.assets) return 'assets'
+  return 'assets'
+}
+
+export function isAccountsRoute(pathname: string, locationHash: string): boolean {
+  return pathname === APP_PATHS.assets && normalizeRouteHash(locationHash) === APP_ROUTE_HASH.accounts
+}
+
+export function isPortfolioRoute(pathname: string, locationHash: string): boolean {
+  return pathname === APP_PATHS.assets && !isAccountsRoute(pathname, locationHash)
+}
+
+export function isFireRoute(pathname: string, locationHash: string): boolean {
+  return pathname === APP_PATHS.goals && normalizeRouteHash(locationHash) === APP_ROUTE_HASH.fire
+}
+
+export function isGoalsRoute(pathname: string, locationHash: string): boolean {
+  return pathname === APP_PATHS.goals && !isFireRoute(pathname, locationHash)
+}
+
+export function isInsightsRoute(pathname: string, locationHash: string): boolean {
+  return pathname === APP_PATHS.overview && normalizeRouteHash(locationHash) === APP_ROUTE_HASH.insights
+}
+
+export function isOverviewRoute(pathname: string, locationHash: string): boolean {
+  return pathname === APP_PATHS.overview && !isInsightsRoute(pathname, locationHash)
+}
+
+export function scrollTargetForLocation(pathname: string, locationHash: string): AppRouteHash | null {
+  const hash = normalizeRouteHash(locationHash)
+  if (pathname === APP_PATHS.overview && hash === APP_ROUTE_HASH.insights) return APP_ROUTE_HASH.insights
+  if (pathname === APP_PATHS.goals && hash === APP_ROUTE_HASH.fire) return APP_ROUTE_HASH.fire
+  return null
+}
+
+export function domIdForScrollTarget(target: AppRouteHash): string {
+  return target
+}
+
+export function navigateToPortfolioTab(
+  tab: PortfolioSubTab,
+  navigate: (path: string) => void,
+): void {
+  const hash =
+    tab === APP_ROUTE_HASH.accounts
+      ? `#${APP_ROUTE_HASH.accounts}`
+      : tab === APP_ROUTE_HASH.liabilities
+        ? `#${APP_ROUTE_HASH.liabilities}`
+        : ''
+  navigate(`${APP_PATHS.assets}${hash}`)
+}
+
+export function navigateToFire(navigate: (path: string) => void): void {
+  navigate(`${APP_PATHS.goals}#${APP_ROUTE_HASH.fire}`)
+}
+
+export function navigateToInsights(navigate: (path: string) => void): void {
+  navigate(`${APP_PATHS.overview}#${APP_ROUTE_HASH.insights}`)
+}
+
+export type AppNavItem = {
+  id: string
+  label: string
+  icon: LucideIcon
+  path: string
+  adminOnly?: boolean
+  premiumGated?: boolean
+  activePaths?: string[]
+}
+
+export type AppNavSection = {
+  id: 'overview' | 'my_money' | 'wealth' | 'intelligence' | 'learn'
+  label: string
+  items: AppNavItem[]
+}
+
+export const DESKTOP_NAV_SECTIONS: AppNavSection[] = [
+  {
+    id: 'overview',
+    label: 'Overview',
+    items: [
+      {
+        id: 'dashboard',
+        label: 'Overview',
+        icon: LayoutDashboard,
+        path: APP_PATHS.overview,
+      },
+    ],
+  },
+  {
+    id: 'my_money',
+    label: 'My Money',
+    items: [
+      {
+        id: 'accounts',
+        label: 'Accounts',
+        icon: Wallet,
+        path: APP_PATHS.assets,
+        activePaths: [APP_PATHS.assets],
+      },
+      {
+        id: 'ledger',
+        label: 'Transactions',
+        icon: ArrowUpDown,
+        path: APP_PATHS.ledger,
+      },
+      {
+        id: 'budget',
+        label: 'Budget',
+        icon: Sliders,
+        path: APP_PATHS.budget,
+      },
+    ],
+  },
+  {
+    id: 'wealth',
+    label: 'Wealth',
+    items: [
+      {
+        id: 'portfolio',
+        label: 'Portfolio',
+        icon: PieChart,
+        path: APP_PATHS.assets,
+        activePaths: [APP_PATHS.assets],
+      },
+      {
+        id: 'goals',
+        label: 'Goals',
+        icon: Target,
+        path: APP_PATHS.goals,
+        premiumGated: true,
+        activePaths: [APP_PATHS.goals],
+      },
+      {
+        id: 'fire',
+        label: 'FIRE',
+        icon: Flame,
+        path: APP_PATHS.goals,
+        premiumGated: true,
+        activePaths: [APP_PATHS.goals],
+      },
+    ],
+  },
+  {
+    id: 'intelligence',
+    label: 'Intelligence',
+    items: [
+      {
+        id: 'arthur',
+        label: 'Arthur',
+        icon: Sparkles,
+        path: APP_PATHS.arthur,
+      },
+      {
+        id: 'insights',
+        label: 'Insights',
+        icon: Lightbulb,
+        path: APP_PATHS.overview,
+        activePaths: [APP_PATHS.overview],
+      },
+    ],
+  },
+  {
+    id: 'learn',
+    label: 'Learn',
+    items: [
+      {
+        id: 'learning',
+        label: 'Learning',
+        icon: BookOpen,
+        path: APP_PATHS.learning,
+      },
+    ],
+  },
+]
+
+export const FOOTER_NAV_ITEMS: AppNavItem[] = [
+  { id: 'settings', label: 'Settings', icon: Settings, path: APP_PATHS.settings },
+  { id: 'admin', label: 'Admin', icon: ShieldCheck, path: APP_PATHS.admin, adminOnly: true },
+]
+
+export const MOBILE_PRIMARY_TABS = [
+  { id: 'home', label: 'Home', icon: LayoutDashboard, path: APP_PATHS.overview },
+  { id: 'money', label: 'Money', icon: Wallet, hub: 'money' as const },
+  { id: 'wealth', label: 'Wealth', icon: PieChart, hub: 'wealth' as const },
+  { id: 'arthur', label: 'Arthur', icon: Sparkles, path: APP_PATHS.arthur },
+]
+
+export const MOBILE_MONEY_HUB: AppNavItem[] = [
+  { id: 'ledger', label: 'Transactions', icon: ArrowUpDown, path: APP_PATHS.ledger },
+  { id: 'accounts', label: 'Accounts', icon: Wallet, path: APP_PATHS.assets },
+  { id: 'budget', label: 'Budget', icon: Sliders, path: APP_PATHS.budget },
+]
+
+export const MOBILE_WEALTH_HUB: AppNavItem[] = [
+  { id: 'portfolio', label: 'Portfolio', icon: PieChart, path: APP_PATHS.assets },
+  { id: 'goals', label: 'Goals', icon: Target, path: APP_PATHS.goals, premiumGated: true },
+  { id: 'fire', label: 'FIRE', icon: Flame, path: APP_PATHS.goals, premiumGated: true },
+]
+
+export function resolveNavClick(item: AppNavItem, navigate: (path: string) => void): void {
+  if (item.id === 'accounts') {
+    navigateToPortfolioTab('accounts', navigate)
+    return
+  }
+  if (item.id === 'portfolio') {
+    navigateToPortfolioTab('assets', navigate)
+    return
+  }
+  if (item.id === 'fire') {
+    navigateToFire(navigate)
+    return
+  }
+  if (item.id === 'insights') {
+    navigateToInsights(navigate)
+    return
+  }
+  navigate(item.path)
+}
+
+export function isNavItemActive(item: AppNavItem, pathname: string, locationHash: string): boolean {
+  switch (item.id) {
+    case 'accounts':
+      return isAccountsRoute(pathname, locationHash)
+    case 'portfolio':
+      return isPortfolioRoute(pathname, locationHash)
+    case 'fire':
+      return isFireRoute(pathname, locationHash)
+    case 'goals':
+      return isGoalsRoute(pathname, locationHash)
+    case 'insights':
+      return isInsightsRoute(pathname, locationHash)
+    case 'dashboard':
+      return isOverviewRoute(pathname, locationHash)
+    default:
+      return (item.activePaths || [item.path]).includes(pathname)
+  }
+}
+
+export function mobileHubActive(
+  hub: 'money' | 'wealth',
+  pathname: string,
+  locationHash: string,
+): boolean {
+  const items = hub === 'money' ? MOBILE_MONEY_HUB : MOBILE_WEALTH_HUB
+  return items.some((item) => isNavItemActive(item, pathname, locationHash))
+}

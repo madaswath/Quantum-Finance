@@ -6,16 +6,24 @@ export function readCurrentPathname(): string {
   return normalizePathname(window.location.pathname)
 }
 
-export function createNavigator(onPathChange: (path: string) => void): NavigateFn {
+export function readLocationHash(): string {
+  return window.location.hash || ''
+}
+
+export function createNavigator(onLocationChange: () => void): NavigateFn {
   return (path, options) => {
-    const normalized = normalizePathname(path)
+    const hashIndex = path.indexOf('#')
+    const pathPart = hashIndex >= 0 ? path.slice(0, hashIndex) : path
+    const hash = hashIndex >= 0 ? path.slice(hashIndex) : ''
+    const normalized = normalizePathname(pathPart)
+    const url = `${normalized}${hash}`
     if (options?.replace) {
-      window.history.replaceState({}, '', normalized)
+      window.history.replaceState({}, '', url)
     } else {
-      window.history.pushState({}, '', normalized)
+      window.history.pushState({}, '', url)
     }
     sessionStorage.setItem('pocketfi_current_path', normalized)
-    onPathChange(normalized)
+    onLocationChange()
   }
 }
 

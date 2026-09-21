@@ -21,7 +21,14 @@ import { MobilePortfolio } from '../components/mobile/MobilePortfolio'
 import { ReauthBanner, extractReauthAccounts } from '../components/portfolio/ReauthBanner'
 import { LoadingState } from '../components/ui/LoadingState'
 
-export const PortfolioPage: React.FC = () => {
+import { APP_PATHS } from '../routing/paths'
+import { resolvePortfolioSubTab, type PortfolioSubTab } from '../routing/appNavigation'
+
+type PortfolioPageProps = {
+  locationHash?: string
+}
+
+export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' }) => {
   const [assets, setAssets] = useState<any[]>([])
   const [liabilities, setLiabilities] = useState<any[]>([])
   const [accounts, setAccounts] = useState<any[]>([])
@@ -131,12 +138,12 @@ export const PortfolioPage: React.FC = () => {
 
   useEffect(() => {
     loadData()
-    const savedTab = sessionStorage.getItem('pocketfi_portfolio_tab') as 'assets' | 'liabilities' | 'accounts' | null
-    if (savedTab === 'assets' || savedTab === 'liabilities' || savedTab === 'accounts') {
-      setActiveSubTab(savedTab)
-      sessionStorage.removeItem('pocketfi_portfolio_tab')
-    }
   }, [])
+
+  useEffect(() => {
+    const tab = resolvePortfolioSubTab(APP_PATHS.assets, locationHash) as PortfolioSubTab | null
+    if (tab) setActiveSubTab(tab)
+  }, [locationHash])
 
   // CONSOLIDATED CALCULATIONS — no double-counting between accounts and holdings
   const portfolioTotals = computePortfolioTotals(accounts, assets, liabilities)

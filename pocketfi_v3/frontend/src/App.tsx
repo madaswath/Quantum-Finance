@@ -8,17 +8,34 @@ import { APP_PATHS } from './routing/paths'
 import {
   applyInitialPathRedirect,
   createNavigator,
-  subscribeToPathChanges,
 } from './routing/navigation'
+import { readAppLocation } from './routing/syncAppLocation'
 import { resolveRouteArea } from './routing/routeArea'
 import { UserProfile } from './types'
 import { savePendingOtp, setAuthSession, PROFILE_CACHE_KEY } from './services/api'
 
 export const App: React.FC = () => {
   const [pathname, setPathname] = useState(() => applyInitialPathRedirect())
-  const navigate = useMemo(() => createNavigator(setPathname), [])
+  const [locationHash, setLocationHash] = useState(() => window.location.hash)
 
-  useEffect(() => subscribeToPathChanges(setPathname), [])
+  const syncLocation = useCallback(() => {
+    const loc = readAppLocation()
+    setPathname(loc.pathname)
+    setLocationHash(loc.locationHash)
+  }, [])
+
+  const navigate = useMemo(() => createNavigator(syncLocation), [syncLocation])
+
+  useEffect(() => {
+    const onPop = () => syncLocation()
+    const onHash = () => setLocationHash(window.location.hash)
+    window.addEventListener('popstate', onPop)
+    window.addEventListener('hashchange', onHash)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      window.removeEventListener('hashchange', onHash)
+    }
+  }, [syncLocation])
 
   useEffect(() => {
     const search = window.location.search
@@ -62,7 +79,7 @@ export const App: React.FC = () => {
     return <PublicSite pathname={pathname} navigate={navigate} />
   }
 
-  return <PocketFiApp pathname={pathname} navigate={navigate} />
+  return <PocketFiApp pathname={pathname} locationHash={locationHash} navigate={navigate} />
 }
 
 export default App
