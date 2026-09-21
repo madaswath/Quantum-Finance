@@ -1,4 +1,9 @@
-"""Lightweight PostgreSQL cache generation — Redis entries must match or are ignored."""
+"""PostgreSQL-derived cache generation — Redis entries must match or are ignored.
+
+The token is computed from committed rows visible to the current session (counts/sums).
+After a financial mutation commits, the next read sees an updated token even if Redis
+DEL failed; stale cached payloads carry an older ``_cache_token`` and are discarded.
+"""
 
 from __future__ import annotations
 

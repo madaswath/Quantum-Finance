@@ -20,6 +20,8 @@ router = APIRouter(prefix="/sync", tags=["Offline Sync"])
 
 class OfflineMutation(BaseModel):
     local_id: str
+    # Opaque per user action (e.g. offline:{uuid}) — not derived from amount/merchant.
+    # Scoped to (user_id, idempotency_key) in PostgreSQL; one key → at most one committed mutation.
     idempotency_key: str = Field(..., min_length=8, max_length=128)
     operation: str
     payload: dict[str, Any] = {}

@@ -5,6 +5,11 @@ import { apiClient } from './api'
 const QUEUE_DB = 'pocketfi_offline_queue'
 const STORE = 'mutations'
 
+/** One opaque idempotency key per queued user action (never derived from tx fields). */
+export function newOfflineIdempotencyKey(): string {
+  return `offline:${crypto.randomUUID()}`
+}
+
 type QueuedMutation = {
   local_id: string
   idempotency_key: string

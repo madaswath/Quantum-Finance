@@ -2,7 +2,7 @@
 -- Canonical greenfield schema (create from zero)
 -- Generated from SQLAlchemy models
 -- Last synchronized: 2026-09-21
--- Expected Alembic head: 20260921_0011
+-- Expected Alembic head: 20260921_0012
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
@@ -745,30 +745,30 @@ CREATE TABLE notifications (
 
 ;
 
-CREATE INDEX ix_aa_consent_handles_consent_id ON aa_consent_handles (consent_id);
+CREATE INDEX ix_aa_consent_handles_user_id ON aa_consent_handles (user_id);
 CREATE INDEX ix_aa_consent_handles_status ON aa_consent_handles (status);
 CREATE UNIQUE INDEX ix_aa_consent_handles_consent_handle ON aa_consent_handles (consent_handle);
-CREATE INDEX ix_aa_consent_handles_user_id ON aa_consent_handles (user_id);
+CREATE INDEX ix_aa_consent_handles_consent_id ON aa_consent_handles (consent_id);
 CREATE INDEX ix_aa_data_sessions_consent_id ON aa_data_sessions (consent_id);
 CREATE UNIQUE INDEX ix_aa_data_sessions_session_id ON aa_data_sessions (session_id);
 CREATE INDEX ix_aa_data_sessions_status ON aa_data_sessions (status);
 CREATE INDEX ix_aa_data_sessions_user_id ON aa_data_sessions (user_id);
+CREATE INDEX ix_aa_transaction_provenances_aa_session_id ON aa_transaction_provenances (aa_session_id);
 CREATE INDEX ix_aa_transaction_provenances_user_id ON aa_transaction_provenances (user_id);
 CREATE INDEX ix_aa_transaction_provenances_transaction_id ON aa_transaction_provenances (transaction_id);
 CREATE UNIQUE INDEX ix_aa_transaction_provenances_source_reference_id ON aa_transaction_provenances (source_reference_id);
-CREATE INDEX ix_aa_transaction_provenances_aa_session_id ON aa_transaction_provenances (aa_session_id);
 CREATE INDEX ix_accounts_user_id ON accounts (user_id);
 CREATE INDEX ix_ai_usage_logs_user_id ON ai_usage_logs (user_id);
 CREATE INDEX ix_arthur_ai_audit_logs_user_id ON arthur_ai_audit_logs (user_id);
-CREATE UNIQUE INDEX ix_background_jobs_idempotency_key ON background_jobs (idempotency_key);
 CREATE INDEX ix_background_jobs_user_id ON background_jobs (user_id);
+CREATE UNIQUE INDEX ix_background_jobs_idempotency_key ON background_jobs (idempotency_key);
 CREATE INDEX ix_budget_rules_user_id ON budget_rules (user_id);
 CREATE INDEX ix_budgets_user_id ON budgets (user_id);
 CREATE INDEX ix_custom_categories_user_id ON custom_categories (user_id);
 CREATE INDEX ix_daily_quests_user_id ON daily_quests (user_id);
-CREATE INDEX ix_domain_outbox_events_event_type ON domain_outbox_events (event_type);
 CREATE INDEX ix_domain_outbox_events_status ON domain_outbox_events (status);
 CREATE INDEX ix_domain_outbox_events_user_id ON domain_outbox_events (user_id);
+CREATE INDEX ix_domain_outbox_events_event_type ON domain_outbox_events (event_type);
 CREATE INDEX ix_goals_user_id ON goals (user_id);
 CREATE UNIQUE INDEX ix_learning_lessons_slug ON learning_lessons (slug);
 CREATE INDEX ix_learning_quiz_questions_lesson_slug ON learning_quiz_questions (lesson_slug);
@@ -776,9 +776,9 @@ CREATE INDEX ix_ledger_audit_events_user_id ON ledger_audit_events (user_id);
 CREATE INDEX ix_liabilities_user_id ON liabilities (user_id);
 CREATE INDEX ix_net_worth_snapshots_user_id ON net_worth_snapshots (user_id);
 CREATE INDEX ix_otp_verifications_email ON otp_verifications (email);
+CREATE UNIQUE INDEX ix_payments_provider_payment_id ON payments (provider_payment_id);
 CREATE INDEX ix_payments_user_id ON payments (user_id);
 CREATE UNIQUE INDEX ix_payments_provider_txn_id ON payments (provider_txn_id);
-CREATE UNIQUE INDEX ix_payments_provider_payment_id ON payments (provider_payment_id);
 CREATE INDEX ix_processed_webhook_events_event_id ON processed_webhook_events (event_id);
 CREATE UNIQUE INDEX ix_profiles_user_id ON profiles (user_id);
 CREATE INDEX ix_reversible_operations_user_id ON reversible_operations (user_id);
@@ -800,6 +800,7 @@ CREATE INDEX ix_domain_outbox_consumer_receipts_event_id ON domain_outbox_consum
 CREATE INDEX ix_recurring_entries_user_id ON recurring_entries (user_id);
 CREATE INDEX ix_transactions_idempotency_key ON transactions (idempotency_key);
 CREATE INDEX ix_transactions_dedupe_hash ON transactions (dedupe_hash);
+CREATE UNIQUE INDEX uq_transactions_user_idempotency_key ON transactions (user_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
 CREATE INDEX ix_transactions_user_id ON transactions (user_id);
 CREATE INDEX ix_notifications_user_id ON notifications (user_id);
 
