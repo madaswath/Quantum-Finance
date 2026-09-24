@@ -13,7 +13,7 @@ from app.models.finance import Account, Transaction
 from app.models.import_intelligence import TransferGroup, TransferGroupMember
 
 
-def _user_import_lock(db: Session, user_id: str) -> None:
+def user_import_lock(db: Session, user_id: str) -> None:
     digest = int(hashlib.sha256(user_id.encode()).hexdigest()[:15], 16)
     db.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": digest})
 

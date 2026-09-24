@@ -38,7 +38,7 @@ def test_deterministic_category_from_merchant():
 @requires_postgres
 def test_transfer_skips_category_assignment(db: Session, seed_profile):
     user_id = seed_profile.user_id
-    norm, assignment, cat, _sub = resolve_import_category(
+    norm, assignment, _tax, cat, _sub = resolve_import_category(
         db,
         user_id=user_id,
         narration="NEFT TO SBI",
@@ -63,7 +63,7 @@ def test_user_merchant_rule_overrides(db: Session, seed_profile):
         merchant_label="Swiggy",
         priority=10,
     )
-    norm, assignment, cat, _sub = resolve_import_category(
+    norm, assignment, _tax, cat, _sub = resolve_import_category(
         db,
         user_id=user_id,
         narration="UPI-SWIGGY-FOOD",
@@ -75,7 +75,7 @@ def test_user_merchant_rule_overrides(db: Session, seed_profile):
     )
     assert norm.merchant == "Swiggy"
     assert assignment is not None
-    assert assignment.source == "user_rule"
+    assert assignment.source == "user_merchant_rule"
     assert cat == "Food & Dining"
 
 
@@ -89,7 +89,7 @@ def test_jev_not_called_when_deterministic_high(monkeypatch, db: Session, seed_p
 
     from app.services.ingestion import jev_category_classify
 
-    monkeypatch.setattr(jev_category_classify, "classify_category_with_jev", _fake_jev)
+    monkeypatch.setattr(jev_category_classify, "classify_taxonomy_with_jev", _fake_jev)
     resolve_import_category(
         db,
         user_id=seed_profile.user_id,

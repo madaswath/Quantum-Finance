@@ -31,6 +31,7 @@ from app.services.ingestion.statement_preview import (
     parse_date_string,
 )
 from app.services.ingestion.transaction_nature import TransactionNature, should_apply_expense_income_category
+from app.services.ingestion.categorization_rule_service import list_categorization_rules, upsert_categorization_rule
 from app.services.ingestion.merchant_rule_service import list_enabled_merchant_rules, upsert_merchant_rule
 from app.services.ingestion.transfer_persistence import (
     attach_transaction_to_transfer_group,
@@ -341,7 +342,11 @@ def csv_commit(
             if not should_apply_expense_income_category(nature_result.nature):
                 tx_type = "transfer"
 
-        if tx_data.get("category"):
+        tax_blob = tx_data.get("taxonomy_classification") or {}
+        if tax_blob.get("category"):
+            norm_cat = str(tax_blob["category"])
+            norm_subcat = tax_blob.get("subcategory")
+        elif tx_data.get("category"):
             norm_cat = str(tx_data["category"])
             norm_subcat = tx_data.get("subcategory")
         else:
@@ -464,6 +469,61 @@ def csv_commit(
             "imported_rows": imported_count,
             "skipped_rows": max(0, len(transactions_to_import) - imported_count),
         },
+    }
+
+
+@router.get("/import-categorization-rules")
+def list_import_categorization_rules(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user_id = current_user["user_id"]
+    rules = list_categorization_rules(db, user_id)
+    return [
+        {
+            "id": str(r.id),
+            "pattern": r.pattern,
+            "match_type": r.match_type,
+            "match_field": r.match_field,
+            "category_type": r.category_type,
+            "category_key": r.category_key,
+            "subcategory": r.subcategory,
+            "priority": r.priority,
+        }
+        for r in rules
+    ]
+
+
+@router.post("/import-categorization-rules")
+def create_import_categorization_rule(
+    payload: Dict[str, Any] = Body(...),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user_id = current_user["user_id"]
+    pattern = str(payload.get("pattern") or "").strip()
+    category_key = str(payload.get("category_key") or "").strip()
+    subcategory = str(payload.get("subcategory") or "").strip()
+    category_type = str(payload.get("category_type") or "expense")
+    if not pattern or not category_key or not subcategory:
+        raise HTTPException(status_code=400, detail="pattern, category_key, and subcategory are required")
+    row = upsert_categorization_rule(
+        db,
+        user_id=user_id,
+        pattern=pattern,
+        category_type=category_type,
+        category_key=category_key,
+        subcategory=subcategory,
+        match_type=str(payload.get("match_type") or "contains"),
+        match_field=str(payload.get("match_field") or "merchant"),
+        priority=int(payload.get("priority") or 0),
+    )
+    return {
+        "id": str(row.id),
+        "pattern": row.pattern,
+        "category_key": row.category_key,
+        "subcategory": row.subcategory,
+        "category_type": row.category_type,
     }
 
 

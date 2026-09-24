@@ -1,0 +1,166 @@
+{
+  "expense": {
+    "Food": {
+      "label": "Food & Dining",
+      "subcategories": [
+        "Restaurant Dining",
+        "Food Delivery",
+        "Cafes & Snacks",
+        "Office / Work Meals"
+      ]
+    },
+    "Groceries": {
+      "label": "Groceries & Essentials",
+      "subcategories": [
+        "Supermarket Groceries",
+        "Milk & Dairy",
+        "Fruits & Vegetables",
+        "Household Staples"
+      ]
+    },
+    "Housing": {
+      "label": "Housing & Utilities",
+      "subcategories": [
+        "Rent / Mortgage",
+        "Society Maintenance",
+        "Home Repairs",
+        "Electricity",
+        "Water & Gas",
+        "Internet & Broadband",
+        "Mobile & DTH",
+        "Maid & Domestic Help",
+        "Pest Control & Cleaning"
+      ]
+    },
+    "Health": {
+      "label": "Health & Medical",
+      "subcategories": [
+        "Doctor Consultation",
+        "Medicines & Pharmacy",
+        "Diagnostics & Lab Tests",
+        "Hospital & Procedures",
+        "Health Insurance Premium",
+        "Fitness & Gym"
+      ]
+    },
+    "Shopping": {
+      "label": "Shopping & Personal",
+      "subcategories": [
+        "Clothing & Footwear",
+        "Electronics & Gadgets",
+        "Home & Appliances",
+        "Personal Care & Beauty",
+        "Online Marketplace"
+      ]
+    },
+    "Travel": {
+      "label": "Travel & Transport",
+      "subcategories": [
+        "Fuel & Charging",
+        "Cab & Ride Share",
+        "Public Transport",
+        "Parking & Toll",
+        "Flights",
+        "Trains & Bus",
+        "Hotels & Stay",
+        "Vehicle Service & Maintenance"
+      ]
+    },
+    "Bills": {
+      "label": "Bills & Subscriptions",
+      "subcategories": [
+        "Credit Card Bill",
+        "Insurance Premium (Non-Health)",
+        "Taxes & Government Fees",
+        "OTT & Streaming",
+        "Software & Cloud",
+        "Memberships"
+      ]
+    },
+    "Education": {
+      "label": "Education & Learning",
+      "subcategories": [
+        "School & Tuition",
+        "Books & Stationery",
+        "Coaching & Exams",
+        "Courses & Certifications"
+      ]
+    },
+    "Investments": {
+      "label": "Investments & Savings",
+      "subcategories": [
+        "Mutual Fund SIP",
+        "Stock & ETF Purchase",
+        "Fixed Deposit (FD)",
+        "Recurring Deposit (RD)",
+        "PPF / NPS / EPF",
+        "Family Transfer",
+        "Wallet Top-up"
+      ]
+    },
+    "Social": {
+      "label": "Entertainment & Social",
+      "subcategories": [
+        "Movies & Events",
+        "Outings & Recreation",
+        "Hobbies & Clubs",
+        "Gifts & Celebrations"
+      ]
+    },
+    "Misc": {
+      "label": "Miscellaneous",
+      "subcategories": [
+        "Cash Withdrawal",
+        "Charity & Donations",
+        "Bank Charges & Fees",
+        "Uncategorized Expense"
+      ]
+    }
+  },
+  "income": {
+    "Earned": {
+      "label": "Earned Income",
+      "subcategories": [
+        "Salary",
+        "Bonus & Incentives",
+        "Business Income",
+        "Freelance / Consulting"
+      ]
+    },
+    "Investment": {
+      "label": "Investment Income",
+      "subcategories": [
+        "Dividends",
+        "Interest Income",
+        "Capital Gains",
+        "Rental Income"
+      ]
+    },
+    "Other": {
+      "label": "Other Income",
+      "subcategories": [
+        "Refunds & Cashbacks",
+        "Gifts & Allowances",
+        "Other Income"
+      ]
+    }
+  },
+  "expense_category_aliases": {
+    "Household & Utilities": "Housing & Utilities",
+    "Shopping & Clothes": "Shopping & Personal",
+    "Social Life & Entertainment": "Entertainment & Social",
+    "Bills & Utilities": "Bills & Subscriptions",
+    "Investments": "Investments & Savings",
+    "General": "Miscellaneous",
+    "Food": "Food & Dining",
+    "Household": "Housing & Utilities",
+    "Health": "Health & Medical",
+    "Shopping": "Shopping & Personal",
+    "Travel": "Travel & Transport",
+    "Bills": "Bills & Subscriptions",
+    "Education": "Education & Learning",
+    "Social": "Entertainment & Social",
+    "Misc": "Miscellaneous",
+    "Income": "Other Income"
+  }
+}

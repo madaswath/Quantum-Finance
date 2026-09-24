@@ -51,6 +51,7 @@ from app.models.account_aggregator import (  # noqa: F401
 from app.models.operations import ReversibleOperation  # noqa: F401
 from app.models.events import ArthurAIAuditLog, DomainOutboxConsumerReceipt, DomainOutboxEvent  # noqa: F401
 from app.models.import_intelligence import (  # noqa: F401
+    ImportCategorizationRule,
     ImportFormatTemplate,
     ImportMerchantRule,
     TransferGroup,

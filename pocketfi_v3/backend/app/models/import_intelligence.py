@@ -49,6 +49,34 @@ class TransferGroup(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
+class ImportCategorizationRule(Base):
+    """Explicit user pattern → taxonomy category/subcategory (import)."""
+
+    __tablename__ = "import_categorization_rules"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "pattern",
+            "category_key",
+            "subcategory",
+            name="uq_import_categorization_rules_user_pattern_pair",
+        ),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String, nullable=False, index=True)
+    pattern = Column(String, nullable=False)
+    match_type = Column(String, nullable=False, default="contains")
+    match_field = Column(String, nullable=False, default="merchant")
+    category_type = Column(String, nullable=False, default="expense")
+    category_key = Column(String, nullable=False)
+    subcategory = Column(String, nullable=False)
+    priority = Column(Integer, nullable=False, default=0)
+    enabled = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
 class ImportMerchantRule(Base):
     """User-defined merchant/narration pattern → category (import only)."""
 

@@ -24,6 +24,7 @@ from app.services.ingestion.category_engine import (
     merchant_public,
     resolve_import_category,
 )
+from app.services.ingestion.taxonomy_types import taxonomy_classification_public
 from app.services.ingestion.nature_engine import classify_import_transaction_nature, resolve_ledger_type_for_import
 from app.services.ingestion.transfer_matcher import (
     apply_transfer_matches_to_preview,
@@ -260,7 +261,7 @@ def build_statement_preview(
         if not should_apply_expense_income_category(nature_result.nature):
             tx_type_guess = "transfer"
 
-        merchant_norm, category_assignment, norm_cat, norm_subcat = resolve_import_category(
+        merchant_norm, category_assignment, taxonomy_result, norm_cat, norm_subcat = resolve_import_category(
             db,
             user_id=user_id,
             narration=raw_note,
@@ -285,6 +286,7 @@ def build_statement_preview(
                 "merchant": display_merchant,
                 "merchant_normalization": merchant_public(merchant_norm),
                 "category_assignment": category_assignment_public(category_assignment),
+                "taxonomy_classification": taxonomy_classification_public(taxonomy_result),
                 "amount": amt,
                 "direction": raw_dir,
                 "nature": nature_public_dict(nature_result),
@@ -347,6 +349,7 @@ def build_statement_preview(
                 "merchant": merchant,
                 "merchant_normalization": rec.get("merchant_normalization"),
                 "category_assignment": rec.get("category_assignment"),
+                "taxonomy_classification": rec.get("taxonomy_classification"),
                 "amount": rec["amount"],
                 "direction_raw": rec["direction"],
                 "is_duplicate": is_dup,
@@ -401,6 +404,7 @@ def build_statement_preview(
             row["category"] = cat
             row["subcategory"] = sub
             row["category_assignment"] = None
+            row["taxonomy_classification"] = None
         row.pop("_parsed_date", None)
 
     result = {
