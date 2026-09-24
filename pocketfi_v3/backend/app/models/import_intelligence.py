@@ -101,6 +101,26 @@ class ImportMerchantRule(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
+class TransactionDraft(Base):
+    """Review queue for uncertain import preview rows before/alongside ledger commit."""
+
+    __tablename__ = "transaction_drafts"
+    __table_args__ = (
+        UniqueConstraint("user_id", "fingerprint", "status", name="uq_transaction_drafts_user_fp_status"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String, nullable=False, index=True)
+    source = Column(String, nullable=False, default="import_preview")
+    status = Column(String, nullable=False, default="pending")  # pending | committed | dismissed
+    fingerprint = Column(String, nullable=False, index=True)
+    payload_json = Column(Text, nullable=False)
+    review_reasons_json = Column(Text, nullable=False, default="[]")
+    transaction_id = Column(UUID(as_uuid=True), ForeignKey("transactions.id", ondelete="SET NULL"), nullable=True, index=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
 class TransferGroupMember(Base):
     __tablename__ = "transfer_group_members"
     __table_args__ = (

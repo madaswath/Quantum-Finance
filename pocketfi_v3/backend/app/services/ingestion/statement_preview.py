@@ -446,4 +446,11 @@ def build_statement_preview(
 
     if tabular_meta:
         result["tabular"] = tabular_meta
+
+    from app.services.ingestion.import_draft_service import sync_import_preview_drafts
+
+    sync_import_preview_drafts(db, user_id=user_id, preview_rows=preview_transactions)
+    result["preview_transactions"] = preview_transactions
+    result["row_stats"]["draft_rows"] = sum(1 for r in preview_transactions if r.get("draft_id"))
+
     return result

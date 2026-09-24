@@ -47,6 +47,14 @@ jobs:
         working-directory: pocketfi_v3/backend
         run: python -m alembic upgrade head
 
+      - name: Import ingestion suite (PostgreSQL mandatory)
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pocketfi_test
+          REDIS_ENABLED: 'false'
+          ENVIRONMENT: test
+        working-directory: pocketfi_v3/backend
+        run: python -m pytest tests/ingestion/ -q --maxfail=1
+
       - name: Gate A/B/C integration tests
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pocketfi_test

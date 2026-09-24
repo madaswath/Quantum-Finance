@@ -39,9 +39,23 @@ def execute_command(
 
     if command_type == "create_transaction":
         canonical = normalize_raw_transaction(payload, user_id=user_id, source=payload.get("source") or "manual")
+        account_id = canonical.get("account_id")
+        if account_id:
+            try:
+                account_id = uuid.UUID(str(account_id))
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid account_id")
+        to_account_id = payload.get("to_account_id")
+        parsed_to: uuid.UUID | None = None
+        if to_account_id:
+            try:
+                parsed_to = uuid.UUID(str(to_account_id))
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid to_account_id")
+
         tx = Transaction(
             user_id=user_id,
-            account_id=canonical.get("account_id"),
+            account_id=account_id,
             amount=canonical["amount"],
             type=canonical["type"],
             category=canonical["category"],
@@ -50,6 +64,8 @@ def execute_command(
             description=canonical.get("description"),
             transaction_date=canonical["transaction_date"],
         )
+        if parsed_to is not None and hasattr(Transaction, "to_account_id"):
+            tx.to_account_id = parsed_to
         if hasattr(Transaction, "source"):
             tx.source = canonical.get("source")
         if hasattr(Transaction, "external_id"):
@@ -57,7 +73,7 @@ def execute_command(
         if hasattr(Transaction, "status"):
             tx.status = canonical.get("status")
         if hasattr(Transaction, "dedupe_hash"):
-            tx.dedupe_hash = canonical.get("dedupe_hash")
+            tx.dedupe_hash = payload.get("dedupe_hash") or canonical.get("dedupe_hash")
         if hasattr(Transaction, "idempotency_key") and payload.get("idempotency_key"):
             tx.idempotency_key = str(payload.get("idempotency_key"))
         if hasattr(Transaction, "transaction_nature") and payload.get("transaction_nature"):
