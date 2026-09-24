@@ -70,6 +70,7 @@ class Settings(BaseSettings):
     # Import intelligence — Jev/LLM column mapping (optional fallback)
     IMPORT_JEV_COLUMN_MAPPING_ENABLED: bool = True
     IMPORT_JEV_NATURE_ENABLED: bool = True
+    IMPORT_JEV_CATEGORY_ENABLED: bool = True
 
     RAZORPAY_KEY_ID: str = ""
     RAZORPAY_KEY_SECRET: str = ""

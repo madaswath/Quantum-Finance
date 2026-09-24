@@ -19,6 +19,11 @@ from app.services.ingestion.format_template_service import (
     upsert_format_template,
     validate_column_map,
 )
+from app.services.ingestion.category_engine import (
+    category_assignment_public,
+    merchant_public,
+    resolve_import_category,
+)
 from app.services.ingestion.nature_engine import classify_import_transaction_nature, resolve_ledger_type_for_import
 from app.services.ingestion.transfer_matcher import (
     apply_transfer_matches_to_preview,
@@ -255,14 +260,17 @@ def build_statement_preview(
         if not should_apply_expense_income_category(nature_result.nature):
             tx_type_guess = "transfer"
 
-        norm_cat, norm_subcat = normalize_transaction_category(
-            category=raw_cat,
-            subcategory=raw_subcat,
-            merchant=raw_note,
+        merchant_norm, category_assignment, norm_cat, norm_subcat = resolve_import_category(
+            db,
+            user_id=user_id,
+            narration=raw_note,
+            nature=nature_result.nature,
+            raw_category=raw_cat,
+            raw_subcategory=raw_subcat,
             source=raw_source,
-            tx_type=tx_type_guess,
             known_account_names=known_account_names,
         )
+        display_merchant = merchant_norm.merchant or raw_note
 
         parsed_raw_records.append(
             {
@@ -274,6 +282,9 @@ def build_statement_preview(
                 "category": norm_cat,
                 "subcategory": norm_subcat,
                 "note": raw_note,
+                "merchant": display_merchant,
+                "merchant_normalization": merchant_public(merchant_norm),
+                "category_assignment": category_assignment_public(category_assignment),
                 "amount": amt,
                 "direction": raw_dir,
                 "nature": nature_public_dict(nature_result),
@@ -292,6 +303,7 @@ def build_statement_preview(
     preview_transactions = []
     duplicate_count = 0
     nature_counts: dict[str, int] = {}
+    category_counts: dict[str, int] = {}
 
     for rec in parsed_raw_records:
         legacy_type = classify_transaction_type(
@@ -315,8 +327,9 @@ def build_statement_preview(
             tx_type = "transfer"
         nature_counts[nature_value] = nature_counts.get(nature_value, 0) + 1
 
-        merchant = rec["note"] or rec["category"]
+        merchant = rec.get("merchant") or rec["note"] or rec["category"]
         parsed_dt = parse_date_string(rec["date"]) or date.today()
+        category_counts[rec["category"]] = category_counts.get(rec["category"], 0) + 1
         dup_key = f"{parsed_dt}_{rec['amount']:.2f}_{merchant.lower()}"
         is_dup = dup_key in existing_keys
         if is_dup:
@@ -332,6 +345,8 @@ def build_statement_preview(
                 "category": rec["category"],
                 "subcategory": rec["subcategory"],
                 "merchant": merchant,
+                "merchant_normalization": rec.get("merchant_normalization"),
+                "category_assignment": rec.get("category_assignment"),
                 "amount": rec["amount"],
                 "direction_raw": rec["direction"],
                 "is_duplicate": is_dup,
@@ -374,6 +389,18 @@ def build_statement_preview(
         account_name_to_id=account_id_by_name,
     )
     for row in preview_transactions:
+        if row.get("type") == "transfer":
+            cat, sub = normalize_transaction_category(
+                category=row.get("raw_category"),
+                subcategory=row.get("raw_subcategory"),
+                merchant=row.get("merchant"),
+                source=row.get("source"),
+                tx_type="transfer",
+                known_account_names=known_account_names,
+            )
+            row["category"] = cat
+            row["subcategory"] = sub
+            row["category_assignment"] = None
         row.pop("_parsed_date", None)
 
     result = {
@@ -390,6 +417,7 @@ def build_statement_preview(
             "duplicate_rows": duplicate_count,
             "importable_rows": max(0, len(parsed_raw_records) - duplicate_count),
             "nature_counts": nature_counts,
+            "category_counts": category_counts,
             "transfer_pairs_linked": transfer_stats.get("transfer_pairs_linked", 0),
             "pending_one_sided_transfers": transfer_stats.get("pending_one_sided", 0),
         },

@@ -31,6 +31,7 @@ from app.services.ingestion.statement_preview import (
     parse_date_string,
 )
 from app.services.ingestion.transaction_nature import TransactionNature, should_apply_expense_income_category
+from app.services.ingestion.merchant_rule_service import list_enabled_merchant_rules, upsert_merchant_rule
 from app.services.ingestion.transfer_persistence import (
     attach_transaction_to_transfer_group,
     create_transfer_group_for_commit,
@@ -332,18 +333,27 @@ def csv_commit(
                 nature_result.nature = TransactionNature(preview_nature)
             else:
                 nature_result.nature = TransactionNature.INTERNAL_TRANSFER
-        tx_type = resolve_ledger_type_for_import(nature_result, legacy_type=legacy_type)
-        if not should_apply_expense_income_category(nature_result.nature):
-            tx_type = "transfer"
+        preview_tx_type = tx_data.get("type")
+        if preview_tx_type in ("income", "expense", "transfer"):
+            tx_type = preview_tx_type
+        else:
+            tx_type = resolve_ledger_type_for_import(nature_result, legacy_type=legacy_type)
+            if not should_apply_expense_income_category(nature_result.nature):
+                tx_type = "transfer"
 
-        norm_cat, norm_subcat = normalize_transaction_category(
-            category=raw_cat,
-            subcategory=raw_subcat,
-            merchant=tx_data.get("merchant"),
-            source=src_name,
-            tx_type=tx_type,
-            known_account_names=known_account_names,
-        )
+        if tx_data.get("category"):
+            norm_cat = str(tx_data["category"])
+            norm_subcat = tx_data.get("subcategory")
+        else:
+            norm_cat, norm_subcat = normalize_transaction_category(
+                category=raw_cat,
+                subcategory=raw_subcat,
+                merchant=tx_data.get("merchant"),
+                source=src_name,
+                tx_type=tx_type,
+                known_account_names=known_account_names,
+            )
+        commit_merchant = tx_data.get("merchant") or tx_data.get("note") or ""
 
         to_account_id = None
         to_name = tx_data.get("to_account_name")
@@ -367,7 +377,7 @@ def csv_commit(
             type=tx_type,
             category=norm_cat,
             subcategory=norm_subcat,
-            merchant=tx_data.get("merchant"),
+            merchant=commit_merchant,
             description=f"CSV Import from {src_name}",
             transaction_date=tx_date,
             transaction_nature=nature_result.nature.value,
@@ -454,4 +464,58 @@ def csv_commit(
             "imported_rows": imported_count,
             "skipped_rows": max(0, len(transactions_to_import) - imported_count),
         },
+    }
+
+
+@router.get("/import-merchant-rules")
+def list_import_merchant_rules(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user_id = current_user["user_id"]
+    rules = list_enabled_merchant_rules(db, user_id)
+    return [
+        {
+            "id": str(r.id),
+            "pattern": r.pattern,
+            "match_type": r.match_type,
+            "match_field": r.match_field,
+            "category": r.category,
+            "subcategory": r.subcategory,
+            "merchant_label": r.merchant_label,
+            "priority": r.priority,
+        }
+        for r in rules
+    ]
+
+
+@router.post("/import-merchant-rules")
+def create_import_merchant_rule(
+    payload: Dict[str, Any] = Body(...),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user_id = current_user["user_id"]
+    pattern = str(payload.get("pattern") or "").strip()
+    category = str(payload.get("category") or "").strip()
+    if not pattern or not category:
+        raise HTTPException(status_code=400, detail="pattern and category are required")
+    row = upsert_merchant_rule(
+        db,
+        user_id=user_id,
+        pattern=pattern,
+        category=category,
+        subcategory=payload.get("subcategory"),
+        merchant_label=payload.get("merchant_label"),
+        match_type=str(payload.get("match_type") or "contains"),
+        match_field=str(payload.get("match_field") or "merchant"),
+        priority=int(payload.get("priority") or 0),
+    )
+    return {
+        "id": str(row.id),
+        "pattern": row.pattern,
+        "category": row.category,
+        "subcategory": row.subcategory,
+        "merchant_label": row.merchant_label,
+        "priority": row.priority,
     }

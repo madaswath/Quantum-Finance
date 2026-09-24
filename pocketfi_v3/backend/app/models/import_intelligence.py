@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 
@@ -45,6 +45,28 @@ class TransferGroup(Base):
     reference = Column(String, nullable=True)
     status = Column(String, nullable=False, default="matched")  # matched | pending_one_sided
     idempotency_key = Column(String, nullable=True, unique=True, index=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class ImportMerchantRule(Base):
+    """User-defined merchant/narration pattern → category (import only)."""
+
+    __tablename__ = "import_merchant_rules"
+    __table_args__ = (
+        UniqueConstraint("user_id", "pattern", "category", name="uq_import_merchant_rules_user_pattern_cat"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String, nullable=False, index=True)
+    pattern = Column(String, nullable=False)
+    match_type = Column(String, nullable=False, default="contains")  # contains | exact
+    match_field = Column(String, nullable=False, default="merchant")  # merchant | narration
+    category = Column(String, nullable=False)
+    subcategory = Column(String, nullable=True)
+    merchant_label = Column(String, nullable=True)
+    priority = Column(Integer, nullable=False, default=0)
+    enabled = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
