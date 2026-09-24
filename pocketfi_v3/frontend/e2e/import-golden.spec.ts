@@ -37,7 +37,10 @@ test.describe('Import wizard golden path', () => {
     await expect(wizard.getByRole('tab', { name: 'Transfers' })).toBeVisible()
 
     await page.getByRole('tab', { name: 'Duplicates' }).click()
-    await expect(wizard.getByText('Duplicate')).toBeVisible()
+    await expect(wizard.getByRole('tab', { name: 'Duplicates' })).toHaveAttribute('aria-selected', 'true')
+    await expect(
+      wizard.locator('tbody tr').filter({ has: wizard.locator('span.text-warning', { hasText: 'Duplicate' }) }),
+    ).toHaveCount(1)
 
     await page.getByRole('tab', { name: 'Needs Review' }).click()
     const miscRow = wizard.locator('tr', { hasText: 'MISC DEBIT' })
