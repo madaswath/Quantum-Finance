@@ -891,7 +891,7 @@ export const LedgerPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto relative">
+        <div className="overflow-x-auto relative" data-testid="ledger-table">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-border-subtle pf-text-muted uppercase font-mono">
               <tr>

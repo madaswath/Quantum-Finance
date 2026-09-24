@@ -1,0 +1,81 @@
+import path from 'path'
+import { fileURLToPath } from 'url'
+import { expect, test } from '@playwright/test'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const goldenCsv = path.join(__dirname, 'fixtures/golden-import.csv')
+
+async function openImportWizard(page: import('@playwright/test').Page) {
+  await page.goto('/app/ledger')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(() => {
+    sessionStorage.setItem('pocketfi_pending_quick_action', 'import-csv')
+    window.dispatchEvent(new CustomEvent('pocketfi-quick-action', { detail: 'import-csv' }))
+  })
+  await expect(page.getByTestId('import-wizard')).toBeVisible()
+}
+
+async function uploadAndReachReview(page: import('@playwright/test').Page, filePath: string) {
+  await page.getByTestId('import-file-input').setInputFiles(filePath)
+  await expect(page.getByText('PocketFi recognized your statement')).toBeVisible({ timeout: 60_000 })
+  await page.getByTestId('import-next').click()
+  await expect(page.getByText('Match statement accounts')).toBeVisible()
+  await page.getByTestId('import-next').click()
+  await expect(page.getByRole('tab', { name: 'Needs Review' })).toBeVisible()
+}
+
+test.describe('Import wizard golden path', () => {
+  test('CSV upload through commit, ledger verify, and idempotent replay', async ({ page }) => {
+    await openImportWizard(page)
+    await uploadAndReachReview(page, goldenCsv)
+
+    const wizard = page.getByTestId('import-wizard')
+    await expect(wizard.getByText('Expenses')).toBeVisible()
+    await expect(wizard.getByText('Income')).toBeVisible()
+    await expect(wizard.getByText('Transfers')).toBeVisible()
+
+    await page.getByRole('tab', { name: 'Duplicates' }).click()
+    await expect(wizard.getByText('Duplicate')).toBeVisible()
+
+    await page.getByRole('tab', { name: 'Needs Review' }).click()
+    const miscRow = wizard.locator('tr', { hasText: 'MISC DEBIT' })
+    await miscRow.getByLabel('Expense category').selectOption('Food')
+    await miscRow.getByLabel('Expense subcategory').selectOption({ index: 0 })
+
+    await page.getByRole('tab', { name: 'All' }).click()
+    const swiggyRow = wizard.locator('tr', { hasText: 'SWIGGY' }).first()
+    await swiggyRow.getByRole('checkbox').check()
+
+    await expect(page.getByRole('checkbox', { name: /Skip duplicate/i })).toBeChecked()
+    await page.getByTestId('import-commit').click()
+    await expect(page.getByTestId('import-complete')).toBeVisible({ timeout: 90_000 })
+    await expect(page.getByTestId('import-complete')).toContainText(/Imported:/)
+
+    await page.getByTestId('import-view-ledger').click()
+    await expect(page.getByTestId('import-wizard')).toBeHidden()
+
+    const ledger = page.getByTestId('ledger-table')
+    await expect(ledger.getByText('SWIGGY')).toBeVisible({ timeout: 30_000 })
+    await expect(ledger.getByText(/SALARY|ACME/i)).toBeVisible()
+
+    const swiggyCountBefore = await ledger.getByText('SWIGGY').count()
+
+    await openImportWizard(page)
+    await uploadAndReachReview(page, goldenCsv)
+    await page.getByTestId('import-commit').click()
+    await expect(page.getByTestId('import-complete')).toBeVisible({ timeout: 90_000 })
+    const completeText = await page.getByTestId('import-complete').innerText()
+    expect(completeText).toMatch(/Imported:\s*0|Duplicates skipped/i)
+
+    await page.getByTestId('import-view-ledger').click()
+    const swiggyCountAfter = await page.getByTestId('ledger-table').getByText('SWIGGY').count()
+    expect(swiggyCountAfter).toBe(swiggyCountBefore)
+  })
+
+  test('XLSX upload reaches detection step', async ({ page }) => {
+    const xlsxPath = path.join(__dirname, 'fixtures/golden-import.xlsx')
+    await openImportWizard(page)
+    await page.getByTestId('import-file-input').setInputFiles(xlsxPath)
+    await expect(page.getByText('PocketFi recognized your statement')).toBeVisible({ timeout: 60_000 })
+  })
+})

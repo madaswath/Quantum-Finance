@@ -5,6 +5,12 @@ pocketfi_v2/
 
 # Local UAT / evaluation workbooks (keep on disk only)
 *.xlsx
+!pocketfi_v3/frontend/e2e/fixtures/*.xlsx
+
+# Playwright
+pocketfi_v3/frontend/e2e/.auth/
+pocketfi_v3/frontend/test-results/
+pocketfi_v3/frontend/playwright-report/
 
 # OS / editor debris
 .DS_Store

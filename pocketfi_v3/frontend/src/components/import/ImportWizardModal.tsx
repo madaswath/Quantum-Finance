@@ -167,6 +167,7 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
 
   return (
     <div
+      data-testid="import-wizard"
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md font-sans"
       role="dialog"
       aria-modal="true"
@@ -252,6 +253,7 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
               </button>
               <input
                 ref={fileInputRef}
+                data-testid="import-file-input"
                 type="file"
                 accept={ACCEPT}
                 className="hidden"
@@ -263,7 +265,7 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
               />
             </div>
             {uploadError && (
-              <p className="mt-3 text-xs text-danger flex items-center gap-1" role="alert">
+              <p data-testid="import-upload-error" className="mt-3 text-xs text-danger flex items-center gap-1" role="alert">
                 <AlertTriangle className="w-4 h-4" /> {uploadError}
               </p>
             )}
@@ -481,7 +483,7 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
         )}
 
         {step === 5 && completionStats && (
-          <section aria-label="Import complete" className="text-center space-y-4 py-4">
+          <section data-testid="import-complete" aria-label="Import complete" className="text-center space-y-4 py-4">
             <PartyPopper className="w-12 h-12 mx-auto text-success" aria-hidden />
             <h3 className="text-lg font-bold pf-text">Import finished</h3>
             <ul className="text-sm pf-text-secondary space-y-1 font-mono text-left max-w-sm mx-auto">
@@ -494,7 +496,7 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
               )}
               {completionStats.failed > 0 && <li className="text-danger">Failed: {completionStats.failed}</li>}
             </ul>
-            <button type="button" className="pf-btn pf-btn-ai font-bold text-xs" onClick={onClose}>
+            <button type="button" data-testid="import-view-ledger" className="pf-btn pf-btn-ai font-bold text-xs" onClick={onClose}>
               View Ledger
             </button>
           </section>
@@ -513,6 +515,7 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
             {step === 4 ? (
               <button
                 type="button"
+                data-testid="import-commit"
                 className="pf-btn pf-btn-ai font-bold text-xs flex items-center gap-2 disabled:opacity-50"
                 disabled={importing || needsColumnMap || !transactions.length}
                 onClick={() => onCommit()}
@@ -523,6 +526,7 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
             ) : (
               <button
                 type="button"
+                data-testid="import-next"
                 className="pf-btn pf-btn-ai font-bold text-xs flex items-center gap-1 disabled:opacity-50"
                 disabled={
                   (step === 1 && !previewData) ||
