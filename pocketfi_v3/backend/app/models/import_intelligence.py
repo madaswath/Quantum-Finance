@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import Boolean, Column, DateTime, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 
@@ -31,3 +31,36 @@ class ImportFormatTemplate(Base):
     enabled = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class TransferGroup(Base):
+    """Links two legs of the same user's internal money movement."""
+
+    __tablename__ = "transfer_groups"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String, nullable=False, index=True)
+    amount = Column(Numeric(15, 2), nullable=False)
+    match_quality = Column(String, nullable=False, default="EXACT_TRANSFER_MATCH")
+    reference = Column(String, nullable=True)
+    status = Column(String, nullable=False, default="matched")  # matched | pending_one_sided
+    idempotency_key = Column(String, nullable=True, unique=True, index=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class TransferGroupMember(Base):
+    __tablename__ = "transfer_group_members"
+    __table_args__ = (
+        UniqueConstraint("transfer_group_id", "leg_role", name="uq_transfer_group_leg_role"),
+        UniqueConstraint("transaction_id", name="uq_transfer_group_member_transaction"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    transfer_group_id = Column(UUID(as_uuid=True), ForeignKey("transfer_groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    transaction_id = Column(UUID(as_uuid=True), ForeignKey("transactions.id", ondelete="CASCADE"), nullable=True, index=True)
+    account_id = Column(UUID(as_uuid=True), ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False)
+    leg_role = Column(String, nullable=False)  # out | in
+    posting_date = Column(Date, nullable=True)
+    preview_row_key = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())

@@ -20,6 +20,12 @@ from app.services.ingestion.format_template_service import (
     validate_column_map,
 )
 from app.services.ingestion.nature_engine import classify_import_transaction_nature, resolve_ledger_type_for_import
+from app.services.ingestion.transfer_matcher import (
+    apply_transfer_matches_to_preview,
+    leg_from_existing_transaction,
+    leg_from_preview_row,
+    match_internal_transfers,
+)
 from app.services.ingestion.transaction_nature import (
     NatureClassification,
     TransactionNature,
@@ -331,8 +337,32 @@ def build_statement_preview(
                 "is_duplicate": is_dup,
                 "transaction_nature": nature_value,
                 "nature": nature_blob,
+                "_parsed_date": parsed_dt,
             }
         )
+
+    account_id_by_name = {a.name.lower(): str(a.id) for a in existing_accounts}
+    preview_legs = [
+        leg_from_preview_row(i, row, user_id=user_id, account_name_to_id=account_id_by_name)
+        for i, row in enumerate(preview_transactions)
+    ]
+    account_name_by_id = {str(a.id): a.name for a in existing_accounts}
+    for tx in existing_txs:
+        if tx.transfer_group_id:
+            continue
+        leg = leg_from_existing_transaction(tx, user_id=user_id, account_name_by_id=account_name_by_id)
+        if leg:
+            preview_legs.append(leg)
+
+    pairs, pending_one_sided = match_internal_transfers(preview_legs, known_account_names=known_account_names)
+    transfer_stats = apply_transfer_matches_to_preview(
+        preview_transactions,
+        pairs,
+        pending_one_sided=[p for p in pending_one_sided if p.index >= 0],
+        account_name_to_id=account_id_by_name,
+    )
+    for row in preview_transactions:
+        row.pop("_parsed_date", None)
 
     result = {
         "total_records": len(parsed_raw_records),
@@ -348,6 +378,8 @@ def build_statement_preview(
             "duplicate_rows": duplicate_count,
             "importable_rows": max(0, len(parsed_raw_records) - duplicate_count),
             "nature_counts": nature_counts,
+            "transfer_pairs_linked": transfer_stats.get("transfer_pairs_linked", 0),
+            "pending_one_sided_transfers": transfer_stats.get("pending_one_sided", 0),
         },
     }
     result["column_mapping"] = column_mapping_public_payload(column_mapping)

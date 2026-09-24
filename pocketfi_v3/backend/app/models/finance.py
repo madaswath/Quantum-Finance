@@ -43,6 +43,7 @@ class Transaction(Base):
     amount = Column(Numeric(15, 2), nullable=False)
     type = Column(String, nullable=False)  # income, expense, transfer
     transaction_nature = Column(String, nullable=True, index=True)  # INCOME, EXPENSE, INTERNAL_TRANSFER, ...
+    transfer_group_id = Column(UUID(as_uuid=True), nullable=True, index=True)
     category = Column(String, nullable=False, default="General")
     subcategory = Column(String, nullable=True)
     merchant = Column(String, nullable=True)

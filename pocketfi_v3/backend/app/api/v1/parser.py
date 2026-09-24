@@ -30,7 +30,14 @@ from app.services.ingestion.statement_preview import (
     clean_amount_float,
     parse_date_string,
 )
-from app.services.ingestion.transaction_nature import should_apply_expense_income_category
+from app.services.ingestion.transaction_nature import TransactionNature, should_apply_expense_income_category
+from app.services.ingestion.transfer_persistence import (
+    attach_transaction_to_transfer_group,
+    create_transfer_group_for_commit,
+    reconcile_pending_with_existing,
+    validate_transfer_commit_payload,
+    _user_import_lock,
+)
 
 router = APIRouter(prefix="/parser", tags=["NLP & CSV Parsers"])
 
@@ -169,8 +176,10 @@ def csv_commit(
 ):
     user_id = current_user["user_id"]
     consume_usage_quota(db, user_id, "csv_imports_per_month")
+    _user_import_lock(db, user_id)
     account_resolutions = payload.get("account_resolutions", {})
     transactions_to_import = payload.get("transactions", [])
+    transfer_groups_cache: dict[str, Any] = {}
 
     resolved_account_ids: Dict[str, Any] = {}
     existing_accounts = db.query(Account).filter(Account.user_id == user_id).all()
@@ -275,6 +284,15 @@ def csv_commit(
         if tx_data.get("skip", False):
             continue
 
+        ok, err = validate_transfer_commit_payload(
+            db,
+            user_id=user_id,
+            tx_data=tx_data,
+            resolved_account_ids=resolved_account_ids,
+        )
+        if not ok:
+            raise HTTPException(status_code=400, detail=err or "Invalid transfer payload")
+
         src_name = tx_data.get("source", "Cash")
         acc_id = resolved_account_ids.get(src_name.lower()) or default_acc_id
 
@@ -303,6 +321,9 @@ def csv_commit(
             raw_subcategory=raw_subcat,
             known_account_names=known_account_names,
         )
+        transfer_meta = tx_data.get("transfer") or {}
+        if transfer_meta.get("match_quality") not in (None, "", "PENDING_ONE_SIDED"):
+            nature_result.nature = TransactionNature.INTERNAL_TRANSFER
         tx_type = resolve_ledger_type_for_import(nature_result, legacy_type=legacy_type)
         if not should_apply_expense_income_category(nature_result.nature):
             tx_type = "transfer"
@@ -317,7 +338,10 @@ def csv_commit(
         )
 
         to_account_id = None
-        if tx_type == "transfer":
+        to_name = tx_data.get("to_account_name")
+        if to_name:
+            to_account_id = resolved_account_ids.get(str(to_name).lower())
+        if tx_type == "transfer" and not to_account_id:
             counterparty = resolve_transfer_counterparty(
                 source=src_name,
                 category=raw_cat,
@@ -341,6 +365,59 @@ def csv_commit(
             transaction_nature=nature_result.nature.value,
         )
         db.add(tx)
+        db.flush()
+
+        group_key = transfer_meta.get("group_key")
+        if group_key:
+            if group_key not in transfer_groups_cache:
+                status = "pending_one_sided" if transfer_meta.get("status") == "pending_counterpart" else "matched"
+                transfer_groups_cache[group_key] = create_transfer_group_for_commit(
+                    db,
+                    user_id=user_id,
+                    group_key=str(group_key),
+                    amount=float(tx.amount),
+                    match_quality=str(transfer_meta.get("match_quality") or "LIKELY_TRANSFER_MATCH"),
+                    reference=None,
+                    status=status,
+                )
+            group = transfer_groups_cache[group_key]
+            leg_role = str(transfer_meta.get("leg_role") or ("out" if tx_type == "transfer" else "in"))
+            attach_transaction_to_transfer_group(
+                db,
+                group=group,
+                transaction=tx,
+                account_id=acc_id,
+                leg_role=leg_role,
+                posting_date=tx_date,
+                preview_row_key=str(group_key),
+            )
+        elif transfer_meta.get("status") == "pending_counterpart":
+            group = create_transfer_group_for_commit(
+                db,
+                user_id=user_id,
+                group_key=f"pending-{tx.id}",
+                amount=float(tx.amount),
+                match_quality="PENDING_ONE_SIDED",
+                reference=None,
+                status="pending_one_sided",
+            )
+            attach_transaction_to_transfer_group(
+                db,
+                group=group,
+                transaction=tx,
+                account_id=acc_id,
+                leg_role="out",
+                posting_date=tx_date,
+            )
+        else:
+            reconcile_pending_with_existing(
+                db,
+                user_id=user_id,
+                transaction=tx,
+                account_id=acc_id,
+                leg_role="in" if tx.type == "income" else "out",
+            )
+
         db.commit()
         db.refresh(tx)
         imported_count += 1
