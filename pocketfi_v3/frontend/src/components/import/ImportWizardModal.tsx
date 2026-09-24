@@ -53,7 +53,7 @@ type ImportWizardModalProps = {
   onSkipDuplicatesChange: (v: boolean) => void
   transactions: EditableImportRow[]
   onTransactionsChange: React.Dispatch<React.SetStateAction<EditableImportRow[]>>
-  onFileUpload: (file: File) => Promise<void>
+  onFileUpload: (file: File) => Promise<boolean | void>
   onApplyColumnMap: (columnMap: Record<string, string>, remember: boolean) => void
   applyingColumnMap: boolean
   columnMapError: string | null
@@ -116,8 +116,10 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
 
   const pickFiles = useCallback(
     async (file: File) => {
-      await onFileUpload(file)
-      onStepChange(2)
+      const ok = await onFileUpload(file)
+      if (ok !== false) {
+        onStepChange(2)
+      }
     },
     [onFileUpload, onStepChange],
   )
