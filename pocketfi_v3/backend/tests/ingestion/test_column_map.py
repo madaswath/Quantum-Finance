@@ -113,6 +113,8 @@ def test_unsupported_semantic_becomes_unknown(monkeypatch):
 def test_privacy_sanitization():
     assert "[acct]" in sanitize_header_label("Account 12345678901234")
     assert "[email]" in sanitize_sample_cell("paid to user@example.com for lunch")
+    assert "[holder]" in sanitize_sample_cell("Mr John Doe UPI-SWIGGY")
+    assert "John Doe" not in sanitize_sample_cell("Mr John Doe UPI-SWIGGY")
 
 
 def test_deterministic_precedence_over_jev(monkeypatch):
