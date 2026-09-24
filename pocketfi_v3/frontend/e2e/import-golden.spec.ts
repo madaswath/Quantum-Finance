@@ -32,9 +32,9 @@ test.describe('Import wizard golden path', () => {
     await uploadAndReachReview(page, goldenCsv)
 
     const wizard = page.getByTestId('import-wizard')
-    await expect(wizard.getByText('Expenses')).toBeVisible()
-    await expect(wizard.getByText('Income')).toBeVisible()
-    await expect(wizard.getByText('Transfers')).toBeVisible()
+    await expect(wizard.getByRole('tab', { name: 'Expenses' })).toBeVisible()
+    await expect(wizard.getByRole('tab', { name: 'Income' })).toBeVisible()
+    await expect(wizard.getByRole('tab', { name: 'Transfers' })).toBeVisible()
 
     await page.getByRole('tab', { name: 'Duplicates' }).click()
     await expect(wizard.getByText('Duplicate')).toBeVisible()

@@ -474,6 +474,11 @@ export const LedgerPage: React.FC = () => {
   const processImportFileUpload = async (file: File): Promise<boolean> => {
     setImportUploading(true)
     setImportUploadError(null)
+    if (!/\.(csv|tsv|txt|xlsx)$/i.test(file.name)) {
+      setImportUploadError('Unsupported file type. Please upload CSV, TSV, TXT, or XLSX.')
+      setImportUploading(false)
+      return false
+    }
     try {
       const preview = await fetchImportPreview(file)
       const needsColumnMap = preview?.column_mapping?.requires_manual_mapping
