@@ -12,6 +12,7 @@ import {
   createAsset,
   createLiability,
   previewCSVImport,
+  previewFileImport,
   commitCSVImport,
   fetchFinancialSnapshot,
   patchOnboardingState,
@@ -374,33 +375,34 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
     const file = e.target.files?.[0]
     if (!file) return
     setCsvFile(file)
+    e.target.value = ''
 
-    const reader = new FileReader()
-    reader.onload = async (event) => {
-      const text = event.target?.result as string
-      if (!text) return
+    const applyPreview = (preview: any) => {
+      setCsvPreviewData(preview)
+      setParsedRows(preview.preview_transactions || [])
+      const sources: string[] = preview.unmapped_sources || []
+      setUnmappedSources(sources)
+      const initialResolutions: Record<string, any> = {}
+      sources.forEach((src: string) => {
+        initialResolutions[src] = buildDefaultAccountResolution(src)
+      })
+      setAccountResolutions(initialResolutions)
+    }
 
+    try {
+      applyPreview(await previewFileImport(file))
+    } catch (err: any) {
+      if (/\.xlsx$/i.test(file.name)) {
+        alert(`Could not parse file: ${err?.response?.data?.detail || err?.message || 'Could not read spreadsheet.'}`)
+        return
+      }
       try {
-        const preview = await previewCSVImport(text)
-        setCsvPreviewData(preview)
-        setParsedRows(preview.preview_transactions || [])
-
-        const sources: string[] = preview.unmapped_sources || []
-        setUnmappedSources(sources)
-
-        const initialResolutions: Record<string, any> = {}
-        sources.forEach((src: string) => {
-          initialResolutions[src] = buildDefaultAccountResolution(src)
-        })
-        setAccountResolutions(initialResolutions)
-      } catch (err: any) {
-        console.error('CSV preview failed:', err)
-        const detail = err?.response?.data?.detail || err?.message || 'Please check the file format and ensure it includes a header row.'
-        alert(`Could not parse CSV: ${detail}`)
+        applyPreview(await previewCSVImport(await file.text(), file.name))
+      } catch (inner: any) {
+        console.error('Import preview failed:', inner)
+        alert(`Could not parse file: ${inner?.response?.data?.detail || inner?.message || 'Please check the file format.'}`)
       }
     }
-    reader.readAsText(file)
-    e.target.value = ''
   }
 
   // Complete Step 1: Save Personal Info
@@ -1110,7 +1112,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                   <p className="font-bold pf-text text-xs">Upload Bank Statement CSV</p>
                   <input
                     type="file"
-                    accept=".csv"
+                    accept=".csv,.tsv,.txt,.xlsx"
                     onChange={handleFileUpload}
                     className="block w-full text-xs pf-text-muted file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-brand text-brand-foreground file:text-[#0f172a] hover:file:brightness-110 cursor-pointer"
                   />

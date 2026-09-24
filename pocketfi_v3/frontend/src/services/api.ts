@@ -437,8 +437,18 @@ export const parseSMS = async (smsText: string) => {
   return response.data
 }
 
-export const previewCSVImport = async (csvText: string) => {
-  const response = await apiClient.post('/parser/csv-preview', { csv_text: csvText })
+export const previewCSVImport = async (csvText: string, filename = 'upload.csv') => {
+  const response = await apiClient.post('/parser/csv-preview', { csv_text: csvText, filename })
+  return response.data
+}
+
+/** Upload CSV/TSV/TXT/XLSX for server-side tabular extraction + preview. */
+export const previewFileImport = async (file: File) => {
+  const form = new FormData()
+  form.append('file', file)
+  const response = await apiClient.post('/parser/file-preview', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
   return response.data
 }
 

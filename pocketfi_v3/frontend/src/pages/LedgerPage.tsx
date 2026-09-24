@@ -5,7 +5,7 @@ import {
   TrendingUp, TrendingDown, ArrowRight, Clock, Loader2, Calendar, Landmark, Tag, Edit2, Trash2, X
 } from 'lucide-react'
 import {
-  fetchTransactions, createTransaction, updateTransaction, deleteTransaction, parseSMS, fetchAccounts, previewCSVImport, commitCSVImport
+  fetchTransactions, createTransaction, updateTransaction, deleteTransaction, parseSMS, fetchAccounts, previewCSVImport, previewFileImport, commitCSVImport
 } from '../services/api'
 import { INCOME_CATEGORIES, EXPENSE_TAXONOMY, INCOME_TAXONOMY, ASSET_CATEGORIES, ALL_ASSET_CATEGORIES, LIABILITY_TYPES, normalizeTransactionCategory, getAssetSubcategories, getExpenseSubcategories, getExpenseSubcategoryGroups, getAssetSubcategoryGroups, getIncomeSubcategories, getIncomeSubcategoryGroupsForKey, resolveIncomeMainCategoryKey } from '../utils/taxonomy'
 import { classifyTransactionType } from '../utils/transactionType'
@@ -388,20 +388,29 @@ export const LedgerPage: React.FC = () => {
   const handleCSVFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    const text = await file.text()
     e.target.value = ''
 
+    const isXlsx = /\.xlsx$/i.test(file.name)
     let preview: any = null
 
     try {
-      preview = await previewCSVImport(text)
+      preview = await previewFileImport(file)
     } catch (err: any) {
-      console.warn('Backend CSV Preview fallback to client parser:', err)
-      preview = parseCSVClientSide(text)
+      if (isXlsx) {
+        alert(err.response?.data?.detail || err.message || 'Could not read spreadsheet file.')
+        return
+      }
+      const text = await file.text()
+      try {
+        preview = await previewCSVImport(text, file.name)
+      } catch (inner: any) {
+        console.warn('Backend import preview fallback to client parser:', inner)
+        preview = parseCSVClientSide(text)
+      }
     }
 
     if (!preview || preview.preview_transactions.length === 0) {
-      alert('Could not parse any transaction rows from the CSV file. Please check file format.')
+      alert('Could not parse any transaction rows from the file. Please check file format.')
       return
     }
 
@@ -651,7 +660,7 @@ export const LedgerPage: React.FC = () => {
       <input
         type="file"
         ref={fileInputRef}
-        accept=".csv"
+        accept=".csv,.tsv,.txt,.xlsx"
         onChange={handleCSVFileChange}
         className="hidden"
       />
