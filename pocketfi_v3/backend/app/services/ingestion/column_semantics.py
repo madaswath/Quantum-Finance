@@ -61,6 +61,7 @@ class ColumnMappingResult(BaseModel):
     columns: list[ColumnMappingEntry] = Field(default_factory=list)
     requires_manual_mapping: bool = False
     jev_used: bool = False
+    format_template_used: bool = False
     institution: str | None = None
     document_type: str = "bank_transactions"
 

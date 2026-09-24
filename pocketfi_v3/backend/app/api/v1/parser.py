@@ -1,7 +1,9 @@
 import uuid
 from datetime import date
 from typing import Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, Body, UploadFile, File
+import json
+
+from fastapi import APIRouter, Depends, HTTPException, Body, UploadFile, File, Form
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.core.database import get_db
@@ -61,6 +63,8 @@ def _preview_from_bytes(
     filename: str,
     content: bytes,
     manual_column_map: dict[str, str] | None = None,
+    remember_format: bool = False,
+    template_display_name: str | None = None,
 ) -> dict[str, Any]:
     try:
         document = extract_tabular_document(filename=filename, content=content)
@@ -80,6 +84,8 @@ def _preview_from_bytes(
         header_idx=sheet.detected_header_index,
         tabular_meta=_tabular_meta_from_document(document, sheet),
         manual_column_map=manual_column_map,
+        remember_format=remember_format,
+        template_display_name=template_display_name,
     )
 
 
@@ -103,18 +109,37 @@ def csv_preview(
     manual_map = payload.get("column_map") or payload.get("manual_column_map")
     if manual_map is not None and not isinstance(manual_map, dict):
         raise HTTPException(status_code=400, detail="column_map must be an object")
+    remember = bool(payload.get("remember_format"))
+    template_name = payload.get("template_display_name")
     return _preview_from_bytes(
         db,
         user_id,
         filename=filename,
         content=csv_text.encode("utf-8"),
         manual_column_map=manual_map,
+        remember_format=remember,
+        template_display_name=str(template_name) if template_name else None,
     )
+
+
+def _parse_column_map_form(raw: str | None) -> dict[str, str] | None:
+    if not raw or not str(raw).strip():
+        return None
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail="column_map_json must be valid JSON") from exc
+    if not isinstance(data, dict):
+        raise HTTPException(status_code=400, detail="column_map_json must be an object")
+    return {str(k): str(v) for k, v in data.items()}
 
 
 @router.post("/file-preview")
 async def file_preview(
     file: UploadFile = File(...),
+    column_map_json: str | None = Form(None),
+    remember_format: bool = Form(False),
+    template_display_name: str | None = Form(None),
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -123,7 +148,16 @@ async def file_preview(
     content = await file.read()
     if not content:
         raise HTTPException(status_code=400, detail="Uploaded file is empty")
-    return _preview_from_bytes(db, user_id, filename=filename, content=content)
+    manual_map = _parse_column_map_form(column_map_json)
+    return _preview_from_bytes(
+        db,
+        user_id,
+        filename=filename,
+        content=content,
+        manual_column_map=manual_map,
+        remember_format=remember_format,
+        template_display_name=template_display_name,
+    )
 
 @router.post("/csv-commit")
 def csv_commit(

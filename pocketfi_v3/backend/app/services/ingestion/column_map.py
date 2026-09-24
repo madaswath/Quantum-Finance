@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from sqlalchemy.orm import Session
+
 from app.services.ingestion.column_semantics import (
     ColumnMappingEntry,
     ColumnMappingResult,
@@ -18,14 +20,22 @@ from app.services.ingestion.institution_column_adapters import (
     map_with_institution_adapter,
 )
 from app.services.ingestion import jev_column_map as jev_module
+from app.services.ingestion.format_template_service import load_template_column_entries
 
 
-def _load_format_template_mapping(
-    _user_id: str | None,
-    _headers: list[str],
-) -> list[ColumnMappingEntry] | None:
-    """Stage 4 — user/global format templates (not implemented yet)."""
-    return None
+def _merge_overlay(
+    base: list[ColumnMappingEntry],
+    overlay: list[ColumnMappingEntry],
+    *,
+    protected_sources: frozenset[str] = frozenset(),
+) -> list[ColumnMappingEntry]:
+    by_index = {c.index: c for c in base}
+    for col in overlay:
+        prev = by_index.get(col.index)
+        if prev and prev.source in protected_sources:
+            continue
+        by_index[col.index] = col
+    return sorted(by_index.values(), key=lambda c: c.index)
 
 
 def _apply_manual_overrides(
@@ -112,20 +122,28 @@ def resolve_column_mapping(
     document_type: str = "bank_transactions",
     user_id: str | None = None,
     manual_column_map: dict[str, str] | None = None,
+    db: Session | None = None,
 ) -> ColumnMappingResult:
     institution = detect_institution(institution_hints, filename)
     deterministic = map_columns_deterministic(headers)
+    columns = deterministic
+    format_template_used = False
 
-    columns: list[ColumnMappingEntry]
+    if db and user_id:
+        template_cols = load_template_column_entries(
+            db,
+            user_id=user_id,
+            headers=headers,
+            institution=institution,
+            document_type=document_type,
+        )
+        if template_cols:
+            columns = _merge_overlay(columns, template_cols)
+            format_template_used = True
+
     institution_cols = map_with_institution_adapter(headers, institution)
     if institution_cols:
-        columns = merge_institution_over_deterministic(institution_cols, deterministic)
-    else:
-        columns = deterministic
-
-    template_cols = _load_format_template_mapping(user_id, headers)
-    if template_cols:
-        columns = merge_institution_over_deterministic(template_cols, columns)
+        columns = _merge_overlay(columns, institution_cols, protected_sources=frozenset({"format_template"}))
 
     ambiguous = [
         c.index
@@ -144,8 +162,8 @@ def resolve_column_mapping(
             by_index = {c.index: c for c in columns}
             for idx, entry in jev_entries.items():
                 prev = by_index.get(idx)
-                if prev and prev.source == "institution_adapter":
-                    continue  # deterministic institution wins
+                if prev and prev.source in ("institution_adapter", "format_template"):
+                    continue
                 if prev and prev.confidence == "HIGH" and prev.semantic != ColumnSemantic.UNKNOWN:
                     continue
                 by_index[idx] = entry
@@ -160,6 +178,7 @@ def resolve_column_mapping(
         columns=columns,
         requires_manual_mapping=requires_manual,
         jev_used=jev_used,
+        format_template_used=format_template_used,
         institution=institution,
         document_type=document_type,
     )
@@ -210,6 +229,7 @@ def column_mapping_public_payload(mapping: ColumnMappingResult) -> dict[str, Any
     return {
         "requires_manual_mapping": mapping.requires_manual_mapping,
         "jev_used": mapping.jev_used,
+        "format_template_used": mapping.format_template_used,
         "institution": mapping.institution,
         "document_type": mapping.document_type,
         "columns": [
@@ -225,3 +245,12 @@ def column_mapping_public_payload(mapping: ColumnMappingResult) -> dict[str, Any
             for c in mapping.columns
         ],
     }
+
+
+def column_map_from_result(mapping: ColumnMappingResult) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for col in mapping.columns:
+        if col.semantic in (ColumnSemantic.UNKNOWN, ColumnSemantic.IGNORE):
+            continue
+        out[str(col.index)] = col.semantic.value
+    return out

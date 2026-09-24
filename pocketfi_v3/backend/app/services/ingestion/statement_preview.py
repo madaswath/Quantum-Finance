@@ -9,9 +9,15 @@ from sqlalchemy.orm import Session
 
 from app.models.finance import Account, Transaction
 from app.services.ingestion.column_map import (
+    column_map_from_result,
     column_mapping_public_payload,
     column_mapping_to_indices,
     resolve_column_mapping,
+)
+from app.services.ingestion.format_template_service import (
+    template_public_dict,
+    upsert_format_template,
+    validate_column_map,
 )
 from app.services.parser_service import (
     classify_transaction_type,
@@ -105,6 +111,8 @@ def build_statement_preview(
     header_idx: int,
     tabular_meta: dict[str, Any] | None = None,
     manual_column_map: dict[str, str] | None = None,
+    remember_format: bool = False,
+    template_display_name: str | None = None,
 ) -> dict[str, Any]:
     if len(all_rows) < 2 and header_idx >= len(all_rows):
         from fastapi import HTTPException
@@ -127,6 +135,13 @@ def build_statement_preview(
     filename = (tabular_meta or {}).get("filename")
     doc_type = "holdings" if (tabular_meta or {}).get("sheet_kind") == "holdings" else "bank_transactions"
 
+    if manual_column_map:
+        map_errors = validate_column_map(raw_headers, manual_column_map)
+        if map_errors:
+            from fastapi import HTTPException
+
+            raise HTTPException(status_code=400, detail={"column_map_errors": map_errors})
+
     column_mapping = resolve_column_mapping(
         headers=raw_headers,
         sample_rows=sample_rows,
@@ -135,6 +150,7 @@ def build_statement_preview(
         document_type=doc_type,
         user_id=user_id,
         manual_column_map=manual_column_map,
+        db=db,
     )
     indices = column_mapping_to_indices(column_mapping)
     date_idx = indices["date_idx"]
@@ -291,6 +307,23 @@ def build_statement_preview(
         },
     }
     result["column_mapping"] = column_mapping_public_payload(column_mapping)
+
+    saved_template = None
+    if remember_format and not column_mapping.requires_manual_mapping:
+        to_save = manual_column_map or column_map_from_result(column_mapping)
+        if to_save:
+            saved_template = upsert_format_template(
+                db,
+                user_id=user_id,
+                headers=raw_headers,
+                column_map=to_save,
+                institution=column_mapping.institution,
+                document_type=doc_type,
+                display_name=template_display_name,
+            )
+    if saved_template:
+        result["saved_format_template"] = template_public_dict(saved_template)
+
     if tabular_meta:
         result["tabular"] = tabular_meta
     return result

@@ -437,15 +437,40 @@ export const parseSMS = async (smsText: string) => {
   return response.data
 }
 
-export const previewCSVImport = async (csvText: string, filename = 'upload.csv') => {
-  const response = await apiClient.post('/parser/csv-preview', { csv_text: csvText, filename })
+export type ImportPreviewOptions = {
+  columnMap?: Record<string, string>
+  rememberFormat?: boolean
+  templateDisplayName?: string
+}
+
+export const previewCSVImport = async (
+  csvText: string,
+  filename = 'upload.csv',
+  options?: ImportPreviewOptions,
+) => {
+  const response = await apiClient.post('/parser/csv-preview', {
+    csv_text: csvText,
+    filename,
+    column_map: options?.columnMap,
+    remember_format: options?.rememberFormat ?? false,
+    template_display_name: options?.templateDisplayName,
+  })
   return response.data
 }
 
 /** Upload CSV/TSV/TXT/XLSX for server-side tabular extraction + preview. */
-export const previewFileImport = async (file: File) => {
+export const previewFileImport = async (file: File, options?: ImportPreviewOptions) => {
   const form = new FormData()
   form.append('file', file)
+  if (options?.columnMap) {
+    form.append('column_map_json', JSON.stringify(options.columnMap))
+  }
+  if (options?.rememberFormat) {
+    form.append('remember_format', 'true')
+  }
+  if (options?.templateDisplayName) {
+    form.append('template_display_name', options.templateDisplayName)
+  }
   const response = await apiClient.post('/parser/file-preview', form, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })

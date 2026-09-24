@@ -15,6 +15,7 @@ import { consumeQuickAction, QUICK_ACTION_EVENT, QuickAction } from '../utils/qu
 import { MobileLedger } from '../components/mobile/MobileLedger'
 import { useToast } from '../components/ui/Toast'
 import { offerTransactionUndo } from '../utils/transactionUndo'
+import { ImportColumnMapper } from '../components/import/ImportColumnMapper'
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -69,6 +70,10 @@ export const LedgerPage: React.FC = () => {
   const [csvPreviewData, setCsvPreviewData] = useState<any>(null)
   const [accountResolutions, setAccountResolutions] = useState<Record<string, any>>({})
   const [skipDuplicates, setSkipDuplicates] = useState(true)
+  const [importSourceFile, setImportSourceFile] = useState<File | null>(null)
+  const [rememberImportFormat, setRememberImportFormat] = useState(false)
+  const [columnMapError, setColumnMapError] = useState<string | null>(null)
+  const [applyingColumnMap, setApplyingColumnMap] = useState(false)
 
   // Real-time Import Progress Tracker State
   const [importing, setImporting] = useState(false)
@@ -385,39 +390,13 @@ export const LedgerPage: React.FC = () => {
     }
   }
 
-  const handleCSVFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    e.target.value = ''
-
-    const isXlsx = /\.xlsx$/i.test(file.name)
-    let preview: any = null
-
-    try {
-      preview = await previewFileImport(file)
-    } catch (err: any) {
-      if (isXlsx) {
-        alert(err.response?.data?.detail || err.message || 'Could not read spreadsheet file.')
-        return
-      }
-      const text = await file.text()
-      try {
-        preview = await previewCSVImport(text, file.name)
-      } catch (inner: any) {
-        console.warn('Backend import preview fallback to client parser:', inner)
-        preview = parseCSVClientSide(text)
-      }
-    }
-
-    if (!preview || preview.preview_transactions.length === 0) {
-      alert('Could not parse any transaction rows from the file. Please check file format.')
-      return
-    }
-
+  const applyImportPreviewToWizard = (preview: any, file: File | null) => {
     setCsvPreviewData(preview)
+    setImportSourceFile(file)
+    setColumnMapError(null)
 
     const initResolutions: Record<string, any> = {}
-    for (const unmappedSrc of preview.unmapped_sources) {
+    for (const unmappedSrc of preview.unmapped_sources || []) {
       const isLiab = unmappedSrc.toLowerCase().includes('card') || unmappedSrc.toLowerCase().includes('loan') || unmappedSrc.toLowerCase().includes('outstanding')
       const defaultMainCat = isLiab ? 'Debt' : 'Cash & Savings'
       const defaultSubcat = isLiab ? LIABILITY_TYPES[0] : getAssetSubcategories('Cash & Savings')[0] || ASSET_CATEGORIES[0]
@@ -444,6 +423,87 @@ export const LedgerPage: React.FC = () => {
     }
     setAccountResolutions(initResolutions)
     setShowCSVWizard(true)
+  }
+
+  const fetchImportPreview = async (file: File, options?: { columnMap?: Record<string, string>; rememberFormat?: boolean }) => {
+    const isXlsx = /\.xlsx$/i.test(file.name)
+    try {
+      return await previewFileImport(file, {
+        columnMap: options?.columnMap,
+        rememberFormat: options?.rememberFormat,
+      })
+    } catch (err: any) {
+      if (isXlsx) throw err
+      const text = await file.text()
+      try {
+        return await previewCSVImport(text, file.name, {
+          columnMap: options?.columnMap,
+          rememberFormat: options?.rememberFormat,
+        })
+      } catch (inner: any) {
+        console.warn('Backend import preview fallback to client parser:', inner)
+        return parseCSVClientSide(text)
+      }
+    }
+  }
+
+  const handleCSVFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    e.target.value = ''
+
+    let preview: any = null
+    try {
+      preview = await fetchImportPreview(file)
+    } catch (err: any) {
+      alert(err.response?.data?.detail || err.message || 'Could not read file.')
+      return
+    }
+
+    const needsColumnMap = preview?.column_mapping?.requires_manual_mapping
+    if (!needsColumnMap && (!preview?.preview_transactions || preview.preview_transactions.length === 0)) {
+      alert('Could not parse any transaction rows from the file. Please check file format.')
+      return
+    }
+
+    applyImportPreviewToWizard(preview, file)
+  }
+
+  const handleApplyColumnMap = async (columnMap: Record<string, string>, remember: boolean) => {
+    if (!importSourceFile) {
+      setColumnMapError('Original file is missing — please re-upload the statement.')
+      return
+    }
+    setApplyingColumnMap(true)
+    setColumnMapError(null)
+    try {
+      const preview = await fetchImportPreview(importSourceFile, { columnMap, rememberFormat: remember })
+      if (preview?.column_mapping?.requires_manual_mapping) {
+        const detail = preview?.column_mapping?.columns?.length
+          ? 'Column mapping is still incomplete. Check Date and Amount fields.'
+          : 'Column mapping is still incomplete.'
+        setColumnMapError(detail)
+        setCsvPreviewData(preview)
+        return
+      }
+      if (!preview?.preview_transactions?.length) {
+        setColumnMapError('No transaction rows parsed with this mapping.')
+        return
+      }
+      applyImportPreviewToWizard(preview, importSourceFile)
+      if (remember && preview.saved_format_template) {
+        toast.success('Format saved for future imports')
+      }
+    } catch (err: any) {
+      const detail = err.response?.data?.detail
+      if (detail?.column_map_errors) {
+        setColumnMapError(detail.column_map_errors.join(' '))
+      } else {
+        setColumnMapError(typeof detail === 'string' ? detail : err.message || 'Could not apply mapping')
+      }
+    } finally {
+      setApplyingColumnMap(false)
+    }
   }
 
   const handleCommitCSVImport = async () => {
@@ -1065,6 +1125,18 @@ export const LedgerPage: React.FC = () => {
               </div>
             )}
 
+            {csvPreviewData.column_mapping?.requires_manual_mapping &&
+              csvPreviewData.column_mapping?.columns?.length > 0 && (
+              <ImportColumnMapper
+                columns={csvPreviewData.column_mapping.columns}
+                rememberFormat={rememberImportFormat}
+                onRememberFormatChange={setRememberImportFormat}
+                onApply={handleApplyColumnMap}
+                applying={applyingColumnMap}
+                error={columnMapError}
+              />
+            )}
+
             {csvPreviewData.unmapped_sources.length > 0 && (
               <div className="space-y-4 mb-6">
                 <div className="p-3 rounded-xl bg-warning-muted border border-warning-border text-warning flex items-center gap-2 text-xs">
@@ -1110,7 +1182,7 @@ export const LedgerPage: React.FC = () => {
                 </button>
                 <button
                   onClick={handleCommitCSVImport}
-                  disabled={importing}
+                  disabled={importing || csvPreviewData.column_mapping?.requires_manual_mapping}
                   className="pf-btn pf-btn-ai font-bold text-xs transition-all shadow-elevated flex items-center gap-2"
                 >
                   {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}

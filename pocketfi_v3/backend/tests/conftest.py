@@ -63,7 +63,7 @@ def api_client(db: Session):
     app.dependency_overrides.clear()
 
 
-def seed_profile(db: Session, *, user_id: str | None = None, email: str | None = None) -> Profile:
+def create_test_profile(db: Session, *, user_id: str | None = None, email: str | None = None) -> Profile:
     uid = user_id or f"test_{uuid.uuid4().hex[:12]}"
     em = email or f"{uid}@pocketfi.test"
     profile = Profile(
@@ -81,8 +81,13 @@ def seed_profile(db: Session, *, user_id: str | None = None, email: str | None =
 
 
 @pytest.fixture
+def seed_profile(db: Session) -> Profile:
+    return create_test_profile(db)
+
+
+@pytest.fixture
 def auth_headers(db: Session):
-    profile = seed_profile(db)
+    profile = create_test_profile(db)
     token = create_access_token(
         data={"sub": profile.user_id, "email": profile.email, "is_admin": False, "tv": 1},
     )

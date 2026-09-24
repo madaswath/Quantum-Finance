@@ -12,7 +12,7 @@ from app.core.database import SessionLocal, get_db
 from app.models.finance import Budget, Transaction
 from app.models.user import Profile
 from main import app
-from tests.conftest import auth_headers_for, seed_profile
+from tests.conftest import auth_headers_for, create_test_profile
 
 
 def _tx_payload(**overrides):
@@ -136,7 +136,7 @@ def test_user_b_replay_does_not_touch_user_a(db, api_client, auth_headers):
     headers_a, profile_a = auth_headers
     idem = f"tenant_{uuid.uuid4().hex}"
     _post_sync(api_client, headers_a, [_mutation(idempotency_key=idem)])
-    profile_b = seed_profile(db)
+    profile_b = create_test_profile(db)
     headers_b = auth_headers_for(db, profile_b)
     res_b = _post_sync(api_client, headers_b, [_mutation(idempotency_key=idem)])
     assert res_b.json()["results"][0]["status"] == "applied"
