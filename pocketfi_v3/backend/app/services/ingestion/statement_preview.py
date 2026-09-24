@@ -189,6 +189,7 @@ def build_statement_preview(
 
     parsed_raw_records = []
     csv_sources_found = set()
+    merchant_taxonomy_cache: dict[tuple[str, str, str], Any] = {}
 
     for i, r in enumerate(rows[1:], start=2):
         if not r or all(not str(cell).strip() for cell in r):
@@ -270,6 +271,7 @@ def build_statement_preview(
             raw_subcategory=raw_subcat,
             source=raw_source,
             known_account_names=known_account_names,
+            merchant_taxonomy_cache=merchant_taxonomy_cache,
         )
         display_merchant = merchant_norm.merchant or raw_note
 

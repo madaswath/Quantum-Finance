@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import MutableMapping
+
 from sqlalchemy.orm import Session
 
 from app.services.ingestion.deterministic_category import CategoryAssignment
@@ -56,6 +58,7 @@ def resolve_import_category(
     source: str | None,
     known_account_names: set[str],
     merchant_norm: MerchantNormalization | None = None,
+    merchant_taxonomy_cache: MutableMapping[tuple[str, str, str], TaxonomyClassification | None] | None = None,
 ) -> tuple[MerchantNormalization, CategoryAssignment | None, TaxonomyClassification | None, str, str | None]:
     """
     Returns (merchant_norm, legacy_category_assignment, taxonomy_classification, final_category, final_subcategory).
@@ -80,6 +83,7 @@ def resolve_import_category(
         narration=norm.raw or narration or "",
         raw_category=raw_category,
         raw_subcategory=raw_subcategory,
+        merchant_taxonomy_cache=merchant_taxonomy_cache,
     )
     assignment = _legacy_assignment_from_taxonomy(taxonomy) if taxonomy else None
     final_cat = taxonomy.category if taxonomy else "Miscellaneous"
