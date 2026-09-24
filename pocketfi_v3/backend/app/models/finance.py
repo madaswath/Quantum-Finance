@@ -42,6 +42,7 @@ class Transaction(Base):
     to_account_id = Column(UUID(as_uuid=True), ForeignKey("accounts.id", ondelete="CASCADE"), nullable=True)
     amount = Column(Numeric(15, 2), nullable=False)
     type = Column(String, nullable=False)  # income, expense, transfer
+    transaction_nature = Column(String, nullable=True, index=True)  # INCOME, EXPENSE, INTERNAL_TRANSFER, ...
     category = Column(String, nullable=False, default="General")
     subcategory = Column(String, nullable=True)
     merchant = Column(String, nullable=True)

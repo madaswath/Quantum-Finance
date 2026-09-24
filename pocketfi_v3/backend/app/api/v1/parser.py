@@ -24,11 +24,13 @@ from app.services.ingestion.tabular_extract import (
     institution_hints_from_metadata,
     select_primary_sheet,
 )
+from app.services.ingestion.nature_engine import classify_import_transaction_nature, resolve_ledger_type_for_import
 from app.services.ingestion.statement_preview import (
     build_statement_preview,
     clean_amount_float,
     parse_date_string,
 )
+from app.services.ingestion.transaction_nature import should_apply_expense_income_category
 
 router = APIRouter(prefix="/parser", tags=["NLP & CSV Parsers"])
 
@@ -282,13 +284,28 @@ def csv_commit(
         raw_cat = tx_data.get("raw_category") or tx_data.get("category", "")
         raw_subcat = tx_data.get("raw_subcategory") or tx_data.get("subcategory", "")
 
-        tx_type = classify_transaction_type(
-            tx_data.get("direction_raw") or tx_data.get("direction") or "",
+        direction_raw = tx_data.get("direction_raw") or tx_data.get("direction") or ""
+        legacy_type = classify_transaction_type(
+            direction_raw,
             source=src_name,
             category=raw_cat,
             subcategory=raw_subcat,
             known_account_names=known_account_names,
         )
+        acc_row = next((a for a in all_accounts if a.name.lower() == src_name.lower()), None)
+        nature_result = classify_import_transaction_nature(
+            narration=tx_data.get("merchant") or "",
+            merchant=tx_data.get("merchant"),
+            raw_direction=direction_raw,
+            source_account_name=src_name,
+            source_account_type=acc_row.type if acc_row else None,
+            raw_category=raw_cat,
+            raw_subcategory=raw_subcat,
+            known_account_names=known_account_names,
+        )
+        tx_type = resolve_ledger_type_for_import(nature_result, legacy_type=legacy_type)
+        if not should_apply_expense_income_category(nature_result.nature):
+            tx_type = "transfer"
 
         norm_cat, norm_subcat = normalize_transaction_category(
             category=raw_cat,
@@ -320,7 +337,8 @@ def csv_commit(
             subcategory=norm_subcat,
             merchant=tx_data.get("merchant"),
             description=f"CSV Import from {src_name}",
-            transaction_date=tx_date
+            transaction_date=tx_date,
+            transaction_nature=nature_result.nature.value,
         )
         db.add(tx)
         db.commit()

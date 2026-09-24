@@ -19,6 +19,13 @@ from app.services.ingestion.format_template_service import (
     upsert_format_template,
     validate_column_map,
 )
+from app.services.ingestion.nature_engine import classify_import_transaction_nature, resolve_ledger_type_for_import
+from app.services.ingestion.transaction_nature import (
+    NatureClassification,
+    TransactionNature,
+    nature_public_dict,
+    should_apply_expense_income_category,
+)
 from app.services.parser_service import (
     classify_transaction_type,
     normalize_transaction_category,
@@ -166,6 +173,7 @@ def build_statement_preview(
     existing_accounts = db.query(Account).filter(Account.user_id == user_id).all()
     account_map_by_name = {a.name.lower(): str(a.id) for a in existing_accounts}
     known_account_names = {a.name for a in existing_accounts}
+    account_type_by_name = {a.name.lower(): (a.type or "") for a in existing_accounts}
 
     parsed_raw_records = []
     csv_sources_found = set()
@@ -216,13 +224,30 @@ def build_statement_preview(
         if raw_source:
             csv_sources_found.add(raw_source)
 
-        tx_type_guess = classify_transaction_type(
+        legacy_type = classify_transaction_type(
             raw_dir,
             source=raw_source,
             category=raw_cat,
             subcategory=raw_subcat,
             known_account_names=known_account_names,
         )
+
+        nature_result = classify_import_transaction_nature(
+            narration=raw_note,
+            merchant=raw_note,
+            raw_direction=raw_dir,
+            debit_val=debit_val,
+            credit_val=credit_val,
+            source_account_name=raw_source,
+            source_account_type=account_type_by_name.get(raw_source.lower()),
+            raw_category=raw_cat,
+            raw_subcategory=raw_subcat,
+            known_account_names=known_account_names,
+            document_type=doc_type,
+        )
+        tx_type_guess = resolve_ledger_type_for_import(nature_result, legacy_type=legacy_type)
+        if not should_apply_expense_income_category(nature_result.nature):
+            tx_type_guess = "transfer"
 
         norm_cat, norm_subcat = normalize_transaction_category(
             category=raw_cat,
@@ -245,6 +270,8 @@ def build_statement_preview(
                 "note": raw_note,
                 "amount": amt,
                 "direction": raw_dir,
+                "nature": nature_public_dict(nature_result),
+                "transaction_nature": nature_result.nature.value,
             }
         )
 
@@ -258,15 +285,29 @@ def build_statement_preview(
 
     preview_transactions = []
     duplicate_count = 0
+    nature_counts: dict[str, int] = {}
 
     for rec in parsed_raw_records:
-        tx_type = classify_transaction_type(
+        legacy_type = classify_transaction_type(
             rec["direction"],
             source=rec["source"],
             category=rec.get("raw_category", ""),
             subcategory=rec.get("raw_subcategory", ""),
             known_account_names=known_account_names,
         )
+        nature_blob = rec.get("nature") or {}
+        nature_value = rec.get("transaction_nature") or "UNKNOWN"
+        nature_result = NatureClassification(
+            nature=TransactionNature(nature_value),
+            confidence=nature_blob.get("confidence", "REVIEW_REQUIRED"),
+            evidence=nature_blob.get("evidence") or [],
+            requires_review=bool(nature_blob.get("requires_review")),
+            source=nature_blob.get("source") or "deterministic",
+        )
+        tx_type = resolve_ledger_type_for_import(nature_result, legacy_type=legacy_type)
+        if not should_apply_expense_income_category(nature_result.nature):
+            tx_type = "transfer"
+        nature_counts[nature_value] = nature_counts.get(nature_value, 0) + 1
 
         merchant = rec["note"] or rec["category"]
         parsed_dt = parse_date_string(rec["date"]) or date.today()
@@ -288,6 +329,8 @@ def build_statement_preview(
                 "amount": rec["amount"],
                 "direction_raw": rec["direction"],
                 "is_duplicate": is_dup,
+                "transaction_nature": nature_value,
+                "nature": nature_blob,
             }
         )
 
@@ -304,6 +347,7 @@ def build_statement_preview(
             "skipped_rows": max(0, len(all_rows) - header_idx - 1 - len(parsed_raw_records)),
             "duplicate_rows": duplicate_count,
             "importable_rows": max(0, len(parsed_raw_records) - duplicate_count),
+            "nature_counts": nature_counts,
         },
     }
     result["column_mapping"] = column_mapping_public_payload(column_mapping)

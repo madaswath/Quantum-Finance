@@ -11,10 +11,7 @@ from app.services.ingestion.column_semantics import (
     ColumnMappingResult,
     ColumnSemantic,
 )
-from app.services.ingestion.deterministic_column_map import (
-    map_columns_deterministic,
-    merge_institution_over_deterministic,
-)
+from app.services.ingestion.deterministic_column_map import map_columns_deterministic
 from app.services.ingestion.institution_column_adapters import (
     detect_institution,
     map_with_institution_adapter,

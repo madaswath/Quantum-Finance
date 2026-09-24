@@ -60,6 +60,8 @@ def execute_command(
             tx.dedupe_hash = canonical.get("dedupe_hash")
         if hasattr(Transaction, "idempotency_key") and payload.get("idempotency_key"):
             tx.idempotency_key = str(payload.get("idempotency_key"))
+        if hasattr(Transaction, "transaction_nature") and payload.get("transaction_nature"):
+            tx.transaction_nature = str(payload.get("transaction_nature"))
         db.add(tx)
         try:
             db.flush()
