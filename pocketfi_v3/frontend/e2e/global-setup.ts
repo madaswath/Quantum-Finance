@@ -17,6 +17,7 @@ export default async function globalSetup() {
       DATABASE_URL: process.env.DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:5432/pocketfi_test',
       REDIS_ENABLED: 'false',
       ENVIRONMENT: 'test',
+      SECRET_KEY: process.env.SECRET_KEY || 'ci-e2e-import-secret-key-change-me',
     },
   }).toString()
   const creds = JSON.parse(raw.trim()) as {

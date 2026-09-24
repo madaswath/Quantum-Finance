@@ -6,7 +6,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 test('unsupported upload shows error and does not change ledger', async ({ page }) => {
   await page.goto('/app/ledger')
-  await page.waitForLoadState('networkidle')
+  await expect(page.getByTestId('ledger-table')).toBeVisible({ timeout: 90_000 })
   const ledgerBefore = await page.getByTestId('ledger-table').innerText()
 
   await page.evaluate(() => {

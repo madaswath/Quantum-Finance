@@ -7,7 +7,7 @@ const goldenCsv = path.join(__dirname, 'fixtures/golden-import.csv')
 
 async function openImportWizard(page: import('@playwright/test').Page) {
   await page.goto('/app/ledger')
-  await page.waitForLoadState('networkidle')
+  await expect(page.getByTestId('ledger-table')).toBeVisible({ timeout: 90_000 })
   await page.evaluate(() => {
     sessionStorage.setItem('pocketfi_pending_quick_action', 'import-csv')
     window.dispatchEvent(new CustomEvent('pocketfi-quick-action', { detail: 'import-csv' }))

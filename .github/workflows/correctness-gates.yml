@@ -13,6 +13,11 @@ on:
 jobs:
   backend-correctness:
     runs-on: ubuntu-latest
+    env:
+      # Structural Clerk SSO tests require configured keys (no live Clerk calls).
+      CLERK_PUBLISHABLE_KEY: pk_test_Y2xlcmsuY2kucG9ja2V0ZmkudGVzdA
+      CLERK_SECRET_KEY: sk_test_ci_pocketfi_correctness_gates
+      CLERK_ISSUER: https://clerk.ci.pocketfi.test
 
     services:
       postgres:
