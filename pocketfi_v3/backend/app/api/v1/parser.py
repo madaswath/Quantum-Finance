@@ -171,7 +171,6 @@ def csv_commit(
     db: Session = Depends(get_db)
 ):
     user_id = current_user["user_id"]
-    consume_usage_quota(db, user_id, "csv_imports_per_month")
     user_import_lock(db, user_id)
     account_resolutions = payload.get("account_resolutions", {})
     transactions_to_import = payload.get("transactions", [])
@@ -294,6 +293,8 @@ def csv_commit(
         default_acc_id=default_acc_id,
         format_template_id=payload.get("format_template_id"),
     )
+    if commit_result["imported_count"] > 0:
+        consume_usage_quota(db, user_id, "csv_imports_per_month")
 
     cleanup_duplicate_account_portfolio_records(db, user_id)
 

@@ -1,0 +1,79 @@
+name: Import E2E
+
+on:
+  push:
+    paths:
+      - 'pocketfi_v3/frontend/**'
+      - 'pocketfi_v3/backend/**'
+      - '.github/workflows/import-e2e.yml'
+  pull_request:
+    paths:
+      - 'pocketfi_v3/frontend/**'
+      - 'pocketfi_v3/backend/**'
+      - '.github/workflows/import-e2e.yml'
+
+jobs:
+  import-wizard-e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pocketfi_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: pocketfi_v3/frontend/package-lock.json
+
+      - name: Install backend dependencies
+        run: pip install -r pocketfi_v3/backend/requirements.txt
+
+      - name: Apply migrations
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pocketfi_test
+        working-directory: pocketfi_v3/backend
+        run: python -m alembic upgrade head
+
+      - name: Write XLSX golden fixture
+        run: python3 pocketfi_v3/backend/scripts/e2e_write_xlsx_fixture.py
+
+      - name: Install frontend dependencies
+        working-directory: pocketfi_v3/frontend
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: pocketfi_v3/frontend
+        run: npx playwright install chromium --with-deps
+
+      - name: Build frontend for E2E
+        working-directory: pocketfi_v3/frontend
+        env:
+          VITE_API_URL: http://127.0.0.1:8000/api/v1
+          VITE_E2E_POCKETFI_JWT: 'true'
+        run: npm run build
+
+      - name: Run import E2E
+        working-directory: pocketfi_v3/frontend
+        env:
+          CI: 'true'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pocketfi_test
+          SECRET_KEY: ci-e2e-import-secret-key-change-me
+        run: npm run test:e2e

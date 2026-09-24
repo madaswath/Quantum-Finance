@@ -5,9 +5,11 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models.finance import Account, Notification, Transaction
+from app.services.command_service import execute_command
 from app.services.ingestion.import_commit_validation import (
     ImportCommitValidationError,
     authoritative_category_fields,
@@ -22,7 +24,9 @@ from app.services.ingestion.import_commit_validation import (
     validate_format_template_ownership,
     validate_nature_and_type,
 )
+from app.services.ingestion.import_draft_service import mark_import_draft_committed
 from app.services.ingestion.learn_from_correction import remember_category_for_merchant, taxonomy_from_commit_row
+from app.services.transaction_normalization_service import compute_dedupe_hash
 from app.services.ingestion.transfer_persistence import (
     attach_transaction_to_transfer_group,
     create_transfer_group_for_commit,
@@ -146,24 +150,44 @@ def commit_import_transactions(
                     resolved_account_ids=resolved_account_ids,
                 )
 
-            tx = Transaction(
+            dedupe_hash = compute_dedupe_hash(
                 user_id=user_id,
-                account_id=acc_id,
-                to_account_id=to_account_id,
-                amount=amount,
-                type=tx_type,
-                category=norm_cat,
-                subcategory=norm_subcat,
-                merchant=commit_merchant,
-                description=f"CSV Import from {src_name}",
+                account_id=str(acc_id),
                 transaction_date=tx_date,
-                transaction_nature=nature.value,
-                source="csv_import",
-                idempotency_key=idem,
+                amount=amount,
+                direction=tx_type,
+                merchant=commit_merchant,
             )
-            db.add(tx)
-            db.flush()
-
+            cmd_payload = {
+                "amount": amount,
+                "type": tx_type,
+                "direction": tx_type,
+                "category": norm_cat,
+                "subcategory": norm_subcat,
+                "merchant": commit_merchant,
+                "description": f"CSV Import from {src_name}",
+                "transaction_date": tx_date.isoformat(),
+                "account_id": str(acc_id),
+                "to_account_id": str(to_account_id) if to_account_id else None,
+                "transaction_nature": nature.value,
+                "source": "csv_import",
+                "idempotency_key": idem,
+                "dedupe_hash": dedupe_hash,
+            }
+            cmd_result = execute_command(
+                db,
+                user_id=user_id,
+                command_type="create_transaction",
+                payload=cmd_payload,
+                actor="import",
+                source="csv_import",
+            )
+            if cmd_result.get("duplicate"):
+                idempotent_replays += 1
+                continue
+            tx = db.query(Transaction).filter(Transaction.id == cmd_result["transaction_id"]).first()
+            if not tx:
+                raise ImportCommitValidationError("commit_failed", "Transaction not persisted")
             group_key = transfer_meta.get("group_key")
             if group_key:
                 if group_key not in transfer_groups_cache:
@@ -215,6 +239,12 @@ def commit_import_transactions(
                     leg_role="in" if tx.type == "income" else "out",
                 )
 
+            mark_import_draft_committed(
+                db,
+                user_id=user_id,
+                draft_id=tx_data.get("draft_id"),
+                transaction_id=tx.id,
+            )
             db.commit()
             db.refresh(tx)
             imported_count += 1
@@ -252,6 +282,11 @@ def commit_import_transactions(
             db.rollback()
             failed_rows += 1
             errors.append({"index": str(idx), "code": exc.code, "message": exc.message})
+        except HTTPException as exc:
+            db.rollback()
+            failed_rows += 1
+            detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
+            errors.append({"index": str(idx), "code": "commit_failed", "message": detail[:200]})
         except Exception as exc:
             db.rollback()
             failed_rows += 1

@@ -1,8 +1,8 @@
 -- PocketFi database schema
 -- Canonical greenfield schema (create from zero)
 -- Generated from SQLAlchemy models
--- Last synchronized: 2026-09-21
--- Expected Alembic head: 20260921_0012
+-- Last synchronized: 2026-09-24
+-- Expected Alembic head: 20260924_0019
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
@@ -167,6 +167,8 @@ CREATE TABLE billing_pricing_config (
 	wealth_annual_inr NUMERIC(12, 2), 
 	founder_annual_inr NUMERIC(12, 2), 
 	founder_lifetime_inr NUMERIC(12, 2), 
+	razorpay_plan_monthly_id VARCHAR, 
+	razorpay_plan_annual_id VARCHAR, 
 	updated_by VARCHAR, 
 	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	PRIMARY KEY (id)
@@ -271,6 +273,70 @@ CREATE TABLE goals (
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	PRIMARY KEY (id)
+)
+
+;
+
+
+CREATE TABLE import_categorization_rules (
+	id UUID NOT NULL, 
+	user_id VARCHAR NOT NULL, 
+	pattern VARCHAR NOT NULL, 
+	match_type VARCHAR NOT NULL, 
+	match_field VARCHAR NOT NULL, 
+	category_type VARCHAR NOT NULL, 
+	category_key VARCHAR NOT NULL, 
+	subcategory VARCHAR NOT NULL, 
+	transaction_nature VARCHAR, 
+	source VARCHAR NOT NULL, 
+	priority INTEGER NOT NULL, 
+	enabled BOOLEAN NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_import_categorization_rules_user_pattern_pair UNIQUE (user_id, pattern, category_key, subcategory)
+)
+
+;
+
+
+CREATE TABLE import_format_templates (
+	id UUID NOT NULL, 
+	user_id VARCHAR NOT NULL, 
+	display_name VARCHAR, 
+	header_signature VARCHAR NOT NULL, 
+	header_labels_json TEXT NOT NULL, 
+	institution VARCHAR, 
+	document_type VARCHAR NOT NULL, 
+	column_mapping_json TEXT NOT NULL, 
+	parser_version VARCHAR NOT NULL, 
+	date_format_hint VARCHAR, 
+	amount_representation VARCHAR, 
+	enabled BOOLEAN NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_import_format_templates_user_signature UNIQUE (user_id, header_signature)
+)
+
+;
+
+
+CREATE TABLE import_merchant_rules (
+	id UUID NOT NULL, 
+	user_id VARCHAR NOT NULL, 
+	pattern VARCHAR NOT NULL, 
+	match_type VARCHAR NOT NULL, 
+	match_field VARCHAR NOT NULL, 
+	category VARCHAR NOT NULL, 
+	subcategory VARCHAR, 
+	merchant_label VARCHAR, 
+	priority INTEGER NOT NULL, 
+	enabled BOOLEAN NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_import_merchant_rules_user_pattern_cat UNIQUE (user_id, pattern, category)
 )
 
 ;
@@ -517,6 +583,22 @@ CREATE TABLE taxonomy_overrides (
 ;
 
 
+CREATE TABLE transfer_groups (
+	id UUID NOT NULL, 
+	user_id VARCHAR NOT NULL, 
+	amount NUMERIC(15, 2) NOT NULL, 
+	match_quality VARCHAR NOT NULL, 
+	reference VARCHAR, 
+	status VARCHAR NOT NULL, 
+	idempotency_key VARCHAR, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id)
+)
+
+;
+
+
 CREATE TABLE usage_counters (
 	id UUID NOT NULL, 
 	user_id VARCHAR NOT NULL, 
@@ -708,6 +790,8 @@ CREATE TABLE transactions (
 	to_account_id UUID, 
 	amount NUMERIC(15, 2) NOT NULL, 
 	type VARCHAR NOT NULL, 
+	transaction_nature VARCHAR, 
+	transfer_group_id UUID, 
 	category VARCHAR NOT NULL, 
 	subcategory VARCHAR, 
 	merchant VARCHAR, 
@@ -745,10 +829,49 @@ CREATE TABLE notifications (
 
 ;
 
+
+CREATE TABLE transaction_drafts (
+	id UUID NOT NULL, 
+	user_id VARCHAR NOT NULL, 
+	source VARCHAR NOT NULL, 
+	status VARCHAR NOT NULL, 
+	fingerprint VARCHAR NOT NULL, 
+	payload_json TEXT NOT NULL, 
+	review_reasons_json TEXT NOT NULL, 
+	transaction_id UUID, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_transaction_drafts_user_fp_status UNIQUE (user_id, fingerprint, status), 
+	FOREIGN KEY(transaction_id) REFERENCES transactions (id) ON DELETE SET NULL
+)
+
+;
+
+
+CREATE TABLE transfer_group_members (
+	id UUID NOT NULL, 
+	transfer_group_id UUID NOT NULL, 
+	transaction_id UUID, 
+	account_id UUID NOT NULL, 
+	leg_role VARCHAR NOT NULL, 
+	posting_date DATE, 
+	preview_row_key VARCHAR, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_transfer_group_leg_role UNIQUE (transfer_group_id, leg_role), 
+	CONSTRAINT uq_transfer_group_member_transaction UNIQUE (transaction_id), 
+	FOREIGN KEY(transfer_group_id) REFERENCES transfer_groups (id) ON DELETE CASCADE, 
+	FOREIGN KEY(transaction_id) REFERENCES transactions (id) ON DELETE CASCADE, 
+	FOREIGN KEY(account_id) REFERENCES accounts (id) ON DELETE CASCADE
+)
+
+;
+
 CREATE INDEX ix_aa_consent_handles_user_id ON aa_consent_handles (user_id);
+CREATE INDEX ix_aa_consent_handles_consent_id ON aa_consent_handles (consent_id);
 CREATE INDEX ix_aa_consent_handles_status ON aa_consent_handles (status);
 CREATE UNIQUE INDEX ix_aa_consent_handles_consent_handle ON aa_consent_handles (consent_handle);
-CREATE INDEX ix_aa_consent_handles_consent_id ON aa_consent_handles (consent_id);
 CREATE INDEX ix_aa_data_sessions_consent_id ON aa_data_sessions (consent_id);
 CREATE UNIQUE INDEX ix_aa_data_sessions_session_id ON aa_data_sessions (session_id);
 CREATE INDEX ix_aa_data_sessions_status ON aa_data_sessions (status);
@@ -770,39 +893,52 @@ CREATE INDEX ix_domain_outbox_events_status ON domain_outbox_events (status);
 CREATE INDEX ix_domain_outbox_events_user_id ON domain_outbox_events (user_id);
 CREATE INDEX ix_domain_outbox_events_event_type ON domain_outbox_events (event_type);
 CREATE INDEX ix_goals_user_id ON goals (user_id);
+CREATE INDEX ix_import_categorization_rules_user_id ON import_categorization_rules (user_id);
+CREATE INDEX ix_import_format_templates_header_signature ON import_format_templates (header_signature);
+CREATE INDEX ix_import_format_templates_user_id ON import_format_templates (user_id);
+CREATE INDEX ix_import_merchant_rules_user_id ON import_merchant_rules (user_id);
 CREATE UNIQUE INDEX ix_learning_lessons_slug ON learning_lessons (slug);
 CREATE INDEX ix_learning_quiz_questions_lesson_slug ON learning_quiz_questions (lesson_slug);
 CREATE INDEX ix_ledger_audit_events_user_id ON ledger_audit_events (user_id);
 CREATE INDEX ix_liabilities_user_id ON liabilities (user_id);
 CREATE INDEX ix_net_worth_snapshots_user_id ON net_worth_snapshots (user_id);
 CREATE INDEX ix_otp_verifications_email ON otp_verifications (email);
-CREATE UNIQUE INDEX ix_payments_provider_payment_id ON payments (provider_payment_id);
 CREATE INDEX ix_payments_user_id ON payments (user_id);
 CREATE UNIQUE INDEX ix_payments_provider_txn_id ON payments (provider_txn_id);
+CREATE UNIQUE INDEX ix_payments_provider_payment_id ON payments (provider_payment_id);
 CREATE INDEX ix_processed_webhook_events_event_id ON processed_webhook_events (event_id);
 CREATE UNIQUE INDEX ix_profiles_user_id ON profiles (user_id);
 CREATE INDEX ix_reversible_operations_user_id ON reversible_operations (user_id);
 CREATE UNIQUE INDEX ix_reversible_operations_idempotency_key ON reversible_operations (idempotency_key);
 CREATE INDEX ix_support_tickets_user_id ON support_tickets (user_id);
 CREATE INDEX ix_taxonomy_overrides_user_id ON taxonomy_overrides (user_id);
+CREATE INDEX ix_transfer_groups_user_id ON transfer_groups (user_id);
+CREATE UNIQUE INDEX ix_transfer_groups_idempotency_key ON transfer_groups (idempotency_key);
 CREATE INDEX ix_usage_counters_user_id ON usage_counters (user_id);
 CREATE INDEX ix_user_engagement_states_user_id ON user_engagement_states (user_id);
 CREATE UNIQUE INDEX ix_user_entitlements_user_id ON user_entitlements (user_id);
-CREATE INDEX ix_user_learning_progress_user_id ON user_learning_progress (user_id);
 CREATE INDEX ix_user_learning_progress_lesson_slug ON user_learning_progress (lesson_slug);
+CREATE INDEX ix_user_learning_progress_user_id ON user_learning_progress (user_id);
 CREATE INDEX ix_user_pricing_overrides_user_id ON user_pricing_overrides (user_id);
 CREATE UNIQUE INDEX ix_user_subscriptions_user_id ON user_subscriptions (user_id);
 CREATE INDEX ix_weekly_recaps_user_id ON weekly_recaps (user_id);
-CREATE UNIQUE INDEX ix_xp_ledger_entries_idempotency_key ON xp_ledger_entries (idempotency_key);
 CREATE INDEX ix_xp_ledger_entries_user_id ON xp_ledger_entries (user_id);
+CREATE UNIQUE INDEX ix_xp_ledger_entries_idempotency_key ON xp_ledger_entries (idempotency_key);
 CREATE INDEX ix_assets_user_id ON assets (user_id);
 CREATE INDEX ix_domain_outbox_consumer_receipts_event_id ON domain_outbox_consumer_receipts (event_id);
 CREATE INDEX ix_recurring_entries_user_id ON recurring_entries (user_id);
 CREATE INDEX ix_transactions_idempotency_key ON transactions (idempotency_key);
-CREATE INDEX ix_transactions_dedupe_hash ON transactions (dedupe_hash);
-CREATE UNIQUE INDEX uq_transactions_user_idempotency_key ON transactions (user_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
 CREATE INDEX ix_transactions_user_id ON transactions (user_id);
+CREATE INDEX ix_transactions_transaction_nature ON transactions (transaction_nature);
+CREATE UNIQUE INDEX uq_transactions_user_idempotency_key ON transactions (user_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
+CREATE INDEX ix_transactions_transfer_group_id ON transactions (transfer_group_id);
+CREATE INDEX ix_transactions_dedupe_hash ON transactions (dedupe_hash);
 CREATE INDEX ix_notifications_user_id ON notifications (user_id);
+CREATE INDEX ix_transaction_drafts_transaction_id ON transaction_drafts (transaction_id);
+CREATE INDEX ix_transaction_drafts_user_id ON transaction_drafts (user_id);
+CREATE INDEX ix_transaction_drafts_fingerprint ON transaction_drafts (fingerprint);
+CREATE INDEX ix_transfer_group_members_transaction_id ON transfer_group_members (transaction_id);
+CREATE INDEX ix_transfer_group_members_transfer_group_id ON transfer_group_members (transfer_group_id);
 
 CREATE TRIGGER update_profiles_updated_at
   BEFORE UPDATE ON profiles

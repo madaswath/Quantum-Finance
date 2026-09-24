@@ -54,6 +54,7 @@ from app.models.import_intelligence import (  # noqa: F401
     ImportCategorizationRule,
     ImportFormatTemplate,
     ImportMerchantRule,
+    TransactionDraft,
     TransferGroup,
     TransferGroupMember,
 )

@@ -471,19 +471,26 @@ export const LedgerPage: React.FC = () => {
     }
   }
 
-  const processImportFileUpload = async (file: File) => {
+  const processImportFileUpload = async (file: File): Promise<boolean> => {
     setImportUploading(true)
     setImportUploadError(null)
+    if (!/\.(csv|tsv|txt|xlsx)$/i.test(file.name)) {
+      setImportUploadError('Unsupported file type. Please upload CSV, TSV, TXT, or XLSX.')
+      setImportUploading(false)
+      return false
+    }
     try {
       const preview = await fetchImportPreview(file)
       const needsColumnMap = preview?.column_mapping?.requires_manual_mapping
       if (!needsColumnMap && (!preview?.preview_transactions || preview.preview_transactions.length === 0)) {
         setImportUploadError('Could not parse any transaction rows from the file. Please check file format.')
-        return
+        return false
       }
       applyImportPreviewToWizard(preview, file)
+      return true
     } catch (err: any) {
       setImportUploadError(err.response?.data?.detail || err.message || 'Could not read file.')
+      return false
     } finally {
       setImportUploading(false)
     }
@@ -891,7 +898,7 @@ export const LedgerPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto relative">
+        <div className="overflow-x-auto relative" data-testid="ledger-table">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-border-subtle pf-text-muted uppercase font-mono">
               <tr>

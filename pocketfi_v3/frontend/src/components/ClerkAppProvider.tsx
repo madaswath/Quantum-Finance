@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 import { ClerkProvider } from '@clerk/clerk-react'
 import { getAppOrigin, getClerkProviderUrls } from '../services/clerkSso'
+import { isE2ePocketFiJwtMode } from '../hooks/usePocketFiClerk'
 
 const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim() || ''
 
@@ -34,6 +35,10 @@ export const ClerkAppProvider: React.FC<ClerkAppProviderProps> = ({ children }) 
     }
     return [...origins]
   }, [])
+
+  if (isE2ePocketFiJwtMode()) {
+    return <>{children}</>
+  }
 
   if (!clerkPublishableKey) {
     return <MissingClerkKey />
