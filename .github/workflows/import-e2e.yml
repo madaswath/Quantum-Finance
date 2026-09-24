@@ -67,8 +67,7 @@ jobs:
         working-directory: pocketfi_v3/frontend
         env:
           VITE_API_URL: http://127.0.0.1:8000/api/v1
-          # ClerkAppProvider blocks the app without a publishable key at build time.
-          VITE_CLERK_PUBLISHABLE_KEY: pk_test_Y2xlcmsuY2kucG9ja2V0ZmkudGVzdA
+          VITE_E2E_POCKETFI_JWT: 'true'
         run: npm run build
 
       - name: Run import E2E

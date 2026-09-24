@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 import { ClerkProvider } from '@clerk/clerk-react'
 import { getAppOrigin, getClerkProviderUrls } from '../services/clerkSso'
+import { isE2ePocketFiJwtMode } from '../hooks/usePocketFiClerk'
 
 const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim() || ''
 
@@ -24,6 +25,10 @@ const MissingClerkKey: React.FC = () => (
  * never inherits localhost from a stale module init or build-time fallback.
  */
 export const ClerkAppProvider: React.FC<ClerkAppProviderProps> = ({ children }) => {
+  if (isE2ePocketFiJwtMode()) {
+    return <>{children}</>
+  }
+
   const clerkUrls = useMemo(() => getClerkProviderUrls(), [])
   const allowedRedirectOrigins = useMemo(() => {
     const origin = getAppOrigin()

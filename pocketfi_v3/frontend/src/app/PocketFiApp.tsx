@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback, Suspense, lazy } from 'react'
-import { useClerk } from '@clerk/clerk-react'
+import { usePocketFiClerk } from '../hooks/usePocketFiClerk'
 import { Sidebar } from '../components/Sidebar'
 import { MobileNav } from '../components/MobileNav'
 import { TopBar } from '../components/TopBar'
@@ -86,7 +86,7 @@ interface PocketFiAppProps {
 }
 
 export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash = '', navigate }) => {
-  const clerk = useClerk()
+  const clerk = usePocketFiClerk()
   const cachedProfile = readCachedProfile()
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
     () => !!cachedProfile && hasStoredSession(),

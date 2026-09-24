@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/pocketfi_test")
 os.environ.setdefault("REDIS_ENABLED", "false")
 os.environ.setdefault("ENVIRONMENT", "test")
+os.environ.setdefault("SECRET_KEY", "ci-e2e-import-secret-key-change-me")
 
 from app.core.database import SessionLocal  # noqa: E402
 from app.core.security import create_access_token  # noqa: E402
