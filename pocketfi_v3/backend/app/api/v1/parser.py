@@ -9,14 +9,9 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.core.entitlements import consume_usage_quota
-from app.models.finance import Account, Transaction, Asset, Liability, Notification
+from app.models.finance import Account, Asset, Liability
 from app.schemas.finance import SMSParseRequest, SMSParseResponse
-from app.services.parser_service import (
-    parse_bank_sms,
-    normalize_transaction_category,
-    classify_transaction_type,
-    resolve_transfer_counterparty,
-)
+from app.services.parser_service import parse_bank_sms
 from app.services.portfolio_aggregation_service import cleanup_duplicate_account_portfolio_records
 from app.services.ingestion.tabular_extract import (
     TabularExtractError,
@@ -24,28 +19,21 @@ from app.services.ingestion.tabular_extract import (
     institution_hints_from_metadata,
     select_primary_sheet,
 )
-from app.services.ingestion.nature_engine import classify_import_transaction_nature, resolve_ledger_type_for_import
 from app.services.ingestion.statement_preview import (
     build_statement_preview,
     clean_amount_float,
     parse_date_string,
 )
-from app.services.ingestion.transaction_nature import TransactionNature, should_apply_expense_income_category
 from app.services.ingestion.categorization_rule_service import (
     delete_categorization_rule,
     list_categorization_rules,
     set_categorization_rule_enabled,
     upsert_categorization_rule,
 )
-from app.services.ingestion.learn_from_correction import remember_category_for_merchant, taxonomy_from_commit_row
+from app.services.ingestion.import_commit_service import bind_owned_account_resolutions, commit_import_transactions
+from app.services.ingestion.import_commit_validation import ImportCommitValidationError
 from app.services.ingestion.merchant_rule_service import list_enabled_merchant_rules, upsert_merchant_rule
-from app.services.ingestion.transfer_persistence import (
-    attach_transaction_to_transfer_group,
-    create_transfer_group_for_commit,
-    reconcile_pending_with_existing,
-    validate_transfer_commit_payload,
-    user_import_lock,
-)
+from app.services.ingestion.transfer_persistence import user_import_lock
 
 router = APIRouter(prefix="/parser", tags=["NLP & CSV Parsers"])
 
@@ -187,8 +175,6 @@ def csv_commit(
     user_import_lock(db, user_id)
     account_resolutions = payload.get("account_resolutions", {})
     transactions_to_import = payload.get("transactions", [])
-    transfer_groups_cache: dict[str, Any] = {}
-
     resolved_account_ids: Dict[str, Any] = {}
     existing_accounts = db.query(Account).filter(Account.user_id == user_id).all()
     for a in existing_accounts:
@@ -199,9 +185,15 @@ def csv_commit(
         
         if (action == "existing" or action == "same") and res.get("account_id"):
             try:
-                resolved_account_ids[src_name.lower()] = uuid.UUID(str(res["account_id"]))
+                aid = uuid.UUID(str(res["account_id"]))
+                acc_owned = db.query(Account).filter(Account.id == aid, Account.user_id == user_id).first()
+                if not acc_owned:
+                    raise HTTPException(status_code=400, detail=f"Account resolution failed ownership check for {src_name}")
+                resolved_account_ids[src_name.lower()] = aid
+            except HTTPException:
+                raise
             except Exception:
-                pass
+                raise HTTPException(status_code=400, detail=f"Invalid account id for {src_name}")
         else:
             new_acc_name = res.get("new_name") or src_name
             if action == "different":
@@ -287,212 +279,39 @@ def csv_commit(
     all_accounts = db.query(Account).filter(Account.user_id == user_id).all()
     known_account_names = {a.name for a in all_accounts}
 
-    imported_count = 0
-    remembered_rules = 0
-    for tx_data in transactions_to_import:
-        if tx_data.get("skip", False):
-            continue
+    try:
+        bind_owned_account_resolutions(db, user_id, account_resolutions, resolved_account_ids)
+    except ImportCommitValidationError as exc:
+        raise HTTPException(status_code=400, detail=exc.message) from exc
 
-        ok, err = validate_transfer_commit_payload(
-            db,
-            user_id=user_id,
-            tx_data=tx_data,
-            resolved_account_ids=resolved_account_ids,
-        )
-        if not ok:
-            raise HTTPException(status_code=400, detail=err or "Invalid transfer payload")
-
-        src_name = tx_data.get("source", "Cash")
-        acc_id = resolved_account_ids.get(src_name.lower()) or default_acc_id
-
-        tx_date = parse_date_string(tx_data.get("date", "")) or date.today()
-        is_dup = tx_data.get("is_duplicate", False)
-
-        raw_cat = tx_data.get("raw_category") or tx_data.get("category", "")
-        raw_subcat = tx_data.get("raw_subcategory") or tx_data.get("subcategory", "")
-
-        direction_raw = tx_data.get("direction_raw") or tx_data.get("direction") or ""
-        legacy_type = classify_transaction_type(
-            direction_raw,
-            source=src_name,
-            category=raw_cat,
-            subcategory=raw_subcat,
-            known_account_names=known_account_names,
-        )
-        acc_row = next((a for a in all_accounts if a.name.lower() == src_name.lower()), None)
-        nature_result = classify_import_transaction_nature(
-            narration=tx_data.get("merchant") or "",
-            merchant=tx_data.get("merchant"),
-            raw_direction=direction_raw,
-            source_account_name=src_name,
-            source_account_type=acc_row.type if acc_row else None,
-            raw_category=raw_cat,
-            raw_subcategory=raw_subcat,
-            known_account_names=known_account_names,
-        )
-        transfer_meta = tx_data.get("transfer") or {}
-        preview_nature = tx_data.get("transaction_nature")
-        if transfer_meta.get("match_quality") not in (None, "", "PENDING_ONE_SIDED"):
-            if preview_nature in (
-                TransactionNature.INTERNAL_TRANSFER.value,
-                TransactionNature.CREDIT_CARD_PAYMENT.value,
-                TransactionNature.INVESTMENT_TRANSFER.value,
-            ):
-                nature_result.nature = TransactionNature(preview_nature)
-            else:
-                nature_result.nature = TransactionNature.INTERNAL_TRANSFER
-        preview_tx_type = tx_data.get("type")
-        if preview_tx_type in ("income", "expense", "transfer"):
-            tx_type = preview_tx_type
-        else:
-            tx_type = resolve_ledger_type_for_import(nature_result, legacy_type=legacy_type)
-            if not should_apply_expense_income_category(nature_result.nature):
-                tx_type = "transfer"
-
-        tax_blob = tx_data.get("taxonomy_classification") or {}
-        if tax_blob.get("category"):
-            norm_cat = str(tax_blob["category"])
-            norm_subcat = tax_blob.get("subcategory")
-        elif tx_data.get("category"):
-            norm_cat = str(tx_data["category"])
-            norm_subcat = tx_data.get("subcategory")
-        else:
-            norm_cat, norm_subcat = normalize_transaction_category(
-                category=raw_cat,
-                subcategory=raw_subcat,
-                merchant=tx_data.get("merchant"),
-                source=src_name,
-                tx_type=tx_type,
-                known_account_names=known_account_names,
-            )
-        commit_merchant = tx_data.get("merchant") or tx_data.get("note") or ""
-
-        to_account_id = None
-        to_name = tx_data.get("to_account_name")
-        if to_name:
-            to_account_id = resolved_account_ids.get(str(to_name).lower())
-        if tx_type == "transfer" and not to_account_id:
-            counterparty = resolve_transfer_counterparty(
-                source=src_name,
-                category=raw_cat,
-                subcategory=raw_subcat,
-                known_account_names=known_account_names,
-            )
-            if counterparty:
-                to_account_id = resolved_account_ids.get(counterparty.lower())
-
-        tx = Transaction(
-            user_id=user_id,
-            account_id=acc_id,
-            to_account_id=to_account_id,
-            amount=clean_amount_float(tx_data.get("amount", 0.0)),
-            type=tx_type,
-            category=norm_cat,
-            subcategory=norm_subcat,
-            merchant=commit_merchant,
-            description=f"CSV Import from {src_name}",
-            transaction_date=tx_date,
-            transaction_nature=nature_result.nature.value,
-        )
-        db.add(tx)
-        db.flush()
-
-        group_key = transfer_meta.get("group_key")
-        if group_key:
-            if group_key not in transfer_groups_cache:
-                status = "pending_one_sided" if transfer_meta.get("status") == "pending_counterpart" else "matched"
-                transfer_groups_cache[group_key] = create_transfer_group_for_commit(
-                    db,
-                    user_id=user_id,
-                    group_key=str(group_key),
-                    amount=float(tx.amount),
-                    match_quality=str(transfer_meta.get("match_quality") or "LIKELY_TRANSFER_MATCH"),
-                    reference=None,
-                    status=status,
-                )
-            group = transfer_groups_cache[group_key]
-            leg_role = str(transfer_meta.get("leg_role") or ("out" if tx_type == "transfer" else "in"))
-            attach_transaction_to_transfer_group(
-                db,
-                group=group,
-                transaction=tx,
-                account_id=acc_id,
-                leg_role=leg_role,
-                posting_date=tx_date,
-                preview_row_key=str(group_key),
-            )
-        elif transfer_meta.get("status") == "pending_counterpart":
-            group = create_transfer_group_for_commit(
-                db,
-                user_id=user_id,
-                group_key=f"pending-{tx.id}",
-                amount=float(tx.amount),
-                match_quality="PENDING_ONE_SIDED",
-                reference=None,
-                status="pending_one_sided",
-            )
-            attach_transaction_to_transfer_group(
-                db,
-                group=group,
-                transaction=tx,
-                account_id=acc_id,
-                leg_role="out",
-                posting_date=tx_date,
-            )
-        else:
-            reconcile_pending_with_existing(
-                db,
-                user_id=user_id,
-                transaction=tx,
-                account_id=acc_id,
-                leg_role="in" if tx.type == "income" else "out",
-            )
-
-        db.commit()
-        db.refresh(tx)
-        imported_count += 1
-
-        if tx_data.get("remember_category") or tx_data.get("remember_merchant_category"):
-            triple = taxonomy_from_commit_row(tx_data=tx_data, tx_type=tx_type)
-            if triple:
-                category_type, category_key, subcategory = triple
-                remembered = remember_category_for_merchant(
-                    db,
-                    user_id=user_id,
-                    merchant=commit_merchant,
-                    narration=tx_data.get("merchant") or "",
-                    transaction_nature=nature_result.nature.value,
-                    category_key=category_key,
-                    subcategory=subcategory,
-                    category_type=category_type,
-                )
-                if remembered:
-                    remembered_rules += 1
-
-        # Create Notification if transaction is a potential duplicate
-        if is_dup:
-            notif = Notification(
-                user_id=user_id,
-                title="Potential Duplicate Transaction",
-                message=f"Imported '{tx.merchant}' (₹{float(tx.amount):.2f}) on {tx_date} matching an existing record. Please review.",
-                type="duplicate_review",
-                transaction_id=tx.id,
-                status="pending"
-            )
-            db.add(notif)
-            db.commit()
+    commit_result = commit_import_transactions(
+        db,
+        user_id=user_id,
+        transactions_to_import=transactions_to_import,
+        resolved_account_ids=resolved_account_ids,
+        all_accounts=all_accounts,
+        known_account_names=known_account_names,
+        default_acc_id=default_acc_id,
+        format_template_id=payload.get("format_template_id"),
+    )
 
     cleanup_duplicate_account_portfolio_records(db, user_id)
 
+    imported_count = commit_result["imported_count"]
+    status = "partial" if commit_result["failed_rows"] else "success"
     return {
-        "status": "success",
+        "status": status,
         "imported_count": imported_count,
-        "message": f"Successfully imported {imported_count} transactions",
+        "message": f"Imported {imported_count} transactions"
+        + (f" ({commit_result['failed_rows']} failed)" if commit_result["failed_rows"] else ""),
         "row_stats": {
             "requested_rows": len(transactions_to_import),
             "imported_rows": imported_count,
-            "skipped_rows": max(0, len(transactions_to_import) - imported_count),
-            "remembered_category_rules": remembered_rules,
+            "skipped_rows": max(0, len(transactions_to_import) - imported_count - commit_result["failed_rows"]),
+            "failed_rows": commit_result["failed_rows"],
+            "idempotent_replays": commit_result["idempotent_replays"],
+            "remembered_category_rules": commit_result["remembered_rules"],
+            "errors": commit_result["errors"],
         },
     }
 
