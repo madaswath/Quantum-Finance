@@ -100,6 +100,8 @@ def get_allowed_origins() -> List[str]:
         "https://127.0.0.1:3000",
         "http://127.0.0.1:5173",
         "https://127.0.0.1:5173",
+        "http://127.0.0.1:4173",
+        "http://localhost:4173",
         "https://pocketfi.in",
         "https://www.pocketfi.in",
     }

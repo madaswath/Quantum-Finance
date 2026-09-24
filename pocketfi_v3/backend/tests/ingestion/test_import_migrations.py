@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 
 import pytest
 
@@ -20,7 +21,8 @@ def test_import_migrations_upgrade_and_partial_downgrade():
     db_url = os.environ.get("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/pocketfi_test")
     env = {**os.environ, "DATABASE_URL": db_url}
     backend = os.path.join(os.path.dirname(__file__), "..", "..")
-    subprocess.run(["python", "-m", "alembic", "upgrade", "20260924_0019"], cwd=backend, env=env, check=True)
+    py = sys.executable
+    subprocess.run([py, "-m", "alembic", "upgrade", "20260924_0019"], cwd=backend, env=env, check=True)
     # Downgrade one step — transaction_drafts table removable without touching ledger core
-    subprocess.run(["python", "-m", "alembic", "downgrade", "20260924_0018"], cwd=backend, env=env, check=True)
-    subprocess.run(["python", "-m", "alembic", "upgrade", "head"], cwd=backend, env=env, check=True)
+    subprocess.run([py, "-m", "alembic", "downgrade", "20260924_0018"], cwd=backend, env=env, check=True)
+    subprocess.run([py, "-m", "alembic", "upgrade", "head"], cwd=backend, env=env, check=True)

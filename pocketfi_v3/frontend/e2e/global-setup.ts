@@ -2,7 +2,6 @@ import { execSync } from 'child_process'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { chromium } from '@playwright/test'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const authDir = path.join(__dirname, '.auth')
@@ -27,16 +26,29 @@ export default async function globalSetup() {
     profile: Record<string, unknown>
   }
 
-  const browser = await chromium.launch()
-  const context = await browser.newContext()
-  await context.addInitScript((c) => {
-    localStorage.setItem('pocketfi_token', c.token)
-    localStorage.setItem('pocketfi_user_id', c.user_id)
-    localStorage.setItem('pocketfi_user_email', c.email)
-    sessionStorage.setItem('pocketfi_profile_cache', JSON.stringify(c.profile))
-  }, creds)
-  const page = await context.newPage()
-  await page.goto('about:blank')
-  await context.storageState({ path: authFile })
-  await browser.close()
+  const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:4173'
+  const profileJson = JSON.stringify(creds.profile)
+
+  // Playwright globalSetup runs before webServer; persist auth for the preview origin explicitly.
+  fs.writeFileSync(
+    authFile,
+    JSON.stringify(
+      {
+        cookies: [],
+        origins: [
+          {
+            origin: baseURL,
+            localStorage: [
+              { name: 'pocketfi_token', value: creds.token },
+              { name: 'pocketfi_user_id', value: creds.user_id },
+              { name: 'pocketfi_user_email', value: creds.email },
+            ],
+            sessionStorage: [{ name: 'pocketfi_profile_cache', value: profileJson }],
+          },
+        ],
+      },
+      null,
+      2,
+    ),
+  )
 }
