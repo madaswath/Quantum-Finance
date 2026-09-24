@@ -71,6 +71,8 @@ class ImportCategorizationRule(Base):
     category_type = Column(String, nullable=False, default="expense")
     category_key = Column(String, nullable=False)
     subcategory = Column(String, nullable=False)
+    transaction_nature = Column(String, nullable=True)
+    source = Column(String, nullable=False, default="manual")
     priority = Column(Integer, nullable=False, default=0)
     enabled = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())

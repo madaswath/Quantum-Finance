@@ -74,7 +74,12 @@ def classify_import_taxonomy(
     text = f"{merchant} {narration}".strip()
 
     cat_rules = list_categorization_rules(db, user_id)
-    cat_rule = find_categorization_rule(cat_rules, merchant=merchant, narration=narration)
+    cat_rule = find_categorization_rule(
+        cat_rules,
+        merchant=merchant,
+        narration=narration,
+        transaction_nature=nature.value,
+    )
     if cat_rule and cat_rule.category_type == category_type:
         return finalize_taxonomy_pair(
             ctx,
@@ -87,7 +92,7 @@ def classify_import_taxonomy(
 
     merchant_rules = list_enabled_merchant_rules(db, user_id)
     merchant_rule = find_matching_merchant_rule(merchant_rules, merchant=merchant, narration=narration)
-    if merchant_rule:
+    if merchant_rule and should_apply_expense_income_category(nature):
         if category_type == "expense":
             key = resolve_expense_category_key(merchant_rule.category)
             sub = merchant_rule.subcategory

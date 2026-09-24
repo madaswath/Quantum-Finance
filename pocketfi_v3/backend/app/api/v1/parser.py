@@ -31,7 +31,13 @@ from app.services.ingestion.statement_preview import (
     parse_date_string,
 )
 from app.services.ingestion.transaction_nature import TransactionNature, should_apply_expense_income_category
-from app.services.ingestion.categorization_rule_service import list_categorization_rules, upsert_categorization_rule
+from app.services.ingestion.categorization_rule_service import (
+    delete_categorization_rule,
+    list_categorization_rules,
+    set_categorization_rule_enabled,
+    upsert_categorization_rule,
+)
+from app.services.ingestion.learn_from_correction import remember_category_for_merchant, taxonomy_from_commit_row
 from app.services.ingestion.merchant_rule_service import list_enabled_merchant_rules, upsert_merchant_rule
 from app.services.ingestion.transfer_persistence import (
     attach_transaction_to_transfer_group,
@@ -282,6 +288,7 @@ def csv_commit(
     known_account_names = {a.name for a in all_accounts}
 
     imported_count = 0
+    remembered_rules = 0
     for tx_data in transactions_to_import:
         if tx_data.get("skip", False):
             continue
@@ -445,6 +452,23 @@ def csv_commit(
         db.refresh(tx)
         imported_count += 1
 
+        if tx_data.get("remember_category") or tx_data.get("remember_merchant_category"):
+            triple = taxonomy_from_commit_row(tx_data=tx_data, tx_type=tx_type)
+            if triple:
+                category_type, category_key, subcategory = triple
+                remembered = remember_category_for_merchant(
+                    db,
+                    user_id=user_id,
+                    merchant=commit_merchant,
+                    narration=tx_data.get("merchant") or "",
+                    transaction_nature=nature_result.nature.value,
+                    category_key=category_key,
+                    subcategory=subcategory,
+                    category_type=category_type,
+                )
+                if remembered:
+                    remembered_rules += 1
+
         # Create Notification if transaction is a potential duplicate
         if is_dup:
             notif = Notification(
@@ -468,8 +492,44 @@ def csv_commit(
             "requested_rows": len(transactions_to_import),
             "imported_rows": imported_count,
             "skipped_rows": max(0, len(transactions_to_import) - imported_count),
+            "remembered_category_rules": remembered_rules,
         },
     }
+
+
+@router.delete("/import-categorization-rules/{rule_id}")
+def delete_import_categorization_rule(
+    rule_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user_id = current_user["user_id"]
+    try:
+        parsed_id = uuid.UUID(rule_id)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid rule id")
+    if not delete_categorization_rule(db, user_id=user_id, rule_id=str(parsed_id)):
+        raise HTTPException(status_code=404, detail="Rule not found")
+    return {"status": "deleted", "id": rule_id}
+
+
+@router.patch("/import-categorization-rules/{rule_id}")
+def patch_import_categorization_rule(
+    rule_id: str,
+    payload: Dict[str, Any] = Body(...),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user_id = current_user["user_id"]
+    try:
+        parsed_id = uuid.UUID(rule_id)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid rule id")
+    if "enabled" not in payload:
+        raise HTTPException(status_code=400, detail="enabled is required")
+    if not set_categorization_rule_enabled(db, user_id=user_id, rule_id=str(parsed_id), enabled=bool(payload["enabled"])):
+        raise HTTPException(status_code=404, detail="Rule not found")
+    return {"status": "updated", "id": rule_id, "enabled": bool(payload["enabled"])}
 
 
 @router.get("/import-categorization-rules")
@@ -489,6 +549,9 @@ def list_import_categorization_rules(
             "category_key": r.category_key,
             "subcategory": r.subcategory,
             "priority": r.priority,
+            "transaction_nature": r.transaction_nature,
+            "source": r.source,
+            "enabled": r.enabled,
         }
         for r in rules
     ]
