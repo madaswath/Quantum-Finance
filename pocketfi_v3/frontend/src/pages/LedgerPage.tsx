@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect } from 'react'
 import { GlassCard } from '../components/GlassCard'
 import {
   ArrowUpDown, Plus, Sparkles, Filter, ChevronLeft, ChevronRight, Upload, AlertTriangle, CheckCircle2,
@@ -10,12 +10,12 @@ import {
 import { INCOME_CATEGORIES, EXPENSE_TAXONOMY, INCOME_TAXONOMY, ASSET_CATEGORIES, ALL_ASSET_CATEGORIES, LIABILITY_TYPES, normalizeTransactionCategory, getAssetSubcategories, getExpenseSubcategories, getExpenseSubcategoryGroups, getAssetSubcategoryGroups, getIncomeSubcategories, getIncomeSubcategoryGroupsForKey, resolveIncomeMainCategoryKey } from '../utils/taxonomy'
 import { classifyTransactionType } from '../utils/transactionType'
 import { GroupedSelectOptions } from '../components/TaxonomySelectOptions'
-import { AccountResolutionForm, buildDefaultAccountResolution, AccountResolution } from '../components/AccountResolutionForm'
 import { consumeQuickAction, QUICK_ACTION_EVENT, QuickAction } from '../utils/quickActions'
 import { MobileLedger } from '../components/mobile/MobileLedger'
 import { useToast } from '../components/ui/Toast'
 import { offerTransactionUndo } from '../utils/transactionUndo'
-import { ImportColumnMapper } from '../components/import/ImportColumnMapper'
+import { ImportWizardModal } from '../components/import/ImportWizardModal'
+import { EditableImportRow, ImportCompletionStats, rowNeedsReview } from '../components/import/importWizardUtils'
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -65,9 +65,13 @@ export const LedgerPage: React.FC = () => {
   const [editingTransaction, setEditingTransaction] = useState<any>(null)
 
   // CSV Import & Conflict Wizard State
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const [showCSVWizard, setShowCSVWizard] = useState(false)
+  const [importWizardStep, setImportWizardStep] = useState(1)
   const [csvPreviewData, setCsvPreviewData] = useState<any>(null)
+  const [editedImportTransactions, setEditedImportTransactions] = useState<EditableImportRow[]>([])
+  const [importCompletionStats, setImportCompletionStats] = useState<ImportCompletionStats | null>(null)
+  const [importUploadError, setImportUploadError] = useState<string | null>(null)
+  const [importUploading, setImportUploading] = useState(false)
   const [accountResolutions, setAccountResolutions] = useState<Record<string, any>>({})
   const [skipDuplicates, setSkipDuplicates] = useState(true)
   const [importSourceFile, setImportSourceFile] = useState<File | null>(null)
@@ -164,7 +168,7 @@ export const LedgerPage: React.FC = () => {
       setShowModal(true)
     }
     if (action === 'import-csv') {
-      window.setTimeout(() => fileInputRef.current?.click(), 0)
+      openImportWizard()
     }
     if (action === 'parse-sms') setShowSMSModal(true)
   }
@@ -390,9 +394,29 @@ export const LedgerPage: React.FC = () => {
     }
   }
 
+  const closeImportWizard = () => {
+    setShowCSVWizard(false)
+    setCsvPreviewData(null)
+    setImportWizardStep(1)
+    setEditedImportTransactions([])
+    setImportCompletionStats(null)
+    setImportSourceFile(null)
+    setImportUploadError(null)
+    setColumnMapError(null)
+  }
+
+  const openImportWizard = () => {
+    setImportWizardStep(1)
+    setImportCompletionStats(null)
+    setImportUploadError(null)
+    setShowCSVWizard(true)
+  }
+
   const applyImportPreviewToWizard = (preview: any, file: File | null) => {
     setCsvPreviewData(preview)
     setImportSourceFile(file)
+    setEditedImportTransactions((preview.preview_transactions || []).map((tx: EditableImportRow) => ({ ...tx })))
+    setImportWizardStep(preview?.column_mapping?.requires_manual_mapping ? 2 : 2)
     setColumnMapError(null)
 
     const initResolutions: Record<string, any> = {}
@@ -447,26 +471,22 @@ export const LedgerPage: React.FC = () => {
     }
   }
 
-  const handleCSVFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    e.target.value = ''
-
-    let preview: any = null
+  const processImportFileUpload = async (file: File) => {
+    setImportUploading(true)
+    setImportUploadError(null)
     try {
-      preview = await fetchImportPreview(file)
+      const preview = await fetchImportPreview(file)
+      const needsColumnMap = preview?.column_mapping?.requires_manual_mapping
+      if (!needsColumnMap && (!preview?.preview_transactions || preview.preview_transactions.length === 0)) {
+        setImportUploadError('Could not parse any transaction rows from the file. Please check file format.')
+        return
+      }
+      applyImportPreviewToWizard(preview, file)
     } catch (err: any) {
-      alert(err.response?.data?.detail || err.message || 'Could not read file.')
-      return
+      setImportUploadError(err.response?.data?.detail || err.message || 'Could not read file.')
+    } finally {
+      setImportUploading(false)
     }
-
-    const needsColumnMap = preview?.column_mapping?.requires_manual_mapping
-    if (!needsColumnMap && (!preview?.preview_transactions || preview.preview_transactions.length === 0)) {
-      alert('Could not parse any transaction rows from the file. Please check file format.')
-      return
-    }
-
-    applyImportPreviewToWizard(preview, file)
   }
 
   const handleApplyColumnMap = async (columnMap: Record<string, string>, remember: boolean) => {
@@ -491,6 +511,7 @@ export const LedgerPage: React.FC = () => {
         return
       }
       applyImportPreviewToWizard(preview, importSourceFile)
+      setImportWizardStep(2)
       if (remember && preview.saved_format_template) {
         toast.success('Format saved for future imports')
       }
@@ -510,10 +531,21 @@ export const LedgerPage: React.FC = () => {
     if (!csvPreviewData) return
     setImporting(true)
 
-    const finalTxs = csvPreviewData.preview_transactions.map((tx: any) => ({
-      ...tx,
-      skip: skipDuplicates && tx.is_duplicate
-    })).filter((tx: any) => !tx.skip)
+    const sourceRows =
+      editedImportTransactions.length > 0
+        ? editedImportTransactions
+        : csvPreviewData.preview_transactions || []
+
+    const finalTxs = sourceRows
+      .map((tx: EditableImportRow) => {
+        const { _remember_category, ...rest } = tx
+        return {
+          ...rest,
+          remember_category: Boolean(_remember_category || tx.remember_category),
+          skip: skipDuplicates && tx.is_duplicate,
+        }
+      })
+      .filter((tx: any) => !tx.skip)
 
     const totalCount = finalTxs.length
     setTotalRowsToImport(totalCount)
@@ -523,6 +555,14 @@ export const LedgerPage: React.FC = () => {
 
     const chunkSize = 15
     const startTime = Date.now()
+    const completion: ImportCompletionStats = {
+      imported: 0,
+      duplicatesSkipped: Math.max(0, sourceRows.length - finalTxs.length),
+      transferPairsLinked: csvPreviewData.row_stats?.transfer_pairs_linked ?? 0,
+      needsReview: sourceRows.filter((tx) => rowNeedsReview(tx)).length,
+      failed: 0,
+      rememberedRules: 0,
+    }
 
     try {
       for (let i = 0; i < finalTxs.length; i += chunkSize) {
@@ -530,7 +570,9 @@ export const LedgerPage: React.FC = () => {
         const currentItem = chunk[chunk.length - 1]
         setCurrentAddingItem(`${currentItem?.merchant || 'Transaction'} (₹${currentItem?.amount || 0})`)
 
-        await commitCSVImport(accountResolutions, chunk)
+        const res = await commitCSVImport(accountResolutions, chunk)
+        completion.imported += res?.imported_count ?? chunk.length
+        completion.rememberedRules += res?.row_stats?.remembered_category_rules ?? 0
 
         const processed = Math.min(totalCount, i + chunk.length)
         setCompletedRows(processed)
@@ -546,13 +588,15 @@ export const LedgerPage: React.FC = () => {
         await new Promise(r => setTimeout(r, 0))
       }
 
-      await new Promise(r => setTimeout(r, 200))
-      setShowCSVWizard(false)
-      setCsvPreviewData(null)
+      setImportCompletionStats(completion)
+      setImportWizardStep(5)
       loadData({ silent: true })
     } catch (err: any) {
       console.error('CSV Import Error:', err)
-      alert(`Error importing transactions: ${err.response?.data?.detail || err.message || 'Import failed'}`)
+      completion.failed = Math.max(0, totalCount - completion.imported)
+      setImportCompletionStats(completion)
+      setImportWizardStep(5)
+      toast.error(err.response?.data?.detail || err.message || 'Import failed')
     } finally {
       setImporting(false)
     }
@@ -716,15 +760,6 @@ export const LedgerPage: React.FC = () => {
 
   return (
     <>
-      {/* Hidden CSV File Input */}
-      <input
-        type="file"
-        ref={fileInputRef}
-        accept=".csv,.tsv,.txt,.xlsx"
-        onChange={handleCSVFileChange}
-        className="hidden"
-      />
-
       <div className="lg:hidden">
         <MobileLedger
           loading={loading}
@@ -1080,118 +1115,39 @@ export const LedgerPage: React.FC = () => {
       </GlassCard>
       </div>
 
-      {/* CSV CONFLICT RESOLUTION WIZARD MODAL */}
-      {showCSVWizard && csvPreviewData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
-          <GlassCard elevated className="w-full max-w-4xl p-6 border border-border max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-border-subtle pb-4 mb-4">
-              <div>
-                <h3 className="text-lg font-bold pf-text flex items-center gap-2">
-                  <Upload className="w-5 h-5 text-ai" />
-                  CSV Account Conflict Resolution Wizard
-                </h3>
-                <p className="text-xs pf-text-muted">
-                  {csvPreviewData.total_records} transactions ready to import
-                  {csvPreviewData.row_stats && (
-                    <> • {csvPreviewData.row_stats.importable_rows ?? csvPreviewData.total_records} importable
-                    {csvPreviewData.row_stats.duplicate_rows != null && ` • ${csvPreviewData.row_stats.duplicate_rows} duplicates`}</>
-                  )}
-                  {' '}• {csvPreviewData.unmapped_sources.length} unmapped accounts detected
-                </p>
-              </div>
-              <button onClick={() => setShowCSVWizard(false)} className="pf-text-muted hover:pf-text">✕</button>
-            </div>
-
-            {importing && (
-              <div className="mb-6 p-4 rounded-2xl bg-ai-muted border border-ai-border space-y-3 font-mono">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold pf-text flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin text-ai" />
-                    Importing row {completedRows} of {totalRowsToImport}...
-                  </span>
-                  <span className="text-ai font-extrabold">{progressPct}%</span>
-                </div>
-
-                <div className="w-full h-2.5 bg-surface-muted rounded-full overflow-hidden p-0.5 border border-border-subtle">
-                  <div className="h-full bg-gradient-to-r from-purple-500 via-cyan-400 to-success rounded-full transition-all duration-300" style={{ width: `${progressPct}%` }} />
-                </div>
-
-                <div className="flex items-center justify-between text-[11px] pf-text-muted">
-                  <span className="truncate pf-text-secondary">Adding: {currentAddingItem}</span>
-                  <span className="flex items-center gap-1 font-bold text-warning">
-                    <Clock className="w-3 h-3" /> ~{etaSeconds}s remaining
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {csvPreviewData.column_mapping?.requires_manual_mapping &&
-              csvPreviewData.column_mapping?.columns?.length > 0 && (
-              <ImportColumnMapper
-                columns={csvPreviewData.column_mapping.columns}
-                rememberFormat={rememberImportFormat}
-                onRememberFormatChange={setRememberImportFormat}
-                onApply={handleApplyColumnMap}
-                applying={applyingColumnMap}
-                error={columnMapError}
-              />
-            )}
-
-            {csvPreviewData.unmapped_sources.length > 0 && (
-              <div className="space-y-4 mb-6">
-                <div className="p-3 rounded-xl bg-warning-muted border border-warning-border text-warning flex items-center gap-2 text-xs">
-                  <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-                  <span>Map unmapped CSV accounts to existing accounts or configure full account details for new creation.</span>
-                </div>
-
-                {csvPreviewData.unmapped_sources.map((unmappedSrc: string) => (
-                  <AccountResolutionForm
-                    key={unmappedSrc}
-                    unmappedSrc={unmappedSrc}
-                    resolution={accountResolutions[unmappedSrc] || buildDefaultAccountResolution(unmappedSrc)}
-                    existingAccounts={accounts}
-                    onChange={(patch) =>
-                      setAccountResolutions(prev => ({
-                        ...prev,
-                        [unmappedSrc]: { ...(prev[unmappedSrc] || buildDefaultAccountResolution(unmappedSrc)), ...patch },
-                      }))
-                    }
-                  />
-                ))}
-              </div>
-            )}
-
-            <div className="flex items-center justify-between border-t border-border-subtle pt-4">
-              <label className="flex items-center gap-2 text-xs pf-text-secondary cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={skipDuplicates}
-                  onChange={(e) => setSkipDuplicates(e.target.checked)}
-                  className="rounded border-border bg-surface-muted text-ai focus:ring-ai"
-                />
-                <span>Skip duplicate transactions</span>
-              </label>
-
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setShowCSVWizard(false)}
-                  disabled={importing}
-                  className="px-4 py-2 rounded-xl bg-surface-muted pf-text hover:bg-surface-elevated"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleCommitCSVImport}
-                  disabled={importing || csvPreviewData.column_mapping?.requires_manual_mapping}
-                  className="pf-btn pf-btn-ai font-bold text-xs transition-all shadow-elevated flex items-center gap-2"
-                >
-                  {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                  <span>Commit {csvPreviewData.total_records} Transactions</span>
-                </button>
-              </div>
-            </div>
-          </GlassCard>
-        </div>
+      {showCSVWizard && (
+        <ImportWizardModal
+          open={showCSVWizard}
+          step={importWizardStep}
+          onStepChange={setImportWizardStep}
+          onClose={closeImportWizard}
+          previewData={csvPreviewData}
+          accounts={accounts}
+          accountResolutions={accountResolutions}
+          onAccountResolutionsChange={setAccountResolutions}
+          rememberImportFormat={rememberImportFormat}
+          onRememberImportFormatChange={setRememberImportFormat}
+          skipDuplicates={skipDuplicates}
+          onSkipDuplicatesChange={setSkipDuplicates}
+          transactions={editedImportTransactions}
+          onTransactionsChange={setEditedImportTransactions}
+          onFileUpload={processImportFileUpload}
+          onApplyColumnMap={handleApplyColumnMap}
+          applyingColumnMap={applyingColumnMap}
+          columnMapError={columnMapError}
+          uploading={importUploading}
+          uploadError={importUploadError}
+          importing={importing}
+          importProgress={{
+            completedRows,
+            totalRowsToImport,
+            progressPct,
+            etaSeconds,
+            currentAddingItem,
+          }}
+          onCommit={handleCommitCSVImport}
+          completionStats={importCompletionStats}
+        />
       )}
 
       {/* EDIT / MODIFY TRANSACTION MODAL (POPUP ON CLICKING ROW) */}

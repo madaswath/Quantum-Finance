@@ -1,0 +1,646 @@
+import React, { useCallback, useId, useMemo, useRef, useState } from 'react'
+import {
+  Upload,
+  CheckCircle2,
+  Loader2,
+  AlertTriangle,
+  ChevronRight,
+  ChevronLeft,
+  FileSpreadsheet,
+  Landmark,
+  ListChecks,
+  PartyPopper,
+} from 'lucide-react'
+import { GlassCard } from '../GlassCard'
+import { ImportColumnMapper } from './ImportColumnMapper'
+import { AccountResolutionForm, buildDefaultAccountResolution } from '../AccountResolutionForm'
+import {
+  EXPENSE_TAXONOMY,
+  INCOME_TAXONOMY,
+  getExpenseSubcategories,
+  getIncomeSubcategories,
+  resolveExpenseCategoryKey,
+} from '../../utils/taxonomy'
+import {
+  computeImportSummary,
+  detectDocumentTypeLabel,
+  detectInstitutionLabel,
+  filterImportRows,
+  ImportCompletionStats,
+  ImportReviewFilter,
+  EditableImportRow,
+  mappingReviewStatus,
+  rowNeedsReview,
+  isTransferRow,
+  statementPeriodFromRows,
+} from './importWizardUtils'
+
+const STEPS = ['Upload', 'Detect', 'Account', 'Review', 'Complete'] as const
+const ACCEPT = '.csv,.tsv,.txt,.xlsx'
+
+type ImportWizardModalProps = {
+  open: boolean
+  step: number
+  onStepChange: (step: number) => void
+  onClose: () => void
+  previewData: any | null
+  accounts: { id: string; name: string; type: string }[]
+  accountResolutions: Record<string, any>
+  onAccountResolutionsChange: React.Dispatch<React.SetStateAction<Record<string, any>>>
+  rememberImportFormat: boolean
+  onRememberImportFormatChange: (v: boolean) => void
+  skipDuplicates: boolean
+  onSkipDuplicatesChange: (v: boolean) => void
+  transactions: EditableImportRow[]
+  onTransactionsChange: React.Dispatch<React.SetStateAction<EditableImportRow[]>>
+  onFileUpload: (file: File) => Promise<void>
+  onApplyColumnMap: (columnMap: Record<string, string>, remember: boolean) => void
+  applyingColumnMap: boolean
+  columnMapError: string | null
+  uploading?: boolean
+  importing: boolean
+  importProgress: {
+    completedRows: number
+    totalRowsToImport: number
+    progressPct: number
+    etaSeconds: number
+    currentAddingItem: string
+  }
+  onCommit: () => Promise<void>
+  completionStats: ImportCompletionStats | null
+  uploadError?: string | null
+}
+
+export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
+  open,
+  step,
+  onStepChange,
+  onClose,
+  previewData,
+  accounts,
+  accountResolutions,
+  onAccountResolutionsChange,
+  rememberImportFormat,
+  onRememberImportFormatChange,
+  skipDuplicates,
+  onSkipDuplicatesChange,
+  transactions,
+  onTransactionsChange,
+  onFileUpload,
+  onApplyColumnMap,
+  applyingColumnMap,
+  columnMapError,
+  uploading = false,
+  importing,
+  importProgress,
+  onCommit,
+  completionStats,
+  uploadError,
+}) => {
+  const titleId = useId()
+  const [reviewFilter, setReviewFilter] = useState<ImportReviewFilter>('all')
+  const [dragOver, setDragOver] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const summary = useMemo(() => computeImportSummary(transactions), [transactions])
+  const filteredRows = useMemo(
+    () => filterImportRows(transactions, reviewFilter),
+    [transactions, reviewFilter],
+  )
+  const mappingStatus = previewData ? mappingReviewStatus(previewData) : null
+  const period = useMemo(() => statementPeriodFromRows(transactions), [transactions])
+
+  const needsColumnMap = Boolean(previewData?.column_mapping?.requires_manual_mapping)
+  const canLeaveDetect = previewData && !needsColumnMap && transactions.length > 0
+  const unmapped = previewData?.unmapped_sources || []
+
+  const pickFiles = useCallback(
+    async (file: File) => {
+      await onFileUpload(file)
+      onStepChange(2)
+    },
+    [onFileUpload, onStepChange],
+  )
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setDragOver(false)
+    const file = e.dataTransfer.files?.[0]
+    if (file) pickFiles(file)
+  }
+
+  const updateRow = (index: number, patch: Partial<EditableImportRow>) => {
+    onTransactionsChange((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)))
+  }
+
+  const updateRowCategory = (index: number, tx: EditableImportRow, mainKey: string, sub: string) => {
+    if (tx.type === 'income') {
+      const label = INCOME_TAXONOMY[mainKey]?.label || mainKey
+      updateRow(index, {
+        category: label,
+        subcategory: sub,
+        taxonomy_classification: {
+          ...(tx.taxonomy_classification || {}),
+          category_id: mainKey,
+          category: label,
+          subcategory: sub,
+          classification_source: 'user_correction',
+        },
+      })
+      return
+    }
+    const label = EXPENSE_TAXONOMY[mainKey]?.label || mainKey
+    updateRow(index, {
+      category: label,
+      subcategory: sub,
+      taxonomy_classification: {
+        ...(tx.taxonomy_classification || {}),
+        category_id: mainKey,
+        category: label,
+        subcategory: sub,
+        classification_source: 'user_correction',
+      },
+    })
+  }
+
+  if (!open) return null
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md font-sans"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+    >
+      <GlassCard elevated className="w-full sm:max-w-4xl p-4 sm:p-6 border border-border max-h-[96vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl">
+        <div className="flex items-start justify-between border-b border-border-subtle pb-3 mb-4 gap-3">
+          <div>
+            <h2 id={titleId} className="text-lg font-bold pf-text flex items-center gap-2">
+              <Upload className="w-5 h-5 text-ai" aria-hidden />
+              Import statement
+            </h2>
+            <p className="text-xs pf-text-muted mt-1">CSV, TSV, TXT, or XLSX</p>
+          </div>
+          <button type="button" onClick={onClose} className="pf-text-muted hover:pf-text px-2" aria-label="Close import wizard">
+            ✕
+          </button>
+        </div>
+
+        <nav aria-label="Import steps" className="flex flex-wrap gap-1 mb-5">
+          {STEPS.map((label, i) => {
+            const n = i + 1
+            const active = step === n
+            const done = step > n
+            return (
+              <div
+                key={label}
+                className={`flex items-center gap-1 text-[11px] font-mono px-2 py-1 rounded-lg border ${
+                  active
+                    ? 'border-ai-border bg-ai-muted text-ai'
+                    : done
+                      ? 'border-success-border bg-success-muted text-success'
+                      : 'border-border-subtle pf-text-muted'
+                }`}
+                aria-current={active ? 'step' : undefined}
+              >
+                <span className="font-bold">{n}</span>
+                <span>{label}</span>
+              </div>
+            )
+          })}
+        </nav>
+
+        {importing && step === 4 && (
+          <div className="mb-4 p-3 rounded-xl bg-ai-muted border border-ai-border space-y-2 font-mono text-xs" aria-live="polite">
+            <div className="flex justify-between">
+              <span className="flex items-center gap-2 pf-text">
+                <Loader2 className="w-4 h-4 animate-spin text-ai" aria-hidden />
+                Importing {importProgress.completedRows} of {importProgress.totalRowsToImport}
+              </span>
+              <span className="text-ai font-bold">{importProgress.progressPct}%</span>
+            </div>
+            <div className="w-full h-2 bg-surface-muted rounded-full overflow-hidden">
+              <div className="h-full bg-ai transition-all" style={{ width: `${importProgress.progressPct}%` }} />
+            </div>
+            <p className="pf-text-muted truncate">{importProgress.currentAddingItem}</p>
+          </div>
+        )}
+
+        {step === 1 && (
+          <section aria-label="Upload statement">
+            <div
+              onDragOver={(e) => {
+                e.preventDefault()
+                setDragOver(true)
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={onDrop}
+              className={`border-2 border-dashed rounded-2xl p-8 text-center transition-colors ${
+                dragOver ? 'border-ai bg-ai-muted/40' : 'border-border-subtle bg-surface-muted'
+              }`}
+            >
+              <FileSpreadsheet className="w-10 h-10 mx-auto text-ai mb-3" aria-hidden />
+              <p className="pf-text font-semibold text-sm">Drop your statement here</p>
+              <p className="text-xs pf-text-muted mt-1 mb-4">Supported: CSV, TSV, TXT, XLSX</p>
+              <button
+                type="button"
+                className="pf-btn pf-btn-ai text-xs font-bold"
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {uploading ? 'Reading file…' : 'Choose file'}
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={ACCEPT}
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  e.target.value = ''
+                  if (f) pickFiles(f)
+                }}
+              />
+            </div>
+            {uploadError && (
+              <p className="mt-3 text-xs text-danger flex items-center gap-1" role="alert">
+                <AlertTriangle className="w-4 h-4" /> {uploadError}
+              </p>
+            )}
+          </section>
+        )}
+
+        {step === 2 && previewData && (
+          <section aria-label="Detection results" className="space-y-4">
+            <div className="p-4 rounded-xl bg-success-muted/30 border border-success-border text-sm">
+              <p className="font-semibold pf-text">PocketFi recognized your statement.</p>
+              <ul className="mt-2 text-xs pf-text-secondary space-y-1 font-mono">
+                <li>Institution: {detectInstitutionLabel(previewData)}</li>
+                <li>Document: {detectDocumentTypeLabel(previewData)}</li>
+                {period && <li>Period: {period}</li>}
+                <li>Rows: {previewData.row_stats?.parsed_rows ?? transactions.length}</li>
+                <li>Status: {mappingStatus?.label}</li>
+              </ul>
+            </div>
+
+            {needsColumnMap && previewData.column_mapping?.columns?.length > 0 && (
+              <ImportColumnMapper
+                columns={previewData.column_mapping.columns}
+                rememberFormat={rememberImportFormat}
+                onRememberFormatChange={onRememberImportFormatChange}
+                onApply={onApplyColumnMap}
+                applying={applyingColumnMap}
+                error={columnMapError}
+              />
+            )}
+          </section>
+        )}
+
+        {step === 3 && previewData && (
+          <section aria-label="Account mapping" className="space-y-4">
+            <div className="flex items-center gap-2 text-sm pf-text">
+              <Landmark className="w-4 h-4 text-brand" aria-hidden />
+              <span>Match statement accounts to your PocketFi accounts.</span>
+            </div>
+            {unmapped.length === 0 ? (
+              <p className="text-xs pf-text-muted p-3 rounded-xl bg-surface-muted border border-border-subtle">
+                All statement accounts matched existing PocketFi accounts.
+              </p>
+            ) : (
+              <>
+                <div className="p-3 rounded-xl bg-warning-muted border border-warning-border text-warning flex items-center gap-2 text-xs">
+                  <AlertTriangle className="w-4 h-4 flex-shrink-0" aria-hidden />
+                  Confirm each unmapped account before import. New accounts are only created when you choose Create.
+                </div>
+                {unmapped.map((unmappedSrc: string) => (
+                  <AccountResolutionForm
+                    key={unmappedSrc}
+                    unmappedSrc={unmappedSrc}
+                    resolution={accountResolutions[unmappedSrc] || buildDefaultAccountResolution(unmappedSrc)}
+                    existingAccounts={accounts}
+                    onChange={(patch) =>
+                      onAccountResolutionsChange((prev) => ({
+                        ...prev,
+                        [unmappedSrc]: { ...(prev[unmappedSrc] || buildDefaultAccountResolution(unmappedSrc)), ...patch },
+                      }))
+                    }
+                  />
+                ))}
+              </>
+            )}
+          </section>
+        )}
+
+        {step === 4 && previewData && (
+          <section aria-label="Review transactions" className="space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono">
+              <StatPill label="Total" value={summary.total} />
+              <StatPill label="Expenses" value={summary.expenses} />
+              <StatPill label="Income" value={summary.income} />
+              <StatPill label="Transfers" value={summary.transfers} />
+              <StatPill label="Card payments" value={summary.creditCardPayments} />
+              <StatPill label="Duplicates" value={summary.duplicates} />
+              <StatPill label="Need review" value={summary.needsReview} />
+            </div>
+
+            <div className="flex flex-wrap gap-1" role="tablist" aria-label="Review filters">
+              {(
+                [
+                  ['all', 'All'],
+                  ['new', 'New'],
+                  ['income', 'Income'],
+                  ['expenses', 'Expenses'],
+                  ['transfers', 'Transfers'],
+                  ['duplicates', 'Duplicates'],
+                  ['needs_review', 'Needs Review'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={reviewFilter === key}
+                  className={`px-2 py-1 rounded-lg text-[11px] border ${
+                    reviewFilter === key ? 'border-ai-border bg-ai-muted text-ai' : 'border-border-subtle pf-text-muted'
+                  }`}
+                  onClick={() => setReviewFilter(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <label className="flex items-center gap-2 text-xs pf-text-secondary">
+              <input
+                type="checkbox"
+                checked={skipDuplicates}
+                onChange={(e) => onSkipDuplicatesChange(e.target.checked)}
+                className="rounded border-border"
+              />
+              Skip duplicate transactions on import
+            </label>
+
+            <div className="max-h-[42vh] overflow-auto border border-border-subtle rounded-xl">
+              <table className="w-full text-left text-[11px] font-mono hidden md:table">
+                <thead className="sticky top-0 bg-surface-muted pf-text-muted">
+                  <tr>
+                    <th className="p-2">Date</th>
+                    <th className="p-2">Merchant</th>
+                    <th className="p-2">Amount</th>
+                    <th className="p-2">Nature</th>
+                    <th className="p-2">Category</th>
+                    <th className="p-2">Account</th>
+                    <th className="p-2">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredRows.map((tx, rowIdx) => {
+                    const globalIndex = transactions.findIndex((t, i) => t === tx && i >= rowIdx)
+                    const globalIndexSafe = globalIndex >= 0 ? globalIndex : transactions.indexOf(tx)
+                    const review = rowNeedsReview(tx)
+                    const transfer = isTransferRow(tx)
+                    const catKey =
+                      tx.taxonomy_classification?.category_id ||
+                      resolveExpenseCategoryKey(tx.category || '')
+                    return (
+                      <tr
+                        key={`${globalIndex}-${tx.date}-${tx.amount}`}
+                        className={`border-t border-border-subtle ${tx.is_duplicate ? 'opacity-60' : ''} ${review ? 'bg-warning-muted/20' : ''}`}
+                      >
+                        <td className="p-2 whitespace-nowrap">{tx.date}</td>
+                        <td className="p-2 max-w-[140px] truncate" title={tx.merchant}>
+                          {tx.merchant}
+                        </td>
+                        <td className="p-2">₹{Number(tx.amount).toFixed(2)}</td>
+                        <td className="p-2">{tx.transaction_nature || tx.type}</td>
+                        <td className="p-2 min-w-[160px]">
+                          {!transfer && tx.type !== 'transfer' ? (
+                            <div className="space-y-1">
+                              {tx.type === 'income' ? (
+                                <IncomeCategoryPick
+                                  tx={tx}
+                                  onPick={(mk, sub) => updateRowCategory(globalIndexSafe, tx, mk, sub)}
+                                />
+                              ) : (
+                                <ExpenseCategoryPick
+                                  catKey={catKey}
+                                  sub={tx.subcategory || ''}
+                                  onPick={(mk, sub) => updateRowCategory(globalIndexSafe, tx, mk, sub)}
+                                />
+                              )}
+                              <label className="flex items-center gap-1 text-[10px] pf-text-muted">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(tx._remember_category)}
+                                  onChange={(e) => updateRow(globalIndexSafe, { _remember_category: e.target.checked })}
+                                />
+                                Remember for this merchant
+                              </label>
+                            </div>
+                          ) : (
+                            <span className="pf-text-muted">{tx.to_account_name || tx.category || 'Transfer'}</span>
+                          )}
+                        </td>
+                        <td className="p-2">{tx.source}</td>
+                        <td className="p-2">
+                          {tx.is_duplicate && <span className="text-warning">Duplicate</span>}
+                          {!tx.is_duplicate && review && <span className="text-warning">Review</span>}
+                          {!tx.is_duplicate && !review && <span className="text-success">OK</span>}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+
+              <div className="md:hidden divide-y divide-border-subtle">
+                {filteredRows.map((tx) => {
+                  const globalIndex = transactions.indexOf(tx)
+                  const catKey =
+                    tx.taxonomy_classification?.category_id || resolveExpenseCategoryKey(tx.category || '')
+                  return (
+                    <div key={`m-${globalIndex}`} className="p-3 space-y-2">
+                      <div className="flex justify-between gap-2">
+                        <span className="font-semibold pf-text truncate">{tx.merchant}</span>
+                        <span className="font-mono">₹{Number(tx.amount).toFixed(2)}</span>
+                      </div>
+                      <div className="text-[10px] pf-text-muted">{tx.date} · {tx.source}</div>
+                      {!isTransferRow(tx) && (
+                        <ExpenseCategoryPick
+                          catKey={catKey}
+                          sub={tx.subcategory || ''}
+                          onPick={(mk, sub) => updateRowCategory(globalIndex, tx, mk, sub)}
+                        />
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {step === 5 && completionStats && (
+          <section aria-label="Import complete" className="text-center space-y-4 py-4">
+            <PartyPopper className="w-12 h-12 mx-auto text-success" aria-hidden />
+            <h3 className="text-lg font-bold pf-text">Import finished</h3>
+            <ul className="text-sm pf-text-secondary space-y-1 font-mono text-left max-w-sm mx-auto">
+              <li>Imported: {completionStats.imported}</li>
+              <li>Duplicates skipped: {completionStats.duplicatesSkipped}</li>
+              <li>Transfers linked: {completionStats.transferPairsLinked}</li>
+              <li>Items requiring later review: {completionStats.needsReview}</li>
+              {completionStats.rememberedRules > 0 && (
+                <li>Remembered merchant rules: {completionStats.rememberedRules}</li>
+              )}
+              {completionStats.failed > 0 && <li className="text-danger">Failed: {completionStats.failed}</li>}
+            </ul>
+            <button type="button" className="pf-btn pf-btn-ai font-bold text-xs" onClick={onClose}>
+              View Ledger
+            </button>
+          </section>
+        )}
+
+        {step < 5 && (
+          <div className="flex justify-between mt-6 pt-4 border-t border-border-subtle">
+            <button
+              type="button"
+              className="px-3 py-2 rounded-xl bg-surface-muted pf-text text-xs flex items-center gap-1 disabled:opacity-40"
+              disabled={step <= 1 || importing}
+              onClick={() => onStepChange(Math.max(1, step - 1))}
+            >
+              <ChevronLeft className="w-4 h-4" aria-hidden /> Back
+            </button>
+            {step === 4 ? (
+              <button
+                type="button"
+                className="pf-btn pf-btn-ai font-bold text-xs flex items-center gap-2 disabled:opacity-50"
+                disabled={importing || needsColumnMap || !transactions.length}
+                onClick={() => onCommit()}
+              >
+                {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <ListChecks className="w-4 h-4" />}
+                Import {skipDuplicates ? summary.total - summary.duplicates : summary.total} transactions
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="pf-btn pf-btn-ai font-bold text-xs flex items-center gap-1 disabled:opacity-50"
+                disabled={
+                  (step === 1 && !previewData) ||
+                  (step === 2 && !canLeaveDetect) ||
+                  importing ||
+                  uploading
+                }
+                onClick={() => onStepChange(Math.min(4, step + 1))}
+              >
+                Next <ChevronRight className="w-4 h-4" aria-hidden />
+              </button>
+            )}
+          </div>
+        )}
+      </GlassCard>
+    </div>
+  )
+}
+
+function StatPill({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="p-2 rounded-lg bg-surface-muted border border-border-subtle">
+      <div className="pf-text-muted">{label}</div>
+      <div className="font-bold pf-text text-sm">{value}</div>
+    </div>
+  )
+}
+
+function ExpenseCategoryPick({
+  catKey,
+  sub,
+  onPick,
+}: {
+  catKey: string
+  sub: string
+  onPick: (mainKey: string, sub: string) => void
+}) {
+  const [mainKey, setMainKey] = useState(catKey in EXPENSE_TAXONOMY ? catKey : 'Misc')
+  const subs = getExpenseSubcategories(mainKey)
+  return (
+    <div className="flex flex-col gap-1">
+      <select
+        className="pf-select text-[10px] py-1"
+        value={mainKey}
+        onChange={(e) => {
+          const mk = e.target.value
+          setMainKey(mk)
+          const first = getExpenseSubcategories(mk)[0] || ''
+          onPick(mk, first)
+        }}
+        aria-label="Expense category"
+      >
+        {Object.keys(EXPENSE_TAXONOMY).map((k) => (
+          <option key={k} value={k}>
+            {EXPENSE_TAXONOMY[k].label}
+          </option>
+        ))}
+      </select>
+      <select
+        className="pf-select text-[10px] py-1"
+        value={sub || subs[0] || ''}
+        onChange={(e) => onPick(mainKey, e.target.value)}
+        aria-label="Expense subcategory"
+      >
+        {subs.map((s) => (
+          <option key={s} value={s}>
+            {s}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
+function IncomeCategoryPick({
+  tx,
+  onPick,
+}: {
+  tx: EditableImportRow
+  onPick: (mainKey: string, sub: string) => void
+}) {
+  const initialKey =
+    tx.taxonomy_classification?.category_id ||
+    Object.entries(INCOME_TAXONOMY).find(([, v]) => v.label === tx.category)?.[0] ||
+    'Earned'
+  const [mainKey, setMainKey] = useState(initialKey)
+  const subs = getIncomeSubcategories(mainKey)
+  return (
+    <div className="flex flex-col gap-1">
+      <select
+        className="pf-select text-[10px] py-1"
+        value={mainKey}
+        onChange={(e) => {
+          const mk = e.target.value
+          setMainKey(mk)
+          const first = getIncomeSubcategories(mk)[0] || ''
+          onPick(mk, first)
+        }}
+        aria-label="Income category"
+      >
+        {Object.keys(INCOME_TAXONOMY).map((k) => (
+          <option key={k} value={k}>
+            {INCOME_TAXONOMY[k].label}
+          </option>
+        ))}
+      </select>
+      <select
+        className="pf-select text-[10px] py-1"
+        value={tx.subcategory || subs[0] || ''}
+        onChange={(e) => onPick(mainKey, e.target.value)}
+        aria-label="Income subcategory"
+      >
+        {subs.map((s) => (
+          <option key={s} value={s}>
+            {s}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
