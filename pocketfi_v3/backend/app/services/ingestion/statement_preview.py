@@ -306,6 +306,7 @@ def build_statement_preview(
 
     preview_transactions = []
     duplicate_count = 0
+    seen_in_file_keys: set[str] = set()
     nature_counts: dict[str, int] = {}
     category_counts: dict[str, int] = {}
 
@@ -334,10 +335,13 @@ def build_statement_preview(
         merchant = rec.get("merchant") or rec["note"] or rec["category"]
         parsed_dt = parse_date_string(rec["date"]) or date.today()
         category_counts[rec["category"]] = category_counts.get(rec["category"], 0) + 1
-        dup_key = f"{parsed_dt}_{rec['amount']:.2f}_{merchant.lower()}"
-        is_dup = dup_key in existing_keys
+        merchant_norm = (merchant or "").lower()
+        dup_key = f"{parsed_dt}_{rec['amount']:.2f}_{merchant_norm}"
+        is_dup = dup_key in existing_keys or dup_key in seen_in_file_keys
         if is_dup:
             duplicate_count += 1
+        else:
+            seen_in_file_keys.add(dup_key)
 
         preview_transactions.append(
             {
