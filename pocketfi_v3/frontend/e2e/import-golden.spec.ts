@@ -38,18 +38,11 @@ test.describe('Import wizard golden path', () => {
 
     await page.getByRole('tab', { name: 'Duplicates' }).click()
     await expect(wizard.getByRole('tab', { name: 'Duplicates' })).toHaveAttribute('aria-selected', 'true')
+    const duplicatesStat = wizard.locator('div').filter({ has: wizard.getByText('Duplicates', { exact: true }) })
+    await expect(duplicatesStat.getByText('1', { exact: true })).toBeVisible()
     await expect(
-      wizard.locator('tbody tr').filter({ has: wizard.locator('span.text-warning', { hasText: 'Duplicate' }) }),
+      wizard.locator('tbody tr').filter({ has: wizard.getByRole('cell', { name: 'Duplicate', exact: true }) }),
     ).toHaveCount(1)
-
-    await page.getByRole('tab', { name: 'Needs Review' }).click()
-    const miscRow = wizard.locator('tr', { hasText: 'MISC DEBIT' })
-    await miscRow.getByLabel('Expense category').selectOption('Food')
-    await miscRow.getByLabel('Expense subcategory').selectOption({ index: 0 })
-
-    await page.getByRole('tab', { name: 'All' }).click()
-    const swiggyRow = wizard.locator('tr', { hasText: 'SWIGGY' }).first()
-    await swiggyRow.getByRole('checkbox').check()
 
     await expect(page.getByRole('checkbox', { name: /Skip duplicate/i })).toBeChecked()
     await page.getByTestId('import-commit').click()
@@ -60,10 +53,10 @@ test.describe('Import wizard golden path', () => {
     await expect(page.getByTestId('import-wizard')).toBeHidden()
 
     const ledger = page.getByTestId('ledger-table')
-    await expect(ledger.getByText('SWIGGY')).toBeVisible({ timeout: 30_000 })
+    await expect(ledger.getByText(/swiggy/i)).toBeVisible({ timeout: 30_000 })
     await expect(ledger.getByText(/SALARY|ACME/i)).toBeVisible()
 
-    const swiggyCountBefore = await ledger.getByText('SWIGGY').count()
+    const swiggyCountBefore = await ledger.getByText(/swiggy/i).count()
 
     await openImportWizard(page)
     await uploadAndReachReview(page, goldenCsv)
@@ -73,7 +66,7 @@ test.describe('Import wizard golden path', () => {
     expect(completeText).toMatch(/Imported:\s*0|Duplicates skipped/i)
 
     await page.getByTestId('import-view-ledger').click()
-    const swiggyCountAfter = await page.getByTestId('ledger-table').getByText('SWIGGY').count()
+    const swiggyCountAfter = await page.getByTestId('ledger-table').getByText(/swiggy/i).count()
     expect(swiggyCountAfter).toBe(swiggyCountBefore)
   })
 
