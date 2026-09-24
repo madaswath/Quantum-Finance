@@ -102,6 +102,59 @@ def classify_transaction_nature_deterministic(
     known = known_account_names or set()
     text = _blob(narration, merchant, raw_category)
     is_credit = _is_credit_direction(raw_direction or "", debit_val=debit_val, credit_val=credit_val)
+    acct_type = (source_account_type or "bank").lower()
+
+    if acct_type == "credit_card":
+        if is_credit is not False and any(k in text for k in _CARD_PAYMENT_TERMS):
+            return NatureClassification(
+                nature=TransactionNature.CREDIT_CARD_PAYMENT,
+                confidence="HIGH",
+                evidence=["credit_card_statement_payment_credit"],
+            )
+        if is_credit is not False and any(k in text for k in ("refund", "reversal", "chargeback")):
+            return NatureClassification(
+                nature=TransactionNature.REFUND,
+                confidence="HIGH",
+                evidence=["credit_card_refund"],
+            )
+        if is_credit is False or debit_val > 0:
+            if any(k in text for k in ("fee", "finance charge", "late fee", "annual fee")):
+                return NatureClassification(
+                    nature=TransactionNature.EXPENSE,
+                    confidence="MEDIUM",
+                    evidence=["credit_card_fee"],
+                )
+            return NatureClassification(
+                nature=TransactionNature.EXPENSE,
+                confidence="HIGH" if text.strip() else "MEDIUM",
+                evidence=["credit_card_purchase"],
+            )
+
+    if acct_type == "broker":
+        if any(k in text for k in _INVEST_TRADE_TERMS):
+            if "dividend" in text and is_credit is not False:
+                return NatureClassification(
+                    nature=TransactionNature.INCOME,
+                    confidence="HIGH",
+                    evidence=["broker_dividend"],
+                )
+            return NatureClassification(
+                nature=TransactionNature.INVESTMENT_TRANSACTION,
+                confidence="HIGH",
+                evidence=["broker_trade_on_broker_account"],
+            )
+        if is_credit is not False and any(k in text for k in ("withdraw", "payout", "pay out", "redemption")):
+            return NatureClassification(
+                nature=TransactionNature.INVESTMENT_TRANSFER,
+                confidence="MEDIUM",
+                evidence=["broker_withdrawal_to_bank"],
+            )
+        if is_credit is False and any(k in text for k in _BROKER_TERMS):
+            return NatureClassification(
+                nature=TransactionNature.INVESTMENT_TRANSFER,
+                confidence="MEDIUM",
+                evidence=["broker_funding_on_broker_account"],
+            )
 
     if any(k in text for k in ("salary", "payroll", "wage", "stipend")):
         return NatureClassification(

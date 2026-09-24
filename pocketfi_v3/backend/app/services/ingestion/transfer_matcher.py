@@ -9,6 +9,11 @@ from datetime import date, timedelta
 from enum import Enum
 from typing import Any
 
+from app.services.ingestion.special_transfer import (
+    infer_paired_transfer_nature,
+    pending_one_sided_nature,
+    should_reject_false_transfer_pair,
+)
 from app.services.ingestion.transaction_nature import TransactionNature
 from app.services.parser_service import match_account_name
 
@@ -37,6 +42,7 @@ class TransferLeg:
     narration: str
     reference: str | None = None
     nature: str = "UNKNOWN"
+    account_type: str = "bank"
     existing_transaction_id: str | None = None
     matched: bool = False
 
@@ -49,6 +55,7 @@ class TransferPairMatch:
     evidence: list[str] = field(default_factory=list)
     group_key: str = field(default_factory=lambda: str(uuid.uuid4()))
     requires_confirmation: bool = False
+    paired_nature: str = TransactionNature.INTERNAL_TRANSFER.value
 
 
 def extract_reference(text: str | None) -> str | None:
@@ -82,8 +89,10 @@ def leg_from_preview_row(
     *,
     user_id: str,
     account_name_to_id: dict[str, str],
+    account_type_by_name: dict[str, str] | None = None,
 ) -> TransferLeg:
     source = str(row.get("source") or "Cash Account")
+    type_by_name = account_type_by_name or {}
     direction = row.get("direction_raw") or row.get("direction") or ""
     amount = float(row.get("amount") or 0)
     narration = str(row.get("merchant") or row.get("note") or "")
@@ -101,6 +110,7 @@ def leg_from_preview_row(
         narration=narration,
         reference=extract_reference(narration),
         nature=str(row.get("transaction_nature") or "UNKNOWN"),
+        account_type=type_by_name.get(source.lower(), "bank"),
     )
 
 
@@ -142,6 +152,9 @@ def _score_pair(out_leg: TransferLeg, in_leg: TransferLeg, *, known_accounts: se
     evidence: list[str] = []
     if out_leg.user_id != in_leg.user_id:
         return TransferMatchQuality.NOT_TRANSFER, ["cross_user_rejected"]
+    reject, reject_reason = should_reject_false_transfer_pair(out_leg, in_leg)
+    if reject:
+        return TransferMatchQuality.NOT_TRANSFER, [reject_reason]
     if not out_leg.is_outflow or in_leg.is_outflow:
         return TransferMatchQuality.NOT_TRANSFER, ["direction_mismatch"]
     if out_leg.amount != in_leg.amount:
@@ -159,6 +172,15 @@ def _score_pair(out_leg: TransferLeg, in_leg: TransferLeg, *, known_accounts: se
     if out_leg.reference and in_leg.reference and out_leg.reference == in_leg.reference:
         evidence.append("matching_reference")
         quality = TransferMatchQuality.EXACT_TRANSFER_MATCH
+
+    paired_nature = infer_paired_transfer_nature(out_leg, in_leg)
+    if paired_nature == TransactionNature.CREDIT_CARD_PAYMENT:
+        evidence.append("credit_card_payment_pair")
+        quality = TransferMatchQuality.EXACT_TRANSFER_MATCH
+    elif paired_nature == TransactionNature.INVESTMENT_TRANSFER:
+        evidence.append("investment_transfer_pair")
+        if quality == TransferMatchQuality.LIKELY_TRANSFER_MATCH:
+            quality = TransferMatchQuality.EXACT_TRANSFER_MATCH
 
     if day_delta == 0:
         evidence.append("same_day")
@@ -196,7 +218,19 @@ def match_internal_transfers(
             if quality == TransferMatchQuality.NOT_TRANSFER:
                 continue
             rank = {TransferMatchQuality.EXACT_TRANSFER_MATCH: 3, TransferMatchQuality.LIKELY_TRANSFER_MATCH: 2, TransferMatchQuality.POSSIBLE_TRANSFER: 1}[quality]
-            candidates.append((rank, TransferPairMatch(quality=quality, out_leg=out_leg, in_leg=in_leg, evidence=evidence)))
+            paired_nature = infer_paired_transfer_nature(out_leg, in_leg).value
+            candidates.append(
+                (
+                    rank,
+                    TransferPairMatch(
+                        quality=quality,
+                        out_leg=out_leg,
+                        in_leg=in_leg,
+                        evidence=evidence,
+                        paired_nature=paired_nature,
+                    ),
+                )
+            )
 
     candidates.sort(key=lambda x: (-x[0], x[1].out_leg.index, x[1].in_leg.index))
     used_out: set[int] = set()
@@ -241,7 +275,7 @@ def apply_transfer_matches_to_preview(
             counterpart_name = counterpart.account_name
             row = preview_rows[idx]
             row["type"] = "transfer"
-            row["transaction_nature"] = TransactionNature.INTERNAL_TRANSFER.value
+            row["transaction_nature"] = pair.paired_nature
             row["to_account_name"] = counterpart_name
             row["to_account_id"] = account_name_to_id.get(counterpart_name.lower())
             cp_index = counterpart.index if counterpart.index >= 0 else None
@@ -260,7 +294,7 @@ def apply_transfer_matches_to_preview(
             continue
         row = preview_rows[leg.index]
         row["type"] = "transfer"
-        row["transaction_nature"] = TransactionNature.INTERNAL_TRANSFER.value
+        row["transaction_nature"] = pending_one_sided_nature(leg).value
         row["transfer"] = {
             "match_quality": "PENDING_ONE_SIDED",
             "status": "pending_counterpart",
@@ -272,11 +306,18 @@ def apply_transfer_matches_to_preview(
     return stats
 
 
-def leg_from_existing_transaction(tx, *, user_id: str, account_name_by_id: dict[str, str]) -> TransferLeg | None:
+def leg_from_existing_transaction(
+    tx,
+    *,
+    user_id: str,
+    account_name_by_id: dict[str, str],
+    account_type_by_id: dict[str, str] | None = None,
+) -> TransferLeg | None:
     """Build a leg from committed ledger row for counterpart matching."""
     if str(tx.user_id) != str(user_id):
         return None
     acc_name = account_name_by_id.get(str(tx.account_id), "Account")
+    type_by_id = account_type_by_id or {}
     is_out = tx.type == "transfer" or tx.transaction_nature in (
         TransactionNature.INTERNAL_TRANSFER.value,
         TransactionNature.INVESTMENT_TRANSFER.value,
@@ -297,5 +338,6 @@ def leg_from_existing_transaction(tx, *, user_id: str, account_name_by_id: dict[
         narration=str(tx.merchant or tx.description or ""),
         reference=extract_reference(str(tx.merchant or tx.description or "")),
         nature=str(tx.transaction_nature or "UNKNOWN"),
+        account_type=type_by_id.get(str(tx.account_id), "bank"),
         existing_transaction_id=str(tx.id),
     )

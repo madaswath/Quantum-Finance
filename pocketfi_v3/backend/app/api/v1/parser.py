@@ -36,7 +36,7 @@ from app.services.ingestion.transfer_persistence import (
     create_transfer_group_for_commit,
     reconcile_pending_with_existing,
     validate_transfer_commit_payload,
-    _user_import_lock,
+    user_import_lock,
 )
 
 router = APIRouter(prefix="/parser", tags=["NLP & CSV Parsers"])
@@ -176,7 +176,7 @@ def csv_commit(
 ):
     user_id = current_user["user_id"]
     consume_usage_quota(db, user_id, "csv_imports_per_month")
-    _user_import_lock(db, user_id)
+    user_import_lock(db, user_id)
     account_resolutions = payload.get("account_resolutions", {})
     transactions_to_import = payload.get("transactions", [])
     transfer_groups_cache: dict[str, Any] = {}
@@ -322,8 +322,16 @@ def csv_commit(
             known_account_names=known_account_names,
         )
         transfer_meta = tx_data.get("transfer") or {}
+        preview_nature = tx_data.get("transaction_nature")
         if transfer_meta.get("match_quality") not in (None, "", "PENDING_ONE_SIDED"):
-            nature_result.nature = TransactionNature.INTERNAL_TRANSFER
+            if preview_nature in (
+                TransactionNature.INTERNAL_TRANSFER.value,
+                TransactionNature.CREDIT_CARD_PAYMENT.value,
+                TransactionNature.INVESTMENT_TRANSFER.value,
+            ):
+                nature_result.nature = TransactionNature(preview_nature)
+            else:
+                nature_result.nature = TransactionNature.INTERNAL_TRANSFER
         tx_type = resolve_ledger_type_for_import(nature_result, legacy_type=legacy_type)
         if not should_apply_expense_income_category(nature_result.nature):
             tx_type = "transfer"

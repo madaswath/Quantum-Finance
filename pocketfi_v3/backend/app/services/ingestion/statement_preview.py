@@ -343,14 +343,26 @@ def build_statement_preview(
 
     account_id_by_name = {a.name.lower(): str(a.id) for a in existing_accounts}
     preview_legs = [
-        leg_from_preview_row(i, row, user_id=user_id, account_name_to_id=account_id_by_name)
+        leg_from_preview_row(
+            i,
+            row,
+            user_id=user_id,
+            account_name_to_id=account_id_by_name,
+            account_type_by_name=account_type_by_name,
+        )
         for i, row in enumerate(preview_transactions)
     ]
     account_name_by_id = {str(a.id): a.name for a in existing_accounts}
+    account_type_by_id = {str(a.id): (a.type or "bank") for a in existing_accounts}
     for tx in existing_txs:
         if tx.transfer_group_id:
             continue
-        leg = leg_from_existing_transaction(tx, user_id=user_id, account_name_by_id=account_name_by_id)
+        leg = leg_from_existing_transaction(
+            tx,
+            user_id=user_id,
+            account_name_by_id=account_name_by_id,
+            account_type_by_id=account_type_by_id,
+        )
         if leg:
             preview_legs.append(leg)
 
