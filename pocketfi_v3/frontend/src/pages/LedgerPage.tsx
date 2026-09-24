@@ -471,7 +471,7 @@ export const LedgerPage: React.FC = () => {
     }
   }
 
-  const processImportFileUpload = async (file: File) => {
+  const processImportFileUpload = async (file: File): Promise<boolean> => {
     setImportUploading(true)
     setImportUploadError(null)
     try {
@@ -479,11 +479,13 @@ export const LedgerPage: React.FC = () => {
       const needsColumnMap = preview?.column_mapping?.requires_manual_mapping
       if (!needsColumnMap && (!preview?.preview_transactions || preview.preview_transactions.length === 0)) {
         setImportUploadError('Could not parse any transaction rows from the file. Please check file format.')
-        return
+        return false
       }
       applyImportPreviewToWizard(preview, file)
+      return true
     } catch (err: any) {
       setImportUploadError(err.response?.data?.detail || err.message || 'Could not read file.')
+      return false
     } finally {
       setImportUploading(false)
     }

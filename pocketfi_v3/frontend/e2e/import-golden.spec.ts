@@ -1,6 +1,7 @@
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { expect, test } from '@playwright/test'
+import { dismissDailyCheckinIfPresent } from './helpers'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const goldenCsv = path.join(__dirname, 'fixtures/golden-import.csv')
@@ -8,6 +9,7 @@ const goldenCsv = path.join(__dirname, 'fixtures/golden-import.csv')
 async function openImportWizard(page: import('@playwright/test').Page) {
   await page.goto('/app/ledger')
   await expect(page.getByTestId('ledger-table')).toBeVisible({ timeout: 90_000 })
+  await dismissDailyCheckinIfPresent(page)
   await page.evaluate(() => {
     sessionStorage.setItem('pocketfi_pending_quick_action', 'import-csv')
     window.dispatchEvent(new CustomEvent('pocketfi-quick-action', { detail: 'import-csv' }))

@@ -1,12 +1,14 @@
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { expect, test } from '@playwright/test'
+import { dismissDailyCheckinIfPresent } from './helpers'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 test('unsupported upload shows error and does not change ledger', async ({ page }) => {
   await page.goto('/app/ledger')
   await expect(page.getByTestId('ledger-table')).toBeVisible({ timeout: 90_000 })
+  await dismissDailyCheckinIfPresent(page)
   const ledgerBefore = await page.getByTestId('ledger-table').innerText()
 
   await page.evaluate(() => {

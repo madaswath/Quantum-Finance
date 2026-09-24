@@ -25,10 +25,6 @@ const MissingClerkKey: React.FC = () => (
  * never inherits localhost from a stale module init or build-time fallback.
  */
 export const ClerkAppProvider: React.FC<ClerkAppProviderProps> = ({ children }) => {
-  if (isE2ePocketFiJwtMode()) {
-    return <>{children}</>
-  }
-
   const clerkUrls = useMemo(() => getClerkProviderUrls(), [])
   const allowedRedirectOrigins = useMemo(() => {
     const origin = getAppOrigin()
@@ -39,6 +35,10 @@ export const ClerkAppProvider: React.FC<ClerkAppProviderProps> = ({ children }) 
     }
     return [...origins]
   }, [])
+
+  if (isE2ePocketFiJwtMode()) {
+    return <>{children}</>
+  }
 
   if (!clerkPublishableKey) {
     return <MissingClerkKey />
