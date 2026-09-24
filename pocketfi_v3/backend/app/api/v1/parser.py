@@ -49,6 +49,8 @@ def _tabular_meta_from_document(document, sheet) -> dict[str, Any]:
             for s in document.sheets
         ],
         "institution_hints": institution_hints_from_metadata(document),
+        "filename": document.filename,
+        "sheet_kind": sheet.sheet_kind,
     }
 
 
@@ -58,6 +60,7 @@ def _preview_from_bytes(
     *,
     filename: str,
     content: bytes,
+    manual_column_map: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     try:
         document = extract_tabular_document(filename=filename, content=content)
@@ -76,6 +79,7 @@ def _preview_from_bytes(
         all_rows=sheet.rows,
         header_idx=sheet.detected_header_index,
         tabular_meta=_tabular_meta_from_document(document, sheet),
+        manual_column_map=manual_column_map,
     )
 
 
@@ -96,7 +100,16 @@ def csv_preview(
 
     csv_text = csv_text.lstrip("\ufeff").strip()
     filename = str(payload.get("filename") or "upload.csv")
-    return _preview_from_bytes(db, user_id, filename=filename, content=csv_text.encode("utf-8"))
+    manual_map = payload.get("column_map") or payload.get("manual_column_map")
+    if manual_map is not None and not isinstance(manual_map, dict):
+        raise HTTPException(status_code=400, detail="column_map must be an object")
+    return _preview_from_bytes(
+        db,
+        user_id,
+        filename=filename,
+        content=csv_text.encode("utf-8"),
+        manual_column_map=manual_map,
+    )
 
 
 @router.post("/file-preview")

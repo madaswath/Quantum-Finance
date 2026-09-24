@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     GROQ_API_KEY: str = ""
     GROQ_MODEL: str = "openai/gpt-oss-120b"
 
+    # Import intelligence — Jev/LLM column mapping (optional fallback)
+    IMPORT_JEV_COLUMN_MAPPING_ENABLED: bool = True
+
     RAZORPAY_KEY_ID: str = ""
     RAZORPAY_KEY_SECRET: str = ""
     RAZORPAY_WEBHOOK_SECRET: str = ""

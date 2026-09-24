@@ -8,6 +8,11 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.models.finance import Account, Transaction
+from app.services.ingestion.column_map import (
+    column_mapping_public_payload,
+    column_mapping_to_indices,
+    resolve_column_mapping,
+)
 from app.services.parser_service import (
     classify_transaction_type,
     normalize_transaction_category,
@@ -99,6 +104,7 @@ def build_statement_preview(
     all_rows: list[list[str]],
     header_idx: int,
     tabular_meta: dict[str, Any] | None = None,
+    manual_column_map: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     if len(all_rows) < 2 and header_idx >= len(all_rows):
         from fastapi import HTTPException
@@ -114,63 +120,32 @@ def build_statement_preview(
 
         raise HTTPException(status_code=400, detail="File must contain a header and at least one data row")
 
-    headers = [str(h).lstrip("\ufeff").strip().lower() for h in rows[0]]
+    raw_headers = [str(h).lstrip("\ufeff").strip() for h in rows[0]]
+    sample_rows = rows[1 : min(len(rows), 4)]
 
-    date_idx = -1
-    source_idx = -1
-    cat_idx = -1
-    subcat_idx = -1
-    note_idx = -1
-    amt_idx = -1
-    debit_idx = -1
-    credit_idx = -1
-    dir_idx = -1
+    institution_hints = (tabular_meta or {}).get("institution_hints") or []
+    filename = (tabular_meta or {}).get("filename")
+    doc_type = "holdings" if (tabular_meta or {}).get("sheet_kind") == "holdings" else "bank_transactions"
 
-    for idx, h in enumerate(headers):
-        if date_idx == -1 and any(k in h for k in ["period", "date", "time", "txn", "day", "dt", "when"]):
-            date_idx = idx
-        elif source_idx == -1 and any(
-            k in h for k in ["account", "source", "bank", "card", "wallet", "mode", "payment"]
-        ):
-            source_idx = idx
-        elif cat_idx == -1 and "category" in h and "sub" not in h:
-            cat_idx = idx
-        elif subcat_idx == -1 and any(k in h for k in ["subcategory", "sub-category", "subcat", "sub_category"]):
-            subcat_idx = idx
-        elif note_idx == -1 and any(
-            k in h
-            for k in [
-                "note",
-                "merchant",
-                "description",
-                "detail",
-                "narration",
-                "payee",
-                "particulars",
-                "remarks",
-                "title",
-                "summary",
-                "name",
-            ]
-        ):
-            note_idx = idx
-        elif debit_idx == -1 and any(k in h for k in ["debit", "withdrawal", "outflow", "spent", "paid out"]):
-            debit_idx = idx
-        elif credit_idx == -1 and any(k in h for k in ["credit", "deposit", "inflow", "received", "paid in"]):
-            credit_idx = idx
-        elif amt_idx == -1 and any(k in h for k in ["inr", "amount", "amt", "val", "price", "sum", "total", "cost"]):
-            amt_idx = idx
-        elif dir_idx == -1 and any(
-            k in h for k in ["income/expense", "direction", "type", "flow", "d/c", "dr/cr", "cr/dr"]
-        ):
-            dir_idx = idx
-
-    if date_idx == -1:
-        date_idx = 0
-    if amt_idx == -1 and debit_idx == -1 and credit_idx == -1:
-        amt_idx = max(len(headers) - 2, 0)
-    if dir_idx == -1:
-        dir_idx = max(len(headers) - 1, 0)
+    column_mapping = resolve_column_mapping(
+        headers=raw_headers,
+        sample_rows=sample_rows,
+        institution_hints=institution_hints,
+        filename=filename,
+        document_type=doc_type,
+        user_id=user_id,
+        manual_column_map=manual_column_map,
+    )
+    indices = column_mapping_to_indices(column_mapping)
+    date_idx = indices["date_idx"]
+    source_idx = indices["source_idx"]
+    cat_idx = indices["cat_idx"]
+    subcat_idx = indices["subcat_idx"]
+    note_idx = indices["note_idx"]
+    debit_idx = indices["debit_idx"]
+    credit_idx = indices["credit_idx"]
+    amt_idx = indices["amt_idx"]
+    dir_idx = indices["dir_idx"]
 
     existing_accounts = db.query(Account).filter(Account.user_id == user_id).all()
     account_map_by_name = {a.name.lower(): str(a.id) for a in existing_accounts}
@@ -315,6 +290,7 @@ def build_statement_preview(
             "importable_rows": max(0, len(parsed_raw_records) - duplicate_count),
         },
     }
+    result["column_mapping"] = column_mapping_public_payload(column_mapping)
     if tabular_meta:
         result["tabular"] = tabular_meta
     return result
