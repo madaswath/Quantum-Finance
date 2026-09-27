@@ -98,10 +98,55 @@ jobs:
   e2e-authenticated:
     name: E2E critical path (authenticated)
     runs-on: ubuntu-latest
-    if: ${{ secrets.E2E_CLERK_TEST_EMAIL != '' && secrets.E2E_CLERK_TEST_PASSWORD != '' }}
     needs: frontend
+    env:
+      E2E_CLERK_TEST_EMAIL: ${{ secrets.E2E_CLERK_TEST_EMAIL }}
+      E2E_CLERK_TEST_PASSWORD: ${{ secrets.E2E_CLERK_TEST_PASSWORD }}
+      VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
+      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+      CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
+    if: env.E2E_CLERK_TEST_EMAIL != '' && env.E2E_CLERK_TEST_PASSWORD != ''
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pocketfi_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Start API (PostgreSQL + migrations)
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pocketfi_e2e
+          ENVIRONMENT: development
+          REDIS_ENABLED: 'false'
+          JWT_SECRET_KEY: ci-e2e-jwt-secret-key-minimum-32-chars
+          FRONTEND_URL: http://127.0.0.1:4173
+          E2E_CLERK_TEST_EMAIL: ${{ env.E2E_CLERK_TEST_EMAIL }}
+          E2E_CLERK_TEST_PASSWORD: ${{ env.E2E_CLERK_TEST_PASSWORD }}
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r pocketfi_v3/backend/requirements.txt uvicorn
+          cd pocketfi_v3/backend
+          python -m alembic upgrade head
+          PYTHONPATH=. python scripts/ci/seed_e2e_user.py
+          nohup python -m uvicorn main:app --host 127.0.0.1 --port 8000 > /tmp/pocketfi-api.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8000/health/ready && break
+            sleep 1
+          done
 
       - uses: actions/setup-node@v4
         with:
@@ -114,21 +159,20 @@ jobs:
       - name: Build SPA & serve
         working-directory: pocketfi_v3/frontend
         env:
-          VITE_API_URL: /api/v1
-          VITE_APP_URL: https://pocketfi.in
-          VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
+          VITE_API_URL: http://127.0.0.1:8000/api/v1
+          VITE_APP_URL: http://127.0.0.1:4173
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ env.VITE_CLERK_PUBLISHABLE_KEY }}
         run: |
           npm ci
           npm run build
           npx --yes serve -s dist -l 4173 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
 
-      - name: Playwright authenticated path
+      - name: Playwright authenticated system path
         working-directory: pocketfi_v3/e2e
         env:
           E2E_BASE_URL: http://127.0.0.1:4173
-          E2E_CLERK_TEST_EMAIL: ${{ secrets.E2E_CLERK_TEST_EMAIL }}
-          E2E_CLERK_TEST_PASSWORD: ${{ secrets.E2E_CLERK_TEST_PASSWORD }}
+          E2E_API_URL: http://127.0.0.1:8000/api/v1
         run: |
           npm ci
           npx playwright install chromium --with-deps

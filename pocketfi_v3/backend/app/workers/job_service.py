@@ -224,93 +224,87 @@ def execute_claimed_job(db: Session, job: BackgroundJob) -> Dict[str, Any]:
             payload = {}
 
     try:
-        with _worker_heartbeat_keepalive():
+        job.last_heartbeat = datetime.now(timezone.utc)
+        job.progress = 15.0
+        db.commit()
+
+        result_payload = {}
+
+        if job.job_type == "reconciliation":
+            user_id = job.user_id
+            account_id = payload.get("account_id")
+            auto_fix = bool(payload.get("auto_fix", False))
+            if not user_id:
+                raise ValueError("Reconciliation job requires user_id")
+
+            job.progress = 50.0
             job.last_heartbeat = datetime.now(timezone.utc)
-            job.progress = 15.0
             db.commit()
-            _touch_worker_heartbeat()
 
-            result_payload = {}
+            reconcile_res = reconcile_user_balances(
+                db=db,
+                user_id=user_id,
+                account_id=account_id,
+                auto_fix=auto_fix,
+                actor="background_worker",
+                source="background_job",
+            )
+            result_payload = reconcile_res
 
-            if job.job_type == "reconciliation":
-                user_id = job.user_id
-                account_id = payload.get("account_id")
-                auto_fix = bool(payload.get("auto_fix", False))
-                if not user_id:
-                    raise ValueError("Reconciliation job requires user_id")
+        elif job.job_type == "sms_batch_parse":
+            sms_list = payload.get("messages", [])
+            total_count = len(sms_list)
+            parsed_count = 0
 
-                job.progress = 50.0
-                job.last_heartbeat = datetime.now(timezone.utc)
-                db.commit()
-                _touch_worker_heartbeat()
+            for idx, _ in enumerate(sms_list):
+                parsed_count += 1
+                if (idx % 5 == 0) and total_count > 0:
+                    job.progress = round(15.0 + (idx + 1) / total_count * 75.0, 2)
+                    job.last_heartbeat = datetime.now(timezone.utc)
+                    db.commit()
 
-                reconcile_res = reconcile_user_balances(
-                    db=db,
-                    user_id=user_id,
-                    account_id=account_id,
-                    auto_fix=auto_fix,
-                    actor="background_worker",
-                    source="background_job",
-                )
-                result_payload = reconcile_res
+            result_payload = {
+                "total_messages": total_count,
+                "parsed_count": parsed_count,
+                "status": "completed",
+            }
 
-            elif job.job_type == "sms_batch_parse":
-                sms_list = payload.get("messages", [])
-                total_count = len(sms_list)
-                parsed_count = 0
+        elif job.job_type == "monte_carlo_fire":
+            from app.services.fire_service import run_monte_carlo_simulation
 
-                for idx, _ in enumerate(sms_list):
-                    parsed_count += 1
-                    if (idx % 5 == 0) and total_count > 0:
-                        job.progress = round(15.0 + (idx + 1) / total_count * 75.0, 2)
-                        job.last_heartbeat = datetime.now(timezone.utc)
-                        db.commit()
-                        _touch_worker_heartbeat()
+            current_nw = float(payload.get("current_net_worth", 1000000))
+            annual_spend = float(payload.get("annual_expenses", 600000))
+            monthly_inv = float(payload.get("monthly_investment", 25000))
+            years = int(payload.get("years_to_grow", 15))
+            trials = int(payload.get("trials", 1000))
 
-                result_payload = {
-                    "total_messages": total_count,
-                    "parsed_count": parsed_count,
-                    "status": "completed",
-                }
-
-            elif job.job_type == "monte_carlo_fire":
-                from app.services.fire_service import run_monte_carlo_simulation
-
-                current_nw = float(payload.get("current_net_worth", 1000000))
-                annual_spend = float(payload.get("annual_expenses", 600000))
-                monthly_inv = float(payload.get("monthly_investment", 25000))
-                years = int(payload.get("years_to_grow", 15))
-                trials = int(payload.get("trials", 1000))
-
-                job.progress = 50.0
-                job.last_heartbeat = datetime.now(timezone.utc)
-                db.commit()
-                _touch_worker_heartbeat()
-
-                sim_result = run_monte_carlo_simulation(
-                    current_net_worth=current_nw,
-                    annual_expenses=annual_spend,
-                    monthly_investment=monthly_inv,
-                    years=years,
-                    trials=trials,
-                )
-                result_payload = sim_result
-
-            else:
-                result_payload = {
-                    "message": f"Job type {job.job_type} processed successfully",
-                    "received_payload": payload,
-                }
-
-            job.status = "completed"
-            job.progress = 100.0
-            job.completed_at = datetime.now(timezone.utc)
+            job.progress = 50.0
             job.last_heartbeat = datetime.now(timezone.utc)
-            job.result = json.dumps(result_payload, default=str)
-            job.error = None
             db.commit()
-            _touch_worker_heartbeat()
-            return {"status": "completed", "job_id": job_id, "result": result_payload}
+
+            sim_result = run_monte_carlo_simulation(
+                current_net_worth=current_nw,
+                annual_expenses=annual_spend,
+                monthly_investment=monthly_inv,
+                years=years,
+                trials=trials,
+            )
+            result_payload = sim_result
+
+        else:
+            result_payload = {
+                "message": f"Job type {job.job_type} processed successfully",
+                "received_payload": payload,
+            }
+
+        job.status = "completed"
+        job.progress = 100.0
+        job.completed_at = datetime.now(timezone.utc)
+        job.last_heartbeat = datetime.now(timezone.utc)
+        job.result = json.dumps(result_payload, default=str)
+        job.error = None
+        db.commit()
+        return {"status": "completed", "job_id": job_id, "result": result_payload}
 
     except Exception as exc:
         db.rollback()
@@ -349,7 +343,8 @@ def process_job_sync(job_id: str) -> Dict[str, Any]:
         job.last_heartbeat = datetime.now(timezone.utc)
         job.attempts = int(job.attempts or 0) + 1
         db.commit()
-        return execute_claimed_job(db, job)
+        with _worker_heartbeat_keepalive():
+            return execute_claimed_job(db, job)
     finally:
         db.close()
 
@@ -387,7 +382,7 @@ def _touch_worker_heartbeat() -> None:
 
 @contextmanager
 def _worker_heartbeat_keepalive(interval_seconds: float = 15.0):
-    """Refresh container heartbeat while a long-running job executes."""
+    """Refresh container heartbeat during maintenance and long-running jobs."""
     _touch_worker_heartbeat()
     stop = threading.Event()
 
@@ -412,12 +407,13 @@ def run_worker_loop(poll_interval: float = 1.0, run_once: bool = False) -> None:
         _touch_worker_heartbeat()
         db = SessionLocal()
         try:
-            run_scheduled_maintenance(db)
-            job = claim_next_queued_job(db)
-            if job:
-                logger.info("Processing background job %s (type: %s)", job.id, job.job_type)
-                execute_claimed_job(db, job)
-                continue
+            with _worker_heartbeat_keepalive():
+                run_scheduled_maintenance(db)
+                job = claim_next_queued_job(db)
+                if job:
+                    logger.info("Processing background job %s (type: %s)", job.id, job.job_type)
+                    execute_claimed_job(db, job)
+                    continue
             if run_once:
                 break
             time.sleep(poll_interval)
