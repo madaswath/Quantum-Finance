@@ -22,6 +22,7 @@ export const LearningCenterContent: React.FC<LearningCenterContentProps> = ({
   const [selectedSlug, setSelectedSlug] = useState<string>('50-30-20-rule')
   const [activeLesson, setActiveLesson] = useState<LessonDetail>(FALLBACK_DETAILS_MAP['50-30-20-rule'])
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({})
+  const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0)
   const [quizResult, setQuizResult] = useState<any | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -37,6 +38,7 @@ export const LearningCenterContent: React.FC<LearningCenterContentProps> = ({
     if (!selectedSlug) return
     setQuizResult(null)
     setSelectedAnswers({})
+    setCurrentQuestionIdx(0)
     fetchLessonDetail(selectedSlug)
       .then((detail) => {
         if (detail?.title) setActiveLesson(detail)
@@ -48,7 +50,23 @@ export const LearningCenterContent: React.FC<LearningCenterContentProps> = ({
   }, [selectedSlug])
 
   const handleSelectOption = (questionIdx: number, optionIdx: number) => {
+    if (quizResult) return
     setSelectedAnswers((prev) => ({ ...prev, [questionIdx]: optionIdx }))
+  }
+
+  const questionCount = activeLesson?.questions?.length ?? 0
+  const currentQuestion = activeLesson?.questions?.[currentQuestionIdx]
+  const allAnswered =
+    questionCount > 0 && activeLesson.questions.every((_, idx) => selectedAnswers[idx] !== undefined)
+
+  const goNextQuestion = () => {
+    if (currentQuestionIdx < questionCount - 1) {
+      setCurrentQuestionIdx((i) => i + 1)
+    }
+  }
+
+  const goPrevQuestion = () => {
+    if (currentQuestionIdx > 0) setCurrentQuestionIdx((i) => i - 1)
   }
 
   const handleSubmitQuiz = async () => {
@@ -133,24 +151,30 @@ export const LearningCenterContent: React.FC<LearningCenterContentProps> = ({
         </div>
 
         <div className="p-4 sm:p-5 rounded-2xl bg-surface border border-border-subtle space-y-3">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-brand uppercase tracking-wider">
-            <HelpCircle className="w-4 h-4" />
-            <span>Knowledge check</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-brand uppercase tracking-wider">
+              <HelpCircle className="w-4 h-4" />
+              <span>Topic trivia</span>
+            </div>
+            {questionCount > 0 && !quizResult ? (
+              <span className="text-[10px] font-mono pf-text-muted">
+                Question {currentQuestionIdx + 1} of {questionCount}
+              </span>
+            ) : null}
           </div>
 
-          {activeLesson.questions?.map((q, qIdx) => (
-            <div key={q.id} className="p-4 rounded-xl bg-surface-muted border border-border-subtle space-y-2.5">
-              <div className="text-sm font-bold pf-text">
-                {qIdx + 1}. {q.question_text}
-              </div>
+          {currentQuestion ? (
+            <div className="p-4 rounded-xl bg-surface-muted border border-border-subtle space-y-2.5">
+              <div className="text-sm font-bold pf-text">{currentQuestion.question_text}</div>
               <div className="space-y-1.5">
-                {q.options.map((opt, optIdx) => {
-                  const isSelected = selectedAnswers[qIdx] === optIdx
+                {currentQuestion.options.map((opt, optIdx) => {
+                  const isSelected = selectedAnswers[currentQuestionIdx] === optIdx
                   return (
                     <button
                       key={optIdx}
                       type="button"
-                      onClick={() => handleSelectOption(qIdx, optIdx)}
+                      onClick={() => handleSelectOption(currentQuestionIdx, optIdx)}
+                      disabled={Boolean(quizResult)}
                       className={`w-full p-3 rounded-xl text-sm text-left transition-all border flex items-center justify-between min-h-[44px] ${
                         isSelected
                           ? 'bg-brand-bg border-brand text-brand font-bold ring-1 ring-brand'
@@ -164,7 +188,46 @@ export const LearningCenterContent: React.FC<LearningCenterContentProps> = ({
                 })}
               </div>
             </div>
-          ))}
+          ) : (
+            <p className="text-xs pf-text-muted">No questions for this topic yet.</p>
+          )}
+
+          {questionCount > 1 && !quizResult ? (
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={goPrevQuestion}
+                disabled={currentQuestionIdx <= 0}
+                className="px-3 py-2 rounded-lg border border-border-subtle text-[11px] font-bold pf-text disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <div className="flex gap-1">
+                {activeLesson.questions.map((_, idx) => (
+                  <span
+                    key={idx}
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      idx === currentQuestionIdx
+                        ? 'bg-brand'
+                        : selectedAnswers[idx] !== undefined
+                          ? 'bg-success'
+                          : 'bg-white/20'
+                    }`}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={goNextQuestion}
+                disabled={
+                  currentQuestionIdx >= questionCount - 1 || selectedAnswers[currentQuestionIdx] === undefined
+                }
+                className="px-3 py-2 rounded-lg border border-brand-border bg-brand-muted text-[11px] font-bold text-brand disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          ) : null}
 
           {quizResult ? (
             <div
@@ -181,14 +244,16 @@ export const LearningCenterContent: React.FC<LearningCenterContentProps> = ({
           ) : null}
 
           <div className="flex items-center justify-between gap-3 pt-2 border-t border-border-subtle">
-            <span className="text-[11px] pf-text-muted hidden sm:inline">Pass with 50%+ to claim XP</span>
+            <span className="text-[11px] pf-text-muted hidden sm:inline">
+              Answer all {questionCount} questions · pass 50%+ to earn XP
+            </span>
             <button
               type="button"
               onClick={handleSubmitQuiz}
-              disabled={submitting}
+              disabled={submitting || !allAnswered}
               className="pf-btn-primary pf-touch-target flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs ml-auto disabled:opacity-50"
             >
-              <span>{submitting ? 'Evaluating…' : 'Submit answers'}</span>
+              <span>{submitting ? 'Evaluating…' : 'Submit & claim XP'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

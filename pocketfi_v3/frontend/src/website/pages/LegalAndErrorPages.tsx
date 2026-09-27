@@ -38,7 +38,7 @@ export const CancellationPolicyPage: React.FC<{ navigate: NavigateFn }> = ({ nav
       <p className="text-sm text-slate-400 max-w-2xl">
         Signed-in users can manage billing from{' '}
         <a href={APP_PATHS.settings} className="text-emerald-400 font-semibold">
-          Settings → PocketFi Wealth
+          Settings → PocketFi Pro
         </a>
         . Payment confirmation pages live at{' '}
         <a href={APP_PATHS.billingSuccess} className="text-emerald-400 font-semibold">

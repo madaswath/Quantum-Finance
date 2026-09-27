@@ -1,28 +1,33 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { Bot, Send, Sparkles, User, X, Lock } from 'lucide-react'
 import { chatArthurAI, fetchCurrentProfile } from '../services/api'
 import { ThemePreset } from '../types'
 import { cn } from '../utils/cn'
 import { FormattedMarkdown } from './FormattedMarkdown'
 import { ArthurStructuredMessage } from './arthur/ArthurStructuredMessage'
-import { ArthurProposalReview, type ArthurProposal } from '../domains/arthur'
+import { ArthurMessageProposals } from './arthur/ArthurMessageProposals'
 import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 import { openUpgradeModal } from './billing/BillingShell'
 import { OPEN_ARTHUR_EVENT } from '../utils/arthurEvents'
+import { ARTHUR_QUICK_PROMPTS, buildArthurWelcomeText } from '../utils/arthurChat'
 
 interface Message {
   id: string
   sender: 'user' | 'arthur'
   text: string
   timestamp: string
-  proposals?: ArthurProposal[]
+  proposals?: unknown[]
 }
 
 const ARTHUR_DISCLAIMER =
   'Disclaimer: Arthur AI provides general financial education based on your profile only. This is not legal, tax, or investment advice.'
 
-const WELCOME_MESSAGE =
-  'Hello! I am Arthur, your AI financial assistant powered by Groq. I can answer questions using **your** PocketFi profile — income, budgets, goals, accounts, and spending. How can I help today?'
+const initialWelcomeMessage = (): Message => ({
+  id: 'welcome',
+  sender: 'arthur',
+  text: buildArthurWelcomeText(null),
+  timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+})
 
 export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme = 'dark' }) => {
   const isLight = theme === 'light'
@@ -32,24 +37,38 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
   const [isOpen, setIsOpen] = useState(false)
   const [prompt, setPrompt] = useState('')
   const [sending, setSending] = useState(false)
-  const [userProfile, setUserProfile] = useState<any>(null)
-
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: '1',
-      sender: 'arthur',
-      text: WELCOME_MESSAGE,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    }
-  ])
+  const [hiddenPrompts, setHiddenPrompts] = useState<Set<string>>(new Set())
+  const [messages, setMessages] = useState<Message[]>(() => [initialWelcomeMessage()])
 
   const chatEndRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  const refreshWelcome = useCallback((resetThread = false) => {
     fetchCurrentProfile()
-      .then(prof => setUserProfile(prof))
+      .then((prof) => {
+        const welcome: Message = {
+          id: 'welcome',
+          sender: 'arthur',
+          text: buildArthurWelcomeText(prof),
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        }
+        setMessages((prev) => {
+          if (resetThread || prev.length === 0) return [welcome]
+          if (prev[0]?.id === 'welcome' && prev[0]?.sender === 'arthur') {
+            return [{ ...prev[0], text: welcome.text }, ...prev.slice(1)]
+          }
+          return prev
+        })
+      })
       .catch(() => null)
   }, [])
+
+  useEffect(() => {
+    refreshWelcome()
+  }, [refreshWelcome])
+
+  useEffect(() => {
+    if (isOpen) refreshWelcome(false)
+  }, [isOpen, refreshWelcome])
 
   useEffect(() => {
     if (isOpen) {
@@ -63,6 +82,20 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
     return () => window.removeEventListener(OPEN_ARTHUR_EVENT, openFromNav)
   }, [])
 
+  const settleProposalsForMessage = (messageId: string) => {
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === messageId
+          ? {
+              ...msg,
+              text: `${msg.text}\n\nDone — your change has been applied.`,
+              proposals: [],
+            }
+          : msg,
+      ),
+    )
+  }
+
   const handleSendPrompt = async (textToSend: string) => {
     if (!textToSend.trim() || sending) return
     if (arthurLocked) {
@@ -70,14 +103,16 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
       return
     }
 
+    setHiddenPrompts((prev) => new Set(prev).add(textToSend.trim()))
+
     const userMsg: Message = {
       id: Date.now().toString(),
       sender: 'user',
       text: textToSend,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     }
 
-    setMessages(prev => [...prev, userMsg])
+    setMessages((prev) => [...prev, userMsg])
     setPrompt('')
     setSending(true)
 
@@ -92,7 +127,7 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         proposals: Array.isArray(res.proposals) ? res.proposals : [],
       }
-      setMessages(prev => [...prev, arthurMsg])
+      setMessages((prev) => [...prev, arthurMsg])
     } catch (e) {
       const errMsg =
         (e as any)?.response?.data?.detail ||
@@ -101,9 +136,9 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
         id: (Date.now() + 1).toString(),
         sender: 'arthur',
         text: `${errMsg}\n\n${ARTHUR_DISCLAIMER}`,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       }
-      setMessages(prev => [...prev, fallbackMsg])
+      setMessages((prev) => [...prev, fallbackMsg])
     } finally {
       setSending(false)
     }
@@ -114,14 +149,12 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
     handleSendPrompt(prompt)
   }
 
-  const quickPrompts = [
-    'Analyze my monthly surplus and investment plan',
-    'How close am I to my Standard FIRE target?',
-    'Review my budget vs actual spending',
-    'Suggest tax-saving optimizations'
-  ]
+  const visibleQuickPrompts = ARTHUR_QUICK_PROMPTS.filter((qp) => !hiddenPrompts.has(qp))
 
-  const monthlyInflow = (userProfile as any)?.monthly_take_home || 350000
+  const quotaSubtitle =
+    !isPremium && arthurMeter?.limit != null
+      ? `${arthurMeter.used ?? 0}/${arthurMeter.limit} chats today`
+      : 'Your profile data only'
 
   return (
     <div
@@ -140,19 +173,8 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
                 <Bot className="w-5 h-5" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="arthur-chat-title font-bold text-sm">Arthur AI Advisor</h3>
-                  <span className="arthur-chat-badge px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border">
-                    GROQ · YOUR DATA ONLY
-                  </span>
-                </div>
-                <p className="arthur-chat-subtitle text-[11px] font-mono">
-                  {(userProfile as any)?.name ? `${(userProfile as any).name} · ` : ''}
-                  Inflow ₹{monthlyInflow.toLocaleString('en-IN')}/mo
-                  {!isPremium && arthurMeter?.limit != null
-                    ? ` · ${arthurMeter.used ?? 0}/${arthurMeter.limit} chats`
-                    : ''}
-                </p>
+                <h3 className="arthur-chat-title font-bold text-sm">Arthur AI</h3>
+                <p className="arthur-chat-subtitle text-[11px] font-mono">{quotaSubtitle}</p>
               </div>
             </div>
 
@@ -213,26 +235,13 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
                   )}
                 >
                   {m.sender === 'arthur' ? <ArthurStructuredMessage text={m.text} /> : <FormattedMarkdown content={m.text} />}
-                  {m.sender === 'arthur' &&
-                    m.proposals?.map((proposal) => (
-                      <ArthurProposalReview
-                        key={proposal.proposal_id}
-                        proposal={proposal}
-                        onApplied={() =>
-                          setMessages((prev) =>
-                            prev.map((msg) =>
-                              msg.id === m.id
-                                ? {
-                                    ...msg,
-                                    text: `${msg.text}\n\nGUARDRAIL: Change confirmed and applied to your ledger.`,
-                                    proposals: [],
-                                  }
-                                : msg,
-                            ),
-                          )
-                        }
-                      />
-                    ))}
+                  {m.sender === 'arthur' && m.proposals && m.proposals.length > 0 ? (
+                    <ArthurMessageProposals
+                      proposals={m.proposals}
+                      messageId={m.id}
+                      onProposalSettled={settleProposalsForMessage}
+                    />
+                  ) : null}
                   <span className="arthur-chat-time block mt-1 text-[9px] font-mono text-right">
                     {m.timestamp}
                   </span>
@@ -243,24 +252,26 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
             {sending && (
               <div className="arthur-chat-thinking flex items-center gap-2 text-xs font-mono italic p-2">
                 <Sparkles className="w-3.5 h-3.5 animate-spin" />
-                <span>Arthur is analyzing user profile & financial context...</span>
+                <span>Arthur is reviewing your profile…</span>
               </div>
             )}
             <div ref={chatEndRef} />
           </div>
 
-          <div className="arthur-chat-prompts px-3 py-2 border-t flex flex-wrap gap-1.5 overflow-x-auto">
-            {quickPrompts.map((qp, idx) => (
-              <button
-                key={idx}
-                onClick={() => handleSendPrompt(qp)}
-                disabled={arthurLocked}
-                className="arthur-chat-prompt-chip px-2.5 py-1 rounded-full text-[10px] border transition-all whitespace-nowrap disabled:opacity-40"
-              >
-                {qp}
-              </button>
-            ))}
-          </div>
+          {visibleQuickPrompts.length > 0 && (
+            <div className="arthur-chat-prompts px-3 py-2 border-t flex flex-wrap gap-1.5 overflow-x-auto">
+              {visibleQuickPrompts.map((qp) => (
+                <button
+                  key={qp}
+                  onClick={() => handleSendPrompt(qp)}
+                  disabled={arthurLocked}
+                  className="arthur-chat-prompt-chip px-2.5 py-1 rounded-full text-[10px] border transition-all whitespace-nowrap disabled:opacity-40"
+                >
+                  {qp}
+                </button>
+              ))}
+            </div>
+          )}
 
           {arthurLocked ? (
             <div className="arthur-chat-input-row p-3 border-t">
@@ -274,30 +285,30 @@ export const ArthurAIChatbotWidget: React.FC<{ theme?: ThemePreset }> = ({ theme
               </button>
             </div>
           ) : (
-          <form onSubmit={handleSubmit} className="arthur-chat-input-row p-3 border-t flex gap-2">
-            <p className="sr-only">{ARTHUR_DISCLAIMER}</p>
-            <input
-              type="text"
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Ask Arthur AI about your finances..."
-              className="arthur-chat-input flex-1 px-3 py-2 rounded-xl border text-xs focus:outline-none font-sans"
-            />
-            <button
-              type="submit"
-              disabled={sending || !prompt.trim()}
-              className="arthur-chat-send p-2.5 rounded-xl disabled:opacity-50 font-bold transition-all shadow-lg flex items-center justify-center"
-            >
-              <Send className="w-4 h-4" />
-            </button>
-          </form>
+            <form onSubmit={handleSubmit} className="arthur-chat-input-row p-3 border-t flex gap-2">
+              <p className="sr-only">{ARTHUR_DISCLAIMER}</p>
+              <input
+                type="text"
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                placeholder="Ask Arthur AI about your finances..."
+                className="arthur-chat-input flex-1 px-3 py-2 rounded-xl border text-xs focus:outline-none font-sans"
+              />
+              <button
+                type="submit"
+                disabled={sending || !prompt.trim()}
+                className="arthur-chat-send p-2.5 rounded-xl disabled:opacity-50 font-bold transition-all shadow-lg flex items-center justify-center"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </form>
           )}
         </div>
       )}
 
       <button
         onClick={() => setIsOpen(!isOpen)}
-        title="Chat with Arthur AI Fiduciary Advisor"
+        title="Chat with Arthur AI"
         aria-expanded={isOpen}
         aria-label="Open Arthur AI chat"
         className={cn(

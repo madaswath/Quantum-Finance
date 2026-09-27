@@ -52,6 +52,9 @@ const SettingsPage = lazy(() => import('../pages/SettingsPage').then((m) => ({ d
 const BillingResultPage = lazy(() => import('../pages/BillingResultPage').then((m) => ({ default: m.BillingResultPage })))
 const ArthurAIPage = lazy(() => import('../pages/ArthurAIPage').then((m) => ({ default: m.ArthurAIPage })))
 const LearningPage = lazy(() => import('../pages/LearningPage').then((m) => ({ default: m.LearningPage })))
+const FeedbackPage = lazy(() => import('../pages/FeedbackPage').then((m) => ({ default: m.FeedbackPage })))
+const ImportPage = lazy(() => import('../pages/ImportPage').then((m) => ({ default: m.ImportPage })))
+const CalculatorsPage = lazy(() => import('../pages/CalculatorsPage').then((m) => ({ default: m.CalculatorsPage })))
 const ArthurAIChatbotWidget = lazy(() =>
   import('../components/ArthurAIChatbotWidget').then((m) => ({ default: m.ArthurAIChatbotWidget })),
 )
@@ -60,7 +63,7 @@ const OnboardingWizard = lazy(() => import('../components/OnboardingWizard').the
 const PageLoaderFallback = () => (
   <div className="flex flex-col items-center justify-center min-h-[400px] w-full gap-3 py-16">
     <Loader2 className="w-8 h-8 animate-spin text-accent" />
-    <span className="text-xs text-muted-foreground font-medium tracking-wide">Loading moduleù</span>
+    <span className="text-xs text-muted-foreground font-medium tracking-wide">Loading module?</span>
   </div>
 )
 
@@ -190,7 +193,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
         setUserProfile(null)
         setAuthError(msg)
       } else if (cached && hasStoredSession()) {
-        // Backend unreachable or transient error ù keep local session; don't force logout.
+        // Backend unreachable or transient error ? keep local session; don't force logout.
         setIsAuthenticated(true)
         setUserProfile(cached)
       } else if (!hasStoredSession()) {
@@ -366,7 +369,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
   if (loading) {
     return (
       <div className="min-h-screen min-h-[100dvh] bg-page pf-text flex flex-col items-center justify-center gap-4 font-sans safe-top">
-        <p className="text-sm pf-text-muted">Loading PocketFiù</p>
+        <p className="text-sm pf-text-muted">Loading PocketFi?</p>
       </div>
     )
   }
@@ -421,6 +424,24 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
         return (
           <Suspense fallback={<PageLoaderFallback />}>
             <LearningPage key={sessionKey} />
+          </Suspense>
+        )
+      case APP_PATHS.feedback:
+        return (
+          <Suspense fallback={<PageLoaderFallback />}>
+            <FeedbackPage key={sessionKey} />
+          </Suspense>
+        )
+      case APP_PATHS.import:
+        return (
+          <Suspense fallback={<PageLoaderFallback />}>
+            <ImportPage key={sessionKey} />
+          </Suspense>
+        )
+      case APP_PATHS.calculators:
+        return (
+          <Suspense fallback={<PageLoaderFallback />}>
+            <CalculatorsPage key={sessionKey} navigate={navigate} />
           </Suspense>
         )
       case APP_PATHS.admin:

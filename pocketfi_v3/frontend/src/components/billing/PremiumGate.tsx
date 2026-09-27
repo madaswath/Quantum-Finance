@@ -49,7 +49,7 @@ const LockCard: React.FC<{
             onClick={() => openUpgradeModal()}
             className="mt-3 rounded-lg bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground"
           >
-            {meta.cta || 'Unlock Wealth'}
+            {meta.cta || 'Unlock Pro'}
           </button>
         </div>
       </div>

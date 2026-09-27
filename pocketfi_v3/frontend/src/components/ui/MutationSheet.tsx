@@ -27,7 +27,7 @@ const RECORD_ACTIONS: ActionItem[] = [
 ]
 
 const IMPORT_ACTIONS: ActionItem[] = [
-  { id: 'import-csv', label: 'Import CSV', sub: 'Bank statement bulk import', icon: <Upload className="w-5 h-5" />, path: APP_PATHS.ledger },
+  { id: 'import-csv', label: 'Import CSV', sub: 'Assets, liabilities & transactions', icon: <Upload className="w-5 h-5" />, path: APP_PATHS.import },
   { id: 'parse-sms', label: 'Parse SMS', sub: 'Paste a bank SMS alert', icon: <Sparkles className="w-5 h-5" />, path: APP_PATHS.ledger },
 ]
 

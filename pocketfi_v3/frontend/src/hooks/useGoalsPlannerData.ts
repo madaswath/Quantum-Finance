@@ -3,17 +3,23 @@ import {
   fetchGoals,
   fetchBudgets,
   fetchAssets,
+  fetchAccounts,
+  fetchLiabilities,
   fetchRecurringEntries,
   fetchMasterPlannerSummary,
   simulateFIRE,
 } from '../services/api'
 import { UserProfile } from '../types'
 import { buildInvestmentAllocations, getMonthlyInvestSurplus } from '../utils/budget503020'
+import { buildLivePortfolioAllocations } from '../utils/firePortfolioAllocation'
+import { computePortfolioTotals } from '../utils/portfolioAggregation'
 
 export function useGoalsPlannerData(profile?: UserProfile | null) {
   const [goals, setGoals] = useState<any[]>([])
   const [budgets, setBudgets] = useState<any[]>([])
   const [assets, setAssets] = useState<any[]>([])
+  const [accounts, setAccounts] = useState<any[]>([])
+  const [liabilities, setLiabilities] = useState<any[]>([])
   const [recurring, setRecurring] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [plannerSummary, setPlannerSummary] = useState<any>(null)
@@ -29,16 +35,20 @@ export function useGoalsPlannerData(profile?: UserProfile | null) {
   const loadPlannerData = async () => {
     setLoading(true)
     try {
-      const [gData, bData, aData, rData, planner] = await Promise.all([
+      const [gData, bData, aData, accData, liabData, rData, planner] = await Promise.all([
         fetchGoals().catch(() => []),
         fetchBudgets().catch(() => []),
         fetchAssets().catch(() => []),
+        fetchAccounts().catch(() => []),
+        fetchLiabilities().catch(() => []),
         fetchRecurringEntries().catch(() => []),
         fetchMasterPlannerSummary().catch(() => null),
       ])
       setGoals(gData || [])
       setBudgets(bData || [])
       setAssets(aData || [])
+      setAccounts(accData || [])
+      setLiabilities(liabData || [])
       setRecurring(rData || [])
       setPlannerSummary(planner)
 
@@ -83,10 +93,8 @@ export function useGoalsPlannerData(profile?: UserProfile | null) {
   useEffect(() => {
     const runFireSim = async () => {
       if (!plannerSummary) return
-      const portfolioValue = assets.reduce(
-        (sum, a) => sum + parseFloat(a.current_value || a.invested_value || 0),
-        0,
-      )
+      const portfolioTotals = computePortfolioTotals(accounts, assets, liabilities)
+      const portfolioValue = portfolioTotals.totalAssets
       const monthlySurplus = Math.max(0, fireMonthlyInflow - fireMonthlyExpense)
       try {
         const result = await simulateFIRE({
@@ -114,12 +122,13 @@ export function useGoalsPlannerData(profile?: UserProfile | null) {
     expectedReturnRate,
     inflationRateVal,
     assets,
+    accounts,
+    liabilities,
   ])
 
-  const totalCurrentPortfolio = assets.reduce(
-    (sum, a) => sum + parseFloat(a.current_value || a.invested_value || 0),
-    0,
-  )
+  const portfolioTotals = computePortfolioTotals(accounts, assets, liabilities)
+  const totalCurrentPortfolio = portfolioTotals.totalAssets
+  const livePortfolioAllocation = buildLivePortfolioAllocations(accounts, assets, liabilities)
   const yearsUntilRetirement = Math.max(1, targetRetireAge - currentAge)
   const standardFireNumber = fireResult?.fire_number || plannerSummary?.fire_tiers?.standard_fire || 0
   const fireAchievedPct =
@@ -164,6 +173,7 @@ export function useGoalsPlannerData(profile?: UserProfile | null) {
     totalCurrentPortfolio,
     monthlyInvestSurplus,
     investmentAllocations,
+    livePortfolioAllocation,
     loadPlannerData,
   }
 }

@@ -1,4 +1,4 @@
-"""Resource limits for financial file extraction (CSV/TSV/TXT/XLSX)."""
+"""Resource limits for financial file extraction (CSV/TSV/TXT/XLSX/PDF)."""
 
 from app.core.config import settings
 
@@ -9,4 +9,4 @@ MAX_ROWS_PER_SHEET = 50_000
 MAX_CELLS_TOTAL = 500_000
 MAX_FILENAME_LENGTH = 255
 
-ALLOWED_EXTENSIONS = frozenset({".csv", ".tsv", ".txt", ".xlsx"})
+ALLOWED_EXTENSIONS = frozenset({".csv", ".tsv", ".txt", ".xlsx", ".pdf"})

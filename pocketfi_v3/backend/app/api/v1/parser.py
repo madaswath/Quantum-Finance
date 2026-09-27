@@ -1,9 +1,12 @@
+import json
+import queue
+import threading
 import uuid
 from datetime import date
 from typing import Dict, Any
-import json
 
 from fastapi import APIRouter, Depends, HTTPException, Body, UploadFile, File, Form
+from fastapi.responses import StreamingResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.core.database import get_db
@@ -32,10 +35,26 @@ from app.services.ingestion.categorization_rule_service import (
 )
 from app.services.ingestion.import_commit_service import bind_owned_account_resolutions, commit_import_transactions
 from app.services.ingestion.import_commit_validation import ImportCommitValidationError
+from app.services.ingestion.portfolio_import_commit_service import (
+    PortfolioImportCommitError,
+    commit_portfolio_holdings_import,
+)
 from app.services.ingestion.merchant_rule_service import list_enabled_merchant_rules, upsert_merchant_rule
 from app.services.ingestion.transfer_persistence import user_import_lock
+from app.services.ingestion.import_schema_service import build_import_schema
 
 router = APIRouter(prefix="/parser", tags=["NLP & CSV Parsers"])
+
+
+def _maybe_consume_import_upload_quota(
+    db: Session,
+    user_id: str,
+    manual_column_map: dict[str, str] | None,
+) -> None:
+    """Count file uploads (not column-remap re-previews) against monthly import quota."""
+    if manual_column_map:
+        return
+    consume_usage_quota(db, user_id, "csv_imports_per_month")
 
 
 def _tabular_meta_from_document(document, sheet) -> dict[str, Any]:
@@ -61,6 +80,22 @@ def _tabular_meta_from_document(document, sheet) -> dict[str, Any]:
     }
 
 
+def _extract_sheet_from_bytes(filename: str, content: bytes, import_intent: str | None = None):
+    from app.services.ingestion.tabular_extract import select_primary_sheet_for_intent
+
+    try:
+        document = extract_tabular_document(filename=filename, content=content)
+        sheet = select_primary_sheet_for_intent(document, import_intent)
+    except TabularExtractError as exc:
+        status = 400
+        if exc.code in {"file_too_large", "too_many_sheets", "too_many_rows", "too_many_cells"}:
+            status = 413
+        elif exc.code == "unsupported_extension":
+            status = 415
+        raise HTTPException(status_code=status, detail=str(exc)) from exc
+    return document, sheet
+
+
 def _preview_from_bytes(
     db: Session,
     user_id: str,
@@ -70,18 +105,10 @@ def _preview_from_bytes(
     manual_column_map: dict[str, str] | None = None,
     remember_format: bool = False,
     template_display_name: str | None = None,
+    progress_callback=None,
+    import_intent: str | None = None,
 ) -> dict[str, Any]:
-    try:
-        document = extract_tabular_document(filename=filename, content=content)
-        sheet = select_primary_sheet(document)
-    except TabularExtractError as exc:
-        status = 400
-        if exc.code in {"file_too_large", "too_many_sheets", "too_many_rows", "too_many_cells"}:
-            status = 413
-        elif exc.code == "unsupported_extension":
-            status = 415
-        raise HTTPException(status_code=status, detail=str(exc)) from exc
-
+    document, sheet = _extract_sheet_from_bytes(filename, content, import_intent=import_intent)
     return build_statement_preview(
         db,
         user_id,
@@ -91,7 +118,64 @@ def _preview_from_bytes(
         manual_column_map=manual_column_map,
         remember_format=remember_format,
         template_display_name=template_display_name,
+        progress_callback=progress_callback,
     )
+
+
+def _stream_preview_from_bytes(
+    db: Session,
+    user_id: str,
+    *,
+    filename: str,
+    content: bytes,
+    manual_column_map: dict[str, str] | None = None,
+    remember_format: bool = False,
+    template_display_name: str | None = None,
+    import_intent: str | None = None,
+):
+    progress_queue: queue.Queue = queue.Queue()
+    result_holder: dict[str, Any] = {}
+    error_detail: list[str] = []
+
+    def progress_callback(completed: int, total: int, phase: str) -> None:
+        progress_queue.put(
+            {"event": "progress", "completed": completed, "total": total, "phase": phase}
+        )
+
+    def worker() -> None:
+        try:
+            result_holder["data"] = _preview_from_bytes(
+                db,
+                user_id,
+                filename=filename,
+                content=content,
+                manual_column_map=manual_column_map,
+                remember_format=remember_format,
+                template_display_name=template_display_name,
+                progress_callback=progress_callback,
+                import_intent=import_intent,
+            )
+        except HTTPException as exc:
+            error_detail.append(str(exc.detail))
+        except Exception as exc:
+            error_detail.append(str(exc)[:500])
+        finally:
+            progress_queue.put({"event": "_done"})
+
+    threading.Thread(target=worker, daemon=True).start()
+
+    def generate():
+        while True:
+            item = progress_queue.get()
+            if item.get("event") == "_done":
+                if error_detail:
+                    yield json.dumps({"event": "error", "detail": error_detail[0]}) + "\n"
+                else:
+                    yield json.dumps({"event": "complete", "data": result_holder["data"]}, default=str) + "\n"
+                break
+            yield json.dumps(item) + "\n"
+
+    return StreamingResponse(generate(), media_type="application/x-ndjson")
 
 
 @router.post("/sms", response_model=SMSParseResponse)
@@ -116,6 +200,7 @@ def csv_preview(
         raise HTTPException(status_code=400, detail="column_map must be an object")
     remember = bool(payload.get("remember_format"))
     template_name = payload.get("template_display_name")
+    _maybe_consume_import_upload_quota(db, user_id, manual_map)
     return _preview_from_bytes(
         db,
         user_id,
@@ -145,6 +230,7 @@ async def file_preview(
     column_map_json: str | None = Form(None),
     remember_format: bool = Form(False),
     template_display_name: str | None = Form(None),
+    import_intent: str | None = Form(None),
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -154,6 +240,7 @@ async def file_preview(
     if not content:
         raise HTTPException(status_code=400, detail="Uploaded file is empty")
     manual_map = _parse_column_map_form(column_map_json)
+    _maybe_consume_import_upload_quota(db, user_id, manual_map)
     return _preview_from_bytes(
         db,
         user_id,
@@ -162,7 +249,76 @@ async def file_preview(
         manual_column_map=manual_map,
         remember_format=remember_format,
         template_display_name=template_display_name,
+        import_intent=import_intent,
     )
+
+
+@router.get("/import-schema")
+def get_import_schema(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user_id = current_user["user_id"]
+    return build_import_schema(db, user_id)
+
+
+@router.post("/file-preview-stream")
+async def file_preview_stream(
+    file: UploadFile = File(...),
+    column_map_json: str | None = Form(None),
+    remember_format: bool = Form(False),
+    template_display_name: str | None = Form(None),
+    import_intent: str | None = Form(None),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user_id = current_user["user_id"]
+    filename = file.filename or "upload.csv"
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty")
+    manual_map = _parse_column_map_form(column_map_json)
+    _maybe_consume_import_upload_quota(db, user_id, manual_map)
+    return _stream_preview_from_bytes(
+        db,
+        user_id,
+        filename=filename,
+        content=content,
+        manual_column_map=manual_map,
+        remember_format=remember_format,
+        template_display_name=template_display_name,
+        import_intent=import_intent,
+    )
+
+
+@router.post("/csv-preview-stream")
+def csv_preview_stream(
+    payload: Dict[str, Any] = Body(...),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user_id = current_user["user_id"]
+    csv_text = payload.get("csv_text", "")
+    if not csv_text or not csv_text.strip():
+        raise HTTPException(status_code=400, detail="CSV content cannot be empty")
+    csv_text = csv_text.lstrip("\ufeff").strip()
+    filename = str(payload.get("filename") or "upload.csv")
+    manual_map = payload.get("column_map") or payload.get("manual_column_map")
+    if manual_map is not None and not isinstance(manual_map, dict):
+        raise HTTPException(status_code=400, detail="column_map must be an object")
+    remember = bool(payload.get("remember_format"))
+    template_name = payload.get("template_display_name")
+    _maybe_consume_import_upload_quota(db, user_id, manual_map)
+    return _stream_preview_from_bytes(
+        db,
+        user_id,
+        filename=filename,
+        content=csv_text.encode("utf-8"),
+        manual_column_map=manual_map,
+        remember_format=remember,
+        template_display_name=str(template_name) if template_name else None,
+    )
+
 
 @router.post("/csv-commit")
 def csv_commit(
@@ -171,7 +327,6 @@ def csv_commit(
     db: Session = Depends(get_db)
 ):
     user_id = current_user["user_id"]
-    consume_usage_quota(db, user_id, "csv_imports_per_month")
     user_import_lock(db, user_id)
     account_resolutions = payload.get("account_resolutions", {})
     transactions_to_import = payload.get("transactions", [])
@@ -314,6 +469,30 @@ def csv_commit(
             "errors": commit_result["errors"],
         },
     }
+
+
+@router.post("/holdings-commit")
+@router.post("/imports/holdings-commit")
+def holdings_commit(
+    payload: Dict[str, Any] = Body(...),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Commit reviewed holdings into portfolio (account-scoped, idempotent)."""
+    user_id = current_user["user_id"]
+    try:
+        result = commit_portfolio_holdings_import(
+            db,
+            user_id,
+            account_id=str(payload.get("account_id") or ""),
+            account_confirmed=bool(payload.get("account_confirmed")),
+            holdings=payload.get("holdings") or [],
+            idempotency_key=str(payload.get("idempotency_key") or ""),
+            skip_row_numbers=set(int(x) for x in (payload.get("skip_row_numbers") or [])),
+        )
+    except PortfolioImportCommitError as exc:
+        raise HTTPException(status_code=400, detail={"code": exc.code, "message": exc.message}) from exc
+    return result
 
 
 @router.delete("/import-categorization-rules/{rule_id}")

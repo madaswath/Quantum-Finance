@@ -27,3 +27,26 @@ class TabularDocument(BaseModel):
         if not self.sheets:
             return None
         return max(self.sheets, key=lambda s: s.candidate_score)
+
+
+class NormalizedHoldingCandidate(BaseModel):
+    """Canonical holding row from broker/MF/asset exports (preview only until portfolio commit)."""
+
+    instrument_name: str = ""
+    symbol: str = ""
+    isin: str = ""
+    quantity: float | None = None
+    average_cost: float | None = None
+    current_price: float | None = None
+    current_value: float | None = None
+    asset_class: str = ""
+    currency: str = "INR"
+    broker_account_hint: str = ""
+    source_sheet: str = ""
+    row_number: int = 0
+    requires_review: bool = False
+    confidence: Literal["HIGH", "MEDIUM", "LOW", "REVIEW_REQUIRED"] = "MEDIUM"
+    review_reasons: list[str] = Field(default_factory=list)
+
+    def public_dict(self) -> dict[str, Any]:
+        return self.model_dump()

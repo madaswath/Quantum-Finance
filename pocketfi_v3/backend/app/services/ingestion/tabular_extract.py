@@ -188,6 +188,8 @@ def _format_from_extension(ext: str) -> TabularFormat:
         return "txt"
     if ext == ".xlsx":
         return "xlsx"
+    if ext == ".pdf":
+        return "pdf"
     return "csv"
 
 
@@ -209,6 +211,9 @@ def extract_tabular_document(*, filename: str, content: bytes) -> TabularDocumen
 
     if fmt == "xlsx":
         return _extract_xlsx(filename=filename, content=content, fmt=fmt)
+
+    if fmt == "pdf":
+        return _extract_pdf(filename=filename, content=content, fmt=fmt)
 
     text = content.decode("utf-8-sig", errors="replace").strip()
     if not text:
@@ -236,6 +241,48 @@ def extract_tabular_document(*, filename: str, content: bytes) -> TabularDocumen
         format=fmt,
         sheets=[sheet],
         metadata={"intro_rows": meta_rows, "delimiter": delimiter or _detect_delimiter(text[:4000])},
+    )
+
+
+def _extract_pdf(*, filename: str, content: bytes, fmt: TabularFormat) -> TabularDocument:
+    try:
+        import pdfplumber
+    except ImportError as exc:
+        raise TabularExtractError("PDF support is not available on this server", code="pdf_unavailable") from exc
+
+    rows: list[list[str]] = []
+    try:
+        with pdfplumber.open(io.BytesIO(content)) as pdf:
+            for page in pdf.pages:
+                for table in page.extract_tables() or []:
+                    for raw_row in table:
+                        if not raw_row:
+                            continue
+                        str_row = [_cell_str(c) for c in raw_row]
+                        if any(str(c).strip() for c in str_row):
+                            rows.append(str_row)
+    except Exception as exc:
+        raise TabularExtractError("Malformed or unreadable PDF", code="malformed_pdf") from exc
+
+    if not rows:
+        raise TabularExtractError("No tables detected in PDF — export statement as CSV/XLSX if possible", code="no_data_sheet")
+
+    score, header_idx, kind = _score_sheet("PDF", rows)
+    cell_count = sum(len(r) for r in rows)
+    _enforce_limits(total_cells=cell_count, sheet_count=1, rows_in_sheet=len(rows))
+
+    sheet = TabularSheet(
+        name="PDF",
+        rows=rows,
+        detected_header_index=header_idx,
+        candidate_score=score,
+        sheet_kind=kind,
+    )
+    return TabularDocument(
+        filename=filename or "upload.pdf",
+        format=fmt,
+        sheets=[sheet],
+        metadata={"intro_rows": rows[: min(15, len(rows))], "converted_from": "pdf"},
     )
 
 
@@ -306,6 +353,7 @@ def _extract_xlsx(*, filename: str, content: bytes, fmt: TabularFormat) -> Tabul
             "intro_rows": intro,
             "sheet_count": len(tabular_sheets),
             "primary_sheet": primary.name,
+            "converted_from": "xlsx",
         },
     )
 
@@ -317,6 +365,20 @@ def select_primary_sheet(document: TabularDocument) -> TabularSheet:
     if sheet.sheet_kind == "empty" and sheet.candidate_score < 0.2:
         raise TabularExtractError("No transaction or holdings data detected in file", code="no_data_sheet")
     return sheet
+
+
+def select_primary_sheet_for_intent(document: TabularDocument, intent: str | None) -> TabularSheet:
+    """Prefer sheet kind aligned with UI intent (investments vs transactions)."""
+    intent_norm = (intent or "").strip().lower()
+    if intent_norm in ("investments", "holdings", "assets"):
+        candidates = [s for s in document.sheets if s.sheet_kind == "holdings"]
+        if candidates:
+            return max(candidates, key=lambda s: s.candidate_score)
+    if intent_norm in ("transactions", "bank"):
+        candidates = [s for s in document.sheets if s.sheet_kind == "transactions"]
+        if candidates:
+            return max(candidates, key=lambda s: s.candidate_score)
+    return select_primary_sheet(document)
 
 
 def institution_hints_from_metadata(document: TabularDocument) -> list[str]:

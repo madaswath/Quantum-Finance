@@ -85,7 +85,7 @@ export const FAQ_SECTIONS = [
     items: [
       { q: 'What does Premium include?', a: 'Monte Carlo FIRE, unlimited accounts/goals/imports, 100 Arthur credits/month, advanced health score, and monthly review features.', link: PUBLIC_PATHS.pricing, linkLabel: 'View pricing' },
       { q: 'What does Pro include?', a: 'Everything in Premium plus 500 Arthur credits/month and AI scenario planning features.', link: PUBLIC_PATHS.pricing, linkLabel: 'View pricing' },
-      { q: 'How do I cancel?', a: 'Open PocketFi → Settings → PocketFi Wealth → Subscription.', link: PUBLIC_PATHS.cancellationPolicy, linkLabel: 'Cancellation Policy' },
+      { q: 'How do I cancel?', a: 'Open PocketFi → Settings → PocketFi Pro → Subscription.', link: PUBLIC_PATHS.cancellationPolicy, linkLabel: 'Cancellation Policy' },
       { q: 'What is the refund policy?', a: 'See our Refund Policy for eligibility and timelines.', link: PUBLIC_PATHS.refundPolicy, linkLabel: 'Refund Policy' },
       {
         q: 'What happens after cancellation?',
@@ -167,7 +167,7 @@ export const REFUND_SECTIONS = [
 ] as const
 
 export const CANCELLATION_SECTIONS = [
-  { heading: '1. How to cancel', paragraphs: ['Sign in to PocketFi → Settings → PocketFi Wealth → Subscription. Choose cancel at period end or immediate cancellation where supported.'] },
+  { heading: '1. How to cancel', paragraphs: ['Sign in to PocketFi → Settings → PocketFi Pro → Subscription. Choose cancel at period end or immediate cancellation where supported.'] },
   { heading: '2. When cancellation takes effect', paragraphs: ['Cancel at period end stops the next renewal. Your plan remains active until the current paid period expires.'] },
   { heading: '3. Access after cancellation', paragraphs: ['After the paid period ends, Premium/Pro entitlements revert to Free tier limits. Your data remains unless you delete your account.'] },
   { heading: '4. Automatic renewal', paragraphs: ['Subscriptions renew automatically at the selected billing frequency unless cancelled before renewal.'] },

@@ -72,6 +72,8 @@ class Asset(Base):
     start_date = Column(Date, nullable=True)
     accrued_interest = Column(Numeric(15, 2), nullable=True, default=0.00)
     held_in_account_id = Column(UUID(as_uuid=True), ForeignKey("accounts.id", ondelete="SET NULL"), nullable=True)
+    isin = Column(String, nullable=True, index=True)
+    symbol = Column(String, nullable=True, index=True)
     units = Column(Numeric(15, 4), nullable=True)
     currency = Column(String, nullable=False, default="INR")
     created_at = Column(DateTime(timezone=True), server_default=func.now())

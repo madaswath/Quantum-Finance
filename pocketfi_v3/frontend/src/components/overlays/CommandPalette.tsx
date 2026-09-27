@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowUpDown,
   BookOpen,
+  LifeBuoy,
   LayoutDashboard,
   PieChart,
   Plus,
@@ -11,6 +12,7 @@ import {
   Sparkles,
   Target,
   Upload,
+  Calculator,
 } from 'lucide-react'
 import { APP_PATHS } from '../../routing/paths'
 import { dispatchQuickAction, type QuickAction } from '../../utils/quickActions'
@@ -91,7 +93,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose, o
         label: 'Scan statement',
         hint: 'Import',
         icon: Upload,
-        run: () => dispatchQuickAction('import-csv'),
+        run: () => onNavigate(`${APP_PATHS.import}#transactions`),
       },
       {
         id: 'goal',
@@ -113,6 +115,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose, o
       { id: 'goals', label: 'Goals', icon: Target, run: () => onNavigate(APP_PATHS.goals) },
       { id: 'arthur', label: 'Arthur', icon: Sparkles, run: () => onNavigate(APP_PATHS.arthur) },
       { id: 'learning', label: 'Learning', icon: BookOpen, run: () => onNavigate(APP_PATHS.learning) },
+      { id: 'import', label: 'Import CSV', icon: Upload, run: () => onNavigate(APP_PATHS.import) },
+      { id: 'calculators', label: 'Calculators', icon: Calculator, run: () => onNavigate(APP_PATHS.calculators) },
+      { id: 'feedback', label: 'Feedback', icon: LifeBuoy, run: () => onNavigate(APP_PATHS.feedback) },
       { id: 'settings', label: 'Settings', icon: Settings, run: () => onNavigate(APP_PATHS.settings) },
     ],
     [onNavigate],

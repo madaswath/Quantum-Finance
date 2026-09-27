@@ -1,7 +1,6 @@
 import React from 'react'
 import { ChevronDown, ChevronRight, Plus, Zap } from 'lucide-react'
 import { PremiumGate } from '../billing/PremiumGate'
-import { getCategoryGroupBadge } from '../../utils/budget503020'
 import {
   MobileActionRow,
   MobileEmptyState,
@@ -9,8 +8,7 @@ import {
   mobileActionBtn,
   mobileCard,
 } from './mobileLayout'
-import { Budget503020Bar } from '../budget/Budget503020Bar'
-import { getBudgetBurnBarClass, getBudgetBurnLabel, getBudgetBurnLevel } from '../../utils/budgetBurn'
+import { budgetSpentBarWidthPct, getBudgetBurnBarClass, getBudgetBurnLabel, getBudgetBurnLevel } from '../../utils/budgetBurn'
 
 type BudgetRow = {
   id?: string
@@ -32,7 +30,9 @@ export type MobileBudgetProps = {
   wantsAllocated: number
   investAllocated: number
   mainBudgetsMap: Record<string, BudgetRow>
-  subBudgetsMap: Record<string, BudgetRow[]>
+  subcategoryNamesMap: Record<string, string[]>
+  subcategoryBudgetsMap: Record<string, BudgetRow>
+  splitCategories: Record<string, boolean>
   expandedCategories: Record<string, boolean>
   onToggleExpand: (cat: string) => void
   onAutoAllocate: () => void
@@ -47,23 +47,20 @@ export type MobileBudgetProps = {
   onSaveEdit: (category: string) => void
   onCancelEdit: () => void
   onAddSubCap: (main: string, sub: string, amount?: number) => void
+  onToggleSplit?: (cat: string, enabled: boolean) => void
+  onApplySplit?: (cat: string, alloc: number, subs: string[]) => void
+  monthLabel?: string
+  onPrevMonth?: () => void
+  onNextMonth?: () => void
 }
 
 const fmt = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 
 export const MobileBudget: React.FC<MobileBudgetProps> = ({
-  monthlyTakeHome,
-  needPool,
-  wantPool,
-  investPool,
-  needLabel,
-  wantLabel,
-  investLabel,
-  needsAllocated,
-  wantsAllocated,
-  investAllocated,
   mainBudgetsMap,
-  subBudgetsMap,
+  subcategoryNamesMap,
+  subcategoryBudgetsMap,
+  splitCategories,
   expandedCategories,
   onToggleExpand,
   onAutoAllocate,
@@ -78,34 +75,31 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
   onSaveEdit,
   onCancelEdit,
   onAddSubCap,
+  onToggleSplit,
+  onApplySplit,
+  monthLabel,
+  onPrevMonth,
+  onNextMonth,
 }) => {
   const mainKeys = Object.keys(mainBudgetsMap)
+  const totalAllocated = mainKeys.reduce((sum, key) => sum + Number(mainBudgetsMap[key].allocated_amount || 0), 0)
+  const totalSpent = mainKeys.reduce((sum, key) => sum + Number(mainBudgetsMap[key].spent_amount || mainBudgetsMap[key].spent || 0), 0)
+  const spentPct = budgetSpentBarWidthPct(totalSpent, totalAllocated)
 
   return (
     <div className="mobile-page space-y-4 font-sans">
-      <Budget503020Bar
-        monthlyTakeHome={monthlyTakeHome}
-        needsAllocated={needsAllocated}
-        wantsAllocated={wantsAllocated}
-        savingsAllocated={investAllocated}
-        className="pf-surface-card p-3 rounded-xl border border-border-subtle"
-      />
-
-      <div className="grid grid-cols-3 gap-2 text-[10px] font-mono">
-        <div className={`${mobileCard()} border-success-border`}>
-          <p className="text-success font-bold uppercase">{needLabel.replace(' (50%)', '')}</p>
-          <p className="mt-1 text-sm font-extrabold pf-text">{fmt(needPool)}</p>
-          <p className="pf-text-muted">{Math.round((needsAllocated / Math.max(1, needPool)) * 100)}% set</p>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <button type="button" onClick={onPrevMonth} className="min-h-[44px] px-2">‹</button>
+          <span className="text-sm font-bold">{monthLabel}</span>
+          <button type="button" onClick={onNextMonth} className="min-h-[44px] px-2">›</button>
         </div>
-        <div className={`${mobileCard()} border-ai-border`}>
-          <p className="text-ai font-bold uppercase">{wantLabel.replace(' (30%)', '')}</p>
-          <p className="mt-1 text-sm font-extrabold pf-text">{fmt(wantPool)}</p>
-          <p className="pf-text-muted">{Math.round((wantsAllocated / Math.max(1, wantPool)) * 100)}% set</p>
-        </div>
-        <div className={`${mobileCard()} border-brand/20`}>
-          <p className="text-brand font-bold uppercase">Invest</p>
-          <p className="mt-1 text-sm font-extrabold pf-text">{fmt(investPool)}</p>
-          <p className="pf-text-muted">{fmt(investAllocated)} SIP</p>
+        <p className="text-[11px] font-mono pf-text-muted">Spent {fmt(totalSpent)} · Allocated {fmt(totalAllocated)}</p>
+        <div className="h-3 rounded-full bg-surface-muted overflow-hidden">
+          <div
+            className={`h-full ${totalSpent > totalAllocated ? 'bg-expense' : 'bg-brand'}`}
+            style={{ width: `${spentPct}%` }}
+          />
         </div>
       </div>
 
@@ -124,7 +118,7 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
 
       {freePlanHint && <p className="text-[10px] pf-text-muted font-mono">{freePlanHint}</p>}
 
-      <MobileSection title="Categories">
+      <MobileSection title="Budget allocations">
         {mainKeys.length === 0 ? (
           <MobileEmptyState title="No budgets yet" hint="Add caps or auto-allocate" actionLabel="+ Add cap" onAction={onAdd} />
         ) : (
@@ -133,22 +127,20 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
               const b = mainBudgetsMap[catName]
               const spent = parseFloat(String(b.spent_amount ?? b.spent ?? 0))
               const alloc = parseFloat(String(b.allocated_amount ?? 0))
-              const pct = Math.min(100, Math.round((spent / Math.max(1, alloc)) * 100))
-              const isOver = spent > alloc
+              const barPct = budgetSpentBarWidthPct(spent, alloc)
+              const pct = alloc > 0 ? Math.round((spent / alloc) * 100) : spent > 0 ? 100 : 0
+              const isOver = alloc > 0 && spent > alloc
               const burnLabel = getBudgetBurnLabel(spent, alloc)
-              const badge = getCategoryGroupBadge(catName)
-              const subs = subBudgetsMap[catName] || []
+              const subs = subcategoryNamesMap[catName] || []
               const expanded = !!expandedCategories[catName]
+              const splitOn = !!splitCategories[catName]
 
               return (
                 <div key={b.id || catName} className={`${mobileCard()} space-y-2`}>
                   <button type="button" onClick={() => onToggleExpand(catName)} className="w-full flex items-center justify-between gap-2 touch-manipulation min-h-[44px]">
                     <div className="flex items-center gap-2 min-w-0">
-                      {expanded ? <ChevronDown className="w-4 h-4 text-brand" /> : <ChevronRight className="w-4 h-4 pf-text-muted" />}
-                      <div className="text-left min-w-0">
-                        <p className="text-sm font-bold pf-text truncate">{catName}</p>
-                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${badge.cls}`}>{badge.label}</span>
-                      </div>
+                      {expanded ? <ChevronDown className="w-4 h-4 text-brand shrink-0" /> : <ChevronRight className="w-4 h-4 pf-text-muted shrink-0" />}
+                      <p className="text-sm font-bold pf-text truncate text-left">{catName}</p>
                     </div>
                     <div className="text-right font-mono text-xs flex-shrink-0">
                       <p className={isOver ? 'text-expense font-bold' : 'pf-text font-bold'}>
@@ -158,7 +150,10 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
                     </div>
                   </button>
                   <div className="h-1.5 rounded-full bg-surface-muted overflow-hidden">
-                    <div className={`h-full ${getBudgetBurnBarClass(getBudgetBurnLevel(spent, alloc))}`} style={{ width: `${Math.min(100, pct)}%` }} />
+                    <div
+                      className={`h-full ${getBudgetBurnBarClass(getBudgetBurnLevel(spent, alloc))}`}
+                      style={{ width: `${barPct}%` }}
+                    />
                   </div>
                   {editingCategory === catName ? (
                     <div className="flex gap-2 items-center">
@@ -178,16 +173,60 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
                   )}
                   {expanded && subs.length > 0 && (
                     <div className="pt-2 border-t border-border-subtle space-y-2">
-                      {subs.map((sub) => {
-                        const subSpent = parseFloat(String(sub.spent_amount ?? sub.spent ?? 0))
-                        const subAlloc = parseFloat(String(sub.allocated_amount ?? 0))
-                        const subKey = sub.category
-                        const subName = subKey.split(' - ')[1] || subKey
+                      {onToggleSplit ? (
+                        <label className="flex items-center justify-between text-[11px] font-mono pf-text-muted">
+                          <span>Split allocation</span>
+                          <input
+                            type="checkbox"
+                            checked={splitOn}
+                            onChange={(e) => onToggleSplit(catName, e.target.checked)}
+                          />
+                        </label>
+                      ) : null}
+                      {splitOn && onApplySplit ? (
+                        <button
+                          type="button"
+                          className="text-[11px] font-bold text-brand touch-manipulation min-h-[44px]"
+                          onClick={() => onApplySplit(catName, alloc, subs)}
+                        >
+                          Apply even split ({fmt(alloc / subs.length)} each)
+                        </button>
+                      ) : null}
+                      {subs.map((subName) => {
+                        const subKey = `${catName} - ${subName}`
+                        const subRow = subcategoryBudgetsMap[subKey]
+                        const subSpent = parseFloat(String(subRow?.spent_amount ?? subRow?.spent ?? 0))
+                        const subAlloc = subRow
+                          ? parseFloat(String(subRow.allocated_amount ?? 0))
+                          : splitOn
+                            ? alloc / subs.length
+                            : 0
+                        const subBarPct = budgetSpentBarWidthPct(subSpent, subAlloc)
+                        const subOver = subAlloc > 0 && subSpent > subAlloc
+
                         return (
-                          <div key={subKey} className="flex items-center justify-between text-[11px] font-mono">
-                            <span className="pf-text-secondary truncate pr-2">{subName}</span>
-                            <button type="button" onClick={() => onAddSubCap(catName, subName, subAlloc)} className="text-brand font-bold touch-manipulation min-h-[44px]">
-                              {fmt(subSpent)} / {fmt(subAlloc)}
+                          <div key={subKey} className="rounded-lg border border-border-subtle bg-surface-muted/50 p-2 space-y-1.5">
+                            <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                              <span className="pf-text font-sans font-semibold truncate">{subName}</span>
+                              <span className={subOver ? 'text-expense font-bold' : 'pf-text font-bold'}>
+                                {fmt(subSpent)}
+                                {subAlloc > 0 ? ` / ${fmt(subAlloc)}` : ''}
+                              </span>
+                            </div>
+                            {subAlloc > 0 ? (
+                              <div className="h-1 rounded-full bg-surface-muted overflow-hidden">
+                                <div
+                                  className={`h-full ${subOver ? 'bg-expense' : 'bg-brand'}`}
+                                  style={{ width: `${subBarPct}%` }}
+                                />
+                              </div>
+                            ) : null}
+                            <button
+                              type="button"
+                              onClick={() => onAddSubCap(catName, subName, subRow ? subAlloc : undefined)}
+                              className="text-[10px] text-brand font-bold touch-manipulation min-h-[36px]"
+                            >
+                              {subRow ? 'Edit sub-cap' : 'Set sub-cap'}
                             </button>
                           </div>
                         )

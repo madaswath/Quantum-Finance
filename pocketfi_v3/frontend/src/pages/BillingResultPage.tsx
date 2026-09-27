@@ -45,7 +45,7 @@ export const BillingResultPage: React.FC<BillingResultPageProps> = ({ mode, onNa
           sessionStorage.removeItem(PENDING_BILLING_ACTION_KEY)
           setMessage(
             pendingRaw
-              ? 'Premium is now active. You can continue where you left off.'
+              ? 'Pro is now active. You can continue where you left off.'
               : 'Premium is now active.',
           )
           setPremiumUntil(res.premium_until || null)

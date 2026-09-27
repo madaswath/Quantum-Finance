@@ -1,10 +1,11 @@
 import uuid
 from dataclasses import dataclass
 from typing import List, Optional, Dict, Any
-from datetime import date
+import calendar
+from datetime import date, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query, Body
 from sqlalchemy.orm import Session
-from sqlalchemy import func, extract
+from sqlalchemy import func
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.finance import Transaction, Account, Asset
@@ -23,6 +24,30 @@ from pydantic import BaseModel, Field
 router = APIRouter(prefix="/ledger", tags=["Transactions Ledger"])
 
 _today = date.today()
+
+
+def _resolve_ledger_range(
+    period: Optional[str],
+    month: int,
+    year: int,
+    start_date: Optional[date],
+    end_date: Optional[date],
+) -> tuple[Optional[date], Optional[date]]:
+    today = date.today()
+    if period == "all":
+        return None, None
+    if period == "last_30":
+        return today - timedelta(days=30), today
+    if period == "this_month":
+        return date(today.year, today.month, 1), today
+    if period == "last_month":
+        first_this = date(today.year, today.month, 1)
+        end = first_this - timedelta(days=1)
+        return date(end.year, end.month, 1), end
+    if period == "custom" and start_date and end_date:
+        return start_date, end_date
+    last_day = calendar.monthrange(year, month)[1]
+    return date(year, month, 1), date(year, month, last_day)
 
 
 @dataclass(frozen=True)
@@ -85,19 +110,23 @@ def list_transactions(
     trans_type: Optional[str] = None,
     month: int = Query(_today.month, ge=1, le=12),
     year: int = Query(_today.year, ge=2000, le=2100),
+    period: Optional[str] = Query(None),
+    start_date: Optional[date] = Query(None),
+    end_date: Optional[date] = Query(None),
+    sort: str = Query("date_desc"),
     page: int = Query(1, ge=1),
-    limit: int = Query(10, ge=1, le=100),
+    limit: int = Query(10, ge=1, le=1000),
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     user_id = current_user["user_id"]
+    range_start, range_end = _resolve_ledger_range(period, month, year, start_date, end_date)
     query = db.query(Transaction).filter(Transaction.user_id == user_id)
-
-    # Monthly filtering
-    query = query.filter(
-        extract('month', Transaction.transaction_date) == month,
-        extract('year', Transaction.transaction_date) == year
-    )
+    if range_start is not None and range_end is not None:
+        query = query.filter(
+            Transaction.transaction_date >= range_start,
+            Transaction.transaction_date <= range_end,
+        )
 
     if category:
         query = query.filter(Transaction.category == category)
@@ -110,29 +139,38 @@ def list_transactions(
 
     total = query.count()
 
-    # Monthly Summary calculations for selected month & year
+    # Monthly Summary calculations for selected month & year (matching active filters)
+    summary_filters = [Transaction.user_id == user_id]
+    if range_start is not None and range_end is not None:
+        summary_filters.extend([
+            Transaction.transaction_date >= range_start,
+            Transaction.transaction_date <= range_end,
+        ])
+    if category:
+        summary_filters.append(Transaction.category == category)
+    if subcategory:
+        summary_filters.append(Transaction.subcategory == subcategory)
+    if account_id:
+        summary_filters.append(Transaction.account_id == account_id)
+
     income_sum = db.query(func.coalesce(func.sum(Transaction.amount), 0))\
-        .filter(
-            Transaction.user_id == user_id,
-            Transaction.type == "income",
-            extract('month', Transaction.transaction_date) == month,
-            extract('year', Transaction.transaction_date) == year
-        ).scalar()
+        .filter(*summary_filters, Transaction.type == "income").scalar()
 
     expense_sum = db.query(func.coalesce(func.sum(Transaction.amount), 0))\
-        .filter(
-            Transaction.user_id == user_id,
-            Transaction.type == "expense",
-            extract('month', Transaction.transaction_date) == month,
-            extract('year', Transaction.transaction_date) == year
-        ).scalar()
+        .filter(*summary_filters, Transaction.type == "expense").scalar()
 
     # Total Invested in Asset Accounts
     total_invested_assets = db.query(func.coalesce(func.sum(Asset.invested_value), 0))\
         .filter(Asset.user_id == user_id).scalar()
 
+    order_by = {
+        "date_asc": (Transaction.transaction_date.asc(), Transaction.created_at.asc()),
+        "amount_desc": (Transaction.amount.desc(), Transaction.transaction_date.desc()),
+        "amount_asc": (Transaction.amount.asc(), Transaction.transaction_date.desc()),
+        "merchant": (Transaction.merchant.asc(), Transaction.transaction_date.desc()),
+    }.get(sort, (Transaction.transaction_date.desc(), Transaction.created_at.desc()))
     offset = (page - 1) * limit
-    transactions = query.order_by(Transaction.transaction_date.desc(), Transaction.created_at.desc()).offset(offset).limit(limit).all()
+    transactions = query.order_by(*order_by).offset(offset).limit(limit).all()
 
     accounts_map = {str(a.id): a.name for a in db.query(Account).filter(Account.user_id == user_id).all()}
     

@@ -102,7 +102,7 @@ export const PricingPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) =>
       <p className="mt-6 text-sm text-slate-500">
         Manage an active subscription inside the app:{' '}
         <a href={APP_PATHS.settings} className="text-emerald-400 font-semibold">
-          Settings → PocketFi Wealth
+          Settings → PocketFi Pro
         </a>
       </p>
     </PublicSection>

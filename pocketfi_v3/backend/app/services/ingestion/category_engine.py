@@ -56,6 +56,7 @@ def resolve_import_category(
     source: str | None,
     known_account_names: set[str],
     merchant_norm: MerchantNormalization | None = None,
+    allow_row_jev: bool | None = None,
 ) -> tuple[MerchantNormalization, CategoryAssignment | None, TaxonomyClassification | None, str, str | None]:
     """
     Returns (merchant_norm, legacy_category_assignment, taxonomy_classification, final_category, final_subcategory).
@@ -80,6 +81,7 @@ def resolve_import_category(
         narration=norm.raw or narration or "",
         raw_category=raw_category,
         raw_subcategory=raw_subcategory,
+        allow_row_jev=allow_row_jev,
     )
     assignment = _legacy_assignment_from_taxonomy(taxonomy) if taxonomy else None
     final_cat = taxonomy.category if taxonomy else "Miscellaneous"

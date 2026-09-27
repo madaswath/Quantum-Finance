@@ -33,6 +33,7 @@ class ColumnSemantic(str, Enum):
     ISIN = "ISIN"
     QUANTITY = "QUANTITY"
     PRICE = "PRICE"
+    AVERAGE_COST = "AVERAGE_COST"
     VALUE = "VALUE"
     CATEGORY = "CATEGORY"
     SUBCATEGORY = "SUBCATEGORY"

@@ -96,7 +96,7 @@ export const launchRazorpayCheckout = async (
       amount: options.amount_paise,
       currency: options.currency || 'INR',
       name: options.name || 'PocketFi',
-      description: options.description || 'PocketFi Wealth',
+      description: options.description || 'PocketFi Pro',
       order_id: options.order_id,
       prefill: options.prefill,
       theme: options.theme || { color: '#10B981' },

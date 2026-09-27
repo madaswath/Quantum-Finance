@@ -36,7 +36,7 @@ import {
 } from './importWizardUtils'
 
 const STEPS = ['Upload', 'Detect', 'Account', 'Review', 'Complete'] as const
-const ACCEPT = '.csv,.tsv,.txt,.xlsx'
+const ACCEPT = '.csv,.tsv,.txt,.xlsx,.pdf'
 
 type ImportWizardModalProps = {
   open: boolean
@@ -58,6 +58,13 @@ type ImportWizardModalProps = {
   applyingColumnMap: boolean
   columnMapError: string | null
   uploading?: boolean
+  previewReadProgress?: {
+    completed: number
+    total: number
+    phase: string
+    pct: number
+    etaSeconds: number
+  } | null
   importing: boolean
   importProgress: {
     completedRows: number
@@ -91,6 +98,7 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
   applyingColumnMap,
   columnMapError,
   uploading = false,
+  previewReadProgress = null,
   importing,
   importProgress,
   onCommit,
@@ -117,9 +125,10 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
   const pickFiles = useCallback(
     async (file: File) => {
       await onFileUpload(file)
-      onStepChange(2)
+      // Step advance is handled by the parent (applyImportPreviewToWizard);
+      // do NOT call onStepChange here so errors keep the user on step 1.
     },
-    [onFileUpload, onStepChange],
+    [onFileUpload],
   )
 
   const onDrop = (e: React.DragEvent) => {
@@ -179,7 +188,7 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
               <Upload className="w-5 h-5 text-ai" aria-hidden />
               Import statement
             </h2>
-            <p className="text-xs pf-text-muted mt-1">CSV, TSV, TXT, or XLSX</p>
+            <p className="text-xs pf-text-muted mt-1">CSV, TSV, TXT, XLSX, or PDF (tables)</p>
           </div>
           <button type="button" onClick={onClose} className="pf-text-muted hover:pf-text px-2" aria-label="Close import wizard">
             ✕
@@ -241,7 +250,7 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
             >
               <FileSpreadsheet className="w-10 h-10 mx-auto text-ai mb-3" aria-hidden />
               <p className="pf-text font-semibold text-sm">Drop your statement here</p>
-              <p className="text-xs pf-text-muted mt-1 mb-4">Supported: CSV, TSV, TXT, XLSX</p>
+              <p className="text-xs pf-text-muted mt-1 mb-4">Supported: CSV, TSV, TXT, XLSX, PDF</p>
               <button
                 type="button"
                 className="pf-btn pf-btn-ai text-xs font-bold"
@@ -262,6 +271,31 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
                 }}
               />
             </div>
+      {(uploading || previewReadProgress) && (
+              <div className="mt-4 p-4 rounded-2xl bg-ai-muted/60 border border-ai-border space-y-3 font-mono text-xs" aria-live="polite">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 pf-text">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-ai flex-shrink-0" aria-hidden />
+                    <span className="truncate">{previewPhaseLabel(previewReadProgress?.phase || 'reading_file')}</span>
+                  </span>
+                  <span className="text-ai font-bold tabular-nums flex-shrink-0">{previewReadProgress?.pct ?? 0}%</span>
+                </div>
+                {previewReadProgress && previewReadProgress.total > 1 && (
+                  <div className="flex items-center justify-between text-[11px] pf-text-muted tabular-nums">
+                    <span>{previewReadProgress.completed} of {previewReadProgress.total} rows processed</span>
+                    {previewReadProgress.etaSeconds > 0 && (
+                      <span>~{previewReadProgress.etaSeconds}s left</span>
+                    )}
+                  </div>
+                )}
+                <div className="w-full h-2.5 bg-surface-muted rounded-full overflow-hidden border border-border-subtle">
+                  <div
+                    className="h-full bg-ai rounded-full transition-all duration-300"
+                    style={{ width: `${previewReadProgress?.pct ?? 4}%` }}
+                  />
+                </div>
+              </div>
+            )}
             {uploadError && (
               <p className="mt-3 text-xs text-danger flex items-center gap-1" role="alert">
                 <AlertTriangle className="w-4 h-4" /> {uploadError}
@@ -272,6 +306,25 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
 
         {step === 2 && previewData && (
           <section aria-label="Detection results" className="space-y-4">
+            {previewData.import_schema && (
+              <details className="p-3 rounded-xl bg-surface-muted border border-border-subtle text-xs">
+                <summary className="font-semibold pf-text cursor-pointer">PocketFi required columns & your accounts</summary>
+                <p className="mt-2 pf-text-muted">{previewData.import_schema.requirements_summary}</p>
+                <ul className="mt-2 space-y-0.5 font-mono pf-text-secondary max-h-32 overflow-auto">
+                  {(previewData.import_schema.pocketfi_fields || []).map((f: { semantic: string; label: string; required: string }) => (
+                    <li key={f.semantic}>
+                      {f.semantic}: {f.label} ({f.required})
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 pf-text-muted">
+                  Accounts: {(previewData.import_schema.existing_accounts || []).length} · Assets:{' '}
+                  {(previewData.import_schema.existing_assets || []).length} · Liabilities:{' '}
+                  {(previewData.import_schema.existing_liabilities || []).length}
+                </p>
+              </details>
+            )}
+
             <div className="p-4 rounded-xl bg-success-muted/30 border border-success-border text-sm">
               <p className="font-semibold pf-text">PocketFi recognized your statement.</p>
               <ul className="mt-2 text-xs pf-text-secondary space-y-1 font-mono">
@@ -280,8 +333,44 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
                 {period && <li>Period: {period}</li>}
                 <li>Rows: {previewData.row_stats?.parsed_rows ?? transactions.length}</li>
                 <li>Status: {mappingStatus?.label}</li>
+                {previewData.row_stats?.batch_analyzer?.requested > 0 && (
+                  <li>
+                    Batch Jev: {previewData.row_stats.batch_analyzer.decided}/
+                    {previewData.row_stats.batch_analyzer.requested} categorized
+                  </li>
+                )}
               </ul>
             </div>
+
+            {previewData.pocketfi_table?.rows?.length > 0 && (
+              <details className="p-3 rounded-xl border border-border-subtle bg-surface-muted text-xs">
+                <summary className="font-semibold pf-text cursor-pointer">Normalized PocketFi table preview</summary>
+                <div className="mt-2 overflow-auto max-h-40">
+                  <table className="w-full font-mono text-[10px]">
+                    <thead>
+                      <tr>
+                        {(previewData.pocketfi_table.headers || []).map((h: string) => (
+                          <th key={h} className="text-left p-1 pf-text-muted">
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {previewData.pocketfi_table.rows.slice(0, 8).map((row: Record<string, string>, idx: number) => (
+                        <tr key={idx} className="border-t border-border-subtle">
+                          {(previewData.pocketfi_table.headers || []).map((h: string) => (
+                            <td key={h} className="p-1 whitespace-nowrap">
+                              {row[h]}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            )}
 
             {needsColumnMap && previewData.column_mapping?.columns?.length > 0 && (
               <ImportColumnMapper
@@ -540,6 +629,23 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
       </GlassCard>
     </div>
   )
+}
+
+function previewPhaseLabel(phase: string): string {
+  switch (phase) {
+    case 'mapping_columns':
+      return 'Detecting columns'
+    case 'parsing_rows':
+      return 'Reading transactions'
+    case 'mapping_accounts':
+      return 'Matching accounts (Jev)'
+    case 'batch_analyzer':
+      return 'Batch categorization (Jev)'
+    case 'finalizing':
+      return 'Finalizing preview'
+    default:
+      return 'Reading file'
+  }
 }
 
 function StatPill({ label, value }: { label: string; value: number }) {

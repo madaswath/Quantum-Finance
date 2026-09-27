@@ -6,7 +6,10 @@
 import {
   ArrowUpDown,
   BookOpen,
+  Calculator,
   Flame,
+  LifeBuoy,
+  Upload,
   LayoutDashboard,
   LayoutGrid,
   PieChart,
@@ -177,7 +180,7 @@ export const DESKTOP_NAV_SECTIONS: AppNavSection[] = [
   },
   {
     id: 'wealth',
-    label: 'Wealth',
+    label: 'Pro',
     items: [
       {
         id: 'portfolio',
@@ -230,6 +233,7 @@ export const DESKTOP_NAV_SECTIONS: AppNavSection[] = [
 ]
 
 export const FOOTER_NAV_ITEMS: AppNavItem[] = [
+  { id: 'feedback', label: 'Feedback', icon: LifeBuoy, path: APP_PATHS.feedback },
   { id: 'settings', label: 'Settings', icon: Settings, path: APP_PATHS.settings },
   { id: 'admin', label: 'Admin', icon: ShieldCheck, path: APP_PATHS.admin, adminOnly: true },
 ]
@@ -256,6 +260,9 @@ export const MOBILE_MORE_ITEMS: AppNavItem[] = [
   { id: 'fire', label: 'FIRE', icon: Flame, path: APP_PATHS.fire, premiumGated: true },
   { id: 'arthur', label: 'Arthur AI', icon: Sparkles, path: APP_PATHS.arthur },
   { id: 'learning', label: 'Learning', icon: BookOpen, path: APP_PATHS.learning },
+  { id: 'import', label: 'Import', icon: Upload, path: APP_PATHS.import },
+  { id: 'calculators', label: 'Calculators', icon: Calculator, path: APP_PATHS.calculators },
+  { id: 'feedback', label: 'Feedback', icon: LifeBuoy, path: APP_PATHS.feedback },
   { id: 'settings', label: 'Settings', icon: Settings, path: APP_PATHS.settings },
   { id: 'admin', label: 'Admin', icon: ShieldCheck, path: APP_PATHS.admin, adminOnly: true },
 ]

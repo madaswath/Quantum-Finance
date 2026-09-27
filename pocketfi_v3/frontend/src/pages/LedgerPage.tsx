@@ -1,21 +1,28 @@
 import React, { useState, useEffect } from 'react'
 import { GlassCard } from '../components/GlassCard'
 import {
-  ArrowUpDown, Plus, Sparkles, Filter, ChevronLeft, ChevronRight, Upload, AlertTriangle, CheckCircle2,
+  Plus, Sparkles, Filter, ChevronLeft, ChevronRight, Upload, AlertTriangle, CheckCircle2,
   TrendingUp, TrendingDown, ArrowRight, Clock, Loader2, Calendar, Landmark, Tag, Edit2, Trash2, X
 } from 'lucide-react'
 import {
-  fetchTransactions, createTransaction, updateTransaction, deleteTransaction, parseSMS, fetchAccounts, previewCSVImport, previewFileImport, commitCSVImport
+  fetchTransactions, createTransaction, updateTransaction, deleteTransaction, parseSMS, fetchAccounts, previewCSVImport, previewFileImport, commitCSVImport, fetchDashboardAnalytics, fetchDashboardSummary, type ImportPreviewProgress
 } from '../services/api'
-import { INCOME_CATEGORIES, EXPENSE_TAXONOMY, INCOME_TAXONOMY, ASSET_CATEGORIES, ALL_ASSET_CATEGORIES, LIABILITY_TYPES, normalizeTransactionCategory, getAssetSubcategories, getExpenseSubcategories, getExpenseSubcategoryGroups, getAssetSubcategoryGroups, getIncomeSubcategories, getIncomeSubcategoryGroupsForKey, resolveIncomeMainCategoryKey } from '../utils/taxonomy'
+import { INCOME_CATEGORIES, EXPENSE_TAXONOMY, INCOME_TAXONOMY, ASSET_CATEGORIES, ALL_ASSET_CATEGORIES, LIABILITY_TYPES, normalizeTransactionCategory, getAssetSubcategories, getExpenseSubcategories, getAssetSubcategoryGroups, getIncomeSubcategories, resolveIncomeMainCategoryKey } from '../utils/taxonomy'
 import { classifyTransactionType } from '../utils/transactionType'
-import { GroupedSelectOptions } from '../components/TaxonomySelectOptions'
 import { consumeQuickAction, QUICK_ACTION_EVENT, QuickAction } from '../utils/quickActions'
 import { MobileLedger } from '../components/mobile/MobileLedger'
 import { useToast } from '../components/ui/Toast'
 import { offerTransactionUndo } from '../utils/transactionUndo'
 import { ImportWizardModal } from '../components/import/ImportWizardModal'
+import { CategoryPicker } from '../components/ledger/CategoryPicker'
+import { AccountPicker } from '../components/ledger/AccountPicker'
+import { LedgerPeriodFilter, analyticsRangeForPeriod, ledgerPeriodLabel } from '../components/ledger/LedgerPeriodFilter'
+import { LedgerSubTabBar, type LedgerSubTab } from '../components/ledger/LedgerSubTabBar'
+import { TransactionInsightsPanel } from '../components/ledger/TransactionInsightsPanel'
+import { formatINRCompact } from '../utils/formatCurrency'
 import { EditableImportRow, ImportCompletionStats, rowNeedsReview } from '../components/import/importWizardUtils'
+import { parseCsvClientSidePreview } from '../components/import/parseCsvClientSide'
+import { APP_PATHS } from '../routing/paths'
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -38,6 +45,15 @@ export const LedgerPage: React.FC = () => {
   // Month / Year Navigation State
   const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1)
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear())
+  const [period, setPeriod] = useState<string>('this_month')
+  const [customStart, setCustomStart] = useState('')
+  const [customEnd, setCustomEnd] = useState('')
+  const [sortBy, setSortBy] = useState('date_desc')
+  const [ledgerSubTab, setLedgerSubTab] = useState<LedgerSubTab>('all')
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [sortOpen, setSortOpen] = useState(false)
+  const [insights, setInsights] = useState<any>(null)
+  const [insightsSummary, setInsightsSummary] = useState<any>(null)
 
   // Column Header Filter Popover States
   const [openHeaderFilter, setOpenHeaderFilter] = useState<string | null>(null)
@@ -72,6 +88,7 @@ export const LedgerPage: React.FC = () => {
   const [importCompletionStats, setImportCompletionStats] = useState<ImportCompletionStats | null>(null)
   const [importUploadError, setImportUploadError] = useState<string | null>(null)
   const [importUploading, setImportUploading] = useState(false)
+  const [previewReadProgress, setPreviewReadProgress] = useState<ImportPreviewProgress | null>(null)
   const [accountResolutions, setAccountResolutions] = useState<Record<string, any>>({})
   const [skipDuplicates, setSkipDuplicates] = useState(true)
   const [importSourceFile, setImportSourceFile] = useState<File | null>(null)
@@ -118,12 +135,6 @@ export const LedgerPage: React.FC = () => {
     setToAccountId((current) => (current && current !== from ? current : pickDefaultToAccountId(from)))
   }
 
-  const renderAccountOption = (account: { id: string; name: string; type: string }) => (
-    <option key={account.id} value={account.id}>
-      {account.name} ({account.type})
-    </option>
-  )
-
   const loadData = async (options?: { silent?: boolean }) => {
     if (!options?.silent) setLoading(true)
     try {
@@ -136,7 +147,13 @@ export const LedgerPage: React.FC = () => {
           selectedMonth,
           selectedYear,
           filterSubcategory || undefined,
-          filterAccountId || undefined
+          filterAccountId || undefined,
+          {
+            period: period === 'month' ? 'month' : period,
+            start_date: period === 'custom' ? customStart || undefined : undefined,
+            end_date: period === 'custom' ? customEnd || undefined : undefined,
+            sort: sortBy,
+          },
         ),
         fetchAccounts().catch(() => [])
       ])
@@ -156,7 +173,35 @@ export const LedgerPage: React.FC = () => {
 
   useEffect(() => {
     loadData()
-  }, [selectedMonth, selectedYear, filterCategory, filterSubcategory, filterAccountId, filterType, page, limit])
+  }, [selectedMonth, selectedYear, filterCategory, filterSubcategory, filterAccountId, filterType, page, limit, period, customStart, customEnd, sortBy])
+
+  useEffect(() => {
+    if (window.location.hash.replace('#', '').toLowerCase() === 'insights') {
+      setLedgerSubTab('insights')
+    }
+  }, [])
+
+  useEffect(() => {
+    if (ledgerSubTab !== 'insights') return
+    const apiRange =
+      period === 'custom' && customStart && customEnd ? 'custom' : analyticsRangeForPeriod(period)
+    Promise.all([fetchDashboardAnalytics(apiRange), fetchDashboardSummary(apiRange)])
+      .then(([analytics, summary]) => {
+        setInsights(analytics)
+        setInsightsSummary(summary)
+      })
+      .catch(() => {
+        setInsights(null)
+        setInsightsSummary(null)
+      })
+  }, [ledgerSubTab, period, selectedMonth, selectedYear, customStart, customEnd, filterAccountId, filterCategory])
+
+  const applyLedgerSubTab = (tab: LedgerSubTab) => {
+    setLedgerSubTab(tab)
+    if (tab === 'insights') return
+    setFilterType(tab === 'all' ? '' : tab)
+    setPage(1)
+  }
 
   const runLedgerQuickAction = (action: QuickAction) => {
     if (action === 'add-transaction') {
@@ -168,7 +213,8 @@ export const LedgerPage: React.FC = () => {
       setShowModal(true)
     }
     if (action === 'import-csv') {
-      openImportWizard()
+      window.history.pushState({}, '', `${APP_PATHS.import}#transactions`)
+      window.dispatchEvent(new PopStateEvent('popstate'))
     }
     if (action === 'parse-sms') setShowSMSModal(true)
   }
@@ -191,26 +237,6 @@ export const LedgerPage: React.FC = () => {
     window.addEventListener(QUICK_ACTION_EVENT, onQuickAction)
     return () => window.removeEventListener(QUICK_ACTION_EVENT, onQuickAction)
   }, [])
-
-  const handlePrevMonth = () => {
-    if (selectedMonth === 1) {
-      setSelectedMonth(12)
-      setSelectedYear(y => y - 1)
-    } else {
-      setSelectedMonth(m => m - 1)
-    }
-    setPage(1)
-  }
-
-  const handleNextMonth = () => {
-    if (selectedMonth === 12) {
-      setSelectedMonth(1)
-      setSelectedYear(y => y + 1)
-    } else {
-      setSelectedMonth(m => m + 1)
-    }
-    setPage(1)
-  }
 
   const handleParseSMS = async () => {
     if (!smsInput.trim()) return
@@ -241,158 +267,7 @@ export const LedgerPage: React.FC = () => {
     }
   }
 
-  const parseCSVClientSide = (text: string) => {
-    const rawText = text.replace(/^\ufeff/, '').trim()
-    const allLines = rawText.split(/\r?\n/).filter(l => l.trim().length > 0)
-    if (allLines.length < 2) return null
-    const delimiter = rawText.includes('\t') ? '\t' : (rawText.includes(';') ? ';' : ',')
-
-    const headerKeywords = ["date", "time", "period", "txn", "narration", "description", "particulars", "merchant", "payee", "debit", "credit", "amount", "withdrawal", "deposit", "account", "source"]
-    let headerIdx = 0
-    for (let idx = 0; idx < Math.min(15, allLines.length); idx++) {
-      const lineStr = allLines[idx].toLowerCase()
-      if (headerKeywords.some(kw => lineStr.includes(kw))) {
-        headerIdx = idx
-        break
-      }
-    }
-
-    const lines = allLines.slice(headerIdx)
-    if (lines.length < 2) return null
-
-    const parseCSVRow = (line: string) => {
-      const cells: string[] = []
-      let cur = ''
-      let inQuotes = false
-      for (let c = 0; c < line.length; c++) {
-        const char = line[c]
-        if (char === '"' || char === "'") {
-          inQuotes = !inQuotes
-        } else if (char === delimiter && !inQuotes) {
-          cells.push(cur.trim().replace(/^["']|["']$/g, ''))
-          cur = ''
-        } else {
-          cur += char
-        }
-      }
-      cells.push(cur.trim().replace(/^["']|["']$/g, ''))
-      return cells
-    }
-
-    const headers = parseCSVRow(lines[0]).map(h => h.toLowerCase())
-
-    let dateIdx = headers.findIndex(h => ['period', 'date', 'time', 'txn', 'day', 'dt'].some(k => h.includes(k)))
-    let srcIdx = headers.findIndex(h => ['account', 'source', 'bank', 'card', 'wallet', 'mode', 'payment'].some(k => h.includes(k)))
-    let catIdx = headers.findIndex(h => h.includes('category') && !h.includes('sub'))
-    let subcatIdx = headers.findIndex(h => ['subcategory', 'sub-category', 'subcat', 'sub_category'].some(k => h.includes(k)))
-    let noteIdx = headers.findIndex(h => ['note', 'merchant', 'description', 'detail', 'narration', 'payee', 'particulars', 'remarks', 'title', 'summary', 'name'].some(k => h.includes(k)))
-    let debitIdx = headers.findIndex(h => ['debit', 'withdrawal', 'outflow', 'spent', 'paid out'].some(k => h.includes(k)))
-    let creditIdx = headers.findIndex(h => ['credit', 'deposit', 'inflow', 'received', 'paid in'].some(k => h.includes(k)))
-    let amtIdx = headers.findIndex(h => ['inr', 'amount', 'amt', 'val', 'price', 'sum', 'total', 'cost'].some(k => h.includes(k)))
-    let dirIdx = headers.findIndex(h => ['income/expense', 'direction', 'type', 'flow', 'd/c', 'dr/cr', 'cr/dr'].some(k => h.includes(k)))
-
-    if (dateIdx === -1) dateIdx = 0
-    if (amtIdx === -1 && debitIdx === -1 && creditIdx === -1) amtIdx = Math.max(headers.length - 2, 0)
-    if (dirIdx === -1) dirIdx = Math.max(headers.length - 1, 0)
-
-    const knownAccountNames = accounts.map((a) => a.name)
-    const unmappedSources = new Set<string>()
-    const previewTxs: any[] = []
-
-    for (let i = 1; i < lines.length; i++) {
-      const row = parseCSVRow(lines[i])
-      if (row.length === 0 || row.every(c => c === '')) continue
-
-      const rawDate = dateIdx >= 0 && dateIdx < row.length ? row[dateIdx] : ''
-      const rawSrc = srcIdx >= 0 && srcIdx < row.length && row[srcIdx] ? row[srcIdx] : 'Cash Account'
-      const rawCat = catIdx >= 0 && catIdx < row.length ? row[catIdx] : ''
-      const rawSubcat = subcatIdx >= 0 && subcatIdx < row.length ? row[subcatIdx] : ''
-      const rawNote = noteIdx >= 0 && noteIdx < row.length ? row[noteIdx] : ''
-
-      const cleanNum = (val: string) => {
-        if (!val) return 0
-        let s = val.replace(/,/g, '').trim()
-        if (s.startsWith('(') && s.endsWith(')')) s = '-' + s.slice(1, -1)
-        const cleaned = s.replace(/[^0-9.-]/g, '')
-        return parseFloat(cleaned) || 0
-      }
-
-      let cleanAmt = 0
-      let rawDir = 'Exp.'
-
-      const debitVal = debitIdx >= 0 && debitIdx < row.length ? cleanNum(row[debitIdx]) : 0
-      const creditVal = creditIdx >= 0 && creditIdx < row.length ? cleanNum(row[creditIdx]) : 0
-
-      if (debitIdx >= 0 || creditIdx >= 0) {
-        if (creditVal > 0 && debitVal === 0) {
-          cleanAmt = creditVal
-          rawDir = 'Income'
-        } else if (debitVal > 0) {
-          cleanAmt = debitVal
-          rawDir = 'Exp.'
-        } else if (creditVal > 0) {
-          cleanAmt = creditVal
-          rawDir = 'Income'
-        } else {
-          cleanAmt = 0
-          rawDir = 'Exp.'
-        }
-      } else if (amtIdx >= 0 && amtIdx < row.length) {
-        const rawAmtStr = row[amtIdx]
-        rawDir = dirIdx >= 0 && dirIdx < row.length ? row[dirIdx] : 'Exp.'
-        const parsedAmt = cleanNum(rawAmtStr)
-        if (parsedAmt < 0) {
-          cleanAmt = Math.abs(parsedAmt)
-          rawDir = 'Exp.'
-        } else {
-          cleanAmt = parsedAmt
-        }
-      }
-
-      unmappedSources.add(rawSrc)
-
-      const txType = classifyTransactionType(rawDir, {
-        source: rawSrc,
-        category: rawCat,
-        subcategory: rawSubcat,
-        knownAccountNames,
-      })
-
-      const normalized = normalizeTransactionCategory({
-        category: rawCat,
-        subcategory: rawSubcat,
-        merchant: rawNote,
-        source: rawSrc,
-        txType: txType as 'income' | 'expense' | 'transfer',
-        knownAccountNames,
-      })
-
-      previewTxs.push({
-        date: rawDate || new Date().toISOString().split('T')[0],
-        source: rawSrc,
-        type: txType,
-        raw_category: rawCat,
-        raw_subcategory: rawSubcat,
-        category: normalized.category,
-        subcategory: normalized.subcategory,
-        merchant: rawNote || normalized.category,
-        amount: cleanAmt,
-        direction_raw: rawDir,
-        is_duplicate: false
-      })
-    }
-
-    const existingAccNames = new Set(accounts.map(a => a.name.toLowerCase()))
-    const unmappedList = Array.from(unmappedSources).filter(s => !existingAccNames.has(s.toLowerCase()))
-
-    return {
-      total_records: previewTxs.length,
-      unmapped_sources: unmappedList,
-      duplicate_count: 0,
-      existing_accounts: accounts,
-      preview_transactions: previewTxs
-    }
-  }
+  const parseCSVClientSide = (text: string) => parseCsvClientSidePreview(accounts, text)
 
   const closeImportWizard = () => {
     setShowCSVWizard(false)
@@ -403,6 +278,7 @@ export const LedgerPage: React.FC = () => {
     setImportSourceFile(null)
     setImportUploadError(null)
     setColumnMapError(null)
+    setPreviewReadProgress(null)
   }
 
   const openImportWizard = () => {
@@ -419,16 +295,41 @@ export const LedgerPage: React.FC = () => {
     setImportWizardStep(preview?.column_mapping?.requires_manual_mapping ? 2 : 2)
     setColumnMapError(null)
 
+    const hints = preview.account_mapping_hints || {}
     const initResolutions: Record<string, any> = {}
     for (const unmappedSrc of preview.unmapped_sources || []) {
+      const hint = hints[unmappedSrc]
+      if (hint?.suggested_account_id && !hint.requires_review) {
+        initResolutions[unmappedSrc] = {
+          classification: 'asset',
+          action: 'existing',
+          account_id: hint.suggested_account_id,
+          new_name: hint.suggested_account_name || unmappedSrc,
+          main_category: 'Cash & Savings',
+          subcategory: getAssetSubcategories('Cash & Savings')[0] || ASSET_CATEGORIES[0],
+          account_type: 'bank',
+          opening_balance: 0,
+          invested_value: 0,
+          interest_rate: 0,
+          original_amount: 0,
+          emi_amount: 0,
+          start_date: new Date().toISOString().split('T')[0],
+          due_date: new Date().toISOString().split('T')[0],
+          lender_bank: '',
+          loan_account_no: '',
+          balance_as_of: new Date().toISOString().split('T')[0],
+        }
+        continue
+      }
+
       const isLiab = unmappedSrc.toLowerCase().includes('card') || unmappedSrc.toLowerCase().includes('loan') || unmappedSrc.toLowerCase().includes('outstanding')
       const defaultMainCat = isLiab ? 'Debt' : 'Cash & Savings'
       const defaultSubcat = isLiab ? LIABILITY_TYPES[0] : getAssetSubcategories('Cash & Savings')[0] || ASSET_CATEGORIES[0]
 
       initResolutions[unmappedSrc] = {
         classification: isLiab ? 'liability' : 'asset',
-        action: 'create',
-        account_id: accounts[0]?.id || '',
+        action: hint?.suggested_account_id ? 'existing' : 'create',
+        account_id: hint?.suggested_account_id || accounts[0]?.id || '',
         new_name: unmappedSrc,
         main_category: defaultMainCat,
         subcategory: defaultSubcat,
@@ -450,19 +351,22 @@ export const LedgerPage: React.FC = () => {
   }
 
   const fetchImportPreview = async (file: File, options?: { columnMap?: Record<string, string>; rememberFormat?: boolean }) => {
-    const isXlsx = /\.xlsx$/i.test(file.name)
+    const isStructuredBinary = /\.(xlsx|pdf)$/i.test(file.name)
+    const onProgress = (p: ImportPreviewProgress) => setPreviewReadProgress(p)
     try {
       return await previewFileImport(file, {
         columnMap: options?.columnMap,
         rememberFormat: options?.rememberFormat,
+        onProgress,
       })
     } catch (err: any) {
-      if (isXlsx) throw err
+      if (isStructuredBinary) throw err
       const text = await file.text()
       try {
         return await previewCSVImport(text, file.name, {
           columnMap: options?.columnMap,
           rememberFormat: options?.rememberFormat,
+          onProgress,
         })
       } catch (inner: any) {
         console.warn('Backend import preview fallback to client parser:', inner)
@@ -474,16 +378,23 @@ export const LedgerPage: React.FC = () => {
   const processImportFileUpload = async (file: File) => {
     setImportUploading(true)
     setImportUploadError(null)
+    setPreviewReadProgress({ completed: 0, total: 1, phase: 'reading_file', pct: 0, etaSeconds: 0 })
     try {
       const preview = await fetchImportPreview(file)
       const needsColumnMap = preview?.column_mapping?.requires_manual_mapping
       if (!needsColumnMap && (!preview?.preview_transactions || preview.preview_transactions.length === 0)) {
         setImportUploadError('Could not parse any transaction rows from the file. Please check file format.')
+        setPreviewReadProgress(null)
         return
       }
+      // Hold at 100% briefly so the user sees completion before advancing
+      setPreviewReadProgress((p) => p ? { ...p, pct: 100, etaSeconds: 0 } : p)
+      await new Promise((r) => setTimeout(r, 500))
+      setPreviewReadProgress(null)
       applyImportPreviewToWizard(preview, file)
     } catch (err: any) {
       setImportUploadError(err.response?.data?.detail || err.message || 'Could not read file.')
+      setPreviewReadProgress(null)
     } finally {
       setImportUploading(false)
     }
@@ -496,6 +407,7 @@ export const LedgerPage: React.FC = () => {
     }
     setApplyingColumnMap(true)
     setColumnMapError(null)
+    setPreviewReadProgress({ completed: 0, total: 1, phase: 'mapping_columns', pct: 0, etaSeconds: 0 })
     try {
       const preview = await fetchImportPreview(importSourceFile, { columnMap, rememberFormat: remember })
       if (preview?.column_mapping?.requires_manual_mapping) {
@@ -524,6 +436,7 @@ export const LedgerPage: React.FC = () => {
       }
     } finally {
       setApplyingColumnMap(false)
+      setPreviewReadProgress(null)
     }
   }
 
@@ -757,119 +670,192 @@ export const LedgerPage: React.FC = () => {
   }
 
   const totalPages = Math.ceil(total / limit) || 1
+  const periodLabel = ledgerPeriodLabel(period, selectedMonth, selectedYear, customStart, customEnd)
+  const netFlow = (monthlySummary.total_income || 0) - (monthlySummary.total_expense || 0)
+  const ledgerCategoryOptions = [
+    ...new Set([
+      ...Object.values(EXPENSE_TAXONOMY).map((t) => t.label),
+      ...Object.values(INCOME_TAXONOMY).map((t) => t.label),
+      ...transactions.map((t) => (t.category || '').split(' - ')[0]).filter(Boolean),
+    ]),
+  ].sort()
+
+  const periodFilterProps = {
+    period,
+    selectedMonth,
+    selectedYear,
+    customStart,
+    customEnd,
+    sortBy,
+    filtersOpen,
+    sortOpen,
+    onToggleFilters: () => {
+      setSortOpen(false)
+      setFiltersOpen((v) => !v)
+    },
+    onToggleSort: () => {
+      setFiltersOpen(false)
+      setSortOpen((v) => !v)
+    },
+    onPeriod: (p: string) => {
+      setPeriod(p)
+      setPage(1)
+    },
+    onMonth: (month: number, year: number) => {
+      setSelectedMonth(month)
+      setSelectedYear(year)
+      setPeriod('month')
+      setPage(1)
+    },
+    onCustomStart: setCustomStart,
+    onCustomEnd: setCustomEnd,
+    onSort: (sort: string) => {
+      setSortBy(sort)
+      setPage(1)
+    },
+    onClosePanels: () => {
+      setFiltersOpen(false)
+      setSortOpen(false)
+    },
+    filterCategory,
+    filterAccountId,
+    accounts: accounts.map((a) => ({ id: a.id, name: a.name })),
+    categoryOptions: ledgerCategoryOptions,
+    onFilterCategory: (value: string) => {
+      setFilterCategory(value)
+      setPage(1)
+    },
+    onFilterAccount: (value: string) => {
+      setFilterAccountId(value)
+      setPage(1)
+    },
+  }
+
+  const ledgerSummaryMobile = (
+    <div className="grid grid-cols-3 gap-2 font-mono">
+      <div className="p-3 rounded-xl border border-border-subtle bg-surface-elevated/80 shadow-sm flex flex-col justify-between">
+        <p className="text-[9px] pf-text-muted font-bold uppercase tracking-wider">Income</p>
+        <p className="text-sm font-extrabold pf-text-income truncate font-mono">+{formatINRCompact(monthlySummary.total_income)}</p>
+      </div>
+      <div className="p-3 rounded-xl border border-border-subtle bg-surface-elevated/80 shadow-sm flex flex-col justify-between">
+        <p className="text-[9px] pf-text-muted font-bold uppercase tracking-wider">Expense</p>
+        <p className="text-sm font-extrabold pf-text-expense truncate font-mono">-{formatINRCompact(monthlySummary.total_expense)}</p>
+      </div>
+      <div className="p-3 rounded-xl border border-brand/40 bg-surface-elevated shadow-sm ring-1 ring-brand/10 flex flex-col justify-between">
+        <p className="text-[9px] pf-text-muted font-bold uppercase tracking-wider">Net Flow</p>
+        <p className={`text-sm font-extrabold truncate font-mono ${netFlow >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+          {netFlow >= 0 ? '+' : ''}{formatINRCompact(netFlow)}
+        </p>
+      </div>
+    </div>
+  )
+
+  const ledgerInsightsView = (
+    <TransactionInsightsPanel
+      insights={insights}
+      summary={insightsSummary}
+      period={period}
+      selectedMonth={selectedMonth}
+      selectedYear={selectedYear}
+      customStart={customStart}
+      customEnd={customEnd}
+    />
+  )
 
   return (
     <>
-      <div className="lg:hidden">
-        <MobileLedger
-          loading={loading}
-          selectedMonth={selectedMonth}
-          selectedYear={selectedYear}
-          onPrevMonth={handlePrevMonth}
-          onNextMonth={handleNextMonth}
-          monthlySummary={monthlySummary}
-          transactions={transactions}
-          total={total}
-          page={page}
-          totalPages={totalPages}
-          onPrevPage={() => setPage((p) => Math.max(1, p - 1))}
-          onNextPage={() => setPage((p) => Math.min(totalPages, p + 1))}
-          filterType={filterType}
-          onFilterType={(type) => {
-            setFilterType(type)
-            setPage(1)
-          }}
-          filterCategory={filterCategory}
-          onFilterCategory={(cat) => {
-            setFilterCategory(cat)
-            setPage(1)
-          }}
-          filterAccountId={filterAccountId}
-          onFilterAccount={(id) => {
-            setFilterAccountId(id)
-            setPage(1)
-          }}
-          accountOptions={accounts.map((a) => ({ id: a.id, name: a.name }))}
-          categoryOptions={[...new Set(transactions.map((t) => (t.category || '').split(' - ')[0]).filter(Boolean))]}
-          onEdit={handleOpenEditModal}
-        />
+      <div className="lg:hidden space-y-3">
+        {ledgerSummaryMobile}
+        <LedgerPeriodFilter {...periodFilterProps} />
+        <LedgerSubTabBar active={ledgerSubTab} onChange={applyLedgerSubTab} compact />
+        {ledgerSubTab === 'insights' ? ledgerInsightsView : (
+          <MobileLedger
+            loading={loading}
+            showPeriodChrome={false}
+            showTypeChips={false}
+            hideDetailFilters
+            periodLabel={periodLabel}
+            monthlySummary={monthlySummary}
+            transactions={transactions}
+            total={total}
+            page={page}
+            totalPages={totalPages}
+            onPrevPage={() => setPage((p) => Math.max(1, p - 1))}
+            onNextPage={() => setPage((p) => Math.min(totalPages, p + 1))}
+            filterType={filterType}
+            onFilterType={(type) => {
+              applyLedgerSubTab(type === '' ? 'all' : (type as LedgerSubTab))
+            }}
+            onEdit={handleOpenEditModal}
+          />
+        )}
       </div>
 
-      <div className="hidden lg:block space-y-6">
-      {/* Monthly Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono">
-        <GlassCard className="p-4 flex items-center justify-between border-success-border bg-success-muted">
-          <div>
-            <p className="text-[10px] text-success font-bold uppercase tracking-wider">
-              {MONTH_NAMES[selectedMonth - 1]} Total Income
-            </p>
-            <p className="text-xl font-extrabold text-success">+₹{floatFormat(monthlySummary.total_income)}</p>
-          </div>
-          <div className="p-3 rounded-2xl bg-success-muted border border-success-border text-success">
-            <TrendingUp className="w-6 h-6" />
-          </div>
-        </GlassCard>
-
-        <GlassCard className="p-4 flex items-center justify-between border-danger-border bg-danger-muted">
-          <div>
-            <p className="text-[10px] text-danger font-bold uppercase tracking-wider">
-              {MONTH_NAMES[selectedMonth - 1]} Total Expense
-            </p>
-            <p className="text-xl font-extrabold text-danger">-₹{floatFormat(monthlySummary.total_expense)}</p>
-          </div>
-          <div className="p-3 rounded-2xl bg-danger-muted border border-danger-border text-danger">
-            <TrendingDown className="w-6 h-6" />
-          </div>
-        </GlassCard>
-
-        {(() => {
-          const netFlow = (monthlySummary.total_income || 0) - (monthlySummary.total_expense || 0)
-          const isPos = netFlow >= 0
-          return (
-            <GlassCard className={`p-4 flex items-center justify-between ${isPos ? 'border-success-border bg-success-muted' : 'border-danger-border bg-danger-muted'}`}>
-              <div>
-                <p className={`text-[10px] font-bold uppercase tracking-wider ${isPos ? 'text-success' : 'text-danger'}`}>
-                  {MONTH_NAMES[selectedMonth - 1]} Net Cash Flow
-                </p>
-                <p className={`text-xl font-extrabold ${isPos ? 'text-success' : 'text-danger'}`}>
-                  {isPos ? '+' : ''}₹{floatFormat(netFlow)}
-                </p>
-              </div>
-              <div className={`p-3 rounded-2xl ${isPos ? 'bg-success-muted border border-success-border text-success' : 'bg-danger-muted border border-danger-border text-danger'}`}>
-                <Sparkles className="w-6 h-6" />
-              </div>
-            </GlassCard>
-          )
-        })()}
-      </div>
-
-      {/* Transactions Table Grid with Clickable Header Filter Popovers */}
-      <GlassCard>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3 text-xs font-mono">
-          <div className="flex items-center gap-2 pf-text-muted">
-            <span>Showing transactions for</span>
-            <div className="flex items-center gap-1 p-1 bg-surface-muted rounded-xl border border-border-subtle pf-text">
-              <button
-                onClick={handlePrevMonth}
-                className="p-1 rounded-lg hover:bg-surface-muted pf-text transition-all"
-                title="Previous Month"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-              <span className="font-bold pf-text px-1.5 flex items-center gap-1.5 text-xs">
-                <Calendar className="w-3.5 h-3.5 text-brand" />
-                {MONTH_NAMES[selectedMonth - 1]} {selectedYear}
-              </span>
-              <button
-                onClick={handleNextMonth}
-                className="p-1 rounded-lg hover:bg-surface-muted pf-text transition-all"
-                title="Next Month"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
+      <div className="hidden lg:block space-y-4">
+        {/* Top Metric Cards in Allocation Tab / Portfolio Format */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono">
+          <GlassCard className="p-5 flex items-center justify-between border-border-subtle bg-surface-elevated/80 shadow-sm">
+            <div>
+              <p className="text-[10px] pf-text-muted uppercase font-bold tracking-wider">
+                {periodLabel} · Total Income
+              </p>
+              <p className="text-2xl font-extrabold pf-text-income">
+                +₹{formatINRCompact(monthlySummary.total_income)}
+              </p>
+              <p className="text-[10px] pf-text-muted mt-1 font-mono">
+                {filterCategory
+                  ? `Category: ${filterCategory}`
+                  : filterAccountId
+                    ? `Account: ${accounts.find((a) => a.id === filterAccountId)?.name || 'Filtered'}`
+                    : `${total} transaction${total === 1 ? '' : 's'} in range`}
+              </p>
             </div>
-          </div>
+            <TrendingUp className="w-6 h-6 pf-text-income shrink-0" />
+          </GlassCard>
 
+          <GlassCard className="p-5 flex items-center justify-between border-border-subtle bg-surface-elevated/80 shadow-sm">
+            <div>
+              <p className="text-[10px] pf-text-muted uppercase font-bold tracking-wider">
+                {periodLabel} · Total Expense
+              </p>
+              <p className="text-2xl font-extrabold pf-text-expense">
+                -₹{formatINRCompact(monthlySummary.total_expense)}
+              </p>
+              <p className="text-[10px] pf-text-muted mt-1 font-mono">
+                {monthlySummary.total_income > 0
+                  ? `${Math.round((monthlySummary.total_expense / monthlySummary.total_income) * 100)}% of income spent`
+                  : 'Total outflow in range'}
+              </p>
+            </div>
+            <TrendingDown className="w-6 h-6 pf-text-expense shrink-0" />
+          </GlassCard>
+
+          <GlassCard className="p-5 flex items-center justify-between border-brand/40 bg-surface-elevated shadow-sm ring-1 ring-brand/10">
+            <div>
+              <p className="text-[10px] pf-text-muted uppercase font-bold tracking-wider">
+                {periodLabel} · Net Flow
+              </p>
+              <p className={`text-2xl font-extrabold ${netFlow >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                {netFlow >= 0 ? '+' : ''}₹{formatINRCompact(netFlow)}
+              </p>
+              <p className="text-[10px] pf-text-muted mt-1 font-mono">
+                {monthlySummary.total_income > 0 && netFlow >= 0
+                  ? `Savings rate ${Math.round((netFlow / monthlySummary.total_income) * 100)}%`
+                  : netFlow < 0
+                    ? `Deficit ₹${formatINRCompact(Math.abs(netFlow))}`
+                    : 'Balanced in range'}
+              </p>
+            </div>
+            <Sparkles className="w-6 h-6 text-brand shrink-0" />
+          </GlassCard>
+        </div>
+
+        <LedgerPeriodFilter {...periodFilterProps} />
+        <LedgerSubTabBar active={ledgerSubTab} onChange={applyLedgerSubTab} />
+
+      {ledgerSubTab === 'insights' ? ledgerInsightsView : (
+      <GlassCard>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3 mb-3 text-xs font-mono">
           <div className="flex items-center gap-3">
             <span>Per Page:</span>
             <select
@@ -993,25 +979,25 @@ export const LedgerPage: React.FC = () => {
                     <div className="absolute top-8 left-0 z-40 w-44 p-2 rounded-xl bg-[#1c1c1e] border border-border shadow-2xl space-y-1 font-sans text-xs">
                       <p className="text-[10px] pf-text-muted uppercase px-2 font-mono">Filter Direction</p>
                       <button
-                        onClick={() => { setFilterType(''); setOpenHeaderFilter(null); setPage(1); }}
+                        onClick={() => { applyLedgerSubTab('all'); setOpenHeaderFilter(null); }}
                         className={`w-full text-left px-2 py-1 rounded hover:bg-surface-muted ${!filterType ? 'font-bold text-brand' : 'pf-text-muted'}`}
                       >
                         (All Directions)
                       </button>
                       <button
-                        onClick={() => { setFilterType('income'); setOpenHeaderFilter(null); setPage(1); }}
+                        onClick={() => { applyLedgerSubTab('income'); setOpenHeaderFilter(null); }}
                         className={`w-full text-left px-2 py-1 rounded hover:bg-surface-muted ${filterType === 'income' ? 'font-bold pf-text-income' : 'pf-text-muted'}`}
                       >
                         Income
                       </button>
                       <button
-                        onClick={() => { setFilterType('expense'); setOpenHeaderFilter(null); setPage(1); }}
+                        onClick={() => { applyLedgerSubTab('expense'); setOpenHeaderFilter(null); }}
                         className={`w-full text-left px-2 py-1 rounded hover:bg-surface-muted ${filterType === 'expense' ? 'font-bold pf-text-expense' : 'pf-text-muted'}`}
                       >
                         Expense
                       </button>
                       <button
-                        onClick={() => { setFilterType('transfer'); setOpenHeaderFilter(null); setPage(1); }}
+                        onClick={() => { applyLedgerSubTab('transfer'); setOpenHeaderFilter(null); }}
                         className={`w-full text-left px-2 py-1 rounded hover:bg-surface-muted ${filterType === 'transfer' ? 'font-bold text-investment' : 'pf-text-muted'}`}
                       >
                         Transfer
@@ -1029,7 +1015,7 @@ export const LedgerPage: React.FC = () => {
               {transactions.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center pf-text-muted font-mono text-xs">
-                    No transactions found for {MONTH_NAMES[selectedMonth - 1]} {selectedYear}. Use the + menu to add, import CSV, or parse SMS.
+                    No transactions found for {periodLabel}. Use the + menu to add, import CSV, or parse SMS.
                   </td>
                 </tr>
               ) : (
@@ -1113,6 +1099,7 @@ export const LedgerPage: React.FC = () => {
           </table>
         </div>
       </GlassCard>
+      )}
       </div>
 
       {showCSVWizard && (
@@ -1136,6 +1123,7 @@ export const LedgerPage: React.FC = () => {
           applyingColumnMap={applyingColumnMap}
           columnMapError={columnMapError}
           uploading={importUploading}
+          previewReadProgress={previewReadProgress}
           uploadError={importUploadError}
           importing={importing}
           importProgress={{
@@ -1206,42 +1194,31 @@ export const LedgerPage: React.FC = () => {
 
               {activeModalTab === 'transfer' ? (
                 <div className={TX_GRID}>
-                  <div>
-                    <label className={TX_LABEL}>From Account *</label>
-                    <select
-                      required
-                      value={accountId}
-                      onChange={(e) => handleFromAccountChange(e.target.value)}
-                      className={TX_SELECT}
-                    >
-                      {accounts.map(renderAccountOption)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className={TX_LABEL}>To Account *</label>
-                    <select
-                      required
-                      value={toAccountId}
-                      onChange={(e) => setToAccountId(e.target.value)}
-                      className={TX_SELECT}
-                    >
-                      {accounts.filter((a) => a.id !== accountId).map(renderAccountOption)}
-                    </select>
-                  </div>
+                  <AccountPicker
+                    label="From account"
+                    required
+                    value={accountId}
+                    accounts={accounts}
+                    onChange={handleFromAccountChange}
+                  />
+                  <AccountPicker
+                    label="To account"
+                    required
+                    value={toAccountId}
+                    accounts={accounts}
+                    excludeId={accountId}
+                    onChange={setToAccountId}
+                  />
                 </div>
               ) : (
                 <div className={TX_GRID}>
-                  <div>
-                    <label className={TX_LABEL}>Account *</label>
-                    <select
-                      required
-                      value={accountId}
-                      onChange={(e) => setAccountId(e.target.value)}
-                      className={TX_SELECT}
-                    >
-                      {accounts.map(renderAccountOption)}
-                    </select>
-                  </div>
+                  <AccountPicker
+                    label="Account"
+                    required
+                    value={accountId}
+                    accounts={accounts}
+                    onChange={setAccountId}
+                  />
                   <div>
                     <label className={TX_LABEL}>Amount (₹) *</label>
                     <input
@@ -1276,65 +1253,35 @@ export const LedgerPage: React.FC = () => {
 
               {activeModalTab === 'expense' && (
                 <div className={TX_GRID}>
-                  <div>
-                    <label className={TX_LABEL}>Category</label>
-                    <select
-                      value={expenseMainCat}
-                      onChange={(e) => {
-                        const catKey = e.target.value
-                        setExpenseMainCat(catKey)
-                        setExpenseSubCat(getExpenseSubcategories(catKey)[0] || '')
-                      }}
-                      className={TX_SELECT}
-                    >
-                      {Object.keys(EXPENSE_TAXONOMY).map(k => (
-                        <option key={k} value={k}>{EXPENSE_TAXONOMY[k].label}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className={TX_LABEL}>Subcategory</label>
-                    <select
-                      value={expenseSubCat}
-                      onChange={(e) => setExpenseSubCat(e.target.value)}
-                      className={TX_SELECT}
-                    >
-                      <GroupedSelectOptions groups={getExpenseSubcategoryGroups(expenseMainCat)} />
-                    </select>
-                  </div>
+                  <CategoryPicker
+                    mode="expense"
+                    label="Category"
+                    categoryKey={expenseMainCat}
+                    categoryLabel={EXPENSE_TAXONOMY[expenseMainCat]?.label || expenseMainCat}
+                    subcategory={expenseSubCat}
+                    onCategory={(catKey) => {
+                      setExpenseMainCat(catKey)
+                      setExpenseSubCat(getExpenseSubcategories(catKey)[0] || '')
+                    }}
+                    onSubcategory={setExpenseSubCat}
+                  />
                 </div>
               )}
 
               {activeModalTab === 'income' && (
                 <div className={TX_GRID}>
-                  <div>
-                    <label className={TX_LABEL}>Category</label>
-                    <select
-                      value={incomeMainCat}
-                      onChange={(e) => {
-                        const catKey = e.target.value
-                        setIncomeMainCat(catKey)
-                        setIncomeSubCat(getIncomeSubcategories(catKey)[0] || '')
-                      }}
-                      className={TX_SELECT}
-                    >
-                      {Object.keys(INCOME_TAXONOMY).map((k) => (
-                        <option key={k} value={k}>{INCOME_TAXONOMY[k].label}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className={TX_LABEL}>Subcategory</label>
-                    <select
-                      value={incomeSubCat}
-                      onChange={(e) => setIncomeSubCat(e.target.value)}
-                      className={TX_SELECT}
-                    >
-                      <GroupedSelectOptions groups={getIncomeSubcategoryGroupsForKey(incomeMainCat)} />
-                    </select>
-                  </div>
+                  <CategoryPicker
+                    mode="income"
+                    label="Category"
+                    categoryKey={incomeMainCat}
+                    categoryLabel={INCOME_TAXONOMY[incomeMainCat]?.label || incomeMainCat}
+                    subcategory={incomeSubCat}
+                    onCategory={(catKey) => {
+                      setIncomeMainCat(catKey)
+                      setIncomeSubCat(getIncomeSubcategories(catKey)[0] || '')
+                    }}
+                    onSubcategory={setIncomeSubCat}
+                  />
                 </div>
               )}
 
@@ -1436,42 +1383,31 @@ export const LedgerPage: React.FC = () => {
 
               {activeModalTab === 'transfer' ? (
                 <div className={TX_GRID}>
-                  <div>
-                    <label className={TX_LABEL}>From Account *</label>
-                    <select
-                      required
-                      value={accountId}
-                      onChange={(e) => handleFromAccountChange(e.target.value)}
-                      className={TX_SELECT}
-                    >
-                      {accounts.map(renderAccountOption)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className={TX_LABEL}>To Account *</label>
-                    <select
-                      required
-                      value={toAccountId}
-                      onChange={(e) => setToAccountId(e.target.value)}
-                      className={TX_SELECT}
-                    >
-                      {accounts.filter((a) => a.id !== accountId).map(renderAccountOption)}
-                    </select>
-                  </div>
+                  <AccountPicker
+                    label="From account"
+                    required
+                    value={accountId}
+                    accounts={accounts}
+                    onChange={handleFromAccountChange}
+                  />
+                  <AccountPicker
+                    label="To account"
+                    required
+                    value={toAccountId}
+                    accounts={accounts}
+                    excludeId={accountId}
+                    onChange={setToAccountId}
+                  />
                 </div>
               ) : (
                 <div className={TX_GRID}>
-                  <div>
-                    <label className={TX_LABEL}>Account *</label>
-                    <select
-                      required
-                      value={accountId}
-                      onChange={(e) => setAccountId(e.target.value)}
-                      className={TX_SELECT}
-                    >
-                      {accounts.map(renderAccountOption)}
-                    </select>
-                  </div>
+                  <AccountPicker
+                    label="Account"
+                    required
+                    value={accountId}
+                    accounts={accounts}
+                    onChange={setAccountId}
+                  />
                   <div>
                     <label className={TX_LABEL}>Amount (₹) *</label>
                     <input
@@ -1506,65 +1442,35 @@ export const LedgerPage: React.FC = () => {
 
               {activeModalTab === 'expense' && (
                 <div className={TX_GRID}>
-                  <div>
-                    <label className={TX_LABEL}>Category</label>
-                    <select
-                      value={expenseMainCat}
-                      onChange={(e) => {
-                        const catKey = e.target.value
-                        setExpenseMainCat(catKey)
-                        setExpenseSubCat(getExpenseSubcategories(catKey)[0] || '')
-                      }}
-                      className={TX_SELECT}
-                    >
-                      {Object.keys(EXPENSE_TAXONOMY).map(k => (
-                        <option key={k} value={k}>{EXPENSE_TAXONOMY[k].label}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className={TX_LABEL}>Subcategory</label>
-                    <select
-                      value={expenseSubCat}
-                      onChange={(e) => setExpenseSubCat(e.target.value)}
-                      className={TX_SELECT}
-                    >
-                      <GroupedSelectOptions groups={getExpenseSubcategoryGroups(expenseMainCat)} />
-                    </select>
-                  </div>
+                  <CategoryPicker
+                    mode="expense"
+                    label="Category"
+                    categoryKey={expenseMainCat}
+                    categoryLabel={EXPENSE_TAXONOMY[expenseMainCat]?.label || expenseMainCat}
+                    subcategory={expenseSubCat}
+                    onCategory={(catKey) => {
+                      setExpenseMainCat(catKey)
+                      setExpenseSubCat(getExpenseSubcategories(catKey)[0] || '')
+                    }}
+                    onSubcategory={setExpenseSubCat}
+                  />
                 </div>
               )}
 
               {activeModalTab === 'income' && (
                 <div className={TX_GRID}>
-                  <div>
-                    <label className={TX_LABEL}>Category</label>
-                    <select
-                      value={incomeMainCat}
-                      onChange={(e) => {
-                        const catKey = e.target.value
-                        setIncomeMainCat(catKey)
-                        setIncomeSubCat(getIncomeSubcategories(catKey)[0] || '')
-                      }}
-                      className={TX_SELECT}
-                    >
-                      {Object.keys(INCOME_TAXONOMY).map((k) => (
-                        <option key={k} value={k}>{INCOME_TAXONOMY[k].label}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className={TX_LABEL}>Subcategory</label>
-                    <select
-                      value={incomeSubCat}
-                      onChange={(e) => setIncomeSubCat(e.target.value)}
-                      className={TX_SELECT}
-                    >
-                      <GroupedSelectOptions groups={getIncomeSubcategoryGroupsForKey(incomeMainCat)} />
-                    </select>
-                  </div>
+                  <CategoryPicker
+                    mode="income"
+                    label="Category"
+                    categoryKey={incomeMainCat}
+                    categoryLabel={INCOME_TAXONOMY[incomeMainCat]?.label || incomeMainCat}
+                    subcategory={incomeSubCat}
+                    onCategory={(catKey) => {
+                      setIncomeMainCat(catKey)
+                      setIncomeSubCat(getIncomeSubcategories(catKey)[0] || '')
+                    }}
+                    onSubcategory={setIncomeSubCat}
+                  />
                 </div>
               )}
 

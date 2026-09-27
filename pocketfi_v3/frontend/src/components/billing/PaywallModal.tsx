@@ -55,7 +55,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             <p className="mt-1 pf-text">{meta.freeLabel}</p>
           </div>
           <div>
-            <p className="font-bold uppercase tracking-wide text-primary">Wealth</p>
+            <p className="font-bold uppercase tracking-wide text-primary">Pro</p>
             <p className="mt-1 pf-text">{meta.wealthLabel}</p>
           </div>
         </div>

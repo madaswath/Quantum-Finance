@@ -6,7 +6,7 @@ import { openUpgradeModal } from '../billing/BillingShell'
 
 const PLAN_LABELS: Record<string, string> = {
   free: 'Free plan',
-  wealth: 'Wealth plan',
+  wealth: 'Pro plan',
   pro: 'Pro plan',
 }
 
@@ -46,9 +46,9 @@ export const SidebarPlanFooter: React.FC<{ collapsed?: boolean; onNavigate?: (pa
         onClick={() => (isPremium ? undefined : openUpgradeModal())}
         className="w-full rounded-xl border border-border-subtle bg-surface-muted/80 p-3 text-left hover:bg-surface-muted transition-colors"
       >
-        <p className="text-xs font-bold pf-text">{isPremium ? planLabel : 'Upgrade to Wealth'}</p>
+        <p className="text-xs font-bold pf-text">{isPremium ? planLabel : 'Upgrade to Pro'}</p>
         <p className="mt-0.5 text-[11px] pf-text-muted">
-          {isPremium ? 'Premium features active' : 'Unlock score, goals & Arthur'}
+          {isPremium ? 'Pro features active' : 'Unlock score, goals & Arthur'}
         </p>
         <div className="mt-2.5 h-1.5 rounded-full overflow-hidden bg-surface border border-border-subtle">
           <div className="h-full bg-brand transition-all" style={{ width: `${usagePct}%` }} />

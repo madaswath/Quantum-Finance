@@ -24,6 +24,7 @@ def classify_import_transaction_nature(
     raw_subcategory: str | None = None,
     known_account_names: set[str] | None = None,
     document_type: str = "bank_transactions",
+    allow_jev: bool = True,
 ) -> NatureClassification:
     result = classify_transaction_nature_deterministic(
         narration=narration,
@@ -38,7 +39,7 @@ def classify_import_transaction_nature(
         known_account_names=known_account_names,
     )
 
-    if result.nature != TransactionNature.UNKNOWN or result.confidence == "HIGH":
+    if result.nature != TransactionNature.UNKNOWN or result.confidence == "HIGH" or not allow_jev:
         return result
 
     is_credit = None
@@ -54,6 +55,14 @@ def classify_import_transaction_nature(
     )
     if jev and jev.nature != TransactionNature.UNKNOWN:
         return jev
+    if result.nature == TransactionNature.UNKNOWN or result.requires_review:
+        return NatureClassification(
+            nature=result.nature,
+            confidence="REVIEW_REQUIRED",
+            evidence=(result.evidence or []) + ["jev_unresolved"],
+            requires_review=True,
+            source=result.source or "deterministic",
+        )
     return result
 
 

@@ -162,7 +162,10 @@ def list_plans(
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return {"plans": plans_with_effective_prices(db, current_user["user_id"])}
+    all_plans = plans_with_effective_prices(db, current_user["user_id"])
+    # Product surface: Pro tiers only (legacy wealth_* kept server-side for existing subs).
+    sellable = [p for p in all_plans if p.get("id") == "free" or str(p.get("id", "")).startswith("pro_")]
+    return {"plans": sellable}
 
 
 @router.get("/entitlements")

@@ -1,14 +1,12 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect } from 'react'
 import { UserProfile, ThemePreset } from '../types'
 import { LoadingState } from '../components/ui/LoadingState'
 import { ErrorState } from '../components/ui/ErrorState'
-import { CHART_COLORS, resolveCategoryChartColor } from '../utils/chartColors'
 import { DashboardHomeLayout } from '../components/dashboard/DashboardHomeLayout'
-import { fetchDashboardSummary, fetchDashboardAnalytics } from '../services/api'
+import { fetchBudgets, fetchDashboardSummary, fetchTransactions } from '../services/api'
 import { isOfflineLiteActive, loadDashboardSnapshot, saveDashboardSnapshot } from '../services/offlineLite'
 import { isFinancialEmpty, floatVal } from '../utils/financialState'
 import { setDashboardInsight } from '../utils/dashboardInsight'
-import { getCategoryBucket } from '../utils/budget503020'
 
 import { useRouteScrollTarget } from '../hooks/useRouteScrollTarget'
 import { APP_PATHS } from '../routing/paths'
@@ -20,52 +18,24 @@ interface DashboardPageProps {
   locationHash?: string
 }
 
-type TimeFilter = 'This Month' | 'Last Month' | '3M' | '6M' | '12M' | 'YTD'
-
-const TIME_FILTER_TO_RANGE: Record<TimeFilter, string> = {
-  'This Month': 'this_month',
-  'Last Month': 'last_month',
-  '3M': '3m',
-  '6M': '6m',
-  '12M': '12m',
-  'YTD': 'ytd',
-}
-
-const CATEGORY_COLOR_OVERRIDES: Record<string, string> = {
-  'Food & Dining': CHART_COLORS.warning,
-  'Groceries & Essentials': CHART_COLORS.secondary,
-  'Housing & Utilities': CHART_COLORS.investment,
-  'Travel & Transport': CHART_COLORS.expense,
-  'Health & Medical': CHART_COLORS.warning,
-  'Entertainment & Social': CHART_COLORS.tertiary,
-  'Shopping & Personal': CHART_COLORS.ai,
-  'Bills & Subscriptions': CHART_COLORS.primary,
-  'Education & Learning': CHART_COLORS.ai,
-  'Investments & Savings': CHART_COLORS.investment,
-  'Salary': CHART_COLORS.income,
-  'Other Expense': CHART_COLORS.neutral,
-  'Other Income': CHART_COLORS.income,
-  'Miscellaneous': CHART_COLORS.neutral,
-}
-
 export const DashboardPage: React.FC<DashboardPageProps> = ({
   profile,
   theme = 'dark',
   onNavigate,
   locationHash = '',
 }) => {
-  const [timeFilter, setTimeFilter] = useState<TimeFilter>('YTD')
   const [summary, setSummary] = useState<any>(null)
-  const [analytics, setAnalytics] = useState<any>(null)
+  const [monthSummary, setMonthSummary] = useState<any>(null)
+  const [recentTx, setRecentTx] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [analyticsLoading, setAnalyticsLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [offlineSyncedAt, setOfflineSyncedAt] = useState<string | null>(null)
+  const [budgetAllocated, setBudgetAllocated] = useState(0)
 
-  const loadDashboardData = async (filter: TimeFilter, options?: { silent?: boolean }) => {
+  const loadDashboardData = async (options?: { silent?: boolean }) => {
     if (!options?.silent) setLoading(true)
     setLoadError('')
-    const range = TIME_FILTER_TO_RANGE[filter]
+    const range = 'this_month'
     if (isOfflineLiteActive()) {
       const cached = await loadDashboardSnapshot()
       if (cached?.summary) {
@@ -80,108 +50,56 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       setSummary(data)
       setOfflineSyncedAt(null)
       setLoading(false)
-      setAnalyticsLoading(true)
-      fetchDashboardAnalytics(range)
-        .then(setAnalytics)
-        .catch(() => setAnalytics(null))
-        .finally(() => setAnalyticsLoading(false))
       saveDashboardSnapshot(data, null).catch(() => {})
     } catch (err: any) {
       console.error(err)
       setLoadError(err.response?.data?.detail || 'Could not load dashboard data.')
       setSummary(null)
-      setAnalytics(null)
       setLoading(false)
     }
   }
 
   useEffect(() => {
-    loadDashboardData(timeFilter)
-  }, [timeFilter])
+    loadDashboardData()
+  }, [])
 
-  const chartSummary = analytics || summary
-  const wealthSummary = chartSummary?.wealth_summary || summary?.wealth_summary
-  const totalRealIncomeSum = floatVal(summary?.total_income)
-  const totalRealExpenseSum = floatVal(summary?.total_expenses)
+  useEffect(() => {
+    const now = new Date()
+    Promise.all([
+      fetchDashboardSummary('this_month'),
+      fetchTransactions(undefined, undefined, 1, 5, now.getMonth() + 1, now.getFullYear(), undefined, undefined, { period: 'month' }),
+    ])
+      .then(([monthData, txData]) => {
+        setMonthSummary(monthData)
+        setRecentTx(txData?.items || [])
+      })
+      .catch(() => {
+        setMonthSummary(null)
+        setRecentTx([])
+      })
+  }, [summary?.transaction_count])
+
+  useEffect(() => {
+    fetchBudgets()
+      .then((rows: Array<{ allocated_amount?: number; allocated?: number }>) => {
+        const total = (rows || []).reduce(
+          (sum, row) => sum + floatVal(row.allocated_amount ?? row.allocated),
+          0,
+        )
+        setBudgetAllocated(total)
+      })
+      .catch(() => setBudgetAllocated(0))
+  }, [])
+
+  const wealthSummary = summary?.wealth_summary
+  const monthIncome = floatVal(monthSummary?.total_income)
+  const monthExpenses = floatVal(monthSummary?.total_expenses)
+  const totalRealIncomeSum = monthIncome
+  const totalRealExpenseSum = monthExpenses
   const totalAssetsValue = floatVal(summary?.total_assets ?? wealthSummary?.total_assets)
   const totalLiabilitiesValue = floatVal(summary?.total_liabilities ?? wealthSummary?.total_liabilities)
   const netWorthValue = floatVal(summary?.net_worth) || totalAssetsValue - totalLiabilitiesValue
-
-  const expenseCategoryData = useMemo(() => {
-    const items = chartSummary?.expense_by_category || []
-    const total = totalRealExpenseSum || items.reduce((sum: number, item: any) => sum + floatVal(item.value), 0)
-    return items.map((item: any, idx: number) => {
-      const val = floatVal(item.value)
-      return {
-        name: item.name,
-        value: val,
-        color: resolveCategoryChartColor(item.name, idx, CATEGORY_COLOR_OVERRIDES),
-        sharePct: Math.round((val / Math.max(1, total)) * 100),
-      }
-    })
-  }, [chartSummary, totalRealExpenseSum])
-
-  const incomeCategoryData = useMemo(() => {
-    const items = chartSummary?.income_by_category || []
-    const total = totalRealIncomeSum || items.reduce((sum: number, item: any) => sum + floatVal(item.value), 0)
-    return items.map((item: any, idx: number) => {
-      const val = floatVal(item.value)
-      return {
-        name: item.name,
-        value: val,
-        color: resolveCategoryChartColor(item.name, idx, CATEGORY_COLOR_OVERRIDES),
-        sharePct: Math.round((val / Math.max(1, total)) * 100),
-      }
-    })
-  }, [chartSummary, totalRealIncomeSum])
-
-  const monthlyTrendData = useMemo(
-    () =>
-      (chartSummary?.monthly_trend || []).map((row: any) => ({
-        month: row.month,
-        income: floatVal(row.income),
-        expenses: floatVal(row.expenses),
-      })),
-    [chartSummary],
-  )
-
-  const topExpenseCategories = expenseCategoryData.slice(0, 6).map((c) => c.name)
-
-  const trajectoryCategoryLegend = useMemo(
-    () =>
-      topExpenseCategories.map((cat: string, idx: number) => ({
-        name: cat,
-        color: resolveCategoryChartColor(cat, idx, CATEGORY_COLOR_OVERRIDES),
-      })),
-    [topExpenseCategories, expenseCategoryData],
-  )
-
-  const monthlyAreaSpendingData = useMemo(
-    () =>
-      (chartSummary?.monthly_trend || []).map((row: any) => {
-        const record: Record<string, unknown> = { month: row.month }
-        topExpenseCategories.forEach((cat: string) => {
-          record[cat] = floatVal(row.categories?.[cat])
-        })
-        return record
-      }),
-    [chartSummary, topExpenseCategories],
-  )
-
   const healthScore = summary?.health_score
-  const healthScoreValue = healthScore?.score ?? 0
-
-  const { needsAllocated, wantsAllocated, savingsAllocated } = useMemo(() => {
-    let needs = 0
-    let wants = 0
-    for (const item of expenseCategoryData) {
-      const bucket = getCategoryBucket(item.name)
-      if (bucket === 'need') needs += item.value
-      else if (bucket === 'want') wants += item.value
-    }
-    const savings = Math.max(0, totalRealIncomeSum - totalRealExpenseSum)
-    return { needsAllocated: needs, wantsAllocated: wants, savingsAllocated: savings }
-  }, [expenseCategoryData, totalRealIncomeSum, totalRealExpenseSum])
 
   const arthurInsightText =
     (summary?.insights && summary.insights[0]?.message)
@@ -197,6 +115,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     setDashboardInsight({
       text: arthurInsightText,
       scoreOpportunity: healthScore?.top_opportunity ?? null,
+      healthScore: healthScore?.score != null ? { score: healthScore.score, grade: healthScore.grade } : null,
     })
   }, [summary, arthurInsightText, healthScore?.top_opportunity])
 
@@ -212,7 +131,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     return (
       <ErrorState
         message={loadError}
-        onRetry={() => loadDashboardData(timeFilter)}
+        onRetry={() => loadDashboardData()}
         className="min-h-[50vh]"
       />
     )
@@ -220,13 +139,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   return (
     <DashboardHomeLayout
-      theme={theme}
       userName={profile?.name}
-      timeFilter={timeFilter}
-      onTimeFilterChange={setTimeFilter}
       onNavigate={onNavigate}
       loadError={loadError}
-      loading={analyticsLoading && !analytics}
       showOnboarding={showOnboarding}
       netWorthValue={netWorthValue}
       totalIncome={totalRealIncomeSum}
@@ -234,17 +149,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       totalAssets={totalAssetsValue}
       totalLiabilities={totalLiabilitiesValue}
       wealthSummary={wealthSummary || null}
-      expenseCategories={expenseCategoryData}
-      incomeCategories={incomeCategoryData}
-      monthlyTrend={monthlyTrendData}
-      monthlyAreaSpendingData={monthlyAreaSpendingData}
-      trajectoryCategoryLegend={trajectoryCategoryLegend}
-      healthScore={healthScore}
-      healthScoreValue={healthScoreValue}
-      needsAllocated={needsAllocated}
-      wantsAllocated={wantsAllocated}
-      savingsAllocated={savingsAllocated}
-      goalsSummary={chartSummary?.goals_summary || summary?.goals_summary || null}
+      budgetAllocated={budgetAllocated}
+      budgetSpent={monthExpenses}
+      goalsSummary={summary?.goals_summary || null}
+      recentTransactions={recentTx}
       offlineSyncedAt={offlineSyncedAt}
     />
   )

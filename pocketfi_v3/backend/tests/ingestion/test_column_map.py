@@ -63,14 +63,14 @@ def test_unknown_headers_jev_fallback(monkeypatch):
 
 
 def test_malformed_jev_response(monkeypatch):
-    async def _bad_llm(_payload):
+    def _bad_llm(**_kwargs):
         return "not json at all"
 
-    monkeypatch.setattr(jev_column_map, "_call_jev_async", _bad_llm)
+    monkeypatch.setattr(jev_column_map, "jev_systemone_sync", lambda **_kwargs: None)
     monkeypatch.setattr(jev_column_map, "jev_column_mapping_enabled", lambda: True)
     from app.core import config
 
-    monkeypatch.setattr(config.settings, "GROQ_API_KEY", "test-key", raising=False)
+    monkeypatch.setattr(config.settings, "JEV_API_KEY", "jv_test_key", raising=False)
     headers = ["Booking", "Operation", "Movement"]
     result = resolve_column_mapping(headers=headers)
     assert result.jev_used is False
@@ -93,14 +93,20 @@ def test_jev_disabled(monkeypatch):
 
 
 def test_unsupported_semantic_becomes_unknown(monkeypatch):
-    async def _llm(_payload):
-        return json.dumps({"columns": [{"index": 0, "semantic": "NOT_A_REAL_FIELD"}]})
+    def _llm(**_kwargs):
+        return {
+            "answers": {
+                "col_0": {"type": "choice", "choice": "NOT_A_REAL_FIELD", "confidence": 0.9},
+                "col_1": {"type": "choice", "choice": "UNKNOWN", "confidence": 0.5},
+                "col_2": {"type": "choice", "choice": "UNKNOWN", "confidence": 0.5},
+            }
+        }
 
-    monkeypatch.setattr(jev_column_map, "_call_jev_async", _llm)
+    monkeypatch.setattr(jev_column_map, "jev_systemone_sync", _llm)
     monkeypatch.setattr(jev_column_map, "jev_column_mapping_enabled", lambda: True)
     from app.core import config
 
-    monkeypatch.setattr(config.settings, "GROQ_API_KEY", "test-key", raising=False)
+    monkeypatch.setattr(config.settings, "JEV_API_KEY", "jv_test_key", raising=False)
     entries, used = jev_column_map.classify_ambiguous_columns_with_jev(
         headers=["Booking", "Operation", "Movement"],
         ambiguous_indices=[0, 1, 2],
@@ -118,14 +124,14 @@ def test_privacy_sanitization():
 
 
 def test_deterministic_precedence_over_jev(monkeypatch):
-    async def _llm(_payload):
-        return json.dumps({"columns": [{"index": 0, "semantic": "AMOUNT"}]})
+    def _llm(**_kwargs):
+        return {"answers": {"col_0": {"type": "choice", "choice": "AMOUNT", "confidence": 0.99}}}
 
-    monkeypatch.setattr(jev_column_map, "_call_jev_async", _llm)
+    monkeypatch.setattr(jev_column_map, "jev_systemone_sync", _llm)
     monkeypatch.setattr(jev_column_map, "jev_column_mapping_enabled", lambda: True)
     from app.core import config
 
-    monkeypatch.setattr(config.settings, "GROQ_API_KEY", "test-key", raising=False)
+    monkeypatch.setattr(config.settings, "JEV_API_KEY", "jv_test_key", raising=False)
     headers = ["Date", "Narration", "Debit", "Credit"]
     result = resolve_column_mapping(headers=headers, institution_hints=["HDFC"])
     assert result.index_for(ColumnSemantic.DATE) == 0

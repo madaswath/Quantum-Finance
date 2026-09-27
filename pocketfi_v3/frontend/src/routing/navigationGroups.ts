@@ -1,6 +1,9 @@
 import {
   ArrowUpDown,
   BookOpen,
+  Calculator,
+  LifeBuoy,
+  Upload,
   LayoutDashboard,
   PieChart,
   Settings,
@@ -37,6 +40,9 @@ const ICON_BY_ID: Record<string, LucideIcon> = {
   goals: Target,
   arthur: Sparkles,
   learning: BookOpen,
+  feedback: LifeBuoy,
+  import: Upload,
+  calculators: Calculator,
   settings: Settings,
   admin: ShieldCheck,
 }

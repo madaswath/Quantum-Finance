@@ -5,6 +5,7 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from app.services.ingestion import jev_category_classify as jev_category_module
+from app.services.ingestion.jev_batch_analyzer import batch_analyzer_enabled
 from app.services.ingestion.categorization_rule_service import find_categorization_rule, list_categorization_rules
 from app.services.ingestion.deterministic_taxonomy import deterministic_taxonomy_pair
 from app.services.ingestion.merchant_rule_service import find_matching_merchant_rule, list_enabled_merchant_rules
@@ -64,6 +65,7 @@ def classify_import_taxonomy(
     narration: str,
     raw_category: str | None = None,
     raw_subcategory: str | None = None,
+    allow_row_jev: bool | None = None,
 ) -> TaxonomyClassification | None:
     if not should_apply_expense_income_category(nature):
         return None
@@ -138,14 +140,29 @@ def classify_import_taxonomy(
             evidence=["keyword_taxonomy"],
         )
 
-    jev = jev_category_module.classify_taxonomy_with_jev(
-        db=db,
-        user_id=user_id,
-        merchant=merchant or narration,
-        category_type=category_type,
-    )
-    if jev:
-        return jev
+    use_row_jev = allow_row_jev if allow_row_jev is not None else not batch_analyzer_enabled()
+    if use_row_jev:
+        jev = jev_category_module.classify_taxonomy_with_jev(
+            db=db,
+            user_id=user_id,
+            merchant=merchant or narration,
+            category_type=category_type,
+        )
+        if jev:
+            return jev
+
+    if batch_analyzer_enabled():
+        fb_key, fb_label, fb_sub = fallback_pair(ctx)
+        return TaxonomyClassification(
+            category_id=fb_key,
+            category=fb_label,
+            subcategory_id=subcategory_slug(fb_sub),
+            subcategory=fb_sub or None,
+            classification_source="pending_batch",
+            confidence="REVIEW_REQUIRED",
+            requires_review=True,
+            evidence=["awaiting_jev_batch"],
+        )
 
     fb_key, fb_label, fb_sub = fallback_pair(ctx)
     return TaxonomyClassification(

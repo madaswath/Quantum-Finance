@@ -72,6 +72,9 @@ export const FirePage: React.FC<FirePageProps> = ({ profile, navigate }) => {
           fireAchievedPct={planner.fireAchievedPct}
           yearsToFIRE={planner.yearsToFIRE}
           investmentAllocations={planner.investmentAllocations}
+          livePortfolioRows={planner.livePortfolioAllocation.rows}
+          livePortfolioTotal={planner.livePortfolioAllocation.totalAssets}
+          allocationInsights={planner.livePortfolioAllocation.insights}
           monthlyInvestSurplus={planner.monthlyInvestSurplus}
           onAgeChange={planner.setCurrentAge}
           onRetireAgeChange={planner.setTargetRetireAge}
@@ -94,6 +97,9 @@ export const FirePage: React.FC<FirePageProps> = ({ profile, navigate }) => {
           onMonthlyExpenseChange={planner.setFireMonthlyExpense}
         />
         <InvestmentCategoryAllocationPanel
+          liveRows={planner.livePortfolioAllocation.rows}
+          liveTotalAssets={planner.livePortfolioAllocation.totalAssets}
+          insights={planner.livePortfolioAllocation.insights}
           investmentAllocations={planner.investmentAllocations}
           monthlyInvestSurplus={planner.monthlyInvestSurplus}
           formatAmount={formatAmount}

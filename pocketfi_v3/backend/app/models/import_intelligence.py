@@ -101,6 +101,24 @@ class ImportMerchantRule(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
+class PortfolioImportCommit(Base):
+    """Idempotent holdings import commit results (no raw file storage)."""
+
+    __tablename__ = "portfolio_import_commits"
+    __table_args__ = (
+        UniqueConstraint("user_id", "idempotency_key", name="uq_portfolio_import_commits_user_idem"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String, nullable=False, index=True)
+    idempotency_key = Column(String, nullable=False)
+    account_id = Column(UUID(as_uuid=True), ForeignKey("accounts.id", ondelete="SET NULL"), nullable=True)
+    import_fingerprint = Column(String, nullable=True)
+    status = Column(String, nullable=False, default="completed")
+    result_json = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
 class TransferGroupMember(Base):
     __tablename__ = "transfer_group_members"
     __table_args__ = (

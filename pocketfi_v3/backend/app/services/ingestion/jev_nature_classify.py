@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
-import re
-
 from app.core.config import settings
+from app.services.ingestion.jev_client import jev_choice_answer, jev_confidence_to_band, jev_configured, jev_systemone_sync
+from app.services.ingestion.jev_import_session import get_jev_import_session
 from app.services.ingestion.privacy_sanitize import sanitize_sample_cell
 from app.services.ingestion.transaction_nature import (
     JEV_NATURE_CHOICES,
@@ -22,33 +21,8 @@ def jev_nature_enabled() -> bool:
     return bool(getattr(settings, "IMPORT_JEV_NATURE_ENABLED", True))
 
 
-def _run_async(coro):
-    try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        return asyncio.run(coro)
-    import concurrent.futures
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-        return pool.submit(lambda: asyncio.run(coro)).result()
-
-
-async def _call_jev(payload: dict) -> str:
-    from app.services.llm.llm_provider import complete_with_router
-
-    system = (
-        "Classify bank transaction nature. JSON only: "
-        '{"nature":"EXPENSE","confidence":"MEDIUM"}. '
-        "nature must be one of the allowed values."
-    )
-    result = await complete_with_router(
-        system=system,
-        user=json.dumps(payload, separators=(",", ":")),
-        task="categorization",
-        temperature=0.1,
-        max_tokens=128,
-    )
-    return str(result.get("content") or "")
+def _nature_criteria() -> dict[str, str]:
+    return {n: f"Transaction nature: {n}" for n in JEV_NATURE_CHOICES}
 
 
 def classify_nature_with_jev(
@@ -57,35 +31,52 @@ def classify_nature_with_jev(
     is_credit: bool | None,
     document_type: str = "bank_transactions",
 ) -> NatureClassification | None:
-    if not jev_nature_enabled() or not (settings.GROQ_API_KEY or settings.GEMINI_API_KEY):
+    if not jev_nature_enabled() or not jev_configured():
         return None
+
+    fragment = sanitize_sample_cell(narration)
+    cache_key = (fragment, is_credit, document_type)
+    session = get_jev_import_session()
+    if session is not None and cache_key in session.nature_cache:
+        return session.nature_cache[cache_key]
+
     payload = {
         "document_type": document_type,
         "allowed_natures": JEV_NATURE_CHOICES,
         "direction": "credit" if is_credit else "debit" if is_credit is False else "unknown",
-        "narration_fragment": sanitize_sample_cell(narration),
+        "narration_fragment": fragment,
+    }
+    questions = {
+        "nature": {
+            "type": "choice",
+            "instructions": "Classify the bank/credit-card row nature from the narration and direction.",
+            "criteria": _nature_criteria(),
+        }
     }
     try:
-        raw = _run_async(_call_jev(payload))
-        text = raw.strip()
-        if text.startswith("```"):
-            text = re.sub(r"^```(?:json)?\s*", "", text)
-            text = re.sub(r"\s*```$", "", text)
-        data = json.loads(text)
-        nature_raw = str(data.get("nature", "UNKNOWN")).upper()
+        response = jev_systemone_sync(state=json.dumps(payload, separators=(",", ":")), questions=questions)
+        if not response:
+            if session is not None:
+                session.nature_cache[cache_key] = None
+            return None
+        choice, jev_conf = jev_choice_answer(response, "nature")
+        nature_raw = str(choice or "UNKNOWN").upper()
         if nature_raw not in JEV_NATURE_CHOICES:
             nature_raw = "UNKNOWN"
-        conf = str(data.get("confidence", "MEDIUM")).upper()
-        if conf not in ("HIGH", "MEDIUM", "LOW", "REVIEW_REQUIRED"):
-            conf = "MEDIUM"
+        conf = jev_confidence_to_band(jev_conf)
         nature = TransactionNature(nature_raw)
-        return NatureClassification(
+        result = NatureClassification(
             nature=nature,
             confidence=conf,  # type: ignore[arg-type]
             evidence=["jev_nature"],
             requires_review=nature == TransactionNature.UNKNOWN or conf == "REVIEW_REQUIRED",
             source="jev",
         )
+        if session is not None:
+            session.nature_cache[cache_key] = result
+        return result
     except Exception as exc:
         logger.info("jev nature skipped: %s", type(exc).__name__)
+        if session is not None:
+            session.nature_cache[cache_key] = None
         return None

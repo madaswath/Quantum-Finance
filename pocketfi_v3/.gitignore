@@ -30,7 +30,8 @@ frontend/docs/
 # DR drill output (scripts/db/* stay in git)
 backups/
 
-# Logs / temp
+# Logs / temp / archive
 *.log
 *.tmp
 *.bak
+archive/

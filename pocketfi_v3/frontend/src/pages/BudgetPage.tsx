@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { GlassCard } from '../components/GlassCard'
-import { Edit2, Trash2, Plus, AlertCircle, Zap, ListFilter, ChevronRight, ChevronDown } from 'lucide-react'
+import { Edit2, Trash2, Plus, AlertCircle, Zap, ListFilter, ChevronRight, ChevronDown, ChevronLeft, Calendar } from 'lucide-react'
 import {
   fetchBudgets, saveBudget, deleteBudget, autoAllocateBudgets,
   fetchTransactions,
@@ -15,11 +15,12 @@ import { openUpgradeModal } from '../components/billing/BillingShell'
 import {
   buildDefaultCategoryCaps,
   get503020Summary,
-  getCategoryGroupBadge,
   getRecommendedCategoryCap,
   sumAllocatedByBucket,
   getMonthlyInvestSurplus,
 } from '../utils/budget503020'
+import { buildBudgetSpentMap } from '../utils/budgetSpent'
+import { budgetSpentBarWidthPct } from '../utils/budgetBurn'
 import { MobileBudget } from '../components/mobile/MobileBudget'
 
 interface BudgetPageProps {
@@ -34,6 +35,11 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
   const [budgets, setBudgets] = useState<any[]>([])
   const [editingCategory, setEditingCategory] = useState<string | null>(null)
   const [editAmount, setEditAmount] = useState('')
+  const [bulkEdit, setBulkEdit] = useState(false)
+  const [bulkAmounts, setBulkAmounts] = useState<Record<string, string>>({})
+  const [splitCategories, setSplitCategories] = useState<Record<string, boolean>>({})
+  const [budgetMonth, setBudgetMonth] = useState(new Date().getMonth() + 1)
+  const [budgetYear, setBudgetYear] = useState(new Date().getFullYear())
 
   // User Profile Inflow State
   const [monthlyTakeHome, setMonthlyTakeHome] = useState<number>(350000)
@@ -53,32 +59,25 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
 
   const loadData = async (options?: { silent?: boolean }) => {
     try {
-      const now = new Date()
       const [bData, txData] = await Promise.all([
-        fetchBudgets().catch(() => []),
+        fetchBudgets(budgetMonth, budgetYear).catch(() => []),
         fetchTransactions(
           undefined,
           'expense',
           1,
-          250,
-          now.getMonth() + 1,
-          now.getFullYear()
+          500,
+          budgetMonth,
+          budgetYear,
+          undefined,
+          undefined,
+          { period: 'month' },
         ).catch(() => ({ items: [] }))
       ])
 
       const userInflow = profile?.monthly_take_home || 350000
       setMonthlyTakeHome(userInflow)
 
-      const spentMap: Record<string, number> = {}
-      if (txData?.items) {
-        txData.items.forEach((tx: any) => {
-          let catKey = tx.category || 'General'
-          if (tx.subcategory) {
-            spentMap[`${catKey} - ${tx.subcategory}`] = (spentMap[`${catKey} - ${tx.subcategory}`] || 0) + (parseFloat(tx.amount) || 0)
-          }
-          spentMap[catKey] = (spentMap[catKey] || 0) + (parseFloat(tx.amount) || 0)
-        })
-      }
+      const spentMap = buildBudgetSpentMap(txData?.items || [])
 
       const needs = userInflow * 0.50
       const wants = userInflow * 0.30
@@ -109,7 +108,13 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
 
   useEffect(() => {
     loadData()
-  }, [profile?.monthly_take_home])
+  }, [profile?.monthly_take_home, budgetMonth, budgetYear])
+
+  const shiftBudgetMonth = (delta: number) => {
+    const date = new Date(budgetYear, budgetMonth - 1 + delta, 1)
+    setBudgetMonth(date.getMonth() + 1)
+    setBudgetYear(date.getFullYear())
+  }
 
   const toggleCategoryExpand = (catName: string) => {
     setExpandedCategories(prev => ({ ...prev, [catName]: !prev[catName] }))
@@ -251,11 +256,53 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
     subBudgetsMap[main].push(row)
   })
 
+  const subcategoryNamesMap: Record<string, string[]> = {}
+  Object.keys(mainBudgetsMap).forEach((catName) => {
+    const matchingKey = resolveExpenseCategoryKey(catName)
+    subcategoryNamesMap[catName] = getExpenseSubcategories(matchingKey)
+  })
+
   const plan503020 = get503020Summary(monthlyTakeHome)
   const needsAllocated = sumAllocatedByBucket(budgets, 'need', monthlyTakeHome)
   const wantsAllocated = sumAllocatedByBucket(budgets, 'want', monthlyTakeHome)
   const investAllocated = sumAllocatedByBucket(budgets, 'invest', monthlyTakeHome)
   const investSurplusTarget = getMonthlyInvestSurplus(monthlyTakeHome)
+
+  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  const totalAllocated = Object.values(mainBudgetsMap).reduce((sum, row: any) => sum + parseFloat(row.allocated_amount || row.allocated || 0), 0)
+  const totalSpent = Object.values(mainBudgetsMap).reduce((sum, row: any) => sum + parseFloat(row.spent_amount || row.spent || 0), 0)
+  const daysInMonth = new Date(budgetYear, budgetMonth, 0).getDate()
+  const today = new Date()
+  const isCurrentMonth = today.getFullYear() === budgetYear && today.getMonth() + 1 === budgetMonth
+  const dayOfMonth = isCurrentMonth ? today.getDate() : daysInMonth
+  const daysLeft = Math.max(0, daysInMonth - dayOfMonth)
+  const spentPct = budgetSpentBarWidthPct(totalSpent, totalAllocated)
+  const pacePct = (dayOfMonth / daysInMonth) * 100
+  const overBudget = totalAllocated > 0 && totalSpent > totalAllocated
+
+  const openBulkEdit = () => {
+    const next: Record<string, string> = {}
+    Object.entries(mainBudgetsMap).forEach(([name, row]: [string, any]) => {
+      next[name] = String(parseFloat(row.allocated_amount || row.allocated || 0))
+    })
+    setBulkAmounts(next)
+    setBulkEdit(true)
+  }
+
+  const saveSubcategorySplit = async (catName: string, alloc: number, subs: string[]) => {
+    if (subs.length === 0) return
+    const share = Math.round((alloc / subs.length) * 100) / 100
+    await Promise.all(subs.map((sub) => saveBudget(`${catName} - ${sub}`, share)))
+    await loadData({ silent: true })
+  }
+
+  const saveBulkEdit = async () => {
+    await Promise.all(
+      Object.entries(bulkAmounts).map(([category, value]) => saveBudget(category, parseFloat(value) || 0)),
+    )
+    setBulkEdit(false)
+    await loadData({ silent: true })
+  }
 
   const newCategoryRecommendedCap = getRecommendedCategoryCap(newMainCategory, monthlyTakeHome)
   const freePlanHint = !isPremium
@@ -277,7 +324,9 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
           wantsAllocated={wantsAllocated}
           investAllocated={investAllocated}
           mainBudgetsMap={mainBudgetsMap}
-          subBudgetsMap={subBudgetsMap}
+          subcategoryNamesMap={subcategoryNamesMap}
+          subcategoryBudgetsMap={subcategoryBudgetsMap}
+          splitCategories={splitCategories}
           expandedCategories={expandedCategories}
           onToggleExpand={toggleCategoryExpand}
           onAutoAllocate={handleApply50_30_20_Allocations}
@@ -298,69 +347,44 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
             setEditAmount('')
           }}
           onAddSubCap={openEditSubCapModal}
+          onToggleSplit={(cat, enabled) => setSplitCategories((prev) => ({ ...prev, [cat]: enabled }))}
+          onApplySplit={saveSubcategorySplit}
+          monthLabel={`${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][budgetMonth - 1]} ${budgetYear}`}
+          onPrevMonth={() => shiftBudgetMonth(-1)}
+          onNextMonth={() => shiftBudgetMonth(1)}
         />
       </div>
 
       <div className="hidden lg:block space-y-6 font-sans">
-      {/* 50/30/20 Proportional Combined Bar & Pool Summary */}
       <GlassCard elevated className="border-border">
-        <div className="mb-4">
-          <div className="flex items-center justify-between text-xs font-semibold text-text mb-2">
-            <span className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-brand" />
-              <span>50 / 30 / 20 Framework Allocation</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-1 p-1 bg-surface-muted rounded-xl border border-border-subtle">
+            <button type="button" onClick={() => shiftBudgetMonth(-1)} className="p-1 rounded-lg hover:bg-surface" title="Previous month">
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="px-2 text-sm font-bold flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-brand" />
+              {monthNames[budgetMonth - 1]} {budgetYear}
             </span>
-            <span className="text-text-muted font-mono">Monthly Inflow: ₹{monthlyTakeHome.toLocaleString('en-IN')}</span>
+            <button type="button" onClick={() => shiftBudgetMonth(1)} className="p-1 rounded-lg hover:bg-surface" title="Next month">
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
-
-          {/* Unified Proportional Bar */}
-          <div className="h-4 w-full rounded-full bg-surface-muted overflow-hidden flex shadow-inner">
-            <div
-              style={{ width: `${(needsAllocated / Math.max(1, monthlyTakeHome)) * 100}%` }}
-              className="bg-brand transition-all relative group"
-              title={`Needs: ₹${needsAllocated.toLocaleString('en-IN')}`}
-            />
-            <div
-              style={{ width: `${(wantsAllocated / Math.max(1, monthlyTakeHome)) * 100}%` }}
-              className="bg-info transition-all relative group"
-              title={`Wants: ₹${wantsAllocated.toLocaleString('en-IN')}`}
-            />
-            <div
-              style={{ width: `${(investSurplusTarget / Math.max(1, monthlyTakeHome)) * 100}%` }}
-              className="bg-income transition-all relative group"
-              title={`Savings/Investments: ₹${investSurplusTarget.toLocaleString('en-IN')}`}
-            />
-          </div>
-          <div className="flex items-center justify-between text-[11px] font-mono text-text-muted mt-1.5 px-1">
-            <span className="text-brand font-semibold">50% Needs</span>
-            <span className="text-info font-semibold">30% Wants</span>
-            <span className="text-income font-semibold">20% Savings</span>
-          </div>
+          <p className="text-xs font-mono pf-text-muted">{daysLeft} day{daysLeft === 1 ? '' : 's'} left in this month</p>
         </div>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3 font-mono text-xs pt-3 border-t border-border/60">
-          <div className="rounded-xl border border-brand/20 bg-brand-bg/40 p-3.5">
-            <p className="text-[10px] uppercase font-bold text-brand">{plan503020.needLabel}</p>
-            <p className="mt-1 text-lg font-extrabold text-text">₹{plan503020.needPool.toLocaleString('en-IN')}</p>
-            <p className="mt-1 text-[11px] text-text-muted font-medium">
-              Allocated: ₹{needsAllocated.toLocaleString('en-IN')} ({Math.round((needsAllocated / Math.max(1, plan503020.needPool)) * 100)}%)
-            </p>
-          </div>
-          <div className="rounded-xl border border-info/20 bg-info-bg/40 p-3.5">
-            <p className="text-[10px] uppercase font-bold text-info">{plan503020.wantLabel}</p>
-            <p className="mt-1 text-lg font-extrabold text-text">₹{plan503020.wantPool.toLocaleString('en-IN')}</p>
-            <p className="mt-1 text-[11px] text-text-muted font-medium">
-              Allocated: ₹{wantsAllocated.toLocaleString('en-IN')} ({Math.round((wantsAllocated / Math.max(1, plan503020.wantPool)) * 100)}%)
-            </p>
-          </div>
-          <div className="rounded-xl border border-income/20 bg-income-bg/40 p-3.5">
-            <p className="text-[10px] uppercase font-bold text-income">{plan503020.investLabel}</p>
-            <p className="mt-1 text-lg font-extrabold text-text">₹{investSurplusTarget.toLocaleString('en-IN')}</p>
-            <p className="mt-1 text-[11px] text-text-muted font-medium">
-              SIP caps set: ₹{investAllocated.toLocaleString('en-IN')} · split on Goals
-            </p>
-          </div>
+        <div className="flex items-center justify-between text-xs font-mono mb-2">
+          <span>Spent ₹{totalSpent.toLocaleString('en-IN')}</span>
+          <span>Allocated ₹{totalAllocated.toLocaleString('en-IN')}</span>
         </div>
+        <div className="relative h-3 w-full rounded-full bg-surface-muted overflow-hidden">
+          <div className={`h-full ${overBudget ? 'bg-red-500' : 'bg-brand'}`} style={{ width: `${totalAllocated > 0 ? spentPct : 0}%` }} />
+          <div className="absolute top-0 bottom-0 w-0.5 bg-white/80" style={{ left: `${pacePct}%` }} title="Pace for days elapsed" />
+        </div>
+        <p className="mt-2 text-xs pf-text-secondary">
+          {overBudget
+            ? `Over budget by ₹${(totalSpent - totalAllocated).toLocaleString('en-IN')}.`
+            : `₹${Math.max(0, totalAllocated - totalSpent).toLocaleString('en-IN')} left. The mark shows spend pace for the days already passed.`}
+        </p>
       </GlassCard>
 
       {/* LIST FORMAT: Major Categories with Expandable Subcategory List Rows */}
@@ -386,6 +410,15 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
               <PremiumGate feature="budget_auto_allocate" layout="inline" />
             )}
 
+            <button
+              type="button"
+              onClick={openBulkEdit}
+              className="p-2.5 rounded-xl bg-surface-muted text-xs flex items-center gap-1.5 border border-border-subtle"
+            >
+              <Edit2 className="w-4 h-4" />
+              <span className="hidden sm:inline">Edit allocations</span>
+            </button>
+
             {!isPremium && countMainCategories() >= FREE_MAIN_CATEGORY_LIMIT ? (
               <PremiumGate feature="budgets" layout="inline" />
             ) : (
@@ -400,6 +433,27 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
             )}
           </div>
         </div>
+
+        {bulkEdit && (
+          <div className="mb-4 space-y-2 rounded-xl border border-border-subtle p-3">
+            <p className="text-xs font-bold">Edit all category allocations</p>
+            {Object.keys(bulkAmounts).map((name) => (
+              <label key={name} className="flex items-center justify-between gap-3 text-xs">
+                <span className="truncate">{name}</span>
+                <input
+                  type="number"
+                  value={bulkAmounts[name]}
+                  onChange={(e) => setBulkAmounts((prev) => ({ ...prev, [name]: e.target.value }))}
+                  className="pf-field w-28"
+                />
+              </label>
+            ))}
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setBulkEdit(false)} className="px-3 py-1 rounded-lg bg-surface-muted text-xs">Cancel</button>
+              <button type="button" onClick={saveBulkEdit} className="px-3 py-1 rounded-lg bg-brand text-white text-xs font-bold">Save all</button>
+            </div>
+          </div>
+        )}
 
         {!isPremium && (
           <p className="text-[10px] pf-text-muted mb-3 font-mono">
@@ -423,7 +477,6 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
               const pct = Math.min(100, Math.round((spent / Math.max(1, alloc)) * 100))
               const isOver = spent > alloc
 
-              const badge = getCategoryGroupBadge(catName)
               const recommendedCap = getRecommendedCategoryCap(catName, monthlyTakeHome)
               const matchingKey = resolveExpenseCategoryKey(catName)
               const availableSubcategories = getExpenseSubcategories(matchingKey)
@@ -442,10 +495,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                       <div>
                         <div className="flex items-center gap-2 font-sans">
                           <span className="font-bold pf-text text-base">{catName}</span>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono border ${badge.cls}`}>
-                            {badge.label}
-                          </span>
-                                     {isOver ? (
+                          {isOver ? (
                             <span className="px-2 py-0.5 rounded text-[10px] bg-expense-bg border border-expense/20 text-expense font-semibold flex items-center gap-1 font-mono">
                               <AlertCircle className="w-3 h-3" /> ₹{(spent - alloc).toLocaleString('en-IN')} over budget
                             </span>
@@ -528,7 +578,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                           ? 'bg-warning'
                           : 'bg-brand'
                       }`}
-                      style={{ width: `${Math.min(100, pct)}%` }}
+                      style={{ width: `${alloc > 0 ? Math.min(100, (spent / alloc) * 100) : spent > 0 ? 100 : 0}%` }}
                     />
                   </div>
 
@@ -536,33 +586,69 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                   {isExpanded && (
                     <div className="p-4 bg-surface-muted border-t border-border-subtle space-y-2 font-sans">
                       <div className="flex items-center justify-between text-[11px] font-mono pf-text-muted uppercase pb-1 border-b border-border-subtle">
-                        <span>Subcategory Name</span>
-                        <span>Subcategory Budget / Custom Cap Status</span>
+                        <span>Subcategory</span>
+                        <label className="flex items-center gap-2 normal-case">
+                          <span>Split allocation</span>
+                          <input
+                            type="checkbox"
+                            checked={!!splitCategories[catName]}
+                            onChange={(e) => setSplitCategories((prev) => ({ ...prev, [catName]: e.target.checked }))}
+                          />
+                        </label>
                       </div>
+
+                      {splitCategories[catName] ? (
+                        <div className="flex items-center justify-between text-xs pb-2">
+                          <span>Even split of ₹{alloc.toLocaleString('en-IN')} across {availableSubcategories.length} subcategories</span>
+                          <button
+                            type="button"
+                            className="px-2 py-1 rounded bg-brand text-white text-[11px] font-bold"
+                            onClick={() => saveSubcategorySplit(catName, alloc, availableSubcategories)}
+                          >
+                            Apply split
+                          </button>
+                        </div>
+                      ) : null}
 
                       {availableSubcategories.map((subName) => {
                         const subKey = `${catName} - ${subName}`
                         const subBudgetRecord = subcategoryBudgetsMap[subKey]
+                        const subSpent = parseFloat(
+                          String(subBudgetRecord?.spent_amount ?? subBudgetRecord?.spent ?? 0),
+                        )
+                        const subAlloc = subBudgetRecord
+                          ? parseFloat(String(subBudgetRecord.allocated_amount || 0))
+                          : splitCategories[catName] && availableSubcategories.length > 0
+                            ? alloc / availableSubcategories.length
+                            : 0
+                        const subBarPct =
+                          subAlloc > 0 ? Math.min(100, (subSpent / subAlloc) * 100) : subSpent > 0 ? 100 : 0
+                        const subOver = subAlloc > 0 && subSpent > subAlloc
 
                         return (
                           <div
                             key={subName}
-                            className="p-2.5 rounded-xl bg-surface-muted hover:bg-surface-muted border border-border-subtle flex items-center justify-between text-xs transition-colors"
+                            className="p-2.5 rounded-xl bg-surface border border-border-subtle space-y-1.5 text-xs"
                           >
-                            <div className="flex items-center gap-2">
-                              <span className="text-brand">└</span>
-                              <span className="font-bold pf-text">{subName}</span>
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-brand shrink-0">└</span>
+                                <span className="font-bold pf-text truncate">{subName}</span>
+                              </div>
+                              <span className={`font-mono font-bold shrink-0 ${subOver ? 'text-expense' : 'pf-text'}`}>
+                                ₹{subSpent.toLocaleString('en-IN')}
+                                {subAlloc > 0 ? ` / ₹${Math.round(subAlloc).toLocaleString('en-IN')}` : ''}
+                              </span>
                             </div>
-
-                            <div className="flex items-center gap-3 font-mono">
-                              {subBudgetRecord ? (
-                                <span className="font-bold text-warning">
-                                  Custom Cap: ₹{parseFloat(subBudgetRecord.allocated_amount || 0).toLocaleString('en-IN')}
-                                </span>
-                              ) : (
-                                <span className="pf-text-muted text-[11px]">Calculated inside {catName} cap</span>
-                              )}
-
+                            {subAlloc > 0 ? (
+                              <div className="h-1.5 rounded-full bg-surface-muted overflow-hidden">
+                                <div
+                                  className={`h-full ${subOver ? 'bg-expense' : 'bg-brand'}`}
+                                  style={{ width: `${subBarPct}%` }}
+                                />
+                              </div>
+                            ) : null}
+                            <div className="flex items-center justify-end gap-2">
                               {!isPremium &&
                               !subBudgetRecord &&
                               countSubcategoriesForMain(catName) >= FREE_SUBCATEGORY_PER_MAIN ? (
@@ -578,10 +664,9 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({ profile }) => {
                                       : undefined,
                                   )
                                 }
-                                className="px-2.5 py-1 rounded-lg bg-surface-muted hover:bg-brand-muted border border-brand-border text-brand font-bold text-[11px] transition-all flex items-center gap-1"
+                                className="px-2.5 py-1 rounded-lg bg-surface-muted hover:bg-brand-muted border border-brand-border text-brand font-bold text-[11px]"
                               >
-                                <Plus className="w-3 h-3" />
-                                <span>{subBudgetRecord ? 'Edit Sub-Cap' : 'Set Sub-Cap'}</span>
+                                {subBudgetRecord ? 'Edit cap' : 'Set cap'}
                               </button>
                               )}
                             </div>

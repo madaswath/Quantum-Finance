@@ -223,7 +223,7 @@ apiClient.interceptors.response.use(
       } else {
         openPaywall({
           code: 'PLAN_LIMIT_REACHED',
-          message: typeof detail === 'string' ? detail : 'Upgrade to PocketFi Wealth to continue.',
+          message: typeof detail === 'string' ? detail : 'Upgrade to PocketFi Pro to continue.',
           feature: 'subscription',
           plan: 'free',
           required_plan: 'wealth',
@@ -390,7 +390,8 @@ export const fetchTransactions = async (
   month?: number,
   year?: number,
   subcategory?: string,
-  account_id?: string
+  account_id?: string,
+  range?: { period?: string; start_date?: string; end_date?: string; sort?: string }
 ) => {
   const params: Record<string, string | number> = { page, limit }
   if (category) params.category = category
@@ -399,6 +400,10 @@ export const fetchTransactions = async (
   if (year) params.year = year
   if (subcategory) params.subcategory = subcategory
   if (account_id) params.account_id = account_id
+  if (range?.period) params.period = range.period
+  if (range?.start_date) params.start_date = range.start_date
+  if (range?.end_date) params.end_date = range.end_date
+  if (range?.sort) params.sort = range.sort
   return cachedGet('ledger:transactions', params, async () => {
     const response = await apiClient.get('/ledger/transactions', { params })
     return response.data
@@ -441,6 +446,164 @@ export type ImportPreviewOptions = {
   columnMap?: Record<string, string>
   rememberFormat?: boolean
   templateDisplayName?: string
+  /** UI hint: investments | transactions — prefers matching sheet kind server-side */
+  importIntent?: 'investments' | 'transactions'
+  onProgress?: (progress: ImportPreviewProgress) => void
+}
+
+export type NormalizedHoldingCandidate = {
+  instrument_name: string
+  symbol: string
+  isin: string
+  quantity: number | null
+  average_cost: number | null
+  current_price: number | null
+  current_value: number | null
+  asset_class: string
+  currency: string
+  broker_account_hint: string
+  source_sheet: string
+  row_number: number
+  requires_review: boolean
+  confidence: string
+  review_reasons: string[]
+  import_action?: 'CREATE' | 'UPDATE' | 'UNCHANGED' | 'REVIEW' | 'SKIP' | 'ERROR'
+  import_action_reason?: string
+  matched_asset_id?: string | null
+}
+
+export type ImportAccountCandidate = {
+  candidate_id: string
+  institution?: string | null
+  display_name: string
+  account_type: string
+  resolution_status: 'EXACT_MATCH' | 'LIKELY_MATCH' | 'AMBIGUOUS' | 'NO_MATCH'
+  matched_account_id?: string | null
+  confidence?: number
+  candidates: { account_id: string; name: string; account_type: string; score: number; reason?: string }[]
+  requires_review?: boolean
+  requires_user_selection?: boolean
+  allow_create?: boolean
+  source_labels?: string[]
+}
+
+export type ImportAccountResolution = {
+  status: 'EXACT_MATCH' | 'LIKELY_MATCH' | 'AMBIGUOUS' | 'NO_MATCH'
+  matched_account_id?: string | null
+  display_name: string
+  institution?: string | null
+  confidence?: number
+  candidates: ImportAccountCandidate['candidates']
+  requires_user_selection?: boolean
+  allow_create?: boolean
+}
+
+export type FileImportPreviewResponse = {
+  import_kind?: 'holdings' | 'bank_transactions' | string
+  document_type?: string
+  institution?: string | null
+  confidence?: number
+  holdings?: NormalizedHoldingCandidate[]
+  preview_holdings?: NormalizedHoldingCandidate[]
+  preview_transactions?: unknown[]
+  accounts?: ImportAccountCandidate[]
+  account_resolution?: ImportAccountResolution
+  sheets?: {
+    sheet_name?: string
+    detected_kind?: string
+    selected?: boolean
+    row_count?: number
+    confidence?: number
+  }[]
+  requires_review?: boolean
+  warnings?: string[]
+  commit_enabled?: boolean
+  commit_message?: string
+  column_mapping?: { requires_manual_mapping?: boolean }
+  total_records?: number
+  row_stats?: { import_actions?: Record<string, number> }
+  existing_accounts?: { id: string; name: string; type: string }[]
+  import_fingerprint?: string
+}
+
+export type ImportPreviewProgress = {
+  completed: number
+  total: number
+  phase: string
+  pct: number
+  etaSeconds: number
+}
+
+async function consumeImportPreviewStream(
+  response: Response,
+  onProgress?: (progress: ImportPreviewProgress) => void,
+): Promise<any> {
+  if (!response.ok) {
+    let detail = response.statusText
+    try {
+      const errBody = await response.json()
+      detail = formatApiErrorDetail(errBody?.detail, detail)
+    } catch {
+      /* ignore */
+    }
+    throw new Error(detail)
+  }
+
+  const reader = response.body?.getReader()
+  if (!reader) {
+    throw new Error('Preview stream unavailable')
+  }
+
+  const decoder = new TextDecoder()
+  let buffer = ''
+  const startMs = Date.now()
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const lines = buffer.split('\n')
+    buffer = lines.pop() || ''
+    for (const line of lines) {
+      const trimmed = line.trim()
+      if (!trimmed) continue
+      const event = JSON.parse(trimmed) as {
+        event: string
+        completed?: number
+        total?: number
+        phase?: string
+        data?: unknown
+        detail?: string
+      }
+      if (event.event === 'progress') {
+        const completed = event.completed ?? 0
+        const total = Math.max(1, event.total ?? 1)
+        const pct = Math.min(100, Math.round((completed / total) * 100))
+        const elapsedSec = (Date.now() - startMs) / 1000
+        const speed = completed / Math.max(0.05, elapsedSec)
+        const etaSeconds = Math.max(0, Math.ceil((total - completed) / Math.max(speed, 0.01)))
+        onProgress?.({
+          completed,
+          total,
+          phase: event.phase || 'parsing_rows',
+          pct,
+          etaSeconds,
+        })
+      } else if (event.event === 'complete') {
+        return event.data
+      } else if (event.event === 'error') {
+        throw new Error(event.detail || 'Import preview failed')
+      }
+    }
+  }
+  throw new Error('Import preview ended before completion')
+}
+
+function importPreviewAuthHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {}
+  const token = getActiveToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+  return headers
 }
 
 export const previewCSVImport = async (
@@ -448,6 +611,25 @@ export const previewCSVImport = async (
   filename = 'upload.csv',
   options?: ImportPreviewOptions,
 ) => {
+  if (options?.onProgress) {
+    const response = await fetch(`${API_BASE_URL}/parser/csv-preview-stream`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...importPreviewAuthHeaders(),
+      },
+      body: JSON.stringify({
+        csv_text: csvText,
+        filename,
+        column_map: options?.columnMap,
+        remember_format: options?.rememberFormat ?? false,
+        template_display_name: options?.templateDisplayName,
+      }),
+    })
+    return consumeImportPreviewStream(response, options.onProgress)
+  }
+
   const response = await apiClient.post('/parser/csv-preview', {
     csv_text: csvText,
     filename,
@@ -460,6 +642,30 @@ export const previewCSVImport = async (
 
 /** Upload CSV/TSV/TXT/XLSX for server-side tabular extraction + preview. */
 export const previewFileImport = async (file: File, options?: ImportPreviewOptions) => {
+  if (options?.onProgress) {
+    const form = new FormData()
+    form.append('file', file)
+    if (options?.columnMap) {
+      form.append('column_map_json', JSON.stringify(options.columnMap))
+    }
+    if (options?.rememberFormat) {
+      form.append('remember_format', 'true')
+    }
+    if (options?.templateDisplayName) {
+      form.append('template_display_name', options.templateDisplayName)
+    }
+    if (options?.importIntent) {
+      form.append('import_intent', options.importIntent)
+    }
+    const response = await fetch(`${API_BASE_URL}/parser/file-preview-stream`, {
+      method: 'POST',
+      body: form,
+      credentials: 'include',
+      headers: importPreviewAuthHeaders(),
+    })
+    return consumeImportPreviewStream(response, options.onProgress)
+  }
+
   const form = new FormData()
   form.append('file', file)
   if (options?.columnMap) {
@@ -471,10 +677,33 @@ export const previewFileImport = async (file: File, options?: ImportPreviewOptio
   if (options?.templateDisplayName) {
     form.append('template_display_name', options.templateDisplayName)
   }
+  if (options?.importIntent) {
+    form.append('import_intent', options.importIntent)
+  }
   const response = await apiClient.post('/parser/file-preview', form, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
   return response.data
+}
+
+export type HoldingsCommitPayload = {
+  account_id: string
+  account_confirmed: boolean
+  holdings: NormalizedHoldingCandidate[]
+  idempotency_key: string
+  skip_row_numbers?: number[]
+}
+
+export const commitHoldingsImport = async (payload: HoldingsCommitPayload) => {
+  const response = await apiClient.post('/parser/holdings-commit', payload)
+  invalidateCache('portfolio:')
+  invalidateCache('accounts:')
+  invalidateCache('dashboard:')
+  return response.data as {
+    status: string
+    stats: Record<string, number>
+    row_errors: { row_number: number; code: string; message: string }[]
+  }
 }
 
 export const commitCSVImport = async (accountResolutions: any, transactions: any[]) => {
@@ -760,11 +989,14 @@ export const chatArthurAI = async (prompt: string) => {
 }
 
 // --- Budgeting & Rules APIs ---
-export const fetchBudgets = async () => {
-  return cachedGet('budget:list', {}, async () => {
-    const response = await apiClient.get('/budget')
+export const fetchBudgets = async (month?: number, year?: number) => {
+  const params: Record<string, number> = {}
+  if (month) params.month = month
+  if (year) params.year = year
+  return cachedGet('budget:list', params, async () => {
+    const response = await apiClient.get('/budget', { params })
     return response.data
-  }, 30_000)
+  }, 15_000)
 }
 
 export const saveBudget = async (category: string, allocated_amount: number) => {

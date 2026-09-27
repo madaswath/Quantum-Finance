@@ -1,26 +1,14 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { GlassCard } from '../components/GlassCard'
-import { Moon, Sun, Monitor, Palette, Repeat, Tag, ShieldAlert, ShieldCheck, Plus, Trash2, CheckCircle2, User, Building, Briefcase, Calendar, IndianRupee, Loader2, ChevronRight, LifeBuoy, Send, MessageSquare, LayoutGrid, Maximize2, Edit2, X, Download, Crown, type LucideIcon } from 'lucide-react'
+import { Moon, Sun, Monitor, Palette, Repeat, Tag, ShieldAlert, ShieldCheck, Plus, Trash2, CheckCircle2, User, Building, Briefcase, Calendar, IndianRupee, Loader2, ChevronRight, LayoutGrid, Maximize2, Edit2, X, Download, Crown, type LucideIcon } from 'lucide-react'
 import { ThemePreset, DensityMode, UserProfile, AppearanceMode } from '../types'
 import { resolveTheme } from '../utils/themeDocument'
-import { GroupedSelectOptions } from '../components/TaxonomySelectOptions'
-import {
-  EXPENSE_TAXONOMY,
-  INCOME_TAXONOMY,
-  getExpenseCategoryKeys,
-  getExpenseCategoryLabel,
-  getExpenseSubcategoryGroups,
-  getIncomeSubcategoryGroups,
-  toRuleAccountValue,
-  isRuleAccountValue,
-} from '../utils/taxonomy'
+import { toRuleAccountValue, isRuleAccountValue } from '../utils/taxonomy'
 import {
   fetchCurrentProfile, updateUserProfile,
   fetchRecurringEntries, createRecurringEntry, deleteRecurringEntry,
   fetchCustomCategories, createCustomCategory, updateCustomCategory, deleteCustomCategory,
-  fetchTaxonomyOverrides, createTaxonomyOverride, updateTaxonomyOverride, deleteTaxonomyOverride,
   fetchBudgetRules, createBudgetRule,
-  createSupportTicket, fetchUserTickets,
   suspendUserAccount, deleteUserAccount,
   fetchAccounts,
   exportAccountData, fetchBillingStatus, fetchBillingPlans, upgradeBillingPlan, redeemBillingPromo,
@@ -29,21 +17,13 @@ import {
 import { launchRazorpayCheckout } from '../utils/razorpayCheckout'
 import { appUrl } from '../routing/appOrigin'
 import { formatApiError } from '../utils/formatApiError'
-import { RazorpayTestCheckoutPanel } from '../components/billing/RazorpayTestCheckoutPanel'
 import { UsageMeter } from '../components/billing/UsageMeter'
 import { ProUpgradePanel } from '../components/billing/ProUpgradePanel'
 import { QuotaGate } from '../components/billing/PremiumGate'
 import { openUpgradeModal } from '../components/billing/BillingShell'
 import { refreshBilling } from '../core/billing/billingStore'
 import { APP_PATHS } from '../routing/paths'
-import {
-  buildMergedExpenseTaxonomy,
-  buildMergedIncomeTaxonomy,
-  findExpenseMainKeyByLabel,
-  findIncomeMainKeyByLabel,
-  slugifyMainKey,
-  type TaxonomyOverrideRecord,
-} from '../utils/taxonomyOverrides'
+import { buildExpenseCategoryTree, buildIncomeCategoryTree } from '../utils/userCategoryTaxonomy'
 import { PF_FIELD, PF_SELECT, PF_LABEL } from '../utils/formClasses'
 import { MobileChipBar } from '../components/mobile/mobileLayout'
 import { SettingsTabHeader } from '../components/mobile/SettingsTabHeader'
@@ -63,10 +43,8 @@ interface SettingsPageProps {
   onProfileSaved?: (updated: UserProfile) => void
 }
 
-type SettingsTab = 'profile' | 'privacy' | 'wealth' | 'appearance' | 'recurring' | 'categories' | 'rules' | 'feedback'
+type SettingsTab = 'profile' | 'privacy' | 'wealth' | 'appearance' | 'recurring' | 'categories' | 'rules'
 type WealthSubTab = 'overview' | 'plans' | 'subscription'
-
-const CUSTOM_MAIN_KEY = '__custom_main__'
 
 const PrivacyConsentPanel: React.FC = () => {
   const [personalizedInsights, setPersonalizedInsights] = useState(() => localStorage.getItem('pocketfi.consent.insights.v1') !== '0')
@@ -202,7 +180,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   setDensity,
   onProfileSaved,
 }) => {
-  const [activeTab, setActiveTab] = useState<SettingsTab>('profile')
+  const [activeTab, setActiveTab] = useState<SettingsTab>(() =>
+    window.location.hash === '#categories' ? 'categories' : 'profile',
+  )
   const [privacyInsights, setPrivacyInsights] = useState(() => localStorage.getItem('pocketfi.privacy.insights.v1') !== '0')
   const [privacyAnalytics, setPrivacyAnalytics] = useState(() => localStorage.getItem('pocketfi.privacy.analytics.v1') !== '0')
   const [wealthSubTab, setWealthSubTab] = useState<WealthSubTab>('overview')
@@ -243,82 +223,32 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [recDueDate, setRecDueDate] = useState(defaultDueDate)
 
   const [customCats, setCustomCats] = useState<any[]>([])
-  const [catMainKey, setCatMainKey] = useState('')
-  const [catMainCustom, setCatMainCustom] = useState('')
-  const [catSub, setCatSub] = useState('')
-  const [catSubCustom, setCatSubCustom] = useState('')
-  const [useCustomSub, setUseCustomSub] = useState(false)
+  const [catMainName, setCatMainName] = useState('')
+  const [catSubName, setCatSubName] = useState('')
   const [catType, setCatType] = useState<'expense' | 'income'>('expense')
   const [editingCatId, setEditingCatId] = useState<string | null>(null)
   const [editCatType, setEditCatType] = useState<'expense' | 'income'>('expense')
   const [editCatMain, setEditCatMain] = useState('')
   const [editCatSub, setEditCatSub] = useState('')
-  const [editCatMainKey, setEditCatMainKey] = useState('')
-  const [editCatSubFromList, setEditCatSubFromList] = useState('')
-  const [editCatSubCustom, setEditCatSubCustom] = useState('')
-  const [editUseCustomSub, setEditUseCustomSub] = useState(false)
   const [savingCatId, setSavingCatId] = useState<string | null>(null)
-
-  const [taxonomyOverrides, setTaxonomyOverrides] = useState<TaxonomyOverrideRecord[]>([])
-  const [taxEdit, setTaxEdit] = useState<{
-    scope: 'main' | 'sub' | 'add-main' | 'add-sub'
-    categoryType: 'expense' | 'income'
-    mainKey: string
-    originalSub?: string
-    draft: string
-    overrideId?: string
-  } | null>(null)
 
   const [rulesList, setRulesList] = useState<any[]>([])
   const [ruleCat, setRuleCat] = useState('')
   const [ruleType, setRuleType] = useState('exempt_expense')
 
-  const [userTickets, setUserTickets] = useState<any[]>([])
-  const [ticketSubject, setTicketSubject] = useState('')
-  const [ticketCategory, setTicketCategory] = useState('General Inquiry')
-  const [ticketMessage, setTicketMessage] = useState('')
-  const [submittingTicket, setSubmittingTicket] = useState(false)
-  const [ticketSuccessMsg, setTicketSuccessMsg] = useState('')
+  const expenseCategoryTree = useMemo(() => buildExpenseCategoryTree(customCats), [customCats])
+  const incomeCategoryTree = useMemo(() => buildIncomeCategoryTree(customCats), [customCats])
 
-  const expenseMainOptions = useMemo(
-    () => getExpenseCategoryKeys().map((key) => ({ key, label: getExpenseCategoryLabel(key) })),
-    [],
-  )
-
-  const incomeMainOptions = useMemo(
-    () => Object.entries(INCOME_TAXONOMY).map(([key, def]) => ({ key, label: def.label })),
-    [],
-  )
-
-  const customSubcategoryGroups = useMemo(() => {
-    if (!catMainKey || catMainKey === CUSTOM_MAIN_KEY) return []
-    if (catType === 'expense') return getExpenseSubcategoryGroups(catMainKey)
-    return INCOME_TAXONOMY[catMainKey]?.groups || []
-  }, [catMainKey, catType])
-
-  const editSubcategoryGroups = useMemo(() => {
-    if (!editCatMainKey || editCatMainKey === CUSTOM_MAIN_KEY) return []
-    if (editCatType === 'expense') return getExpenseSubcategoryGroups(editCatMainKey)
-    return INCOME_TAXONOMY[editCatMainKey]?.groups || []
-  }, [editCatMainKey, editCatType])
-
-  const mergedExpenseTaxonomy = useMemo(
-    () => buildMergedExpenseTaxonomy(taxonomyOverrides),
-    [taxonomyOverrides],
-  )
-  const mergedIncomeTaxonomy = useMemo(
-    () => buildMergedIncomeTaxonomy(taxonomyOverrides),
-    [taxonomyOverrides],
-  )
+  const mainCategoryNameHints = useMemo(() => {
+    const tree = catType === 'expense' ? expenseCategoryTree : incomeCategoryTree
+    return tree.map((m) => m.label)
+  }, [catType, expenseCategoryTree, incomeCategoryTree])
 
   const ruleTargetOptions = useMemo(() => {
     const isExpense = ruleType === 'exempt_expense'
     const categoryGroups = isExpense
-      ? expenseMainOptions.map(({ key, label }) => ({
-          label,
-          items: getExpenseSubcategoryGroups(key).flatMap((g) => g.items),
-        }))
-      : getIncomeSubcategoryGroups()
+      ? expenseCategoryTree.map(({ label, subs }) => ({ label, items: subs }))
+      : incomeCategoryTree.map(({ label, subs }) => ({ label, items: subs }))
 
     const accountItems = accounts.map((a) => ({
       value: toRuleAccountValue(a.id),
@@ -326,7 +256,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     }))
 
     return { categoryGroups, accountItems }
-  }, [ruleType, expenseMainOptions, accounts])
+  }, [ruleType, expenseCategoryTree, incomeCategoryTree, accounts])
 
   const formatRuleCategoryLabel = (value: string) => {
     if (isRuleAccountValue(value)) {
@@ -339,14 +269,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   const loadData = async () => {
     try {
-      const [prof, rData, cData, rulesData, tData, accData, taxOverrides] = await Promise.all([
+      const [prof, rData, cData, rulesData, accData] = await Promise.all([
         fetchCurrentProfile().catch(() => null),
         fetchRecurringEntries().catch(() => []),
         fetchCustomCategories().catch(() => []),
         fetchBudgetRules().catch(() => []),
-        fetchUserTickets().catch(() => []),
         fetchAccounts().catch(() => []),
-        fetchTaxonomyOverrides().catch(() => []),
       ])
 
       if (prof) {
@@ -362,9 +290,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       setRecurringList(rData || [])
       setCustomCats(cData || [])
       setRulesList(rulesData || [])
-      setUserTickets(tData || [])
       setAccounts(accData || [])
-      setTaxonomyOverrides(taxOverrides || [])
       fetchBillingStatus().then(setBillingStatus).catch(() => null)
       fetchBillingPlans()
         .then((data) => setBillingPlans(data?.plans || []))
@@ -377,20 +303,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   useEffect(() => {
     loadData()
   }, [])
-
-  useEffect(() => {
-    setCatMainKey('')
-    setCatMainCustom('')
-    setCatSub('')
-    setCatSubCustom('')
-    setUseCustomSub(false)
-  }, [catType])
-
-  useEffect(() => {
-    setCatSub('')
-    setCatSubCustom('')
-    setUseCustomSub(false)
-  }, [catMainKey])
 
   useEffect(() => {
     setRuleCat('')
@@ -516,7 +428,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       const result = await redeemBillingPromo(code)
       await refreshBillingStatus()
       setPromoCode('')
-      setBillingMsg(result?.message || 'Promo applied — PocketFi Wealth is now active.')
+      setBillingMsg(result?.message || 'Promo applied — PocketFi Pro is now active.')
       await refreshBilling()
     } catch (err: any) {
       setBillingError(err.response?.data?.detail || 'Promo code could not be applied.')
@@ -551,12 +463,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   const handleCancelSubscription = async () => {
     const atPeriodEnd = window.confirm(
-      'Cancel at the end of your billing period? You keep PocketFi Wealth until then.\n\nClick Cancel on this dialog to choose immediate cancellation instead.',
+      'Cancel at the end of your billing period? You keep PocketFi Pro until then.\n\nClick Cancel on this dialog to choose immediate cancellation instead.',
     )
 
     let immediate = false
     if (!atPeriodEnd) {
-      immediate = window.confirm('Cancel immediately and lose PocketFi Wealth access now?')
+      immediate = window.confirm('Cancel immediately and lose PocketFi Pro access now?')
       if (!immediate) return
     }
 
@@ -654,493 +566,103 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     }
   }
 
-  const resolveMainCategoryLabel = (type: 'expense' | 'income', mainKey: string, mainCustom: string) => {
-    if (mainKey === CUSTOM_MAIN_KEY) return mainCustom.trim()
-    if (type === 'expense') return getExpenseCategoryLabel(mainKey)
-    return INCOME_TAXONOMY[mainKey]?.label || mainKey
-  }
-
-  const resolveSubcategoryLabel = (
-    mainKey: string,
-    subFromList: string,
-    subCustom: string,
-    customSubEnabled: boolean,
-  ) => {
-    if (mainKey === CUSTOM_MAIN_KEY) return subCustom.trim() || undefined
-    if (customSubEnabled) return subCustom.trim() || undefined
-    return subFromList.trim() || undefined
-  }
-
-  const findTaxOverride = (
-    categoryType: 'expense' | 'income',
-    mainKey: string,
-    operation: TaxonomyOverrideRecord['operation'],
-    subcategory?: string | null,
-  ) =>
-    taxonomyOverrides.find(
-      (o) =>
-        o.category_type === categoryType &&
-        o.main_key === mainKey &&
-        o.operation === operation &&
-        (subcategory ? o.subcategory === subcategory : !o.subcategory),
-    )
-
-  const getEffectiveMainLabel = (categoryType: 'expense' | 'income', mainKey: string, fallback: string) => {
-    const renamed = findTaxOverride(categoryType, mainKey, 'rename')
-    return renamed?.value || fallback
-  }
-
-  const getEffectiveSubLabel = (
-    categoryType: 'expense' | 'income',
-    mainKey: string,
-    originalSub: string,
-  ) => {
-    const renamed = taxonomyOverrides.find(
-      (o) =>
-        o.category_type === categoryType &&
-        o.main_key === mainKey &&
-        o.operation === 'rename' &&
-        o.subcategory === originalSub,
-    )
-    return renamed?.value || originalSub
-  }
-
-  const isMainHidden = (categoryType: 'expense' | 'income', mainKey: string) =>
-    Boolean(findTaxOverride(categoryType, mainKey, 'hide'))
-
-  const isSubHidden = (categoryType: 'expense' | 'income', mainKey: string, sub: string) =>
-    Boolean(
-      taxonomyOverrides.find(
-        (o) =>
-          o.category_type === categoryType &&
-          o.main_key === mainKey &&
-          o.operation === 'hide' &&
-          o.subcategory === sub,
-      ),
-    )
-
-  const startEditCustomCategory = (cat: any) => {
-    setEditingCatId(cat.id)
-    setEditCatType(cat.type === 'income' ? 'income' : 'expense')
-    const mainKey =
-      cat.type === 'income'
-        ? findIncomeMainKeyByLabel(cat.main_category) || CUSTOM_MAIN_KEY
-        : findExpenseMainKeyByLabel(cat.main_category) || CUSTOM_MAIN_KEY
-
-    setEditCatMainKey(mainKey)
-    if (mainKey === CUSTOM_MAIN_KEY) {
-      setEditCatMain(cat.main_category || '')
-      setEditCatSubCustom(cat.subcategory || '')
-      setEditUseCustomSub(false)
-      setEditCatSubFromList('')
-      setEditCatSub(cat.subcategory || '')
-    } else {
-      setEditCatMain('')
-      const sub = cat.subcategory || ''
-      const knownSubs = (cat.type === 'expense'
-        ? getExpenseSubcategoryGroups(mainKey)
-        : INCOME_TAXONOMY[mainKey]?.groups || []
-      ).flatMap((g) => g.items)
-      if (sub && knownSubs.includes(sub)) {
-        setEditCatSubFromList(sub)
-        setEditUseCustomSub(false)
-        setEditCatSubCustom('')
-      } else if (sub) {
-        setEditCatSubFromList('')
-        setEditUseCustomSub(true)
-        setEditCatSubCustom(sub)
-      } else {
-        setEditCatSubFromList('')
-        setEditUseCustomSub(false)
-        setEditCatSubCustom('')
-      }
-      setEditCatSub(sub)
-    }
-  }
-
-  const cancelEditCustomCategory = () => {
-    setEditingCatId(null)
-    setEditCatMain('')
-    setEditCatSub('')
-    setEditCatMainKey('')
-    setEditCatSubFromList('')
-    setEditCatSubCustom('')
-    setEditUseCustomSub(false)
-  }
-
-  const resolveEditMainCategoryLabel = () => {
-    if (editCatMainKey === CUSTOM_MAIN_KEY) return editCatMain.trim()
-    if (editCatType === 'expense') return getExpenseCategoryLabel(editCatMainKey)
-    return INCOME_TAXONOMY[editCatMainKey]?.label || editCatMainKey
-  }
-
-  const resolveEditSubcategoryLabel = () => {
-    if (editCatMainKey === CUSTOM_MAIN_KEY) return editCatSubCustom.trim() || undefined
-    if (editUseCustomSub) return editCatSubCustom.trim() || undefined
-    return editCatSubFromList.trim() || undefined
-  }
-
-  const handleUpdateCustomCategory = async (id: string) => {
-    const mainLabel = resolveEditMainCategoryLabel()
-    if (!mainLabel) return
-    setSavingCatId(id)
-    try {
-      await updateCustomCategory(id, {
-        main_category: mainLabel,
-        subcategory: resolveEditSubcategoryLabel(),
-        type: editCatType,
-      })
-      cancelEditCustomCategory()
-      loadData()
-    } catch (e) {
-      console.error(e)
-    } finally {
-      setSavingCatId(null)
-    }
-  }
-
-  const handleHideTaxonomyMain = async (categoryType: 'expense' | 'income', mainKey: string, label: string) => {
-    if (!window.confirm(`Hide main category "${label}" from your taxonomy?`)) return
-    try {
-      await createTaxonomyOverride({ category_type: categoryType, main_key: mainKey, operation: 'hide' })
-      loadData()
-    } catch (e) {
-      console.error(e)
-    }
-  }
-
-  const handleHideTaxonomySub = async (
-    categoryType: 'expense' | 'income',
-    mainKey: string,
-    originalSub: string,
-  ) => {
-    if (!window.confirm(`Hide subcategory "${originalSub}"?`)) return
-    try {
-      await createTaxonomyOverride({
-        category_type: categoryType,
-        main_key: mainKey,
-        subcategory: originalSub,
-        operation: 'hide',
-      })
-      loadData()
-    } catch (e) {
-      console.error(e)
-    }
-  }
-
-  const handleSaveTaxonomyEdit = async () => {
-    if (!taxEdit || !taxEdit.draft.trim()) return
-    const { scope, categoryType, mainKey, originalSub, draft, overrideId } = taxEdit
-    try {
-      if (scope === 'add-main') {
-        await createTaxonomyOverride({
-          category_type: categoryType,
-          main_key: slugifyMainKey(draft),
-          operation: 'add',
-          value: draft.trim(),
-        })
-      } else if (scope === 'add-sub') {
-        await createTaxonomyOverride({
-          category_type: categoryType,
-          main_key: mainKey,
-          subcategory: draft.trim(),
-          operation: 'add',
-        })
-      } else if (scope === 'main') {
-        const payload = {
-          category_type: categoryType,
-          main_key: mainKey,
-          operation: 'rename' as const,
-          value: draft.trim(),
-        }
-        if (overrideId) await updateTaxonomyOverride(overrideId, payload)
-        else await createTaxonomyOverride(payload)
-      } else if (scope === 'sub' && originalSub) {
-        const payload = {
-          category_type: categoryType,
-          main_key: mainKey,
-          subcategory: originalSub,
-          operation: 'rename' as const,
-          value: draft.trim(),
-        }
-        if (overrideId) await updateTaxonomyOverride(overrideId, payload)
-        else await createTaxonomyOverride(payload)
-      }
-      setTaxEdit(null)
-      loadData()
-    } catch (e) {
-      console.error(e)
-    }
-  }
-
-  const handleRestoreTaxonomyOverride = async (overrideId: string) => {
-    try {
-      await deleteTaxonomyOverride(overrideId)
-      loadData()
-    } catch (e) {
-      console.error(e)
-    }
-  }
-
-  const renderSystemTaxonomyColumn = (
-    categoryType: 'expense' | 'income',
-    baseTaxonomy: Record<string, { label: string; groups: { label: string; items: string[] }[] }>,
-    merged: ReturnType<typeof buildMergedExpenseTaxonomy>,
+  const renderCategoryTreeColumn = (
+    title: string,
+    tree: ReturnType<typeof buildExpenseCategoryTree>,
     accentClass: string,
   ) => (
     <div>
-      <div className="flex items-center justify-between mb-2">
-        <p className={`font-bold ${accentClass} uppercase tracking-wider`}>
-          {categoryType === 'expense' ? 'Expense' : 'Income'} Categories
-        </p>
-        <button
-          type="button"
-          onClick={() =>
-            setTaxEdit({ scope: 'add-main', categoryType, mainKey: '', draft: '' })
-          }
-          className="text-[10px] px-2 py-1 rounded-lg bg-brand text-brand-foreground/20 text-brand font-bold flex items-center gap-1"
-        >
-          <Plus className="w-3 h-3" /> Main
-        </button>
-      </div>
-      <div className="space-y-3 max-h-96 overflow-y-auto pr-2">
-        {Object.entries(baseTaxonomy).map(([mainKey, def]) => {
-          if (isMainHidden(categoryType, mainKey)) return null
-          const effectiveLabel = getEffectiveMainLabel(categoryType, mainKey, def.label)
-          const mainRenameOverride = findTaxOverride(categoryType, mainKey, 'rename')
-          const isEditingMain =
-            taxEdit?.scope === 'main' && taxEdit.categoryType === categoryType && taxEdit.mainKey === mainKey
-
-          return (
-            <div key={mainKey} className="p-2 rounded-lg bg-surface-muted border border-border-subtle">
-              <div className="flex items-center justify-between gap-2">
-                {isEditingMain ? (
-                  <input
-                    value={taxEdit.draft}
-                    onChange={(e) => setTaxEdit({ ...taxEdit, draft: e.target.value })}
-                    className={`${FIELD_CLASS} text-sm`}
-                  />
-                ) : (
-                  <p className="font-bold pf-text text-sm">{effectiveLabel}</p>
-                )}
-                <div className="flex items-center gap-1">
-                  {isEditingMain ? (
-                    <>
-                      <button type="button" onClick={() => setTaxEdit(null)} className="p-1 pf-text-muted"><X className="w-3.5 h-3.5" /></button>
-                      <button type="button" onClick={handleSaveTaxonomyEdit} className="p-1 text-brand"><CheckCircle2 className="w-3.5 h-3.5" /></button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setTaxEdit({
-                            scope: 'main',
-                            categoryType,
-                            mainKey,
-                            draft: effectiveLabel,
-                            overrideId: mainRenameOverride?.id,
-                          })
-                        }
-                        className="p-1 text-brand"
-                        title="Rename main category"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleHideTaxonomyMain(categoryType, mainKey, effectiveLabel)}
-                        className="p-1 text-danger"
-                        title="Hide main category"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setTaxEdit({ scope: 'add-sub', categoryType, mainKey, draft: '' })
-                        }
-                        className="p-1 text-success"
-                        title="Add subcategory"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {taxEdit?.scope === 'add-sub' && taxEdit.categoryType === categoryType && taxEdit.mainKey === mainKey && (
-                <div className="mt-2 flex gap-2">
-                  <input
-                    value={taxEdit.draft}
-                    onChange={(e) => setTaxEdit({ ...taxEdit, draft: e.target.value })}
-                    placeholder="New subcategory name"
-                    className={`${FIELD_CLASS} text-xs`}
-                  />
-                  <button type="button" onClick={handleSaveTaxonomyEdit} className="px-2 py-1 rounded bg-brand text-brand-foreground text-black text-xs font-bold">Add</button>
-                </div>
-              )}
-
-              {def.groups.map((group) => (
-                <div key={group.label} className="mt-2">
-                  <p className="text-slate-400 text-[10px] uppercase">{group.label}</p>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {group.items.map((originalSub) => {
-                      if (isSubHidden(categoryType, mainKey, originalSub)) return null
-                      const displaySub = getEffectiveSubLabel(categoryType, mainKey, originalSub)
-                      const subRenameOverride = taxonomyOverrides.find(
-                        (o) =>
-                          o.category_type === categoryType &&
-                          o.main_key === mainKey &&
-                          o.operation === 'rename' &&
-                          o.subcategory === originalSub,
-                      )
-                      const isEditingSub =
-                        taxEdit?.scope === 'sub' &&
-                        taxEdit.categoryType === categoryType &&
-                        taxEdit.mainKey === mainKey &&
-                        taxEdit.originalSub === originalSub
-
-                      return (
-                        <span
-                          key={originalSub}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-muted border border-border-subtle pf-text-muted"
-                        >
-                          {isEditingSub ? (
-                            <>
-                              <input
-                                value={taxEdit.draft}
-                                onChange={(e) => setTaxEdit({ ...taxEdit, draft: e.target.value })}
-                                className="bg-transparent border-b border-border pf-text text-[10px] w-24"
-                              />
-                              <button type="button" onClick={() => setTaxEdit(null)}><X className="w-3 h-3" /></button>
-                              <button type="button" onClick={handleSaveTaxonomyEdit}><CheckCircle2 className="w-3 h-3 text-brand" /></button>
-                            </>
-                          ) : (
-                            <>
-                              <span>{displaySub}</span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setTaxEdit({
-                                    scope: 'sub',
-                                    categoryType,
-                                    mainKey,
-                                    originalSub,
-                                    draft: displaySub,
-                                    overrideId: subRenameOverride?.id,
-                                  })
-                                }
-                                className="text-brand"
-                              >
-                                <Edit2 className="w-3 h-3" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleHideTaxonomySub(categoryType, mainKey, originalSub)}
-                                className="text-danger"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
-                            </>
-                          )}
-                        </span>
-                      )
-                    })}
-                    {taxonomyOverrides
-                      .filter(
-                        (o) =>
-                          o.category_type === categoryType &&
-                          o.main_key === mainKey &&
-                          o.operation === 'add' &&
-                          o.subcategory,
-                      )
-                      .map((o) => (
-                        <span
-                          key={o.id}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-success-muted border border-success-border text-success"
-                        >
-                          {o.subcategory}
-                          <button type="button" onClick={() => handleRestoreTaxonomyOverride(o.id)} className="text-danger">
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </span>
-                      ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )
-        })}
-
-        {merged
-          .filter((cat) => cat.isCustomMain)
-          .map((cat) => (
-            <div key={cat.key} className="p-2 rounded-lg bg-success-muted border border-success-border">
-              <div className="flex items-center justify-between">
-                <p className="font-bold text-success text-sm">{cat.label}</p>
-                {cat.overrideIds[0] && (
-                  <button
-                    type="button"
-                    onClick={() => handleRestoreTaxonomyOverride(cat.overrideIds[0])}
-                    className="p-1 text-danger"
+      <p className={`font-bold ${accentClass} uppercase tracking-wider mb-2`}>{title}</p>
+      <div className="space-y-2 max-h-[28rem] overflow-y-auto pr-1">
+        {tree.map((main) => (
+          <div
+            key={main.key}
+            className={`p-2 rounded-lg border border-border-subtle ${main.isUserMain ? 'bg-brand-muted/40' : 'bg-surface-muted'}`}
+          >
+            <p className="font-bold pf-text text-sm">{main.label}</p>
+            {main.subs.length > 0 ? (
+              <div className="flex flex-wrap gap-1 mt-2">
+                {main.subs.map((sub) => (
+                  <span
+                    key={sub}
+                    className={`px-2 py-0.5 rounded-full text-[10px] border ${
+                      main.userAddedSubs.has(sub)
+                        ? 'bg-brand-muted border-brand-border text-brand font-semibold'
+                        : 'bg-surface border-border-subtle pf-text-muted'
+                    }`}
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
+                    {sub}
+                  </span>
+                ))}
               </div>
-            </div>
-          ))}
-
-        {taxEdit?.scope === 'add-main' && taxEdit.categoryType === categoryType && (
-          <div className="p-2 rounded-lg border border-brand/30 bg-brand-muted flex gap-2">
-            <input
-              value={taxEdit.draft}
-              onChange={(e) => setTaxEdit({ ...taxEdit, draft: e.target.value })}
-              placeholder="New main category name"
-              className={`${FIELD_CLASS} text-xs`}
-            />
-            <button type="button" onClick={handleSaveTaxonomyEdit} className="px-2 py-1 rounded bg-brand text-brand-foreground text-black text-xs font-bold">Add</button>
-            <button type="button" onClick={() => setTaxEdit(null)} className="px-2 py-1 rounded border border-border-subtle text-xs">Cancel</button>
+            ) : (
+              <p className="text-[10px] pf-text-muted mt-1">No subcategories</p>
+            )}
           </div>
-        )}
+        ))}
       </div>
     </div>
   )
 
-  const handleCreateCustomCategory = async (e: React.FormEvent) => {
+  const startEditCategory = (cat: { id: string; type: string; main_category: string; subcategory?: string }) => {
+    setEditingCatId(cat.id)
+    setEditCatType(cat.type === 'income' ? 'income' : 'expense')
+    setEditCatMain(cat.main_category || '')
+    setEditCatSub(cat.subcategory || '')
+  }
+
+  const cancelEditCategory = () => {
+    setEditingCatId(null)
+    setEditCatMain('')
+    setEditCatSub('')
+  }
+
+  const handleCreateCategory = async (e: React.FormEvent) => {
     e.preventDefault()
-    const mainLabel = resolveMainCategoryLabel(catType, catMainKey, catMainCustom)
+    const mainLabel = catMainName.trim()
     if (!mainLabel) return
-
-    const subLabel = resolveSubcategoryLabel(catMainKey, catSub, catSubCustom, useCustomSub)
-
+    const subLabel = catSubName.trim() || undefined
     try {
       await createCustomCategory({
         main_category: mainLabel,
         subcategory: subLabel,
         type: catType,
       })
-      setCatMainKey('')
-      setCatMainCustom('')
-      setCatSub('')
-      setCatSubCustom('')
-      setUseCustomSub(false)
+      setCatMainName('')
+      setCatSubName('')
       loadData()
-    } catch (e) {
-      console.error(e)
+    } catch (err) {
+      console.error(err)
     }
   }
 
-  const handleDeleteCustomCategory = async (id: string) => {
-    if (!window.confirm('Delete this custom category?')) return
+  const handleUpdateCategory = async (id: string) => {
+    const mainLabel = editCatMain.trim()
+    if (!mainLabel) return
+    setSavingCatId(id)
+    try {
+      await updateCustomCategory(id, {
+        main_category: mainLabel,
+        subcategory: editCatSub.trim() || undefined,
+        type: editCatType,
+      })
+      cancelEditCategory()
+      loadData()
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setSavingCatId(null)
+    }
+  }
+
+  const handleDeleteCategory = async (id: string) => {
+    if (!window.confirm('Remove this category from your account?')) return
     try {
       await deleteCustomCategory(id)
-      if (editingCatId === id) cancelEditCustomCategory()
+      if (editingCatId === id) cancelEditCategory()
       loadData()
-    } catch (e) {
-      console.error(e)
+    } catch (err) {
+      console.error(err)
     }
   }
 
@@ -1159,48 +681,24 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     }
   }
 
-  const handleCreateSupportTicket = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setSubmittingTicket(true)
-    setTicketSuccessMsg('')
-    try {
-      const res = await createSupportTicket({
-        subject: ticketSubject,
-        category: ticketCategory,
-        message: ticketMessage,
-      })
-      setTicketSuccessMsg(res.message || 'Support Ticket created successfully! Confirmation sent from support@pocketfi.in')
-      setTicketSubject('')
-      setTicketMessage('')
-      await loadData()
-      setTimeout(() => setTicketSuccessMsg(''), 4000)
-    } catch (err) {
-      console.error(err)
-    } finally {
-      setSubmittingTicket(false)
-    }
-  }
-
   const settingsTabs: { id: SettingsTab; label: string; icon: LucideIcon }[] = [
     { id: 'profile', label: 'Profile & Inflow', icon: User },
     { id: 'privacy', label: 'Privacy & Consent', icon: ShieldCheck },
-    { id: 'wealth', label: 'PocketFi Wealth', icon: Crown },
+    { id: 'wealth', label: 'PocketFi Pro', icon: Crown },
     { id: 'appearance', label: 'Theme & Appearance', icon: Palette },
     { id: 'recurring', label: 'Recurring Entries', icon: Repeat },
-    { id: 'categories', label: 'Custom Categories', icon: Tag },
+    { id: 'categories', label: 'Categories', icon: Tag },
     { id: 'rules', label: 'Exempt Rules', icon: ShieldAlert },
-    { id: 'feedback', label: 'Feedback & Support', icon: LifeBuoy },
   ]
 
   const MOBILE_SETTINGS_TAB_LABELS: Record<SettingsTab, string> = {
     profile: 'Profile',
     privacy: 'Privacy',
-    wealth: 'Wealth',
+    wealth: 'Pro',
     appearance: 'Theme',
     recurring: 'Recurring',
     categories: 'Categories',
     rules: 'Rules',
-    feedback: 'Support',
   }
 
   return (
@@ -1396,9 +894,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <GlassCard elevated>
             <SettingsTabHeader
               icon={Crown}
-              title="PocketFi Wealth"
-              mobileTitle="Wealth"
-              subtitle="Plan status, usage limits, upgrades, and subscription management"
+              title="PocketFi Pro"
+              mobileTitle="Pro"
+              subtitle="Pro plan status, usage limits, and subscription management"
               action={
                 <span className={`inline-flex flex-shrink-0 items-center rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${planPresentation.chip}`}>
                   {planPresentation.label}
@@ -1534,7 +1032,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     <ProUpgradePanel
                       planTier={billingStatus?.plan_tier}
                       entitlements={billingStatus?.entitlements}
-                      plans={[...proPlans, ...founderPlans]}
+                      plans={proPlans}
                       upgradingPlanId={upgradingPlanId}
                       promoCode={promoCode}
                       onPromoCodeChange={setPromoCode}
@@ -1591,7 +1089,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   {billingStatus?.payments_enabled && (
                     <>
                       <p className="text-[10px] pf-text-muted">Secure checkout powered by Razorpay. Prices are verified on the server.</p>
-                      <RazorpayTestCheckoutPanel />
                     </>
                   )}
                 </div>
@@ -1810,262 +1307,161 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         )}
 
         {activeTab === 'categories' && (
-          <div className="space-y-3 lg:space-y-6">
-            <GlassCard elevated>
-              <SettingsTabHeader
-                icon={Tag}
-                title="Custom Categories"
-                subtitle="Map custom labels to system taxonomy categories and subcategories."
-              />
+          <GlassCard elevated>
+            <SettingsTabHeader
+              icon={Tag}
+              title="Categories"
+              subtitle="PocketFi system categories for income and expenses. Add main or subcategories — saved to your account and used in ledger, budget, and imports."
+            />
 
-              <form onSubmit={handleCreateCustomCategory} className="space-y-4 mb-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div>
-                    <label className={LABEL_CLASS}>Type</label>
-                    <select value={catType} onChange={(e) => setCatType(e.target.value as 'expense' | 'income')} className={SELECT_CLASS}>
-                      <option value="expense">Expense</option>
-                      <option value="income">Income</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className={LABEL_CLASS}>Main Category</label>
-                    <select
-                      value={catMainKey}
-                      onChange={(e) => setCatMainKey(e.target.value)}
-                      className={SELECT_CLASS}
-                      required={!catMainCustom.trim()}
-                    >
-                      <option value="">Select category...</option>
-                      {(catType === 'expense' ? expenseMainOptions : incomeMainOptions).map((opt) => (
-                        <option key={opt.key} value={opt.key}>{opt.label}</option>
-                      ))}
-                      <option value={CUSTOM_MAIN_KEY}>+ Add new main category...</option>
-                    </select>
-                  </div>
-                  {catMainKey === CUSTOM_MAIN_KEY && (
-                    <div className="sm:col-span-2">
-                      <label className={LABEL_CLASS}>New Main Category Name *</label>
-                      <input
-                        type="text"
-                        required
-                        value={catMainCustom}
-                        onChange={(e) => setCatMainCustom(e.target.value)}
-                        placeholder="e.g. Pet Care, Side Hustle"
-                        className={FIELD_CLASS}
-                      />
-                    </div>
-                  )}
-                  {catMainKey && catMainKey !== CUSTOM_MAIN_KEY && (
-                    <div>
-                      <label className={LABEL_CLASS}>Subcategory (from list)</label>
-                      <select
-                        value={catSub}
-                        onChange={(e) => setCatSub(e.target.value)}
-                        className={SELECT_CLASS}
-                        disabled={useCustomSub}
-                      >
-                        <option value="">Optional...</option>
-                        <GroupedSelectOptions groups={customSubcategoryGroups} />
-                      </select>
-                    </div>
-                  )}
+            <form onSubmit={handleCreateCategory} className="mb-6 p-4 rounded-xl border border-border-subtle bg-surface-muted space-y-3">
+              <p className="text-xs font-bold pf-text">Add category</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label className={LABEL_CLASS}>Type</label>
+                  <select value={catType} onChange={(e) => setCatType(e.target.value as 'expense' | 'income')} className={SELECT_CLASS}>
+                    <option value="expense">Expense</option>
+                    <option value="income">Income</option>
+                  </select>
                 </div>
-
-                {catMainKey && catMainKey !== CUSTOM_MAIN_KEY && (
-                  <label className="flex items-center gap-2 text-xs pf-text-secondary cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={useCustomSub}
-                      onChange={(e) => setUseCustomSub(e.target.checked)}
-                      className="rounded border-border"
-                    />
-                    <span>Use a custom subcategory name instead of the list</span>
-                  </label>
-                )}
-
-                {(catMainKey === CUSTOM_MAIN_KEY || useCustomSub) && (
-                  <div>
-                    <label className={LABEL_CLASS}>
-                      {catMainKey === CUSTOM_MAIN_KEY ? 'Subcategory (optional)' : 'Custom Subcategory Name'}
-                    </label>
-                    <input
-                      type="text"
-                      value={catSubCustom}
-                      onChange={(e) => setCatSubCustom(e.target.value)}
-                      placeholder="e.g. Vet Bills, Freelance Projects"
-                      className={FIELD_CLASS}
-                      required={useCustomSub && catMainKey !== CUSTOM_MAIN_KEY}
-                    />
-                  </div>
-                )}
-
-                <div className="flex justify-end">
+                <div>
+                  <label className={LABEL_CLASS}>Main category *</label>
+                  <input
+                    type="text"
+                    required
+                    list="category-main-hints"
+                    value={catMainName}
+                    onChange={(e) => setCatMainName(e.target.value)}
+                    placeholder="e.g. Food & Dining or Pet Care"
+                    className={FIELD_CLASS}
+                  />
+                  <datalist id="category-main-hints">
+                    {mainCategoryNameHints.map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                  </datalist>
+                  <p className="text-[10px] pf-text-muted mt-1">Match an existing main name to add a subcategory under it.</p>
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>Subcategory (optional)</label>
+                  <input
+                    type="text"
+                    value={catSubName}
+                    onChange={(e) => setCatSubName(e.target.value)}
+                    placeholder="e.g. Vet Bills"
+                    className={FIELD_CLASS}
+                  />
+                </div>
+                <div className="flex items-end">
                   <button
                     type="submit"
-                    disabled={!catMainKey && !catMainCustom.trim()}
-                    className="px-5 py-2.5 rounded-xl bg-brand text-brand-foreground hover:brightness-110 text-black text-sm font-bold flex items-center justify-center gap-1 disabled:opacity-50"
+                    disabled={!catMainName.trim()}
+                    className="w-full px-5 py-2.5 rounded-xl bg-brand text-brand-foreground hover:brightness-110 text-black text-sm font-bold flex items-center justify-center gap-1 disabled:opacity-50"
                   >
-                    <Plus className="w-4 h-4" /> Create Category
+                    <Plus className="w-4 h-4" /> Add
                   </button>
                 </div>
-              </form>
+              </div>
+            </form>
 
-              <div className="space-y-2">
-                {customCats.length === 0 ? (
-                  <p className="text-xs pf-text-muted text-center py-4 font-mono">No custom categories yet.</p>
-                ) : (
-                  customCats.map((c) => (
-                    <div key={c.id} className="p-3 rounded-xl bg-surface-muted border border-border-subtle text-sm">
-                      {editingCatId === c.id ? (
-                        <div className="space-y-3">
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                            <div>
-                              <label className={LABEL_CLASS}>Type</label>
-                              <select
-                                value={editCatType}
-                                onChange={(e) => {
-                                  setEditCatType(e.target.value as 'expense' | 'income')
-                                  setEditCatMainKey('')
-                                  setEditCatSubFromList('')
-                                  setEditCatSubCustom('')
-                                  setEditUseCustomSub(false)
-                                }}
-                                className={SELECT_CLASS}
-                              >
-                                <option value="expense">Expense</option>
-                                <option value="income">Income</option>
-                              </select>
-                            </div>
-                            <div>
-                              <label className={LABEL_CLASS}>Main Category</label>
-                              <select
-                                value={editCatMainKey}
-                                onChange={(e) => setEditCatMainKey(e.target.value)}
-                                className={SELECT_CLASS}
-                                required={editCatMainKey !== CUSTOM_MAIN_KEY}
-                              >
-                                <option value="">Select category...</option>
-                                {(editCatType === 'expense' ? expenseMainOptions : incomeMainOptions).map((opt) => (
-                                  <option key={opt.key} value={opt.key}>{opt.label}</option>
-                                ))}
-                                <option value={CUSTOM_MAIN_KEY}>+ Custom main category...</option>
-                              </select>
-                            </div>
-                            {editCatMainKey === CUSTOM_MAIN_KEY && (
-                              <div>
-                                <label className={LABEL_CLASS}>Custom Main Name *</label>
-                                <input
-                                  type="text"
-                                  required
-                                  value={editCatMain}
-                                  onChange={(e) => setEditCatMain(e.target.value)}
-                                  className={FIELD_CLASS}
-                                />
-                              </div>
-                            )}
-                            {editCatMainKey && editCatMainKey !== CUSTOM_MAIN_KEY && (
-                              <div>
-                                <label className={LABEL_CLASS}>Subcategory (from list)</label>
-                                <select
-                                  value={editCatSubFromList}
-                                  onChange={(e) => setEditCatSubFromList(e.target.value)}
-                                  className={SELECT_CLASS}
-                                  disabled={editUseCustomSub}
-                                >
-                                  <option value="">Optional...</option>
-                                  <GroupedSelectOptions groups={editSubcategoryGroups} />
-                                </select>
-                              </div>
-                            )}
-                          </div>
-                          {editCatMainKey && editCatMainKey !== CUSTOM_MAIN_KEY && (
-                            <label className="flex items-center gap-2 text-xs pf-text-secondary cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={editUseCustomSub}
-                                onChange={(e) => setEditUseCustomSub(e.target.checked)}
-                                className="rounded border-border"
-                              />
-                              <span>Use custom subcategory name</span>
-                            </label>
-                          )}
-                          {(editCatMainKey === CUSTOM_MAIN_KEY || editUseCustomSub) && (
-                            <div>
-                              <label className={LABEL_CLASS}>Subcategory</label>
-                              <input
-                                type="text"
-                                value={editCatSubCustom}
-                                onChange={(e) => setEditCatSubCustom(e.target.value)}
-                                placeholder="Optional"
-                                className={FIELD_CLASS}
-                                required={editUseCustomSub && editCatMainKey !== CUSTOM_MAIN_KEY}
-                              />
-                            </div>
-                          )}
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={cancelEditCustomCategory}
-                              className="px-3 py-1.5 rounded-lg border border-border-subtle pf-text-muted hover:pf-text text-xs flex items-center gap-1"
-                            >
-                              <X className="w-3.5 h-3.5" /> Cancel
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleUpdateCustomCategory(c.id)}
-                              disabled={savingCatId === c.id || !resolveEditMainCategoryLabel()}
-                              className="px-3 py-1.5 rounded-lg bg-brand text-brand-foreground text-black text-xs font-bold flex items-center gap-1 disabled:opacity-50"
-                            >
-                              {savingCatId === c.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                              Save
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-between gap-3">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs mb-6">
+              {renderCategoryTreeColumn('Expense categories', expenseCategoryTree, 'text-danger')}
+              {renderCategoryTreeColumn('Income categories', incomeCategoryTree, 'text-success')}
+            </div>
+
+            {customCats.length > 0 && (
+              <div className="border-t border-border-subtle pt-4 space-y-2">
+                <p className="text-xs font-bold pf-text uppercase tracking-wider">Your additions</p>
+                <p className="text-[10px] pf-text-muted mb-2">Edit or remove categories you added. Highlighted tags above show your subcategories.</p>
+                {customCats.map((c) => (
+                  <div key={c.id} className="p-3 rounded-xl bg-surface-muted border border-border-subtle text-sm">
+                    {editingCatId === c.id ? (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <div>
-                            <span className="font-bold pf-text">
-                              {c.main_category}{c.subcategory ? ` › ${c.subcategory}` : ''}
-                            </span>
-                            <span className="ml-2 px-2 py-0.5 rounded bg-white/10 pf-text-muted text-xs">{c.type}</span>
+                            <label className={LABEL_CLASS}>Type</label>
+                            <select
+                              value={editCatType}
+                              onChange={(e) => setEditCatType(e.target.value as 'expense' | 'income')}
+                              className={SELECT_CLASS}
+                            >
+                              <option value="expense">Expense</option>
+                              <option value="income">Income</option>
+                            </select>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => startEditCustomCategory(c)}
-                              className="p-1.5 rounded-lg bg-surface-muted hover:bg-brand-muted border border-brand-border text-brand"
-                              title="Edit category"
-                            >
-                              <Edit2 className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteCustomCategory(c.id)}
-                              className="p-1.5 rounded-lg bg-surface-muted hover:bg-danger-muted border border-danger-border text-danger"
-                              title="Delete category"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                          <div>
+                            <label className={LABEL_CLASS}>Main category *</label>
+                            <input
+                              type="text"
+                              required
+                              value={editCatMain}
+                              onChange={(e) => setEditCatMain(e.target.value)}
+                              className={FIELD_CLASS}
+                            />
+                          </div>
+                          <div>
+                            <label className={LABEL_CLASS}>Subcategory</label>
+                            <input
+                              type="text"
+                              value={editCatSub}
+                              onChange={(e) => setEditCatSub(e.target.value)}
+                              placeholder="Optional"
+                              className={FIELD_CLASS}
+                            />
                           </div>
                         </div>
-                      )}
-                    </div>
-                  ))
-                )}
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={cancelEditCategory}
+                            className="px-3 py-1.5 rounded-lg border border-border-subtle pf-text-muted hover:pf-text text-xs flex items-center gap-1"
+                          >
+                            <X className="w-3.5 h-3.5" /> Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateCategory(c.id)}
+                            disabled={savingCatId === c.id || !editCatMain.trim()}
+                            className="px-3 py-1.5 rounded-lg bg-brand text-brand-foreground text-black text-xs font-bold flex items-center gap-1 disabled:opacity-50"
+                          >
+                            {savingCatId === c.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                            Save
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <span className="font-bold pf-text">
+                            {c.main_category}{c.subcategory ? ` › ${c.subcategory}` : ''}
+                          </span>
+                          <span className="ml-2 px-2 py-0.5 rounded bg-white/10 pf-text-muted text-xs">{c.type}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => startEditCategory(c)}
+                            className="p-1.5 rounded-lg bg-surface-muted hover:bg-brand-muted border border-brand-border text-brand"
+                            title="Edit"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCategory(c.id)}
+                            className="p-1.5 rounded-lg bg-surface-muted hover:bg-danger-muted border border-danger-border text-danger"
+                            title="Remove"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
-            </GlassCard>
-
-            <GlassCard elevated>
-              <h4 className="text-sm font-bold pf-text mb-1">System Categories</h4>
-              <p className="text-xs pf-text-muted mb-4 hidden lg:block">
-                Rename, hide, or add main categories and subcategories. Changes apply to your account only.
-              </p>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
-                {renderSystemTaxonomyColumn('expense', EXPENSE_TAXONOMY, mergedExpenseTaxonomy, 'text-danger')}
-                {renderSystemTaxonomyColumn('income', INCOME_TAXONOMY, mergedIncomeTaxonomy, 'text-success')}
-              </div>
-            </GlassCard>
-          </div>
+            )}
+          </GlassCard>
         )}
 
         {activeTab === 'rules' && (
@@ -2129,85 +1525,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </GlassCard>
         )}
 
-        {activeTab === 'feedback' && (
-          <div className="space-y-3 lg:space-y-6">
-            <GlassCard elevated>
-              <SettingsTabHeader
-                icon={LifeBuoy}
-                title="Submit Feedback or Raise a Support Ticket"
-                mobileTitle="Support"
-                subtitle="Our support team will reply to your email from support@pocketfi.in"
-              />
-
-              {ticketSuccessMsg && (
-                <div className="mb-4 p-3 rounded-xl bg-success-muted border border-success-border text-success text-xs flex items-center gap-2 font-mono">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>{ticketSuccessMsg}</span>
-                </div>
-              )}
-
-              <form onSubmit={handleCreateSupportTicket} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className={LABEL_CLASS}>Subject / Topic *</label>
-                    <input type="text" required value={ticketSubject} onChange={(e) => setTicketSubject(e.target.value)} placeholder="e.g. Issue importing CSV" className={FIELD_CLASS} />
-                  </div>
-                  <div>
-                    <label className={LABEL_CLASS}>Category *</label>
-                    <select value={ticketCategory} onChange={(e) => setTicketCategory(e.target.value)} className={SELECT_CLASS}>
-                      <option value="General Inquiry">General Inquiry</option>
-                      <option value="Bug Report">Bug Report</option>
-                      <option value="Feature Request">Feature Request</option>
-                      <option value="Budgeting & FIRE Support">Budgeting & FIRE Support</option>
-                    </select>
-                  </div>
-                </div>
-                <div>
-                  <label className={LABEL_CLASS}>Message *</label>
-                  <textarea required rows={4} value={ticketMessage} onChange={(e) => setTicketMessage(e.target.value)} placeholder="Describe your query..." className={`${FIELD_CLASS} p-3 placeholder:pf-text-muted focus:outline-none focus:border-brand`} />
-                </div>
-                <div className="flex justify-end">
-                  <button type="submit" disabled={submittingTicket} className="px-6 py-2.5 rounded-xl bg-brand text-brand-foreground text-black text-sm font-bold hover:brightness-110 transition-all shadow-lg flex items-center gap-2">
-                    {submittingTicket ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                    <span>{submittingTicket ? 'Submitting...' : 'Submit Support Ticket'}</span>
-                  </button>
-                </div>
-              </form>
-            </GlassCard>
-
-            <GlassCard elevated>
-              <div className="border-b border-border-subtle pb-3 mb-4">
-                <h3 className="text-sm font-bold pf-text uppercase tracking-wider font-mono">Your Support Tickets</h3>
-              </div>
-              {userTickets.length === 0 ? (
-                <p className="text-xs pf-text-muted font-mono py-4 text-center">No support tickets yet.</p>
-              ) : (
-                <div className="space-y-3">
-                  {userTickets.map((t) => (
-                    <div key={t.id} className="p-4 rounded-xl bg-surface-muted border border-border-subtle text-sm space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-brand">{t.subject}</span>
-                        <span className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] border ${t.status === 'replied' ? 'bg-success-muted border border-success-border text-success border-success-border' : 'bg-danger-muted border border-danger-border text-danger border-danger-border'}`}>
-                          {t.status === 'replied' ? 'Replied' : 'Open'}
-                        </span>
-                      </div>
-                      <p className="pf-text-secondary text-xs">{t.message}</p>
-                      {t.admin_response && (
-                        <div className="p-3 rounded-xl bg-success-muted border border-success-border text-success space-y-1">
-                          <p className="font-bold text-[11px] flex items-center gap-1.5">
-                            <MessageSquare className="w-3.5 h-3.5" />
-                            Admin Reply:
-                          </p>
-                          <p className="pf-text text-xs">{t.admin_response}</p>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </GlassCard>
-          </div>
-        )}
     </SubnavShellLayout>
   )
 }

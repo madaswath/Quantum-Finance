@@ -92,6 +92,8 @@ class AssetBase(BaseModel):
     start_date: Optional[date] = None
     accrued_interest: Optional[float] = 0.0
     held_in_account_id: Optional[UUID] = None
+    isin: Optional[str] = None
+    symbol: Optional[str] = None
     units: Optional[float] = None
     currency: str = "INR"
 

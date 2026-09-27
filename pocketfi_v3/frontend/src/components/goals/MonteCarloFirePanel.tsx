@@ -157,6 +157,7 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
   )
   const [showHowItWorks, setShowHowItWorks] = useState(false)
   const [showAdvanced, setShowAdvanced] = useState(false)
+  const [showDetailedOutcomes, setShowDetailedOutcomes] = useState(false)
   const [isExpanded, setIsExpanded] = useState(defaultExpanded)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -235,6 +236,35 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
     const target = result?.fire_number ?? estimatedTarget
     return { futureAnnualExpense, multiplier, target, monthlyExpense: params.current_annual_expense / 12 }
   }, [params, yearsToRetire, result])
+
+  const plainLanguageSummary = useMemo(() => {
+    if (!result || probPct == null) return null
+    const target = result.fire_number || fireTargetBreakdown.target
+    const likelyYear = result.fire_year.p50
+    const calendarYear = new Date().getFullYear()
+    const likelyAge =
+      likelyYear && likelyYear > calendarYear
+        ? params.current_age + (likelyYear - calendarYear)
+        : null
+    return {
+      headline:
+        probPct >= 75
+          ? 'Your plan looks solid'
+          : probPct >= 50
+            ? 'Your plan could work — a few tweaks help'
+            : 'Your plan needs more savings or time',
+      monthlySurplus,
+      probPct,
+      target,
+      retireAge: params.target_retirement_age,
+      likelyYear,
+      likelyAge,
+      survivalPct: Math.round(result.retirement_survival_probability * 100),
+    }
+  }, [result, probPct, monthlySurplus, params, fireTargetBreakdown.target])
+
+  const probMeterColor =
+    probPct == null ? 'bg-surface-muted' : probPct >= 75 ? 'bg-success' : probPct >= 50 ? 'bg-warning' : 'bg-danger'
 
   const calculationSteps = useMemo(() => {
     const { futureAnnualExpense, multiplier, target } = fireTargetBreakdown
@@ -318,7 +348,8 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
             <TrendingUp className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-bold pf-text">Monte Carlo FIRE Check</h3>
+            <h3 className="text-sm font-bold pf-text">Will I have enough? (Monte Carlo)</h3>
+            <p className="text-[10px] pf-text-muted mt-0.5 hidden sm:block">Stress-test your FIRE plan with thousands of market scenarios</p>
           </div>
         </div>
         {!isExpanded && probPct !== null && (
@@ -525,32 +556,78 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
             </div>
           )}
 
+          {plainLanguageSummary && (
+            <div className="rounded-xl border border-border-subtle bg-surface-muted p-4 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider pf-text-muted font-bold">Plain English</p>
+                  <p className="text-sm font-extrabold pf-text mt-0.5">{plainLanguageSummary.headline}</p>
+                </div>
+                {probBand && (
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
+                      probBand.tone === 'brand'
+                        ? 'border-brand/40 bg-brand-muted text-brand'
+                        : probBand.tone === 'warning'
+                          ? 'border-warning-border bg-warning-muted text-warning'
+                          : 'border-danger-border bg-danger-muted text-danger'
+                    }`}
+                  >
+                    {probBand.label}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs leading-relaxed pf-text-secondary">
+                If you keep investing about{' '}
+                <strong className="pf-text">{formatINR(plainLanguageSummary.monthlySurplus)}/month</strong> from your
+                surplus, about{' '}
+                <strong className="text-brand">{plainLanguageSummary.probPct} out of 100</strong> similar futures
+                reach{' '}
+                <strong className="pf-text">{formatINR(plainLanguageSummary.target)}</strong> before age{' '}
+                {plainLanguageSummary.retireAge}.
+              </p>
+              {plainLanguageSummary.likelyAge != null && plainLanguageSummary.likelyYear ? (
+                <p className="text-[11px] pf-text-muted">
+                  Typical path: enough money around age {Math.round(plainLanguageSummary.likelyAge)} (
+                  {plainLanguageSummary.likelyYear}).
+                </p>
+              ) : null}
+              <div className="space-y-1">
+                <div className="flex justify-between text-[10px] pf-text-muted">
+                  <span>Confidence meter</span>
+                  <span className="font-bold pf-text">{plainLanguageSummary.probPct}%</span>
+                </div>
+                <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all ${probMeterColor}`}
+                    style={{ width: `${Math.min(100, plainLanguageSummary.probPct)}%` }}
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] pf-text-muted">
+                After retiring, your money lasts through the plan in{' '}
+                <span className="font-bold text-success">{plainLanguageSummary.survivalPct}%</span> of scenarios.
+              </p>
+            </div>
+          )}
+
           {/* Results */}
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
             <div className="rounded-xl border border-brand/30 bg-surface-muted p-3.5 lg:col-span-1">
-              <p className="text-[10px] font-bold uppercase pf-text-muted">Chance of reaching FIRE on time</p>
+              <p className="text-[10px] font-bold uppercase pf-text-muted">On-time success rate</p>
               <p className="mt-1.5 text-3xl font-extrabold text-brand">
                 {loading && !result ? '—' : `${probPct ?? 0}%`}
               </p>
               <p className="mt-1.5 text-xs pf-text-muted">
-                Share of {params.simulation_count.toLocaleString()} scenarios that hit your target before age{' '}
-                {params.target_retirement_age}.
+                Out of {params.simulation_count.toLocaleString()} random market paths, this many hit your target before
+                age {params.target_retirement_age}.
               </p>
-              {result && (
-                <p className="mt-2.5 text-[11px] pf-text-secondary">
-                  Money lasts through retirement in{' '}
-                  <span className="font-bold text-success">
-                    {Math.round(result.retirement_survival_probability * 100)}%
-                  </span>{' '}
-                  of paths.
-                </p>
-              )}
             </div>
 
             <div className="rounded-xl border border-border-subtle bg-black/30 p-3 lg:col-span-2">
-              <p className="mb-0.5 text-xs font-bold pf-text">Portfolio over time</p>
+              <p className="mb-0.5 text-xs font-bold pf-text">How your portfolio might grow</p>
               <p className="mb-2 text-[10px] pf-text-muted">
-                Shaded band = range of outcomes · Gold line = most likely path
+                Light band = possible range · Yellow line = middle outcome (not a promise)
               </p>
               <div className="h-40 sm:h-44 w-full">
                 {chartData.length > 0 ? (
@@ -604,19 +681,31 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
           </div>
 
           {outcomeCards.length > 0 && (
-            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
-              {outcomeCards.map((card) => (
-                <div key={card.label} className="rounded-xl border border-border-subtle bg-surface-muted p-2.5">
-                  <p className={`text-xs font-bold ${card.tone}`}>{card.label}</p>
-                  <p className="mt-0.5 text-[10px] pf-text-muted">{card.sub}</p>
-                  <p className="mt-1.5 text-xs sm:text-sm font-bold pf-text">
-                    FIRE by {card.year ?? '—'}
-                  </p>
-                  <p className="text-[10px] sm:text-[11px] pf-text-muted">
-                    Corpus at FIRE: {card.corpus != null ? formatINR(card.corpus) : '—'}
-                  </p>
+            <div className="rounded-xl border border-border-subtle bg-surface-muted">
+              <button
+                type="button"
+                onClick={() => setShowDetailedOutcomes((v) => !v)}
+                className="flex w-full items-center justify-between px-3 py-2.5 text-left text-xs font-bold pf-text"
+              >
+                Best / typical / tough scenarios
+                <span className="text-brand text-[11px]">{showDetailedOutcomes ? 'Hide ▲' : 'Show ▼'}</span>
+              </button>
+              {showDetailedOutcomes && (
+                <div className="grid grid-cols-1 gap-2.5 border-t border-border-subtle p-3 md:grid-cols-3">
+                  {outcomeCards.map((card) => (
+                    <div key={card.label} className="rounded-xl border border-border-subtle bg-black/20 p-2.5">
+                      <p className={`text-xs font-bold ${card.tone}`}>{card.label}</p>
+                      <p className="mt-0.5 text-[10px] pf-text-muted">{card.sub}</p>
+                      <p className="mt-1.5 text-xs sm:text-sm font-bold pf-text">
+                        Ready by {card.year ?? '—'}
+                      </p>
+                      <p className="text-[10px] sm:text-[11px] pf-text-muted">
+                        Savings at that point: {card.corpus != null ? formatINR(card.corpus) : '—'}
+                      </p>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
           )}
 
@@ -627,7 +716,8 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
                 <span className="text-[10px] pf-text-muted">{probBand.disclaimer}</span>
               </div>
               <p className="mt-1 leading-relaxed pf-text-secondary">
-                <strong className="pf-text">{probPct}% probability</strong> of reaching your target under the assumptions shown.
+                <strong className="pf-text">{probPct}% chance</strong> your plan still works under these assumptions.
+                In plain terms: out of 100 similar futures, about {probPct} reach the target.
                 With your current surplus of {formatINR(monthlySurplus)}/month, there is a{' '}
                 <strong className="pf-text">{probPct}%</strong> chance you reach {formatINR(fireTargetBreakdown.target)} before age{' '}
                 {params.target_retirement_age}.

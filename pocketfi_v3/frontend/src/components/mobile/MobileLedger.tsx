@@ -56,10 +56,16 @@ type LedgerTx = {
 
 export type MobileLedgerProps = {
   loading: boolean
-  selectedMonth: number
-  selectedYear: number
-  onPrevMonth: () => void
-  onNextMonth: () => void
+  /** When false, parent renders period summary + filter (LedgerPage). */
+  showPeriodChrome?: boolean
+  showTypeChips?: boolean
+  /** Category/account live in LedgerPeriodFilter on parent. */
+  hideDetailFilters?: boolean
+  periodLabel?: string
+  selectedMonth?: number
+  selectedYear?: number
+  onPrevMonth?: () => void
+  onNextMonth?: () => void
   monthlySummary: { total_income: number; total_expense: number }
   transactions: LedgerTx[]
   total: number
@@ -80,8 +86,12 @@ export type MobileLedgerProps = {
 
 export const MobileLedger: React.FC<MobileLedgerProps> = ({
   loading,
-  selectedMonth,
-  selectedYear,
+  showPeriodChrome = true,
+  showTypeChips = true,
+  hideDetailFilters = false,
+  periodLabel: periodLabelProp,
+  selectedMonth = 1,
+  selectedYear = new Date().getFullYear(),
   onPrevMonth,
   onNextMonth,
   monthlySummary,
@@ -103,63 +113,78 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
 }) => {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const netFlow = (monthlySummary.total_income || 0) - (monthlySummary.total_expense || 0)
-  const monthLabel = `${MONTH_NAMES[selectedMonth - 1]} ${selectedYear}`
+  const monthLabel = periodLabelProp || `${MONTH_NAMES[selectedMonth - 1]} ${selectedYear}`
   const activeFilterCount = [filterType, filterCategory, filterAccountId].filter(Boolean).length
 
   const activeChips = useMemo(() => {
     const chips: { key: string; label: string; onClear: () => void }[] = []
-    if (filterType) chips.push({ key: 'type', label: filterType, onClear: () => onFilterType('') })
-    if (filterCategory && onFilterCategory) {
+    if (showTypeChips && filterType) chips.push({ key: 'type', label: filterType, onClear: () => onFilterType('') })
+    if (!hideDetailFilters && filterCategory && onFilterCategory) {
       chips.push({ key: 'cat', label: filterCategory, onClear: () => onFilterCategory('') })
     }
-    if (filterAccountId && onFilterAccount) {
+    if (!hideDetailFilters && filterAccountId && onFilterAccount) {
       const acc = accountOptions.find((a) => a.id === filterAccountId)
       chips.push({ key: 'acc', label: acc?.name || 'Account', onClear: () => onFilterAccount('') })
     }
     return chips
-  }, [filterType, filterCategory, filterAccountId, accountOptions, onFilterType, onFilterCategory, onFilterAccount])
+  }, [filterType, filterCategory, filterAccountId, accountOptions, onFilterType, onFilterCategory, onFilterAccount, showTypeChips, hideDetailFilters])
 
   const groupedTransactions = useMemo(() => groupLedgerByDay(transactions), [transactions])
 
   return (
     <div className="mobile-page space-y-4 font-sans">
-      <div className="grid grid-cols-3 gap-2 font-mono text-center text-[10px]">
-        <div className={`${mobileCard()} border-income/30 bg-income-bg/30`}>
-          <p className="text-text-muted font-sans font-medium text-[11px]">Income</p>
-          <p className="mt-1 text-sm font-extrabold text-income">+{formatINR(monthlySummary.total_income)}</p>
-        </div>
-        <div className={`${mobileCard()} border-expense/30 bg-expense-bg/30`}>
-          <p className="text-text-muted font-sans font-medium text-[11px]">Expense</p>
-          <p className="mt-1 text-sm font-extrabold text-expense">-{formatINR(monthlySummary.total_expense)}</p>
-        </div>
-        <div className={`${mobileCard()} border-border bg-surface`}>
-          <p className="text-text-muted font-sans font-medium text-[11px]">Net Flow</p>
-          <p className={`mt-1 text-sm font-extrabold ${netFlow >= 0 ? 'text-income' : 'text-expense'}`}>{formatINR(netFlow)}</p>
-        </div>
-      </div>
+      {showPeriodChrome ? (
+        <>
+          <div className="grid grid-cols-3 gap-2 font-mono text-center text-[10px]">
+            <div className={`${mobileCard()} border-income/30 bg-income-bg/30`}>
+              <p className="text-text-muted font-sans font-medium text-[11px]">Income</p>
+              <p className="mt-1 text-sm font-extrabold text-income">+{formatINR(monthlySummary.total_income)}</p>
+            </div>
+            <div className={`${mobileCard()} border-expense/30 bg-expense-bg/30`}>
+              <p className="text-text-muted font-sans font-medium text-[11px]">Expense</p>
+              <p className="mt-1 text-sm font-extrabold text-expense">-{formatINR(monthlySummary.total_expense)}</p>
+            </div>
+            <div className={`${mobileCard()} border-border bg-surface`}>
+              <p className="text-text-muted font-sans font-medium text-[11px]">Net Flow</p>
+              <p className={`mt-1 text-sm font-extrabold ${netFlow >= 0 ? 'text-income' : 'text-expense'}`}>{formatINR(netFlow)}</p>
+            </div>
+          </div>
 
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1 rounded-xl border border-border-subtle bg-surface-muted p-1">
-          <button type="button" onClick={onPrevMonth} className="p-2 rounded-lg touch-manipulation min-h-[44px] min-w-[44px]">
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <span className="flex items-center gap-1 px-1 text-xs font-bold font-mono">
-            <Calendar className="w-3.5 h-3.5 text-brand" />
-            {monthLabel}
-          </span>
-          <button type="button" onClick={onNextMonth} className="p-2 rounded-lg touch-manipulation min-h-[44px] min-w-[44px]">
-            <ChevronRight className="w-4 h-4" />
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1 rounded-xl border border-border-subtle bg-surface-muted p-1">
+              <button type="button" onClick={onPrevMonth} className="p-2 rounded-lg touch-manipulation min-h-[44px] min-w-[44px]">
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="flex items-center gap-1 px-1 text-xs font-bold font-mono">
+                <Calendar className="w-3.5 h-3.5 text-brand" />
+                {monthLabel}
+              </span>
+              <button type="button" onClick={onNextMonth} className="p-2 rounded-lg touch-manipulation min-h-[44px] min-w-[44px]">
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(true)}
+              className="pf-touch-target inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-muted px-3 py-2 text-xs font-bold"
+            >
+              <Filter className="w-4 h-4" />
+              Filters{activeFilterCount > 0 ? ` ${activeFilterCount}` : ''}
+            </button>
+          </div>
+        </>
+      ) : !hideDetailFilters ? (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(true)}
+            className="pf-touch-target inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-muted px-3 py-2 text-xs font-bold"
+          >
+            <Filter className="w-4 h-4" />
+            Filters{activeFilterCount > 0 ? ` ${activeFilterCount}` : ''}
           </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setFiltersOpen(true)}
-          className="pf-touch-target inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-muted px-3 py-2 text-xs font-bold"
-        >
-          <Filter className="w-4 h-4" />
-          Filters{activeFilterCount > 0 ? ` ${activeFilterCount}` : ''}
-        </button>
-      </div>
+      ) : null}
 
       {activeChips.length > 0 && (
         <div className="flex flex-wrap gap-2">
@@ -177,14 +202,16 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
         </div>
       )}
 
-      <MobileChipBar
-        items={[
-          { id: 'all', label: 'All', active: !filterType, onClick: () => onFilterType('') },
-          { id: 'income', label: 'Income', active: filterType === 'income', onClick: () => onFilterType('income') },
-          { id: 'expense', label: 'Expense', active: filterType === 'expense', onClick: () => onFilterType('expense') },
-          { id: 'transfer', label: 'Transfer', active: filterType === 'transfer', onClick: () => onFilterType('transfer') },
-        ]}
-      />
+      {showTypeChips ? (
+        <MobileChipBar
+          items={[
+            { id: 'all', label: 'All', active: !filterType, onClick: () => onFilterType('') },
+            { id: 'income', label: 'Income', active: filterType === 'income', onClick: () => onFilterType('income') },
+            { id: 'expense', label: 'Expense', active: filterType === 'expense', onClick: () => onFilterType('expense') },
+            { id: 'transfer', label: 'Transfer', active: filterType === 'transfer', onClick: () => onFilterType('transfer') },
+          ]}
+        />
+      ) : null}
 
       <MobileSection title="Transactions">
         {loading ? (
@@ -240,41 +267,43 @@ export const MobileLedger: React.FC<MobileLedgerProps> = ({
         </div>
       )}
 
-      <FilterSheet
-        isOpen={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        onApply={() => undefined}
-        onClear={() => {
-          onFilterType('')
-          onFilterCategory?.('')
-          onFilterAccount?.('')
-        }}
-        activeCount={activeFilterCount}
-        title="Filters"
-      >
-        {onFilterCategory && (
-          <label className="block space-y-1">
-            <span className="text-xs font-bold pf-text">Category</span>
-            <select value={filterCategory} onChange={(e) => onFilterCategory(e.target.value)} className="pf-select w-full min-h-[44px]">
-              <option value="">All categories</option>
-              {categoryOptions.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-          </label>
-        )}
-        {onFilterAccount && (
-          <label className="block space-y-1">
-            <span className="text-xs font-bold pf-text">Account</span>
-            <select value={filterAccountId} onChange={(e) => onFilterAccount(e.target.value)} className="pf-select w-full min-h-[44px]">
-              <option value="">All accounts</option>
-              {accountOptions.map((a) => (
-                <option key={a.id} value={a.id}>{a.name}</option>
-              ))}
-            </select>
-          </label>
-        )}
-      </FilterSheet>
+      {!hideDetailFilters ? (
+        <FilterSheet
+          isOpen={filtersOpen}
+          onClose={() => setFiltersOpen(false)}
+          onApply={() => undefined}
+          onClear={() => {
+            onFilterType('')
+            onFilterCategory?.('')
+            onFilterAccount?.('')
+          }}
+          activeCount={activeFilterCount}
+          title="Filters"
+        >
+          {onFilterCategory && (
+            <label className="block space-y-1">
+              <span className="text-xs font-bold pf-text">Category</span>
+              <select value={filterCategory} onChange={(e) => onFilterCategory(e.target.value)} className="pf-select w-full min-h-[44px]">
+                <option value="">All categories</option>
+                {categoryOptions.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {onFilterAccount && (
+            <label className="block space-y-1">
+              <span className="text-xs font-bold pf-text">Account</span>
+              <select value={filterAccountId} onChange={(e) => onFilterAccount(e.target.value)} className="pf-select w-full min-h-[44px]">
+                <option value="">All accounts</option>
+                {accountOptions.map((a) => (
+                  <option key={a.id} value={a.id}>{a.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
+        </FilterSheet>
+      ) : null}
     </div>
   )
 }

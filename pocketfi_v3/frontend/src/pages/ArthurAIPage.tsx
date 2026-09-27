@@ -1,17 +1,19 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { Bot, Send, Sparkles, User } from 'lucide-react'
-import { chatArthurAI } from '../services/api'
+import { chatArthurAI, fetchCurrentProfile } from '../services/api'
 import { ThemePreset } from '../types'
 import { ArthurQuotaMeter } from '../components/arthur/ArthurQuotaMeter'
 import { ArthurStructuredMessage } from '../components/arthur/ArthurStructuredMessage'
-import { ArthurProposalReview, type ArthurProposal } from '../domains/arthur'
+import { ArthurMessageProposals } from '../components/arthur/ArthurMessageProposals'
 import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 import { openUpgradeModal } from '../components/billing/BillingShell'
+import { ARTHUR_QUICK_PROMPTS, buildArthurWelcomeText } from '../utils/arthurChat'
 
 interface Message {
+  id: string
   sender: 'user' | 'arthur'
   text: string
-  proposals?: ArthurProposal[]
+  proposals?: unknown[]
 }
 
 const ARTHUR_FOOTER_NOTE =
@@ -23,24 +25,55 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = () => {
   const arthurLocked = !isPremium && arthurMeter?.limit != null && (arthurMeter.used ?? 0) >= arthurMeter.limit
 
   const [messages, setMessages] = useState<Message[]>([
-    {
-      sender: 'arthur',
-      text: 'Hello! I am Arthur. Ask me about budgets, goals, net worth, or spending — I only use your logged-in profile data.',
-    },
+    { id: 'welcome', sender: 'arthur', text: buildArthurWelcomeText(null) },
   ])
   const [prompt, setPrompt] = useState('')
   const [sending, setSending] = useState(false)
+  const [hiddenPrompts, setHiddenPrompts] = useState<Set<string>>(new Set())
 
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!prompt.trim() || sending) return
+  const loadWelcome = useCallback(() => {
+    fetchCurrentProfile()
+      .then((prof) => {
+        const text = buildArthurWelcomeText(prof)
+        setMessages((prev) => {
+          if (prev.length === 0) return [{ id: 'welcome', sender: 'arthur', text }]
+          if (prev[0]?.id === 'welcome' && prev[0]?.sender === 'arthur') {
+            return [{ ...prev[0], text }, ...prev.slice(1)]
+          }
+          return prev
+        })
+      })
+      .catch(() => null)
+  }, [])
+
+  useEffect(() => {
+    loadWelcome()
+  }, [loadWelcome])
+
+  const settleProposalsForMessage = (messageId: string) => {
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === messageId
+          ? {
+              ...msg,
+              text: `${msg.text}\n\nDone — your change has been applied.`,
+              proposals: [],
+            }
+          : msg,
+      ),
+    )
+  }
+
+  const sendText = async (userText: string) => {
+    if (!userText.trim() || sending) return
     if (arthurLocked) {
       openUpgradeModal()
       return
     }
 
-    const userText = prompt
-    setMessages((prev) => [...prev, { sender: 'user', text: userText }])
+    setHiddenPrompts((prev) => new Set(prev).add(userText.trim()))
+    const userId = Date.now().toString()
+    setMessages((prev) => [...prev, { id: userId, sender: 'user', text: userText }])
     setPrompt('')
     setSending(true)
 
@@ -49,6 +82,7 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = () => {
       setMessages((prev) => [
         ...prev,
         {
+          id: `${userId}-reply`,
           sender: 'arthur',
           text: res.response || res.reply || '',
           proposals: Array.isArray(res.proposals) ? res.proposals : [],
@@ -56,20 +90,37 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = () => {
       ])
     } catch (err) {
       const detail = (err as any)?.response?.data?.detail || 'Arthur AI is temporarily unavailable.'
-      setMessages((prev) => [...prev, { sender: 'arthur', text: detail }])
+      setMessages((prev) => [...prev, { id: `${userId}-err`, sender: 'arthur', text: detail }])
     } finally {
       setSending(false)
     }
   }
 
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await sendText(prompt)
+  }
+
+  const visibleQuickPrompts = ARTHUR_QUICK_PROMPTS.filter((qp) => !hiddenPrompts.has(qp))
+
   return (
     <div className="mobile-page space-y-4 lg:space-y-6 lg:pb-6">
+      <div className="flex items-center gap-2">
+        <div className="p-2 rounded-xl bg-ai-muted border border-ai-border text-ai">
+          <Bot className="w-5 h-5" />
+        </div>
+        <div>
+          <h1 className="text-lg font-extrabold pf-text">Arthur AI</h1>
+          <p className="text-[11px] pf-text-muted">Financial assistant — your profile data only</p>
+        </div>
+      </div>
+
       <ArthurQuotaMeter />
 
       <div className="pf-surface-card rounded-2xl border border-border-subtle min-h-[420px] flex flex-col">
         <div className="overflow-y-auto space-y-4 p-4 flex-1">
-          {messages.map((m, i) => (
-            <div key={i} className={`flex items-start gap-3 ${m.sender === 'user' ? 'flex-row-reverse' : ''}`}>
+          {messages.map((m) => (
+            <div key={m.id} className={`flex items-start gap-3 ${m.sender === 'user' ? 'flex-row-reverse' : ''}`}>
               <div
                 className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${
                   m.sender === 'user' ? 'bg-brand text-brand-fg' : 'bg-ai text-ai-fg'
@@ -85,25 +136,13 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = () => {
                 }`}
               >
                 {m.sender === 'arthur' ? <ArthurStructuredMessage text={m.text} /> : m.text}
-                {m.sender === 'arthur' && m.proposals?.map((proposal) => (
-                  <ArthurProposalReview
-                    key={proposal.proposal_id}
-                    proposal={proposal}
-                    onApplied={() =>
-                      setMessages((prev) =>
-                        prev.map((msg, idx) =>
-                          idx === i
-                            ? {
-                                ...msg,
-                                text: `${msg.text}\n\nChange confirmed and applied to your ledger.`,
-                                proposals: [],
-                              }
-                            : msg,
-                        ),
-                      )
-                    }
+                {m.sender === 'arthur' && m.proposals && m.proposals.length > 0 ? (
+                  <ArthurMessageProposals
+                    proposals={m.proposals}
+                    messageId={m.id}
+                    onProposalSettled={settleProposalsForMessage}
                   />
-                ))}
+                ) : null}
               </div>
             </div>
           ))}
@@ -114,6 +153,22 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = () => {
             </div>
           )}
         </div>
+
+        {visibleQuickPrompts.length > 0 && (
+          <div className="border-t border-border-subtle px-3 py-2 flex flex-wrap gap-1.5">
+            {visibleQuickPrompts.map((qp) => (
+              <button
+                key={qp}
+                type="button"
+                disabled={arthurLocked || sending}
+                onClick={() => sendText(qp)}
+                className="rounded-full border border-border-subtle px-2.5 py-1 text-[10px] font-semibold pf-text hover:bg-surface-muted disabled:opacity-40"
+              >
+                {qp}
+              </button>
+            ))}
+          </div>
+        )}
 
         <form onSubmit={handleSend} className="sticky bottom-0 border-t border-border-subtle p-3 bg-surface flex gap-2">
           <input

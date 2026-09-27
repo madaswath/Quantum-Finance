@@ -14,16 +14,16 @@ from app.models.billing import UserEntitlement
 
 PLAN_LIMITS: dict[str, dict[str, Any]] = {
     "free": {
-        "accounts": 8,
-        "credit_cards": 2,
-        "wallets": 2,
-        "assets": 5,
-        "liabilities": 3,
+        "accounts": 10,
+        "credit_cards": 3,
+        "wallets": 3,
+        "assets": 10,
+        "liabilities": 10,
         "goals": 2,
         "budgets": 7,
         "budget_subcategories_per_category": 3,
-        "csv_imports_per_month": 1,
-        "arthur_messages_per_month": 5,
+        "csv_imports_per_month": 2,
+        "arthur_messages_per_month": 10,
         "data_exports_per_month": 1,
         "features": {
             "net_worth_history": False,

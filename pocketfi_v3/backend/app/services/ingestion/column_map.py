@@ -110,6 +110,36 @@ def _mapping_sufficient(columns: list[ColumnMappingEntry]) -> bool:
     return has_date and has_amount
 
 
+def _mapping_sufficient_holdings(columns: list[ColumnMappingEntry]) -> bool:
+    has_identity = any(
+        c.semantic
+        in (
+            ColumnSemantic.SYMBOL,
+            ColumnSemantic.ISIN,
+            ColumnSemantic.DESCRIPTION,
+            ColumnSemantic.MERCHANT,
+        )
+        for c in columns
+    )
+    has_measure = any(
+        c.semantic
+        in (
+            ColumnSemantic.QUANTITY,
+            ColumnSemantic.VALUE,
+            ColumnSemantic.AMOUNT,
+            ColumnSemantic.PRICE,
+        )
+        for c in columns
+    )
+    return has_identity and has_measure
+
+
+def mapping_sufficient_for_document(document_type: str, columns: list[ColumnMappingEntry]) -> bool:
+    if document_type == "holdings":
+        return _mapping_sufficient_holdings(columns)
+    return _mapping_sufficient(columns)
+
+
 def resolve_column_mapping(
     *,
     headers: list[str],
@@ -120,6 +150,7 @@ def resolve_column_mapping(
     user_id: str | None = None,
     manual_column_map: dict[str, str] | None = None,
     db: Session | None = None,
+    import_schema: dict | None = None,
 ) -> ColumnMappingResult:
     institution = detect_institution(institution_hints, filename)
     deterministic = map_columns_deterministic(headers)
@@ -148,12 +179,13 @@ def resolve_column_mapping(
         if c.semantic == ColumnSemantic.UNKNOWN or c.confidence in ("LOW", "REVIEW_REQUIRED")
     ]
     jev_used = False
-    if ambiguous and not _mapping_sufficient(columns) and jev_module.jev_column_mapping_enabled():
+    if ambiguous and not mapping_sufficient_for_document(document_type, columns) and jev_module.jev_column_mapping_enabled():
         jev_entries, jev_used = jev_module.classify_ambiguous_columns_with_jev(
             headers=headers,
             ambiguous_indices=ambiguous,
             document_type=document_type,
             sample_rows=sample_rows,
+            import_schema=import_schema,
         )
         if jev_entries:
             by_index = {c.index: c for c in columns}
@@ -169,7 +201,7 @@ def resolve_column_mapping(
     columns = _apply_manual_overrides(columns, manual_column_map)
     columns = _dedupe_single_value_semantics(columns)
 
-    requires_manual = not _mapping_sufficient(columns)
+    requires_manual = not mapping_sufficient_for_document(document_type, columns)
 
     return ColumnMappingResult(
         columns=columns,
@@ -179,6 +211,29 @@ def resolve_column_mapping(
         institution=institution,
         document_type=document_type,
     )
+
+
+def column_mapping_to_holding_indices(mapping: ColumnMappingResult) -> dict[str, int]:
+    """Column indices for holdings row parsing."""
+
+    def pick(*semantics: ColumnSemantic) -> int:
+        for sem in semantics:
+            idx = mapping.index_for(sem)
+            if idx >= 0:
+                return idx
+        return -1
+
+    return {
+        "symbol_idx": pick(ColumnSemantic.SYMBOL),
+        "isin_idx": pick(ColumnSemantic.ISIN),
+        "name_idx": pick(ColumnSemantic.DESCRIPTION, ColumnSemantic.MERCHANT),
+        "qty_idx": pick(ColumnSemantic.QUANTITY),
+        "avg_cost_idx": pick(ColumnSemantic.AVERAGE_COST),
+        "price_idx": pick(ColumnSemantic.PRICE),
+        "value_idx": pick(ColumnSemantic.VALUE, ColumnSemantic.AMOUNT),
+        "account_idx": pick(ColumnSemantic.ACCOUNT),
+        "category_idx": pick(ColumnSemantic.CATEGORY),
+    }
 
 
 def column_mapping_to_indices(mapping: ColumnMappingResult) -> dict[str, int]:

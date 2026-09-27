@@ -228,7 +228,7 @@ export const DashboardEngagementHubPanel: React.FC<DashboardEngagementHubProps> 
               <div className="rounded-xl border border-brand-border bg-brand-bg/40 p-3">
                 <div className="flex items-center gap-2 mb-1">
                   <Sparkles className="w-4 h-4 text-brand" />
-                  <span className="text-xs font-bold text-brand">Premium</span>
+                  <span className="text-xs font-bold text-brand">Pro</span>
                   <span className="text-[10px] font-mono pf-text-muted ml-auto">
                     {premiumPricing?.price_annual ?? premiumPricing?.price_monthly ?? '—'}
                     {premiumPricing?.price_annual ? '/yr' : premiumPricing?.price_monthly ? '/mo' : ''}
@@ -240,7 +240,7 @@ export const DashboardEngagementHubPanel: React.FC<DashboardEngagementHubProps> 
                   ))}
                 </ul>
                 <button type="button" onClick={() => openUpgradeModal('wealth_annual')} className="pf-btn-soft w-full py-1.5 rounded-lg text-[10px] font-bold">
-                  Upgrade Premium
+                  Upgrade to Pro
                 </button>
               </div>
               <div className="rounded-xl border border-ai-border bg-ai-bg/30 p-3">

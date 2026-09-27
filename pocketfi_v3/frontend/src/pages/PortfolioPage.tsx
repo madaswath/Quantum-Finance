@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { GlassCard } from '../components/GlassCard'
 import { PremiumGate } from '../components/billing/PremiumGate'
 import {
@@ -7,7 +7,7 @@ import {
   Briefcase, Users, MoreHorizontal, ShieldCheck, Bitcoin, ChevronRight, ChevronDown, ChevronLeft, X, Info
 } from 'lucide-react'
 import {
-  fetchAssets, createAsset, updateAsset, fetchLiabilities, createLiability, updateLiability, fetchAccounts, createAccount, updateAccount, deleteAccount
+  fetchAssets, createAsset, updateAsset, deleteAsset, fetchLiabilities, createLiability, updateLiability, deleteLiability, fetchAccounts, createAccount, updateAccount, deleteAccount, createRecurringEntry
 } from '../services/api'
 import {
   COMMON_ASSET_TYPES, ALL_ASSET_CATEGORIES, COMMON_LIABILITY_TYPES, ASSET_CATEGORIES, LIABILITY_TYPES,
@@ -19,6 +19,11 @@ import { GroupedSelectOptions } from '../components/TaxonomySelectOptions'
 import { consumeQuickAction, QUICK_ACTION_EVENT, QuickAction } from '../utils/quickActions'
 import { MobilePortfolio } from '../components/mobile/MobilePortfolio'
 import { ReauthBanner, extractReauthAccounts } from '../components/portfolio/ReauthBanner'
+import {
+  PortfolioHoldingSnapshot,
+  formatPortfolioDisplayDate,
+  type SnapshotField,
+} from '../components/portfolio/PortfolioHoldingSnapshot'
 import { LoadingState } from '../components/ui/LoadingState'
 
 import { APP_PATHS } from '../routing/paths'
@@ -35,7 +40,10 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
   const [loading, setLoading] = useState(true)
 
   // Sub-Tab Navigation State
-  const [activeSubTab, setActiveSubTab] = useState<'assets' | 'liabilities' | 'accounts'>('assets')
+  const [activeSubTab, setActiveSubTab] = useState<'assets' | 'liabilities' | 'accounts' | 'allocation'>('assets')
+  const [holdingLayout, setHoldingLayout] = useState<'list' | 'group'>('list')
+  const [openHoldingId, setOpenHoldingId] = useState<string | null>(null)
+  const [emiAsRecurring, setEmiAsRecurring] = useState(false)
 
   // PER-TAB PAGINATION STATE (5 ITEMS PER PAGE)
   const [assetPage, setAssetPage] = useState(1)
@@ -63,6 +71,8 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
 
   // Unified Multi-Step Wizard Modal State (Add Asset / Liability)
   const [showAddModal, setShowAddModal] = useState(false)
+  const [editingAssetId, setEditingAssetId] = useState<string | null>(null)
+  const [editingLiabilityId, setEditingLiabilityId] = useState<string | null>(null)
   const [activeWizardTab, setActiveWizardTab] = useState<'asset' | 'liability'>('asset')
   const [wizardStep, setWizardStep] = useState<1 | 2>(1)
   const [selectedAssetSubcat, setSelectedAssetSubcat] = useState<string>('')
@@ -258,7 +268,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
       return
     }
 
-    if (checkAssetDuplicate(trimmedName)) {
+    if (!editingAssetId && checkAssetDuplicate(trimmedName)) {
       setDuplicateWarning(`'${trimmedName}' already exists as an account or asset. Use a unique name or edit the existing record.`)
       return
     }
@@ -270,7 +280,19 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
     const balanceAsOf = new Date().toISOString().split('T')[0]
 
     try {
-      if (isCashSavingsAssetClass(assetClass)) {
+      if (editingAssetId) {
+        await updateAsset(editingAssetId, {
+          name: trimmedName,
+          asset_class: assetClass,
+          current_value: currVal,
+          invested_value: invVal || currVal,
+          interest_rate: rate,
+          start_date: assetStartDate || null,
+          accrued_interest: accrued,
+          held_in_account_id: heldInAccountId || null,
+          currency: 'INR',
+        })
+      } else if (isCashSavingsAssetClass(assetClass)) {
         await createAccount({
           name: trimmedName,
           type: accountTypeForAssetClass(assetClass),
@@ -305,7 +327,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
         setWizardStep(1)
       } else {
         setShowAddModal(false)
-        setWizardStep(1)
+        resetHoldingWizard()
       }
       loadData({ silent: true })
     } catch (err: any) {
@@ -319,7 +341,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
     e.preventDefault()
     setDuplicateWarning('')
 
-    if (checkLiabilityDuplicate(liabName)) {
+    if (!editingLiabilityId && checkLiabilityDuplicate(liabName)) {
       setDuplicateWarning(`Liability '${liabName}' already exists. Confirm unique name or update liability.`)
       return
     }
@@ -328,7 +350,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
     const origAmt = parseFloat(originalAmt) || outAmt
 
     try {
-      await createLiability({
+      const liabilityPayload = {
         name: liabName,
         liability_type: liabType,
         outstanding_amount: outAmt,
@@ -340,24 +362,166 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
         first_emi_date: firstEmiDate || null,
         lender_bank: lenderBank || null,
         loan_account_no: loanAccountNo || null,
-        currency: 'INR'
-      })
+        currency: 'INR',
+      }
+      if (editingLiabilityId) {
+        await updateLiability(editingLiabilityId, liabilityPayload)
+      } else {
+        await createLiability(liabilityPayload)
+        if (emiAsRecurring && parseFloat(emiAmount) > 0) {
+          await createRecurringEntry({
+            type: 'expense',
+            title: `${liabName} EMI`,
+            amount: parseFloat(emiAmount),
+            category: 'Debt Payments',
+            frequency: 'monthly',
+            next_due_date: firstEmiDate || liabDueDate,
+          })
+        }
+      }
 
       setShowAddModal(false)
-      setWizardStep(1)
+      resetHoldingWizard()
       loadData({ silent: true })
     } catch (err) {
       console.error(err)
     }
   }
 
-  const openAddHoldingWizard = (tab: 'asset' | 'liability' = 'asset') => {
-    setActiveSubTab('accounts')
-    setActiveWizardTab(tab)
+  const resetHoldingWizard = () => {
+    setEditingAssetId(null)
+    setEditingLiabilityId(null)
     setWizardStep(1)
+    setDuplicateWarning('')
+  }
+
+  const openAddHoldingWizard = (tab: 'asset' | 'liability' = 'asset') => {
+    resetHoldingWizard()
+    setActiveWizardTab(tab)
+    setShowAddModal(true)
+  }
+
+  const accountForPortfolioRow = (row: { account_id?: string; id?: string; source?: string }) => {
+    const accountId = row.account_id || (String(row.id || '').startsWith('account-') ? String(row.id).replace(/^account-/, '') : null)
+    if (!accountId) return null
+    return accounts.find((acc) => normalizeId(acc.id) === normalizeId(accountId)) || null
+  }
+
+  const openEditAssetRow = (row: any) => {
+    const acc = accountForPortfolioRow(row)
+    if (acc) {
+      handleOpenEditAccountModal(acc)
+      return
+    }
+    if (row.source !== 'holding') return
+    setEditingAssetId(String(row.id))
+    setActiveWizardTab('asset')
+    setSelectedAssetSubcat(row.asset_class || '')
+    setAssetClass(row.asset_class || 'Direct Stock / Shares')
+    setAssetName(row.name || '')
+    setCurrentVal(String(row.current_value ?? ''))
+    setInvestedVal(String(row.invested_value ?? ''))
+    setAssetInterestRate(row.interest_rate ? String(row.interest_rate) : '')
+    setAssetStartDate(row.start_date || '')
+    setHeldInAccountId(row.held_in_account_id ? String(row.held_in_account_id) : '')
+    setWizardStep(2)
     setDuplicateWarning('')
     setShowAddModal(true)
   }
+
+  const openEditLiabilityRow = (row: any) => {
+    const acc = accountForPortfolioRow(row)
+    if (acc) {
+      handleOpenEditAccountModal(acc)
+      return
+    }
+    if (row.source !== 'holding') return
+    setEditingLiabilityId(String(row.id))
+    setActiveWizardTab('liability')
+    setSelectedLiabilityType(row.liability_type || 'Personal Loan')
+    setLiabType(row.liability_type || 'Personal Loan')
+    setLiabName(row.name || '')
+    setOutstandingAmt(String(row.outstanding_amount ?? ''))
+    setOriginalAmt(String(row.original_amount ?? row.outstanding_amount ?? ''))
+    setLiabInterestRate(row.interest_rate ? String(row.interest_rate) : '')
+    setEmiAmount(row.emi_amount ? String(row.emi_amount) : '')
+    setLiabStartDate(row.start_date || new Date().toISOString().split('T')[0])
+    setLiabDueDate(row.due_date || new Date().toISOString().split('T')[0])
+    setLenderBank(row.lender_bank || '')
+    setLoanAccountNo(row.loan_account_no || '')
+    setWizardStep(2)
+    setDuplicateWarning('')
+    setShowAddModal(true)
+  }
+
+  const viewPortfolioRowInAccounts = (row: any) => {
+    const acc = accountForPortfolioRow(row)
+    if (acc) {
+      selectPortfolioTab('accounts')
+      handleOpenEditAccountModal(acc)
+      return
+    }
+    if (activeSubTab === 'assets') openEditAssetRow(row)
+    else openEditLiabilityRow(row)
+  }
+
+  const deleteAssetRow = async (row: any) => {
+    const acc = accountForPortfolioRow(row)
+    if (acc) {
+      await handleDeleteAccountAction(String(acc.id))
+      return
+    }
+    if (row.source === 'holding' && !window.confirm('Delete this asset holding?')) return
+    if (row.source === 'holding') {
+      await deleteAsset(row.id)
+      await loadData({ silent: true })
+    }
+  }
+
+  const deleteLiabilityRow = async (row: any) => {
+    const acc = accountForPortfolioRow(row)
+    if (acc) {
+      await handleDeleteAccountAction(String(acc.id))
+      return
+    }
+    if (row.source === 'holding' && !window.confirm('Delete this liability?')) return
+    if (row.source === 'holding') {
+      await deleteLiability(row.id)
+      await loadData({ silent: true })
+    }
+  }
+
+  const assetSnapshotFields = (a: any, inv: number, curr: number): SnapshotField[] => [
+    { label: 'Type', value: a.asset_class || '—' },
+    { label: 'Invested', value: `₹${formatINRShort(inv)}` },
+    { label: 'Current value', value: `₹${formatINRShort(curr)}` },
+    {
+      label: 'Interest rate',
+      value: a.interest_rate > 0 ? `${a.interest_rate}% p.a.` : '—',
+    },
+    { label: 'Start date', value: formatPortfolioDisplayDate(a.start_date) },
+    {
+      label: 'Source',
+      value: a.source === 'account' ? 'Linked account' : 'Manual holding',
+    },
+  ]
+
+  const liabilitySnapshotFields = (l: any, orig: number, out: number): SnapshotField[] => [
+    { label: 'Type', value: l.liability_type || '—' },
+    { label: 'Outstanding', value: `₹${formatINRShort(out)}` },
+    { label: 'Principal', value: `₹${formatINRShort(orig)}` },
+    {
+      label: 'Interest rate',
+      value: l.interest_rate > 0 ? `${l.interest_rate}%` : '—',
+    },
+    {
+      label: 'Monthly EMI',
+      value: l.emi_amount > 0 ? `₹${formatINRShort(parseFloat(l.emi_amount))}` : '—',
+    },
+    { label: 'Start date', value: formatPortfolioDisplayDate(l.start_date) },
+    { label: 'Due date', value: formatPortfolioDisplayDate(l.due_date) },
+    ...(l.lender_bank ? [{ label: 'Lender', value: l.lender_bank }] : []),
+  ]
 
   useEffect(() => {
     const pending = consumeQuickAction()
@@ -560,6 +724,18 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
           }))
 
   const reauthAccounts = extractReauthAccounts(accounts)
+  const portfolioSubTabsRef = useRef<HTMLDivElement>(null)
+
+  const selectPortfolioTab = (tab: 'assets' | 'liabilities' | 'accounts' | 'allocation') => {
+    setActiveSubTab(tab)
+    setOpenHoldingId(null)
+    if (tab === 'assets') setAssetPage(1)
+    else if (tab === 'liabilities') setLiabilityPage(1)
+    else if (tab === 'accounts') setAccountPage(1)
+    requestAnimationFrame(() => {
+      portfolioSubTabsRef.current?.scrollIntoView({ block: 'start', behavior: 'auto' })
+    })
+  }
 
   if (loading && accounts.length === 0 && assetTabRows.length === 0) {
     return <LoadingState variant="metric" label="Loading portfolio…" className="min-h-[40vh]" />
@@ -573,28 +749,73 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
           totalAssets={totalAssetVal}
           totalLiabilities={totalLiabVal}
           activeTab={activeSubTab}
-          onTabChange={(tab) => {
-            setActiveSubTab(tab)
-            if (tab === 'assets') setAssetPage(1)
-            else if (tab === 'liabilities') setLiabilityPage(1)
-            else setAccountPage(1)
-          }}
+          onTabChange={(tab) => selectPortfolioTab(tab)}
           rows={mobilePortfolioRows}
           loading={loading}
+          categoryGroups={categoryGroups}
+          targetAllocations={targets}
           reauthBanner={
             reauthAccounts.length > 0 ? (
               <ReauthBanner accounts={reauthAccounts} onReconnect={() => {}} />
             ) : null
           }
           onAdd={() => openAddHoldingWizard(activeSubTab === 'liabilities' ? 'liability' : 'asset')}
+          expandedRowId={
+            activeSubTab === 'assets' || activeSubTab === 'liabilities' ? openHoldingId : null
+          }
           onRowClick={
             activeSubTab === 'accounts'
               ? (row) => {
                   const acc = accounts.find((a) => String(a.id) === row.id)
                   if (acc) handleOpenEditAccountModal(acc)
                 }
-              : undefined
+              : activeSubTab === 'assets' || activeSubTab === 'liabilities'
+                ? (row) => setOpenHoldingId((prev) => (prev === row.id ? null : row.id))
+                : undefined
           }
+          renderExpandedContent={(row) => {
+            if (activeSubTab === 'assets') {
+              const a = assetTabRows.find((r) => String(r.id) === row.id)
+              if (!a) return null
+              const inv = parseFloat(a.invested_value) || 0
+              const curr = parseFloat(a.current_value) || 0
+              const gain = curr - inv
+              const returnPct = inv > 0 ? ((gain / inv) * 100).toFixed(1) : '0'
+              return (
+                <PortfolioHoldingSnapshot
+                  compact
+                  fields={assetSnapshotFields(a, inv, curr)}
+                  performancePct={returnPct}
+                  performanceGain={gain}
+                  formatMoney={formatINRShort}
+                  onViewDetails={a.source === 'account' ? () => viewPortfolioRowInAccounts(a) : undefined}
+                  onEdit={() => openEditAssetRow(a)}
+                  onDelete={() => deleteAssetRow(a)}
+                />
+              )
+            }
+            if (activeSubTab === 'liabilities') {
+              const l = liabilityTabRows.find((r) => String(r.id) === row.id)
+              if (!l) return null
+              const orig = parseFloat(l.original_amount) || parseFloat(l.outstanding_amount) || 0
+              const out = parseFloat(l.outstanding_amount) || 0
+              const paid = Math.max(0, orig - out)
+              const progressPct = orig > 0 ? Math.min(100, Math.round((paid / orig) * 100)) : 0
+              return (
+                <PortfolioHoldingSnapshot
+                  compact
+                  fields={liabilitySnapshotFields(l, orig, out)}
+                  progressPct={progressPct}
+                  progressPaidLabel={`₹${formatINRShort(paid)} paid`}
+                  formatMoney={formatINRShort}
+                  onViewDetails={l.source === 'account' ? () => viewPortfolioRowInAccounts(l) : undefined}
+                  onEdit={() => openEditLiabilityRow(l)}
+                  onDelete={() => deleteLiabilityRow(l)}
+                />
+              )
+            }
+            return null
+          }}
         />
       </div>
 
@@ -604,40 +825,94 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
       )}
       {/* Net Worth Summary Metric Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-mono">
-        <GlassCard className="p-5 flex items-center justify-between border-brand/30 bg-brand-muted">
+        <GlassCard className="p-5 flex items-center justify-between border-border-subtle bg-surface-elevated/80 shadow-sm">
           <div>
             <p className="text-[10px] pf-text-muted uppercase font-bold tracking-wider">Total Assets (Holdings + Accounts)</p>
-            <p className="text-2xl font-extrabold text-brand">₹{formatINRShort(totalAssetVal)}</p>
+            <p className="text-2xl font-extrabold pf-text-income">₹{formatINRShort(totalAssetVal)}</p>
             <p className="text-[10px] pf-text-muted mt-1 font-mono">
               Holdings ₹{formatINRShort(totalRecordedAssetsVal)} · Accounts ₹{formatINRShort(totalAccountBalances)}
             </p>
           </div>
-          <TrendingUp className="w-6 h-6 text-brand" />
+          <TrendingUp className="w-6 h-6 pf-text-income" />
         </GlassCard>
 
-        <GlassCard className="p-5 flex items-center justify-between border-danger-border bg-danger-muted">
+        <GlassCard className="p-5 flex items-center justify-between border-border-subtle bg-surface-elevated/80 shadow-sm">
           <div>
             <p className="text-[10px] pf-text-muted uppercase font-bold tracking-wider">Total Liabilities & Debt</p>
-            <p className="text-2xl font-extrabold text-danger">₹{formatINRShort(totalLiabVal)}</p>
+            <p className="text-2xl font-extrabold pf-text-expense">₹{formatINRShort(totalLiabVal)}</p>
             <p className="text-[10px] pf-text-muted mt-1 font-mono">
               Loans ₹{formatINRShort(totalLiabVal - totalAccountDebt)} · Cards ₹{formatINRShort(totalAccountDebt)}
             </p>
           </div>
-          <ShieldAlert className="w-6 h-6 text-danger" />
+          <ShieldAlert className="w-6 h-6 pf-text-expense" />
         </GlassCard>
 
-        <GlassCard className="p-5 flex items-center justify-between border-ai-border bg-ai-muted">
+        <GlassCard className="p-5 flex items-center justify-between border-brand/40 bg-surface-elevated shadow-sm ring-1 ring-brand/10">
           <div>
             <p className="text-[10px] pf-text-muted uppercase font-bold tracking-wider">Consolidated Net Worth</p>
-            <p className={`text-2xl font-extrabold ${netWorthVal >= 0 ? 'text-success' : 'text-danger'}`}>
+            <p className={`text-2xl font-extrabold ${netWorthVal >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
               ₹{formatINRShort(netWorthVal)}
             </p>
           </div>
-          <Sparkles className="w-6 h-6 text-ai" />
+          <Sparkles className="w-6 h-6 text-brand" />
         </GlassCard>
       </div>
 
-      {/* ASSET ALLOCATION & REBALANCING — Wealth only */}
+      {/* Sub-Tab Navigation Header — stays above tab panels */}
+      <div ref={portfolioSubTabsRef} className="flex items-center justify-between border-b border-border-subtle pb-2 scroll-mt-24">
+        <div className="flex overflow-x-auto no-scrollbar scroll-smooth gap-1.5 sm:gap-2 p-1 bg-surface-muted rounded-2xl border border-border-subtle max-w-full">
+          <button
+            onClick={() => selectPortfolioTab('assets')}
+            className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 flex-shrink-0 ${
+              activeSubTab === 'assets' ? 'bg-brand text-brand-foreground text-black shadow' : 'pf-text-muted hover:pf-text'
+            }`}
+          >
+            <Layers className="w-4 h-4 shrink-0" />
+            <span>
+              <span className="hidden sm:inline">Assets & Holdings</span>
+              <span className="sm:hidden">Assets</span> ({assetTab.assetAccountCount}{assetTab.orphanAssets.length > 0 ? ` + ${assetTab.orphanAssets.length}` : ''})
+            </span>
+          </button>
+
+          <button
+            onClick={() => selectPortfolioTab('liabilities')}
+            className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 flex-shrink-0 ${
+              activeSubTab === 'liabilities' ? 'bg-rose-500 text-white shadow' : 'pf-text-muted hover:pf-text'
+            }`}
+          >
+            <CreditCard className="w-4 h-4 shrink-0" />
+            <span>
+              <span className="hidden sm:inline">Liabilities & Debt</span>
+              <span className="sm:hidden">Debt</span> ({liabilityTab.liabilityAccountCount}{liabilityTab.orphanLiabilities.length > 0 ? ` + ${liabilityTab.orphanLiabilities.length}` : ''})
+            </span>
+          </button>
+
+          <button
+            onClick={() => selectPortfolioTab('accounts')}
+            className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 flex-shrink-0 ${
+              activeSubTab === 'accounts' ? 'bg-purple-600 text-white shadow' : 'pf-text-muted hover:pf-text'
+            }`}
+          >
+            <Landmark className="w-4 h-4 shrink-0" />
+            <span>
+              <span className="hidden sm:inline">Accounts & Cash</span>
+              <span className="sm:hidden">Accounts</span> ({accounts.length})
+            </span>
+          </button>
+
+          <button
+            onClick={() => selectPortfolioTab('allocation')}
+            className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 flex-shrink-0 ${
+              activeSubTab === 'allocation' ? 'bg-brand text-brand-foreground text-black shadow' : 'pf-text-muted hover:pf-text'
+            }`}
+          >
+            <PieChart className="w-4 h-4 shrink-0" />
+            <span>Allocation</span>
+          </button>
+        </div>
+      </div>
+
+      {activeSubTab === 'allocation' && (
       <PremiumGate feature="advanced_portfolio" layout="section">
       <GlassCard elevated className="p-6 border-border-subtle space-y-6">
         <div className="border-b border-border-subtle pb-3">
@@ -843,45 +1118,17 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
         </div>
       </GlassCard>
       </PremiumGate>
-
-      {/* Sub-Tab Navigation Header */}
-      <div className="flex items-center justify-between border-b border-border-subtle pb-2">
-        <div className="flex gap-2 p-1 bg-surface-muted rounded-2xl border border-border-subtle">
-          <button
-            onClick={() => { setActiveSubTab('assets'); setAssetPage(1); }}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-              activeSubTab === 'assets' ? 'bg-brand text-brand-foreground text-black shadow' : 'pf-text-muted hover:pf-text'
-            }`}
-          >
-            <Layers className="w-4 h-4" />
-            <span>Assets & Holdings ({assetTab.assetAccountCount}{assetTab.orphanAssets.length > 0 ? ` + ${assetTab.orphanAssets.length} other` : ''})</span>
-          </button>
-
-          <button
-            onClick={() => { setActiveSubTab('liabilities'); setLiabilityPage(1); }}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-              activeSubTab === 'liabilities' ? 'bg-rose-500 text-white shadow' : 'pf-text-muted hover:pf-text'
-            }`}
-          >
-            <CreditCard className="w-4 h-4" />
-            <span>Liabilities & Debt ({liabilityTab.liabilityAccountCount}{liabilityTab.orphanLiabilities.length > 0 ? ` + ${liabilityTab.orphanLiabilities.length} other` : ''})</span>
-          </button>
-
-          <button
-            onClick={() => { setActiveSubTab('accounts'); setAccountPage(1); }}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-              activeSubTab === 'accounts' ? 'bg-purple-600 text-white shadow' : 'pf-text-muted hover:pf-text'
-            }`}
-          >
-            <Landmark className="w-4 h-4" />
-            <span>Accounts & Cash ({accounts.length})</span>
-          </button>
-        </div>
-      </div>
+      )}
 
       {/* SUB-TAB 1: ASSETS & HOLDINGS (PAGINATED 5 PER PAGE) */}
       {activeSubTab === 'assets' && (
         <GlassCard space-y-4>
+          <div className="flex justify-end mb-3">
+            <div className="flex rounded-lg border border-border-subtle overflow-hidden text-xs">
+              <button type="button" className={`px-3 py-1.5 ${holdingLayout === 'list' ? 'bg-brand text-white' : ''}`} onClick={() => setHoldingLayout('list')}>List</button>
+              <button type="button" className={`px-3 py-1.5 ${holdingLayout === 'group' ? 'bg-brand text-white' : ''}`} onClick={() => setHoldingLayout('group')}>Group</button>
+            </div>
+          </div>
           {assetTabRows.length === 0 ? (
             <p className="text-center py-6 text-xs pf-text-muted font-mono">No assets recorded. Click "+ Add Asset / Liability" to open the 2-Step Wizard.</p>
           ) : (
@@ -900,14 +1147,20 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.06] pf-text font-mono">
-                    {paginatedAssets.map((a) => {
+                    {(holdingLayout === 'group'
+                      ? Object.entries(categoryGroups).flatMap(([catName, group]) => group.items.map((item) => ({ ...item, asset_class: item.subcategory || catName, invested_value: item.invested_value || item.value, current_value: item.value, name: item.name, id: item.id })))
+                      : paginatedAssets
+                    ).map((a) => {
                       const inv = parseFloat(a.invested_value) || 0
                       const curr = parseFloat(a.current_value) || 0
                       const gain = curr - inv
+                      const returnPct = inv > 0 ? ((gain / inv) * 100).toFixed(1) : '0'
                       const allocPct = totalAssetVal > 0 ? ((curr / totalAssetVal) * 100).toFixed(1) : '0'
+                      const open = openHoldingId === String(a.id)
 
                       return (
-                        <tr key={a.id} className="hover:bg-surface-muted">
+                        <React.Fragment key={a.id}>
+                        <tr className="hover:bg-surface-muted cursor-pointer" onClick={() => setOpenHoldingId(open ? null : String(a.id))}>
                           <td className="py-3 font-medium font-sans pf-text">{a.name}</td>
                           <td className="py-3"><span className="px-2 py-0.5 rounded bg-surface-muted text-brand font-sans">{a.asset_class}</span></td>
                           <td className="py-3 text-right pf-text-muted">₹{formatINRShort(inv)}</td>
@@ -918,9 +1171,30 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           <td className="py-3 text-right font-bold pf-text">₹{formatINRShort(curr)}</td>
                           <td className={`py-3 text-right font-bold ${gain >= 0 ? 'text-success' : 'text-danger'}`}>
                             {gain >= 0 ? '+' : ''}₹{formatINRShort(gain)}
+                            <span className="block text-[10px]">{returnPct}%</span>
                           </td>
                           <td className="py-3 text-right text-brand font-bold">{allocPct}%</td>
                         </tr>
+                        {open ? (
+                          <tr>
+                            <td colSpan={7} className="bg-surface-muted/50 px-4 py-4">
+                              <PortfolioHoldingSnapshot
+                                fields={assetSnapshotFields(a, inv, curr)}
+                                performancePct={returnPct}
+                                performanceGain={gain}
+                                formatMoney={formatINRShort}
+                                onViewDetails={
+                                  a.source === 'account'
+                                    ? () => viewPortfolioRowInAccounts(a)
+                                    : undefined
+                                }
+                                onEdit={() => openEditAssetRow(a)}
+                                onDelete={() => deleteAssetRow(a)}
+                              />
+                            </td>
+                          </tr>
+                        ) : null}
+                        </React.Fragment>
                       )
                     })}
                   </tbody>
@@ -983,9 +1257,11 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                       const out = parseFloat(l.outstanding_amount) || 0
                       const paid = Math.max(0, orig - out)
                       const progressPct = orig > 0 ? Math.min(100, Math.round((paid / orig) * 100)) : 0
+                      const open = openHoldingId === String(l.id)
 
                       return (
-                        <tr key={l.id} className="hover:bg-surface-muted">
+                        <React.Fragment key={l.id}>
+                        <tr className="hover:bg-surface-muted cursor-pointer" onClick={() => setOpenHoldingId(open ? null : String(l.id))}>
                           <td className="py-3 font-medium font-sans pf-text">
                             <div>
                               <span>{l.name}</span>
@@ -1014,6 +1290,26 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                             </div>
                           </td>
                         </tr>
+                        {open ? (
+                          <tr>
+                            <td colSpan={6} className="bg-surface-muted/50 px-4 py-4">
+                              <PortfolioHoldingSnapshot
+                                fields={liabilitySnapshotFields(l, orig, out)}
+                                progressPct={progressPct}
+                                progressPaidLabel={`₹${formatINRShort(paid)} paid`}
+                                formatMoney={formatINRShort}
+                                onViewDetails={
+                                  l.source === 'account'
+                                    ? () => viewPortfolioRowInAccounts(l)
+                                    : undefined
+                                }
+                                onEdit={() => openEditLiabilityRow(l)}
+                                onDelete={() => deleteLiabilityRow(l)}
+                              />
+                            </td>
+                          </tr>
+                        ) : null}
+                        </React.Fragment>
                       )
                     })}
                   </tbody>
@@ -1219,14 +1515,26 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                 </div>
 
                 <h3 className="text-lg font-extrabold pf-text">
-                  {activeWizardTab === 'asset' ? 'Add Asset' : 'Add Liability'}
+                  {activeWizardTab === 'asset'
+                    ? editingAssetId
+                      ? 'Edit Asset'
+                      : 'Add Asset'
+                    : editingLiabilityId
+                      ? 'Edit Liability'
+                      : 'Add Liability'}
                 </h3>
                 <p className="text-xs pf-text-muted">
                   Step {wizardStep} of 2: {wizardStep === 1 ? (activeWizardTab === 'asset' ? 'Select asset type' : 'Select loan type') : (activeWizardTab === 'asset' ? selectedAssetSubcat : selectedLiabilityType)}
                 </p>
               </div>
 
-              <button onClick={() => setShowAddModal(false)} className="pf-text-muted hover:pf-text p-1">
+              <button
+                onClick={() => {
+                  setShowAddModal(false)
+                  resetHoldingWizard()
+                }}
+                className="pf-text-muted hover:pf-text p-1"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1553,6 +1861,10 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                           placeholder="Monthly payment"
                         />
+                        <label className="mt-2 flex items-center gap-2 text-[11px] pf-text-muted">
+                          <input type="checkbox" checked={emiAsRecurring} onChange={(e) => setEmiAsRecurring(e.target.checked)} />
+                          Add this EMI as a monthly recurring payment
+                        </label>
                       </div>
 
                       <div>

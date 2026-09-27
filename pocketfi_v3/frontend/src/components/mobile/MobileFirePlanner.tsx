@@ -4,6 +4,7 @@ import { formatINR } from '../../utils/formatCurrency'
 import { MonteCarloFirePanel } from '../goals/MonteCarloFirePanel'
 import { InvestmentCategoryAllocationPanel } from '../goals/InvestmentCategoryAllocationPanel'
 import type { InvestmentAllocationRow } from '../../utils/budget503020'
+import type { AllocationInsight, LiveAllocationRow } from '../../utils/firePortfolioAllocation'
 import { mobileCard, mobileSectionTitle } from './mobileLayout'
 
 export type MobileFirePlannerProps = {
@@ -16,6 +17,9 @@ export type MobileFirePlannerProps = {
   fireAchievedPct: number
   yearsToFIRE: number
   investmentAllocations: InvestmentAllocationRow[]
+  livePortfolioRows: LiveAllocationRow[]
+  livePortfolioTotal: number
+  allocationInsights: AllocationInsight[]
   monthlyInvestSurplus: number
   onAgeChange: (age: number) => void
   onRetireAgeChange: (age: number) => void
@@ -35,6 +39,9 @@ export const MobileFirePlanner: React.FC<MobileFirePlannerProps> = ({
   fireAchievedPct,
   yearsToFIRE,
   investmentAllocations,
+  livePortfolioRows,
+  livePortfolioTotal,
+  allocationInsights,
   monthlyInvestSurplus,
   onAgeChange,
   onRetireAgeChange,
@@ -111,6 +118,9 @@ export const MobileFirePlanner: React.FC<MobileFirePlannerProps> = ({
     />
 
     <InvestmentCategoryAllocationPanel
+      liveRows={livePortfolioRows}
+      liveTotalAssets={livePortfolioTotal}
+      insights={allocationInsights}
       investmentAllocations={investmentAllocations}
       monthlyInvestSurplus={monthlyInvestSurplus}
       formatAmount={formatAmount}

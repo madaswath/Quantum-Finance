@@ -52,28 +52,55 @@ def _auto_allocate_amounts(monthly_income: float) -> list[tuple[str, float]]:
         rows.append((category, amount))
     return rows
 
+from app.services.parser_service import normalize_transaction_category
+
 # --- Main Category Budgets ---
 @router.get("", response_model=List[BudgetResponse])
 def list_budgets(
+    month: Optional[int] = Query(None, ge=1, le=12),
+    year: Optional[int] = Query(None, ge=2000, le=2100),
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     user_id = current_user["user_id"]
     budgets = db.query(Budget).filter(Budget.user_id == user_id).all()
     
-    # Calculate actual spent for current month per category
-    today = date.today()
-    current_month_spent = db.query(
-        Transaction.category,
-        func.sum(Transaction.amount).label("total")
-    ).filter(
+    target_month = month or date.today().month
+    target_year = year or date.today().year
+
+    # Query all expense transactions for the specified month & year
+    expense_txs = db.query(Transaction).filter(
         Transaction.user_id == user_id,
         Transaction.type == "expense",
-        extract("month", Transaction.transaction_date) == today.month,
-        extract("year", Transaction.transaction_date) == today.year,
-    ).group_by(Transaction.category).all()
-    
-    spent_map = {row.category: float(row.total) for row in current_month_spent}
+        extract("month", Transaction.transaction_date) == target_month,
+        extract("year", Transaction.transaction_date) == target_year,
+    ).all()
+
+    accounts = db.query(Account).filter(Account.user_id == user_id).all()
+    known_account_names = {a.name for a in accounts}
+    account_name_by_id = {str(a.id): a.name for a in accounts}
+
+    spent_map: dict[str, float] = {}
+    for tx in expense_txs:
+        amt = abs(float(tx.amount or 0))
+        if not amt:
+            continue
+        source_name = account_name_by_id.get(str(tx.account_id), "") if tx.account_id else ""
+        cat, sub = normalize_transaction_category(
+            category=tx.category,
+            subcategory=tx.subcategory,
+            merchant=tx.merchant,
+            source=source_name,
+            tx_type=tx.type,
+            known_account_names=known_account_names,
+        )
+        if sub:
+            sub_key = f"{cat} - {sub}"
+            spent_map[sub_key] = spent_map.get(sub_key, 0.0) + amt
+        spent_map[cat] = spent_map.get(cat, 0.0) + amt
+        # Also store raw category key if different
+        if tx.category and tx.category != cat:
+            spent_map[tx.category] = spent_map.get(tx.category, 0.0) + amt
 
     results = []
     for b in budgets:
@@ -82,7 +109,7 @@ def list_budgets(
             user_id=b.user_id,
             category=b.category,
             allocated_amount=float(b.allocated_amount),
-            spent_amount=spent_map.get(b.category, 0.0),
+            spent_amount=round(spent_map.get(b.category, 0.0), 2),
             created_at=b.created_at
         ))
     return results

@@ -55,7 +55,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
     { id: 'home' as const, label: 'Home', icon: Landmark, hint: 'Save for a home' },
     { id: 'fire' as const, label: 'FIRE', icon: Target, hint: 'Retire early' },
     { id: 'safety' as const, label: 'Safety', icon: ShieldCheck, hint: 'Emergency fund' },
-    { id: 'wealth' as const, label: 'Wealth', icon: PieChart, hint: 'Grow net worth' },
+    { id: 'wealth' as const, label: 'Pro', icon: PieChart, hint: 'Grow net worth' },
   ]
 
   const handlePreviousStep = () => {

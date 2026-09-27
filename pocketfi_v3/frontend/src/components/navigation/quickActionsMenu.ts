@@ -11,7 +11,7 @@ export type QuickActionMenuItem = {
 
 export const QUICK_ACTION_MENU: QuickActionMenuItem[] = [
   { id: 'add-transaction', label: 'Add Transaction', icon: Plus, path: APP_PATHS.ledger },
-  { id: 'import-csv', label: 'Import CSV', icon: Upload, path: APP_PATHS.ledger },
+  { id: 'import-csv', label: 'Import CSV', icon: Upload, path: APP_PATHS.import },
   { id: 'parse-sms', label: 'Parse SMS', icon: Sparkles, path: APP_PATHS.ledger },
   { id: 'add-holding', label: 'Add Account', icon: Plus, path: APP_PATHS.assets },
   { id: 'add-goal', label: 'Quick Goal', icon: Target, path: APP_PATHS.goals },

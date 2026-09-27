@@ -129,12 +129,16 @@ interface DashboardSpendingTrajectoryChartProps {
   data: Record<string, string | number>[]
   legendItems: TrajectoryLegendItem[]
   theme: ThemePreset
+  title?: string
+  subtitle?: string
 }
 
 export const DashboardSpendingTrajectoryChart: React.FC<DashboardSpendingTrajectoryChartProps> = ({
   data,
   legendItems,
   theme,
+  title = 'Monthly Spending by Category • Trajectory',
+  subtitle = 'Stacked areas reveal where spending momentum is building',
 }) => {
   const chartId = sanitizeChartId(useId())
   const axisStroke = getRechartsAxisStroke(theme)
@@ -142,8 +146,8 @@ export const DashboardSpendingTrajectoryChart: React.FC<DashboardSpendingTraject
 
   return (
     <DashboardChartShell
-      title="Monthly Spending by Category • Trajectory"
-      subtitle="Stacked areas reveal where spending momentum is building"
+      title={title}
+      subtitle={subtitle}
       legend={
         legendItems.length > 0 ? (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 text-[10px] font-mono">

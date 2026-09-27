@@ -23,6 +23,12 @@ export function getBudgetBurnBarClass(level: BudgetBurnLevel): string {
   }
 }
 
+/** Bar fill width (0–100) from spent vs allocated; full bar when over budget or spent with zero cap. */
+export function budgetSpentBarWidthPct(spent: number, allocated: number): number {
+  if (allocated <= 0) return spent > 0 ? 100 : 0
+  return Math.min(100, (spent / allocated) * 100)
+}
+
 export function getBudgetBurnLabel(spent: number, allocated: number): string | null {
   if (allocated <= 0) return null
   const pct = Math.round((spent / allocated) * 100)

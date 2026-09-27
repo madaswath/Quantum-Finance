@@ -43,6 +43,52 @@ def sanitized_header_labels(headers: list[str]) -> list[str]:
     return [sanitize_header_label(h) for h in headers]
 
 
+def validate_holdings_column_map(headers: list[str], column_map: dict[str, str]) -> list[str]:
+    """Validate manual column map for holdings imports."""
+    errors: list[str] = []
+    if not column_map:
+        errors.append("column_map is required")
+        return errors
+
+    semantics_by_index: dict[int, ColumnSemantic] = {}
+    for key, raw in column_map.items():
+        try:
+            idx = int(key)
+        except ValueError:
+            errors.append(f"invalid column index: {key}")
+            continue
+        if idx < 0 or idx >= len(headers):
+            errors.append(f"column index out of range: {idx}")
+            continue
+        try:
+            sem = ColumnSemantic(str(raw).upper())
+        except ValueError:
+            errors.append(f"unsupported semantic for column {idx}: {raw}")
+            continue
+        if sem in (ColumnSemantic.UNKNOWN, ColumnSemantic.IGNORE):
+            continue
+        semantics_by_index[idx] = sem
+
+    identity = {
+        ColumnSemantic.SYMBOL,
+        ColumnSemantic.ISIN,
+        ColumnSemantic.DESCRIPTION,
+        ColumnSemantic.MERCHANT,
+    }
+    measure = {
+        ColumnSemantic.QUANTITY,
+        ColumnSemantic.VALUE,
+        ColumnSemantic.AMOUNT,
+        ColumnSemantic.PRICE,
+    }
+    if not any(s in semantics_by_index.values() for s in identity):
+        errors.append("Instrument identity column is required (SYMBOL, ISIN, or DESCRIPTION)")
+    if not any(s in semantics_by_index.values() for s in measure):
+        errors.append("Quantity or value column is required (QUANTITY, VALUE, PRICE, or AMOUNT)")
+
+    return errors
+
+
 def validate_column_map(headers: list[str], column_map: dict[str, str]) -> list[str]:
     """Return validation error messages (empty if valid)."""
     errors: list[str] = []

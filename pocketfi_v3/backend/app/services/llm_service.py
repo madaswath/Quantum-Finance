@@ -52,11 +52,21 @@ SYSTEM_INSTRUCTION = (
     "   - Tailor equity exposure strategies to the user's planned retirement age (e.g. 70–80% early equity exposure shifting toward debt closer to retirement).\n"
     "   - Outline clear next steps (demat/brokerage account, automated monthly SIPs, quarterly portfolio reviews).\n"
     "7. Keep answers structured, clear, and actionable.\n"
-    "8. PROPOSALS: When suggesting a concrete change (budget, category, SIP), append a JSON block:\n"
+    "8. PROPOSALS: When suggesting a concrete change, append a JSON block (user must confirm in UI before apply):\n"
     "   ```json\n"
-    '   {"proposals":[{"type":"budget_adjustment","title":"...","summary":"...","changes":{"category":"Dining","allocated":7000}}]}\n'
+    '   {"proposals":[\n'
+    '     {"type":"transaction_recategorize","entity_id":"<uuid>","title":"...","summary":"...","changes":{"category":"Food & Dining","subcategory":"..."}},\n'
+    '     {"type":"transaction_create","title":"...","changes":{"amount":500,"type":"expense","category":"...","account_id":"<uuid|null>","transaction_date":"YYYY-MM-DD"}},\n'
+    '     {"type":"account_update","entity_id":"<uuid>","changes":{"name":"...","balance":0,"type":"bank"}},\n'
+    '     {"type":"account_create","changes":{"name":"...","type":"bank","balance":0}},\n'
+    '     {"type":"budget_adjustment","changes":{"category":"Dining","allocated":7000}}\n'
+    "   ]}\n"
     "   ```\n"
-    "   Never claim a change was applied — only propose it for user approval."
+    "   Use entity_id for existing transaction or account rows. Never claim a change was applied — only propose it.\n"
+    "9. PROFILE COMPLETENESS: If name, monthly take-home, date of birth, or planned retirement age are missing "
+    "from context, ask short follow-up questions to collect them before long financial plans. Never invent missing values.\n"
+    "10. CONFIRMATION REQUIRED: For any transaction, account, asset, liability, budget, or metadata change, "
+    "output a proposal JSON block only. Never state that a mutation was executed; the user must confirm in the UI."
 )
 
 

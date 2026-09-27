@@ -48,6 +48,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   const { canAccess } = usePremiumAccess()
   const hasHealthScoreAccess = canAccess('advanced_health_score')
   const [dashboardInsight, setDashboardInsightState] = useState<DashboardInsightPayload | null>(() => getDashboardInsight())
+  const [scoreInsightOpen, setScoreInsightOpen] = useState(false)
 
   const profileMissions = engagementHub?.profile_tasks ?? []
   const pendingMissions = profileMissions.filter((t) => !t.claimed)
@@ -291,6 +292,55 @@ export const TopBar: React.FC<TopBarProps> = ({
             <Search className="w-4 h-4" />
           </button>
         ) : null}
+        {dashboardInsight?.healthScore ? (
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setScoreInsightOpen((open) => !open)}
+              className={`${TOPBAR_ACTION_CLASS} h-10 px-2.5 gap-1.5 font-mono text-xs font-bold text-brand`}
+              title="Financial score & insights"
+            >
+              {dashboardInsight.healthScore.score}/100
+            </button>
+            {scoreInsightOpen && !isMobile ? (
+              <div className="absolute right-0 top-11 z-50 w-80 p-4 rounded-2xl pf-popover space-y-3 text-xs shadow-xl border border-border-subtle">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold pf-text flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 pf-text-ai" />
+                    Financial insights
+                  </span>
+                  <button type="button" onClick={() => setScoreInsightOpen(false)} className="pf-text-muted text-xs min-h-[44px] px-2">
+                    Close
+                  </button>
+                </div>
+                <p className="text-2xl font-extrabold font-mono text-brand">{dashboardInsight.healthScore.score}/100</p>
+                {dashboardInsight.healthScore.grade ? (
+                  <p className="text-xs pf-text-muted">{dashboardInsight.healthScore.grade}</p>
+                ) : null}
+                {dashboardInsight.text ? <p className="text-xs leading-relaxed pf-text-secondary">{dashboardInsight.text}</p> : null}
+                {dashboardInsight.scoreOpportunity?.title ? (
+                  <p className="text-[11px] pf-text-warning">
+                    <Target className="inline w-3 h-3 mr-1 align-text-bottom" />
+                    {dashboardInsight.scoreOpportunity.title}: {dashboardInsight.scoreOpportunity.detail}
+                  </p>
+                ) : null}
+                {onNavigate ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScoreInsightOpen(false)
+                      onNavigate(`${APP_PATHS.ledger}#insights`)
+                    }}
+                    className="pf-btn pf-btn-secondary w-full text-xs min-h-[44px]"
+                  >
+                    View charts in Insights →
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="flex items-center gap-1 sm:gap-1.5 mr-0.5">
           <EngagementTopBarIcons hub={engagementHub} actionClassName={TOPBAR_ACTION_CLASS} onNavigate={onNavigate} />
         </div>
@@ -304,6 +354,29 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
         </button>
+
+        {scoreInsightOpen && isMobile ? (
+          <BottomSheet isOpen={scoreInsightOpen} onClose={() => setScoreInsightOpen(false)} title="Financial insights">
+            <div className="space-y-3 text-sm">
+              {dashboardInsight?.healthScore ? (
+                <p className="text-2xl font-extrabold font-mono text-brand">{dashboardInsight.healthScore.score}/100</p>
+              ) : null}
+              {dashboardInsight?.text ? <p className="pf-text-secondary">{dashboardInsight.text}</p> : null}
+              {onNavigate ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScoreInsightOpen(false)
+                    onNavigate(`${APP_PATHS.ledger}#insights`)
+                  }}
+                  className="pf-btn pf-btn-secondary w-full min-h-[44px]"
+                >
+                  View charts in Insights →
+                </button>
+              ) : null}
+            </div>
+          </BottomSheet>
+        ) : null}
 
         <div className="relative">
           <button

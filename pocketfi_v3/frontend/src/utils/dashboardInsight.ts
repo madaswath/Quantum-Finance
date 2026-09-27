@@ -1,6 +1,7 @@
 export type DashboardInsightPayload = {
   text: string
   scoreOpportunity?: { title?: string; detail?: string } | null
+  healthScore?: { score: number; grade?: string } | null
 }
 
 export const DASHBOARD_INSIGHT_EVENT = 'pocketfi-dashboard-insight'

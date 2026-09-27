@@ -66,11 +66,20 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GROQ_API_KEY: str = ""
     GROQ_MODEL: str = "openai/gpt-oss-120b"
+    # Import intelligence (Jev System One — separate from Arthur Groq/Gemini)
+    JEV_API_KEY: str = ""
+    JEV_API_URL: str = "https://jev-agent.com/api/v1/systemone"
+    JEV_MODEL: str = "jev-latest"
+    JEV_CONFIDENCE_HIGH: float = 0.85
+    JEV_CONFIDENCE_MEDIUM: float = 0.65
 
-    # Import intelligence — Jev/LLM column mapping (optional fallback)
     IMPORT_JEV_COLUMN_MAPPING_ENABLED: bool = True
     IMPORT_JEV_NATURE_ENABLED: bool = True
     IMPORT_JEV_CATEGORY_ENABLED: bool = True
+    IMPORT_JEV_ACCOUNT_ENABLED: bool = True
+    IMPORT_JEV_MAX_CALLS_PER_PREVIEW: int = 24
+    IMPORT_JEV_BATCH_ENABLED: bool = True
+    IMPORT_JEV_BATCH_CHUNK_SIZE: int = 40
 
     RAZORPAY_KEY_ID: str = ""
     RAZORPAY_KEY_SECRET: str = ""

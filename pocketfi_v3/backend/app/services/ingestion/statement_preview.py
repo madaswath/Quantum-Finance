@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any
+from typing import Any, Callable
+
+ImportProgressCallback = Callable[[int, int, str], None]
 
 from sqlalchemy.orm import Session
 
@@ -20,10 +22,13 @@ from app.services.ingestion.format_template_service import (
     validate_column_map,
 )
 from app.services.ingestion.category_engine import (
+    _legacy_assignment_from_taxonomy,
     category_assignment_public,
     merchant_public,
     resolve_import_category,
 )
+from app.services.ingestion.jev_batch_analyzer import BatchRowInput, analyze_import_rows_batch, batch_analyzer_enabled
+from app.services.ingestion.pocketfi_canonical_import import build_pocketfi_table_payload
 from app.services.ingestion.taxonomy_types import taxonomy_classification_public
 from app.services.ingestion.nature_engine import classify_import_transaction_nature, resolve_ledger_type_for_import
 from app.services.ingestion.transfer_matcher import (
@@ -38,8 +43,17 @@ from app.services.ingestion.transaction_nature import (
     nature_public_dict,
     should_apply_expense_income_category,
 )
+from app.services.ingestion.import_schema_service import build_import_schema
+from app.services.ingestion.jev_account_map import classify_statement_accounts_with_jev, hint_public
+from app.services.ingestion.tabular_csv_normalize import rows_to_csv_text
+from app.services.ingestion.jev_import_session import (
+    begin_jev_import_session,
+    end_jev_import_session,
+    get_jev_import_session,
+)
 from app.services.parser_service import (
     classify_transaction_type,
+    match_account_name,
     normalize_transaction_category,
 )
 
@@ -132,6 +146,52 @@ def build_statement_preview(
     manual_column_map: dict[str, str] | None = None,
     remember_format: bool = False,
     template_display_name: str | None = None,
+    progress_callback: ImportProgressCallback | None = None,
+) -> dict[str, Any]:
+    sheet_kind = (tabular_meta or {}).get("sheet_kind")
+    if sheet_kind == "holdings":
+        from app.services.ingestion.holdings_preview import build_holdings_preview
+
+        return build_holdings_preview(
+            db,
+            user_id,
+            all_rows=all_rows,
+            header_idx=header_idx,
+            tabular_meta=tabular_meta,
+            manual_column_map=manual_column_map,
+            remember_format=remember_format,
+            template_display_name=template_display_name,
+            progress_callback=progress_callback,
+        )
+
+    begin_jev_import_session()
+    try:
+        return _build_statement_preview_body(
+            db,
+            user_id,
+            all_rows=all_rows,
+            header_idx=header_idx,
+            tabular_meta=tabular_meta,
+            manual_column_map=manual_column_map,
+            remember_format=remember_format,
+            template_display_name=template_display_name,
+            progress_callback=progress_callback,
+        )
+    finally:
+        end_jev_import_session()
+
+
+def _build_statement_preview_body(
+    db: Session,
+    user_id: str,
+    *,
+    all_rows: list[list[str]],
+    header_idx: int,
+    tabular_meta: dict[str, Any] | None = None,
+    manual_column_map: dict[str, str] | None = None,
+    remember_format: bool = False,
+    template_display_name: str | None = None,
+    progress_callback: ImportProgressCallback | None = None,
 ) -> dict[str, Any]:
     if len(all_rows) < 2 and header_idx >= len(all_rows):
         from fastapi import HTTPException
@@ -161,6 +221,22 @@ def build_statement_preview(
 
             raise HTTPException(status_code=400, detail={"column_map_errors": map_errors})
 
+    data_row_candidates = rows[1:]
+    total_data_rows = sum(
+        1 for r in data_row_candidates if r and not all(not str(cell).strip() for cell in r)
+    )
+    if progress_callback:
+        progress_callback(0, max(total_data_rows, 1), "mapping_columns")
+
+    import_schema = build_import_schema(db, user_id)
+    converted_from = (tabular_meta or {}).get("converted_from")
+    if converted_from in ("xlsx", "pdf") and rows:
+        import_schema = {
+            **import_schema,
+            "normalized_csv_sample": rows_to_csv_text(rows, max_rows=60),
+            "normalized_from_format": converted_from,
+        }
+
     column_mapping = resolve_column_mapping(
         headers=raw_headers,
         sample_rows=sample_rows,
@@ -170,6 +246,7 @@ def build_statement_preview(
         user_id=user_id,
         manual_column_map=manual_column_map,
         db=db,
+        import_schema=import_schema,
     )
     indices = column_mapping_to_indices(column_mapping)
     date_idx = indices["date_idx"]
@@ -187,8 +264,15 @@ def build_statement_preview(
     known_account_names = {a.name for a in existing_accounts}
     account_type_by_name = {a.name.lower(): (a.type or "") for a in existing_accounts}
 
+    existing_txs = db.query(Transaction).filter(Transaction.user_id == user_id).all()
+    existing_keys = {
+        f"{tx.transaction_date}_{float(tx.amount):.2f}_{(tx.merchant or '').lower()}"
+        for tx in existing_txs
+    }
+
     parsed_raw_records = []
     csv_sources_found = set()
+    parsed_row_count = 0
 
     for i, r in enumerate(rows[1:], start=2):
         if not r or all(not str(cell).strip() for cell in r):
@@ -236,6 +320,15 @@ def build_statement_preview(
         if raw_source:
             csv_sources_found.add(raw_source)
 
+        merchant_norm = normalize_import_merchant(raw_note)
+        display_merchant = merchant_norm.merchant or raw_note
+        parsed_dt = parse_date_string(raw_date) or date.today()
+
+        # Duplicate check before making any JEV external calls
+        dup_key_primary = f"{parsed_dt}_{amt:.2f}_{display_merchant.lower()}"
+        dup_key_alt = f"{parsed_dt}_{amt:.2f}_{(raw_note or '').lower()}"
+        is_row_duplicate = dup_key_primary in existing_keys or dup_key_alt in existing_keys
+
         legacy_type = classify_transaction_type(
             raw_dir,
             source=raw_source,
@@ -256,6 +349,7 @@ def build_statement_preview(
             raw_subcategory=raw_subcat,
             known_account_names=known_account_names,
             document_type=doc_type,
+            allow_jev=not is_row_duplicate,
         )
         tx_type_guess = resolve_ledger_type_for_import(nature_result, legacy_type=legacy_type)
         if not should_apply_expense_income_category(nature_result.nature):
@@ -270,6 +364,8 @@ def build_statement_preview(
             raw_subcategory=raw_subcat,
             source=raw_source,
             known_account_names=known_account_names,
+            merchant_norm=merchant_norm,
+            allow_row_jev=not is_row_duplicate,
         )
         display_merchant = merchant_norm.merchant or raw_note
 
@@ -277,6 +373,8 @@ def build_statement_preview(
             {
                 "line": i,
                 "date": raw_date,
+                "_parsed_date": parsed_dt,
+                "is_duplicate": is_row_duplicate,
                 "source": raw_source,
                 "raw_category": raw_cat,
                 "raw_subcategory": raw_subcat,
@@ -293,14 +391,119 @@ def build_statement_preview(
                 "transaction_nature": nature_result.nature.value,
             }
         )
+        parsed_row_count += 1
+        if progress_callback and (parsed_row_count == 1 or parsed_row_count % 3 == 0 or parsed_row_count == total_data_rows):
+            progress_callback(parsed_row_count, max(total_data_rows, 1), "parsing_rows")
+
+    batch_stats: dict[str, int] = {"requested": 0, "decided": 0, "review": 0}
+    if batch_analyzer_enabled():
+        batch_inputs: list[BatchRowInput] = []
+        for rec in parsed_raw_records:
+            # Skip duplicate transactions from batch JEV analyzer
+            if rec.get("is_duplicate"):
+                continue
+            tax_blob = rec.get("taxonomy_classification") or {}
+            if tax_blob.get("classification_source") != "pending_batch":
+                continue
+            nature_val = str(rec.get("transaction_nature") or "EXPENSE")
+            cat_type = "income" if nature_val in ("INCOME", "SALARY", "INTEREST_INCOME") else "expense"
+            if rec.get("transaction_nature") in (
+                "INTERNAL_TRANSFER",
+                "CREDIT_CARD_PAYMENT",
+                "INVESTMENT_TRANSFER",
+            ):
+                continue
+            batch_inputs.append(
+                BatchRowInput(
+                    row_id=int(rec["line"]),
+                    note=str(rec.get("merchant") or rec.get("note") or ""),
+                    account=str(rec.get("source") or ""),
+                    direction=str(rec.get("direction") or ""),
+                    amount=float(rec.get("amount") or 0),
+                    raw_category=str(rec.get("raw_category") or ""),
+                    raw_subcategory=str(rec.get("raw_subcategory") or ""),
+                    category_type=cat_type,
+                )
+            )
+        batch_stats["requested"] = len(batch_inputs)
+        if batch_inputs:
+            if progress_callback:
+                progress_callback(parsed_row_count, max(total_data_rows, 1), "batch_analyzer")
+            batch_decisions = analyze_import_rows_batch(db, user_id, batch_inputs)
+            for rec in parsed_raw_records:
+                decision = batch_decisions.get(int(rec["line"]))
+                if not decision:
+                    continue
+                if decision.taxonomy:
+                    rec["category"] = decision.taxonomy.category
+                    rec["subcategory"] = decision.taxonomy.subcategory
+                    rec["taxonomy_classification"] = taxonomy_classification_public(decision.taxonomy)
+                    rec["category_assignment"] = category_assignment_public(
+                        _legacy_assignment_from_taxonomy(decision.taxonomy)
+                    )
+                    batch_stats["decided"] += 1
+                if decision.requires_review and not decision.taxonomy:
+                    batch_stats["review"] += 1
+                if decision.transaction_type:
+                    rec["_batch_tx_type"] = decision.transaction_type
+
+    account_mapping_hints: dict[str, dict[str, Any]] = {}
+    source_label_to_canonical: dict[str, str] = {}
+
+    for src in list(csv_sources_found):
+        if src.lower() in account_map_by_name:
+            continue
+        matched = match_account_name(src, known_account_names)
+        if matched:
+            matched_id = account_map_by_name.get(matched.lower()) or next(
+                (str(a.id) for a in existing_accounts if a.name == matched),
+                None,
+            )
+            if matched_id:
+                account_map_by_name[src.lower()] = matched_id
+            source_label_to_canonical[src] = matched
+            account_mapping_hints[src] = {
+                "statement_label": src,
+                "suggested_account_id": account_map_by_name[src.lower()],
+                "suggested_account_name": matched,
+                "confidence": "HIGH",
+                "source": "deterministic_fuzzy",
+                "requires_review": False,
+            }
+
+    jev_labels = [
+        s for s in csv_sources_found if s.lower() not in account_map_by_name and s not in source_label_to_canonical
+    ]
+    if jev_labels and existing_accounts:
+        acc_list = [{"id": str(a.id), "name": a.name, "type": a.type or "bank"} for a in existing_accounts]
+        if progress_callback:
+            progress_callback(parsed_row_count, max(total_data_rows, 1), "mapping_accounts")
+        jev_hints = classify_statement_accounts_with_jev(unmapped_labels=list(jev_labels), existing_accounts=acc_list)
+        for src in jev_labels:
+            hint = jev_hints.get(src.lower())
+            if not hint:
+                account_mapping_hints[src] = {
+                    "statement_label": src,
+                    "suggested_account_id": None,
+                    "suggested_account_name": None,
+                    "confidence": "REVIEW_REQUIRED",
+                    "source": "unresolved",
+                    "requires_review": True,
+                }
+                continue
+            account_mapping_hints[src] = hint_public(hint)
+            if hint.account_id and not hint.requires_review and hint.confidence in ("HIGH", "MEDIUM"):
+                account_map_by_name[src.lower()] = hint.account_id
+                if hint.account_name:
+                    source_label_to_canonical[src] = hint.account_name
+
+    if source_label_to_canonical:
+        for rec in parsed_raw_records:
+            canonical = source_label_to_canonical.get(rec["source"])
+            if canonical:
+                rec["source"] = canonical
 
     unmapped_sources = [src for src in csv_sources_found if src.lower() not in account_map_by_name]
-
-    existing_txs = db.query(Transaction).filter(Transaction.user_id == user_id).all()
-    existing_keys = set()
-    for tx in existing_txs:
-        key = f"{tx.transaction_date}_{float(tx.amount):.2f}_{(tx.merchant or '').lower()}"
-        existing_keys.add(key)
 
     preview_transactions = []
     duplicate_count = 0
@@ -325,15 +528,17 @@ def build_statement_preview(
             source=nature_blob.get("source") or "deterministic",
         )
         tx_type = resolve_ledger_type_for_import(nature_result, legacy_type=legacy_type)
+        batch_type = rec.get("_batch_tx_type")
+        if batch_type in ("income", "expense", "transfer"):
+            tx_type = batch_type
         if not should_apply_expense_income_category(nature_result.nature):
             tx_type = "transfer"
         nature_counts[nature_value] = nature_counts.get(nature_value, 0) + 1
 
         merchant = rec.get("merchant") or rec["note"] or rec["category"]
-        parsed_dt = parse_date_string(rec["date"]) or date.today()
+        parsed_dt = rec.get("_parsed_date") or parse_date_string(rec["date"]) or date.today()
         category_counts[rec["category"]] = category_counts.get(rec["category"], 0) + 1
-        dup_key = f"{parsed_dt}_{rec['amount']:.2f}_{merchant.lower()}"
-        is_dup = dup_key in existing_keys
+        is_dup = bool(rec.get("is_duplicate"))
         if is_dup:
             duplicate_count += 1
 
@@ -407,9 +612,18 @@ def build_statement_preview(
             row["taxonomy_classification"] = None
         row.pop("_parsed_date", None)
 
+    if progress_callback:
+        progress_callback(max(total_data_rows, 1), max(total_data_rows, 1), "finalizing")
+
+    jev_session = get_jev_import_session()
+    jev_calls_used = jev_session.calls_used if jev_session else 0
+    jev_calls_budget = jev_session.max_calls if jev_session else 0
+
     result = {
+        "import_schema": import_schema,
         "total_records": len(parsed_raw_records),
         "unmapped_sources": unmapped_sources,
+        "account_mapping_hints": account_mapping_hints,
         "duplicate_count": duplicate_count,
         "existing_accounts": [{"id": str(a.id), "name": a.name, "type": a.type} for a in existing_accounts],
         "preview_transactions": preview_transactions,
@@ -424,8 +638,12 @@ def build_statement_preview(
             "category_counts": category_counts,
             "transfer_pairs_linked": transfer_stats.get("transfer_pairs_linked", 0),
             "pending_one_sided_transfers": transfer_stats.get("pending_one_sided", 0),
+            "jev_calls_used": jev_calls_used,
+            "jev_calls_budget": jev_calls_budget,
+            "batch_analyzer": batch_stats,
         },
     }
+    result["pocketfi_table"] = build_pocketfi_table_payload(preview_transactions)
     result["column_mapping"] = column_mapping_public_payload(column_mapping)
 
     saved_template = None
