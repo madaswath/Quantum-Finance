@@ -1,4 +1,6 @@
-import random
+import hashlib
+import hmac
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -6,6 +8,7 @@ from fastapi import HTTPException, status, Response
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.client_ip import resolve_client_ip
 from app.core.security import create_access_token
 from app.models.user import AuthLoginLockout, OTPVerification, Profile, SystemLog
 
@@ -16,7 +19,10 @@ def _utcnow() -> datetime:
 
 def set_session_cookie(response: Response, token: str) -> None:
     """Attach secure HttpOnly session cookie to the response."""
-    max_age = settings.SESSION_COOKIE_MAX_AGE if settings.SESSION_COOKIE_MAX_AGE > 0 else None
+    if settings.SESSION_UNTIL_SIGN_OUT:
+        max_age = settings.SESSION_COOKIE_MAX_AGE if settings.SESSION_COOKIE_MAX_AGE > 0 else None
+    else:
+        max_age = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
     response.set_cookie(
         key=settings.SESSION_COOKIE_NAME,
         value=token,
@@ -79,12 +85,27 @@ def assert_token_version_matches(profile: Profile, payload: dict) -> None:
 def get_client_ip(request) -> Optional[str]:
     if request is None:
         return None
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    if request.client:
-        return request.client.host
-    return None
+    ip = resolve_client_ip(request)
+    return None if ip == "unknown" else ip
+
+
+def _otp_hmac_key() -> bytes:
+    material = (settings.JWT_SECRET_KEY or settings.SECRET_KEY or "").encode("utf-8")
+    return material
+
+
+def _hash_otp_code(code: str) -> str:
+    digest = hmac.new(_otp_hmac_key(), code.strip().encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"sha256:{digest}"
+
+
+def _otp_submission_matches(stored: str, submitted: str) -> bool:
+    submitted = submitted.strip()
+    if not stored or not submitted:
+        return False
+    if stored.startswith("sha256:"):
+        return hmac.compare_digest(stored, _hash_otp_code(submitted))
+    return hmac.compare_digest(stored, submitted)
 
 
 def assert_login_not_locked(db: Session, email: str) -> None:
@@ -175,8 +196,8 @@ def rotate_otp_code(
     purpose: str,
     otp_code: Optional[str] = None,
 ) -> str:
-    code = otp_code or str(random.randint(100000, 999999))
-    record.otp_code = code
+    code = otp_code or f"{secrets.randbelow(900000) + 100000:06d}"
+    record.otp_code = _hash_otp_code(code)
     record.otp_purpose = purpose
     record.is_verified = False
     record.otp_used_at = None
@@ -207,7 +228,7 @@ def validate_otp_submission(db: Session, record: Optional[OTPVerification], subm
     if not record or not record.otp_code:
         raise HTTPException(status_code=400, detail="Invalid or expired OTP code! Please check your email.")
     assert_otp_active(record)
-    if record.otp_code != submitted.strip():
+    if not _otp_submission_matches(record.otp_code, submitted):
         record_otp_verify_failure(db, record)
         raise HTTPException(status_code=400, detail="Invalid or expired OTP code! Please check your email.")
     return record

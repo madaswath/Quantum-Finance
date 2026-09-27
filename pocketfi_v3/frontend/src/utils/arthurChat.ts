@@ -1,3 +1,5 @@
+import type { UserProfile } from '../types'
+
 export const ARTHUR_QUICK_PROMPTS = [
   'Analyze my monthly surplus and investment plan',
   'How close am I to my Standard FIRE target?',
@@ -22,7 +24,7 @@ export function arthurUsernameGreeting(
   return '@there'
 }
 
-export function getMissingArthurProfileFields(profile: Record<string, unknown> | null | undefined): string[] {
+export function getMissingArthurProfileFields(profile: UserProfile | null | undefined): string[] {
   if (!profile) {
     return ['your name', 'monthly take-home income', 'date of birth', 'planned retirement age']
   }
@@ -35,8 +37,8 @@ export function getMissingArthurProfileFields(profile: Record<string, unknown> |
   return missing
 }
 
-export function buildArthurWelcomeText(profile: Record<string, unknown> | null | undefined): string {
-  const username = arthurUsernameGreeting(profile as { name?: string; email?: string; username?: string } | null)
+export function buildArthurWelcomeText(profile: UserProfile | null | undefined): string {
+  const username = arthurUsernameGreeting(profile)
   let text = `Hi ${username}, I am Arthur, your Financial Assistant. How can I help you today?`
   const missing = getMissingArthurProfileFields(profile)
   if (missing.length > 0) {
@@ -54,9 +56,9 @@ export type ArthurParsedProposal = {
   requires_user_approval?: boolean
 }
 
-export function normalizeArthurProposals(raw: unknown[]): Array<ArthurParsedProposal | Record<string, unknown>> {
+export function normalizeArthurProposals(raw: unknown): Array<ArthurParsedProposal | Record<string, unknown>> {
   if (!Array.isArray(raw)) return []
-  return raw.filter((p) => p && typeof p === 'object')
+  return raw.filter((p): p is Record<string, unknown> => !!p && typeof p === 'object')
 }
 
 export function isLedgerStagedProposal(

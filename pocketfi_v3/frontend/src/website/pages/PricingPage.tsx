@@ -17,18 +17,18 @@ export const PricingPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) =>
           const plan = PLAN_SUMMARY[key]
           return (
             <article key={key} className={`rounded-2xl border p-6 ${planColumnClass(key)}`}>
-              <h3 className="text-xl font-bold">{plan.name}</h3>
-              <p className="mt-2 text-3xl font-bold text-emerald-400">{key === 'free' ? plan.price : plan.monthlyFrom}</p>
-              <p className="mt-1 text-sm text-slate-400">{plan.tagline}</p>
+              <h3 className="text-xl font-semibold pf-text">{plan.name}</h3>
+              <p className="mt-2 text-3xl font-bold text-brand">{key === 'free' ? plan.price : plan.monthlyFrom}</p>
+              <p className="mt-1 text-sm pf-text-muted">{plan.tagline}</p>
               {key === 'premium' && (
-                <ul className="mt-4 space-y-1 text-xs text-slate-400">
+                <ul className="mt-4 space-y-1 text-xs pf-text-muted">
                   <li>{PLAN_SUMMARY.premium.quarterly}</li>
                   <li>{PLAN_SUMMARY.premium.semiannual}</li>
                   <li>{PLAN_SUMMARY.premium.annual}</li>
                 </ul>
               )}
               {key === 'pro' && (
-                <ul className="mt-4 space-y-1 text-xs text-slate-400">
+                <ul className="mt-4 space-y-1 text-xs pf-text-muted">
                   <li>{PLAN_SUMMARY.pro.quarterly}</li>
                   <li>{PLAN_SUMMARY.pro.semiannual}</li>
                   <li>
@@ -46,10 +46,10 @@ export const PricingPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) =>
     </PublicSection>
 
     <PublicSection title="Feature comparison">
-      <div className="overflow-x-auto rounded-xl border border-white/10">
+      <div className="overflow-x-auto rounded-xl border border-border-subtle">
         <table className="min-w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-white/10 text-slate-400">
+            <tr className="border-b border-border-subtle pf-text-muted">
               <th className="p-3 font-semibold">Feature</th>
               <th className="p-3 font-semibold">Free</th>
               <th className="p-3 font-semibold">Premium</th>
@@ -58,11 +58,11 @@ export const PricingPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) =>
           </thead>
           <tbody>
             {PLAN_FEATURE_MATRIX.map((row) => (
-              <tr key={row.label} className="border-b border-white/5">
-                <td className="p-3 text-slate-200">{row.label}</td>
-                <td className="p-3 text-slate-400">{cellLabel(row.free)}</td>
-                <td className="p-3 text-slate-400">{cellLabel(row.premium)}</td>
-                <td className="p-3 text-slate-400">{cellLabel(row.pro)}</td>
+              <tr key={row.label} className="border-b border-border-subtle">
+                <td className="p-3 pf-text-secondary">{row.label}</td>
+                <td className="p-3 pf-text-muted">{cellLabel(row.free)}</td>
+                <td className="p-3 pf-text-muted">{cellLabel(row.premium)}</td>
+                <td className="p-3 pf-text-muted">{cellLabel(row.pro)}</td>
               </tr>
             ))}
           </tbody>
@@ -71,37 +71,37 @@ export const PricingPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) =>
     </PublicSection>
 
     <PublicSection title="Billing & policies">
-      <ul className="space-y-3 text-sm text-slate-400 max-w-3xl">
+      <ul className="space-y-3 text-sm pf-text-muted max-w-3xl">
         <li>
-          <strong className="text-slate-200">Billing frequency:</strong> Premium and Pro support monthly, quarterly,
+          <strong className="pf-text-secondary">Billing frequency:</strong> Premium and Pro support monthly, quarterly,
           half-year, and yearly billing cycles selected at checkout.
         </li>
         <li>
-          <strong className="text-slate-200">Renewals:</strong> Your subscription renews according to the billing
+          <strong className="pf-text-secondary">Renewals:</strong> Your subscription renews according to the billing
           frequency selected at checkout unless cancelled before renewal.
         </li>
         <li>
-          <strong className="text-slate-200">Cancellation:</strong>{' '}
+          <strong className="pf-text-secondary">Cancellation:</strong>{' '}
           <AnchorLink navigate={navigate} href={PUBLIC_PATHS.cancellationPolicy}>
             Cancellation Policy
           </AnchorLink>
         </li>
         <li>
-          <strong className="text-slate-200">Refunds:</strong>{' '}
+          <strong className="pf-text-secondary">Refunds:</strong>{' '}
           <AnchorLink navigate={navigate} href={PUBLIC_PATHS.refundPolicy}>
             Refund Policy
           </AnchorLink>
         </li>
         <li>
-          <strong className="text-slate-200">Questions:</strong>{' '}
+          <strong className="pf-text-secondary">Questions:</strong>{' '}
           <AnchorLink navigate={navigate} href={PUBLIC_PATHS.faq}>
             FAQ
           </AnchorLink>
         </li>
       </ul>
-      <p className="mt-6 text-sm text-slate-500">
+      <p className="mt-6 text-sm pf-text-muted">
         Manage an active subscription inside the app:{' '}
-        <a href={APP_PATHS.settings} className="text-emerald-400 font-semibold">
+        <a href={APP_PATHS.settings} className="text-brand font-medium hover:text-brand-hover">
           Settings → PocketFi Pro
         </a>
       </p>

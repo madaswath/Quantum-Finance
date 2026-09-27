@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.finance import Notification, Transaction
+from app.models.user import Profile
+from app.services.daily_activity_reminder_service import sync_daily_activity_reminder_for_user
 from app.services.notification_service import sync_recurring_due_notifications
 
 router = APIRouter(prefix="/notifications", tags=["Notifications Center"])
@@ -16,6 +18,9 @@ def list_notifications(
 ):
     user_id = current_user["user_id"]
     sync_recurring_due_notifications(db, user_id, lookahead_days=5)
+    profile = db.query(Profile).filter(Profile.user_id == user_id).first()
+    if profile:
+        sync_daily_activity_reminder_for_user(db, profile)
 
     notifications = db.query(Notification).filter(
         Notification.user_id == user_id,

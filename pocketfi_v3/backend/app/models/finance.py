@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, date
-from sqlalchemy import Column, String, Numeric, DateTime, Boolean, ForeignKey, Text, Date, Index, text
+from sqlalchemy import Column, String, Numeric, DateTime, Boolean, ForeignKey, Text, Date, Index, text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 from app.core.database import Base
@@ -34,6 +34,7 @@ class Transaction(Base):
             unique=True,
             postgresql_where=text("idempotency_key IS NOT NULL"),
         ),
+        Index("ix_transactions_user_id_transaction_date", "user_id", "transaction_date"),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -172,6 +173,7 @@ class BudgetRule(Base):
 
 class Notification(Base):
     __tablename__ = "notifications"
+    __table_args__ = (Index("ix_notifications_user_status_type", "user_id", "status", "type"),)
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(String, nullable=False, index=True)
@@ -225,6 +227,7 @@ class LedgerAuditEvent(Base):
 
 class BackgroundJob(Base):
     __tablename__ = "background_jobs"
+    __table_args__ = (Index("ix_background_jobs_status_created_at", "status", "created_at"),)
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(String, nullable=True, index=True)
@@ -243,5 +246,54 @@ class BackgroundJob(Base):
     completed_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class DailyReminderBatchRun(Base):
+    """One row per IST calendar day — primary key prevents duplicate email batch runs."""
+
+    __tablename__ = "daily_reminder_batch_runs"
+
+    run_date = Column(Date, primary_key=True)
+    started_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+    emails_sent = Column(Numeric(10, 0), nullable=False, default=0)
+
+
+class DailyReminderDelivery(Base):
+    """Per-user daily reminder delivery audit (email / in_app)."""
+
+    __tablename__ = "daily_reminder_deliveries"
+    __table_args__ = (
+        UniqueConstraint("user_id", "reminder_date", "channel", name="uq_daily_reminder_delivery"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String, nullable=False, index=True)
+    reminder_date = Column(Date, nullable=False)
+    channel = Column(String, nullable=False)
+    status = Column(String, nullable=False, default="pending")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class EmailOutbox(Base):
+    """Durable transactional email queue — processed by the background worker."""
+
+    __tablename__ = "email_outbox"
+    __table_args__ = (
+        Index("ix_email_outbox_status_created", "status", "created_at"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    to_email = Column(String, nullable=False)
+    subject = Column(String, nullable=False)
+    body_text = Column(Text, nullable=False)
+    body_html = Column(Text, nullable=True)
+    idempotency_key = Column(String, nullable=True, unique=True)
+    status = Column(String, nullable=False, default="queued")
+    attempts = Column(Numeric(5, 0), nullable=False, default=0)
+    last_error = Column(Text, nullable=True)
+    leased_until = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    sent_at = Column(DateTime(timezone=True), nullable=True)
 
 

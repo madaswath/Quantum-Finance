@@ -1,4 +1,4 @@
-import React, { useId, useMemo } from 'react'
+import React, { useMemo } from 'react'
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -20,7 +20,7 @@ import {
 } from '../../utils/chartTheme'
 import { formatINR, formatINRAxis } from '../../utils/formatCurrency'
 import { DashboardChartShell } from './DashboardChartShell'
-import { DashboardChartTooltip, sanitizeChartId } from './chartPrimitives'
+import { DashboardChartTooltip } from './chartPrimitives'
 
 interface MonthlyTrendRow {
   month: string
@@ -39,7 +39,6 @@ interface DashboardCashFlowChartProps {
 }
 
 export const DashboardCashFlowChart: React.FC<DashboardCashFlowChartProps> = ({ data, theme }) => {
-  const chartId = sanitizeChartId(useId())
   const axisStroke = getRechartsAxisStroke(theme)
   const gridStroke = getRechartsGridStroke(theme)
 
@@ -72,7 +71,7 @@ export const DashboardCashFlowChart: React.FC<DashboardCashFlowChartProps> = ({ 
         </div>
       }
       legend={
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-3 text-[10px] font-mono">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-3 text-xs font-mono">
           <span className="inline-flex items-center gap-1.5 pf-text-secondary">
             <span className="pf-chart-legend-swatch pf-chart-legend-swatch--income" /> Income
           </span>
@@ -87,29 +86,19 @@ export const DashboardCashFlowChart: React.FC<DashboardCashFlowChartProps> = ({ 
     >
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={enrichedData} margin={{ top: 16, right: 12, left: 0, bottom: 4 }} barGap={6} barCategoryGap="20%">
-          <defs>
-            <linearGradient id={`${chartId}-income`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={CHART_COLORS.income} stopOpacity={0.95} />
-              <stop offset="100%" stopColor={CHART_COLORS.income} stopOpacity={0.35} />
-            </linearGradient>
-            <linearGradient id={`${chartId}-expense`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={CHART_COLORS.expense} stopOpacity={0.95} />
-              <stop offset="100%" stopColor={CHART_COLORS.expense} stopOpacity={0.35} />
-            </linearGradient>
-          </defs>
           <CartesianGrid stroke={gridStroke} strokeDasharray="4 4" vertical={false} />
-          <XAxis dataKey="month" stroke={axisStroke} fontSize={11} tickLine={false} axisLine={false} dy={6} />
+          <XAxis dataKey="month" stroke={axisStroke} fontSize={12} tickLine={false} axisLine={false} dy={6} />
           <YAxis
             stroke={axisStroke}
-            fontSize={11}
+            fontSize={12}
             tickFormatter={(val) => formatINRAxis(val)}
             tickLine={false}
             axisLine={false}
             width={56}
           />
           <Tooltip content={<DashboardChartTooltip />} formatter={seriesTooltipFormatter} cursor={{ fill: 'var(--pf-surface-muted)', opacity: 0.28 }} />
-          <Bar dataKey="income" name="Income" fill={`url(#${chartId}-income)`} radius={[8, 8, 2, 2]} maxBarSize={34} />
-          <Bar dataKey="expenses" name="Expenses" fill={`url(#${chartId}-expense)`} radius={[8, 8, 2, 2]} maxBarSize={34} />
+          <Bar dataKey="income" name="Income" fill={CHART_COLORS.income} fillOpacity={0.88} radius={[4, 4, 0, 0]} maxBarSize={34} />
+          <Bar dataKey="expenses" name="Expenses" fill={CHART_COLORS.expense} fillOpacity={0.88} radius={[4, 4, 0, 0]} maxBarSize={34} />
           <Line
             type="monotone"
             dataKey="net"
@@ -140,7 +129,6 @@ export const DashboardSpendingTrajectoryChart: React.FC<DashboardSpendingTraject
   title = 'Monthly Spending by Category • Trajectory',
   subtitle = 'Stacked areas reveal where spending momentum is building',
 }) => {
-  const chartId = sanitizeChartId(useId())
   const axisStroke = getRechartsAxisStroke(theme)
   const gridStroke = getRechartsGridStroke(theme)
 
@@ -150,7 +138,7 @@ export const DashboardSpendingTrajectoryChart: React.FC<DashboardSpendingTraject
       subtitle={subtitle}
       legend={
         legendItems.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 text-[10px] font-mono">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 text-xs font-mono">
             {legendItems.map((item) => (
               <span key={item.name} className="inline-flex items-center gap-1.5 max-w-full pf-text-secondary">
                 <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ backgroundColor: item.color }} />
@@ -165,26 +153,18 @@ export const DashboardSpendingTrajectoryChart: React.FC<DashboardSpendingTraject
     >
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 16, right: 12, left: 0, bottom: 4 }}>
-          <defs>
-            {legendItems.map((item, index) => (
-              <linearGradient key={item.name} id={`${chartId}-area-${index}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={item.color} stopOpacity={0.62} />
-                <stop offset="100%" stopColor={item.color} stopOpacity={0.04} />
-              </linearGradient>
-            ))}
-          </defs>
           <CartesianGrid stroke={gridStroke} strokeDasharray="4 4" vertical={false} />
-          <XAxis dataKey="month" stroke={axisStroke} fontSize={11} tickLine={false} axisLine={false} dy={6} />
+          <XAxis dataKey="month" stroke={axisStroke} fontSize={12} tickLine={false} axisLine={false} dy={6} />
           <YAxis
             stroke={axisStroke}
-            fontSize={11}
+            fontSize={12}
             tickFormatter={(val) => formatINRAxis(val)}
             tickLine={false}
             axisLine={false}
             width={56}
           />
           <Tooltip content={<DashboardChartTooltip />} formatter={seriesTooltipFormatter} />
-          {legendItems.map((item, index) => (
+          {legendItems.map((item) => (
             <Area
               key={item.name}
               type="monotone"
@@ -193,8 +173,8 @@ export const DashboardSpendingTrajectoryChart: React.FC<DashboardSpendingTraject
               stackId="1"
               stroke={item.color}
               strokeWidth={1.5}
-              fill={`url(#${chartId}-area-${index})`}
-              fillOpacity={1}
+              fill={item.color}
+              fillOpacity={0.22}
             />
           ))}
         </AreaChart>

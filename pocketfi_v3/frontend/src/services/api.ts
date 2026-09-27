@@ -50,8 +50,7 @@ export const apiClient = axios.create({
   },
 })
 
-export const hasStoredSession = (): boolean =>
-  !!localStorage.getItem('pocketfi_user_id') || !!localStorage.getItem('pocketfi_token')
+export const hasStoredSession = (): boolean => !!localStorage.getItem('pocketfi_user_id')
 
 /** Normalize FastAPI / axios error bodies for login and SSO banners. */
 export const formatApiErrorDetail = (detail: unknown, fallback: string): string => {
@@ -71,9 +70,6 @@ export const formatApiErrorDetail = (detail: unknown, fallback: string): string 
   return fallback
 }
 
-export const getActiveToken = (): string | null =>
-  localStorage.getItem('pocketfi_token')
-
 const isPublicAuthApiPath = (url: string): boolean =>
   url.includes('/auth/login') ||
   url.includes('/auth/signup') ||
@@ -90,19 +86,17 @@ export const isSessionInvalid401 = (url: string, status: number | undefined): bo
   if (status !== 401) return false
   if (isPublicAuthApiPath(url)) return false
   if (url.includes('/billing/') || url.includes('/payments/')) return false
-  const token = localStorage.getItem('pocketfi_token')
-  if (!token || token.split('.').length !== 3) return false
+  if (!getActiveUserId()) return false
   // Only /auth/me (and explicit refresh failure) should force logout — not notification polls.
   return url.includes('/auth/me') || url.includes('/auth/session/refresh')
 }
 
 const wipeAuthStorage = () => {
-  localStorage.removeItem('pocketfi_token')
   localStorage.removeItem('pocketfi_user_id')
+  localStorage.removeItem('pocketfi_token')
   localStorage.removeItem('pocketfi_user_email')
   sessionStorage.removeItem(PROFILE_CACHE_KEY)
   invalidateCache()
-  delete apiClient.defaults.headers.common['Authorization']
 }
 
 export const clearAuthSession = (message?: string) => {
@@ -138,68 +132,25 @@ export const clearPendingOtp = () => {
   sessionStorage.removeItem(PENDING_OTP_KEY)
 }
 
-/** First argument must be PocketFi `user_id`. Pass JWT as `explicitToken`. */
-export const setAuthSession = (
-  userIdOrToken: string,
-  email?: string,
-  explicitToken?: string,
-) => {
-  let token = ''
-  let userId = ''
-
-  if (userIdOrToken && userIdOrToken.includes('.') && userIdOrToken.split('.').length === 3) {
-    token = userIdOrToken
-  } else if (userIdOrToken) {
-    userId = userIdOrToken
-  }
-
-  if (explicitToken && explicitToken.includes('.') && explicitToken.split('.').length === 3) {
-    token = explicitToken
-  }
-
-  if (!token) {
-    const existing = localStorage.getItem('pocketfi_token')
-    if (existing && existing.includes('.') && existing.split('.').length === 3) {
-      token = existing
-    }
-  }
-
-  if (token) {
-    localStorage.setItem('pocketfi_token', token)
-    apiClient.defaults.headers.common['Authorization'] = `Bearer ${token}`
-    invalidateCache('auth:')
-  }
-
+/** Persist client session markers; HttpOnly cookie holds the JWT (not accessible to JS). */
+export const setAuthSession = (userId: string, email?: string) => {
   if (userId) {
     localStorage.setItem('pocketfi_user_id', userId)
+    localStorage.removeItem('pocketfi_token')
+    invalidateCache('auth:')
   }
   if (email) {
     localStorage.setItem('pocketfi_user_email', email.toLowerCase().trim())
   }
-
-  if (token || userId) {
+  if (userId) {
     emitAuthSessionEvent({ reason: 'updated' })
   }
 }
 
 /** @deprecated Use setAuthSession / clearAuthSession */
-export const setAuthToken = (token: string | null) => {
-  if (token) {
-    setAuthSession(token)
-  } else {
-    clearAuthSession()
-  }
+export const setAuthToken = (_token: string | null) => {
+  clearAuthSession()
 }
-
-apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('pocketfi_token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  } else {
-    delete config.headers.Authorization
-  }
-  return config
-})
 
 apiClient.interceptors.response.use(
   (response) => response,
@@ -252,26 +203,20 @@ export const ssoLogin = async (payload: {
 
 export const fetchCurrentProfile = async (): Promise<UserProfile> => {
   const uid = getActiveUserId() || 'anon'
-  const tokenTail = (getActiveToken() || '').slice(-12)
-  return cachedGet('auth:profile', { uid, tokenTail }, async () => {
+  return cachedGet('auth:profile', { uid }, async () => {
     const response = await apiClient.get<UserProfile>('/auth/me')
     sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(response.data))
     return response.data
   }, 30_000)
 }
 
-export const refreshAuthSession = async (): Promise<string | null> => {
-  if (!getActiveToken()) return null
+export const refreshAuthSession = async (): Promise<boolean> => {
+  if (!hasStoredSession()) return false
   try {
-    const response = await apiClient.post<{ access_token: string }>('/auth/session/refresh')
-    const accessToken = response.data?.access_token
-    if (!accessToken) return null
-    const uid = getActiveUserId()
-    const email = getActiveUserEmail()
-    if (uid) setAuthSession(uid, email || undefined, accessToken)
-    return accessToken
+    await apiClient.post('/auth/session/refresh')
+    return true
   } catch {
-    return null
+    return false
   }
 }
 
@@ -339,6 +284,16 @@ export const fetchNotifications = async () => {
 
 export const resolveNotification = async (id: string, action: 'keep' | 'delete' = 'keep') => {
   const response = await apiClient.post(`/notifications/${id}/resolve`, { action })
+  return response.data
+}
+
+export const fetchNotificationPreferences = async () => {
+  const response = await apiClient.get('/settings/notification-preferences')
+  return response.data
+}
+
+export const updateNotificationPreferences = async (prefs: Record<string, unknown>) => {
+  const response = await apiClient.put('/settings/notification-preferences', prefs)
   return response.data
 }
 
@@ -600,10 +555,7 @@ async function consumeImportPreviewStream(
 }
 
 function importPreviewAuthHeaders(): Record<string, string> {
-  const headers: Record<string, string> = {}
-  const token = getActiveToken()
-  if (token) headers.Authorization = `Bearer ${token}`
-  return headers
+  return {}
 }
 
 export const previewCSVImport = async (
@@ -1150,8 +1102,8 @@ export const replySupportTicket = async (ticketId: string, replyMessage: string)
 export const loginUser = async (payload: any) => {
   const response = await apiClient.post('/auth/login', payload)
   const data = response.data
-  if (data?.access_token && data?.profile?.user_id) {
-    setAuthSession(data.profile.user_id, data.profile.email, data.access_token)
+  if (data?.profile?.user_id) {
+    setAuthSession(data.profile.user_id, data.profile.email)
   }
   return data
 }

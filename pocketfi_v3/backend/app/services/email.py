@@ -1,99 +1,252 @@
+import logging
 import smtplib
 import ssl
-from email.mime.text import MIMEText
+from datetime import datetime, timedelta, timezone
 from email.mime.multipart import MIMEMultipart
-import logging
-import os
-import threading
+from email.mime.text import MIMEText
 from typing import Any
-from datetime import datetime
+
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
 
 logger = logging.getLogger("app.email")
 
-SMTP_HOST = os.getenv("SMTP_HOST", "smtpout.secureserver.net")
-SMTP_PORT = int(os.getenv("SMTP_PORT", "465"))
-SMTP_USER = os.getenv("SMTP_USER", "aswath@pocketfi.in")
-SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "MADaswath@0")
-SMTP_FROM_EMAIL = os.getenv("SMTP_FROM_EMAIL", "support@pocketfi.in")
+OUTBOX_QUEUED = "queued"
+OUTBOX_IN_PROGRESS = "in_progress"
+OUTBOX_SENT = "sent"
+OUTBOX_FAILED = "failed"
+OUTBOX_DEAD = "dead"
 
-def _send_email_thread(to_email: str, subject: str, body_text: str, body_html: str = None):
-    if not SMTP_HOST or not SMTP_USER or not SMTP_PASSWORD:
-        logger.warning(
-            f"SMTP configurations missing. MOCK EMAIL LOG:\n"
-            f"From: {SMTP_FROM_EMAIL}\nTo: {to_email}\nSubject: {subject}\nBody: {body_text}"
-        )
-        return
 
+class EmailDeliveryError(Exception):
+    """SMTP send failed or email is not configured."""
+
+
+def smtp_configured() -> bool:
+    return bool(
+        (settings.SMTP_HOST or "").strip()
+        and (settings.SMTP_USER or "").strip()
+        and (settings.SMTP_PASSWORD or "").strip()
+    )
+
+
+def _build_message(
+    to_email: str,
+    subject: str,
+    body_text: str,
+    body_html: str | None = None,
+) -> MIMEMultipart:
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
-    msg["From"] = SMTP_FROM_EMAIL
+    msg["From"] = settings.SMTP_FROM_EMAIL or settings.SMTP_USER
     msg["To"] = to_email
-
-    part1 = MIMEText(body_text, "plain")
-    msg.attach(part1)
-
+    msg.attach(MIMEText(body_text, "plain"))
     if body_html:
-        part2 = MIMEText(body_html, "html")
-        msg.attach(part2)
+        msg.attach(MIMEText(body_html, "html"))
+    return msg
 
-    # SSL Context setup
+
+def send_email_sync(
+    to_email: str,
+    subject: str,
+    body_text: str,
+    body_html: str | None = None,
+) -> None:
+    """Send one message over SMTP; raises EmailDeliveryError on failure or missing config."""
+    if not to_email:
+        raise EmailDeliveryError("Recipient email is required")
+    if not smtp_configured():
+        raise EmailDeliveryError("SMTP is not configured")
+
+    from_addr = settings.SMTP_FROM_EMAIL or settings.SMTP_USER
+    msg = _build_message(to_email, subject, body_text, body_html)
     context = ssl.create_default_context()
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
+    host = settings.SMTP_HOST.strip()
+    port = int(settings.SMTP_PORT or 465)
+    timeout = float(settings.SMTP_TIMEOUT_SECONDS or 15.0)
+    last_error: Exception | None = None
 
-    sent = False
-
-    # Attempt 1: Port 465 SSL or configured port
-    try:
-        if SMTP_PORT == 465:
-            server = smtplib.SMTP_SSL(SMTP_HOST, 465, context=context, timeout=8.0)
-        else:
-            server = smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=8.0)
-            if SMTP_PORT == 587:
+    def _attempt(primary_port: int, use_ssl: bool) -> None:
+        nonlocal last_error
+        try:
+            if use_ssl:
+                server = smtplib.SMTP_SSL(host, primary_port, context=context, timeout=timeout)
+            else:
+                server = smtplib.SMTP(host, primary_port, timeout=timeout)
                 server.ehlo()
                 server.starttls(context=context)
                 server.ehlo()
+            with server:
+                server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+                server.sendmail(from_addr, to_email, msg.as_string())
+            logger.info("Email sent to %s (subject=%s)", to_email, subject)
+            return
+        except Exception as exc:
+            last_error = exc
+            raise
 
-        server.login(SMTP_USER, SMTP_PASSWORD)
-        server.sendmail(SMTP_FROM_EMAIL, to_email, msg.as_string())
-        server.quit()
-        logger.info(f"Email sent successfully from support@pocketfi.in to {to_email}")
-        sent = True
-    except Exception as e:
-        logger.warning(f"Primary SMTP attempt on port {SMTP_PORT} failed ({e}). Retrying with STARTTLS on port 587...")
+    try:
+        if port == 465:
+            _attempt(465, use_ssl=True)
+            return
+        _attempt(port, use_ssl=False)
+        return
+    except Exception:
+        if port != 587:
+            try:
+                _attempt(587, use_ssl=False)
+                return
+            except Exception as fallback_exc:
+                last_error = fallback_exc
+        raise EmailDeliveryError(str(last_error or "SMTP send failed")) from last_error
 
-    # Attempt 2: Fallback to Port 587 STARTTLS if Attempt 1 fails/times out
-    if not sent:
+
+def enqueue_email(
+    db: Session,
+    *,
+    to_email: str,
+    subject: str,
+    body_text: str,
+    body_html: str | None = None,
+    idempotency_key: str | None = None,
+) -> "EmailOutbox | None":
+    from app.models.finance import EmailOutbox
+
+    if not smtp_configured():
+        raise EmailDeliveryError("SMTP is not configured")
+
+    if idempotency_key:
+        existing = (
+            db.query(EmailOutbox)
+            .filter(EmailOutbox.idempotency_key == idempotency_key)
+            .first()
+        )
+        if existing:
+            return existing
+
+    row = EmailOutbox(
+        to_email=to_email,
+        subject=subject,
+        body_text=body_text,
+        body_html=body_html,
+        idempotency_key=idempotency_key,
+        status=OUTBOX_QUEUED,
+    )
+    db.add(row)
+    db.flush()
+    return row
+
+
+def _reclaim_stale_email_outbox_leases(db: Session, now: datetime) -> None:
+    from app.models.finance import EmailOutbox
+
+    stale = (
+        db.query(EmailOutbox)
+        .filter(
+            EmailOutbox.status == OUTBOX_IN_PROGRESS,
+            EmailOutbox.leased_until.isnot(None),
+            EmailOutbox.leased_until < now,
+        )
+        .all()
+    )
+    for row in stale:
+        row.status = OUTBOX_QUEUED
+        row.leased_until = None
+        logger.warning("Reclaimed expired email outbox lease for row %s", row.id)
+    if stale:
+        db.commit()
+
+
+def _claim_email_outbox_rows(db: Session, *, now: datetime, limit: int, max_attempts: int):
+    from app.models.finance import EmailOutbox
+
+    lease_seconds = max(30, int(settings.EMAIL_OUTBOX_LEASE_SECONDS or 120))
+    rows = (
+        db.query(EmailOutbox)
+        .filter(
+            EmailOutbox.status.in_([OUTBOX_QUEUED, OUTBOX_FAILED]),
+            EmailOutbox.attempts < max_attempts,
+        )
+        .order_by(EmailOutbox.created_at.asc())
+        .limit(limit)
+        .with_for_update(skip_locked=True)
+        .all()
+    )
+    for row in rows:
+        row.status = OUTBOX_IN_PROGRESS
+        row.leased_until = now + timedelta(seconds=lease_seconds)
+        row.attempts = int(row.attempts or 0) + 1
+    if rows:
+        db.commit()
+    return rows
+
+
+def process_email_outbox(db: Session, *, limit: int = 25) -> int:
+    """Drain queued outbox rows synchronously (worker maintenance tick)."""
+    if not smtp_configured():
+        return 0
+
+    now = datetime.now(timezone.utc)
+    max_attempts = max(1, int(settings.EMAIL_OUTBOX_MAX_ATTEMPTS or 5))
+    _reclaim_stale_email_outbox_leases(db, now)
+    rows = _claim_email_outbox_rows(db, now=now, limit=limit, max_attempts=max_attempts)
+
+    processed = 0
+    for row in rows:
         try:
-            server = smtplib.SMTP(SMTP_HOST, 587, timeout=8.0)
-            server.ehlo()
-            server.starttls(context=context)
-            server.ehlo()
-            server.login(SMTP_USER, SMTP_PASSWORD)
-            server.sendmail(SMTP_FROM_EMAIL, to_email, msg.as_string())
-            server.quit()
-            logger.info(f"Email sent successfully via fallback port 587 to {to_email}")
-            sent = True
-        except Exception as err:
-            logger.error(f"Failed to send email to {to_email} on fallback port 587: {err}")
+            send_email_sync(row.to_email, row.subject, row.body_text, row.body_html)
+            row.status = OUTBOX_SENT
+            row.sent_at = now
+            row.last_error = None
+            row.leased_until = None
+            processed += 1
+        except EmailDeliveryError as exc:
+            row.last_error = str(exc)[:2000]
+            row.leased_until = None
+            if row.attempts >= max_attempts:
+                row.status = OUTBOX_DEAD
+            else:
+                row.status = OUTBOX_FAILED
+        db.commit()
+    return processed
 
-def send_email(to_email: str, subject: str, body_text: str, body_html: str = None) -> bool:
+
+def send_email(to_email: str, subject: str, body_text: str, body_html: str | None = None) -> bool:
     """
-    Spawns a background thread to send the email asynchronously without blocking API responses.
+    Enqueue email for durable delivery. Returns False when SMTP is not configured (fail closed).
     """
-    t = threading.Thread(target=_send_email_thread, args=(to_email, subject, body_text, body_html))
-    t.daemon = True
-    t.start()
-    return True
+    if not smtp_configured():
+        logger.error("SMTP not configured; refusing to enqueue email to %s", to_email)
+        return False
+    from app.core.database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        enqueue_email(
+            db,
+            to_email=to_email,
+            subject=subject,
+            body_text=body_text,
+            body_html=body_html,
+        )
+        db.commit()
+        return True
+    except Exception:
+        db.rollback()
+        logger.exception("Failed to enqueue email to %s", to_email)
+        return False
+    finally:
+        db.close()
 
 
 def send_trial_started_email(to_email: str, name: str, end_date: Any) -> bool:
     if not to_email:
         return False
-    
+
     end_str = end_date.strftime("%d %b %Y") if hasattr(end_date, "strftime") else str(end_date)
     subject = "Your 7-Day PocketFi Wealth Trial is Active! 🚀"
-    
+
     body_text = f"""Hello {name},
 
 Great news! Your 7-day complimentary trial of PocketFi Wealth has been activated.
@@ -279,4 +432,3 @@ https://pocketfi.in
 </html>
 """
     return send_email(to_email=to_email, subject=subject, body_text=body_text, body_html=body_html)
-

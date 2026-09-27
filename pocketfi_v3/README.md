@@ -47,3 +47,13 @@ export GCP_ZONE=asia-south1-c
 On the VM, `scripts/redeploy-fresh.sh` applies `.env.production` → `.env` before each rebuild.
 
 See `docs/deployment/gcp-vm-deploy.md` for full GCP VM setup.
+
+## CI / merge gate
+
+Pull requests that touch `pocketfi_v3/**` run [Merge Gate](../.github/workflows/merge-gate.yml): gitleaks, dependency audits, frontend build, PostgreSQL migrations + pytest, schema contract, and Trivy on the backend image. Require the **Merge Gate** check in branch protection before merging to `main`.
+
+Release images (GHCR, commit-SHA tags) and staging→production promotion: `docs/operations/release-engineering.md`.
+
+Production healthchecks, metrics alerts, and restore drill: `docs/operations/production-resilience.md`.
+
+Further launch program: `docs/operations/security-assurance.md`, `docs/operations/scaling-architecture.md`, `docs/governance/data-retention-and-privacy.md`, `e2e/README.md`, `scripts/load/README.md`.

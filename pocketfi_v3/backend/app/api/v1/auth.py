@@ -1,4 +1,3 @@
-import random
 import secrets
 from fastapi import APIRouter, Depends, HTTPException, status, Body, Request, Response
 from pydantic import BaseModel
@@ -294,7 +293,7 @@ def sso_login_user(response: Response, payload: Dict[str, Any] = Body(...), db: 
         }
 
     if not profile:
-        user_id = f"user_{random.randint(10000000, 99999999)}"
+        user_id = f"user_{secrets.randbelow(90000000) + 10000000}"
         profile = Profile(
             user_id=user_id,
             email=clean_email,
@@ -321,8 +320,6 @@ def sso_login_user(response: Response, payload: Dict[str, Any] = Body(...), db: 
     set_session_cookie(response, token)
     return {
         "status": "success",
-        "access_token": token,
-        "token_type": "bearer",
         "message": "SSO Authentication successful",
         "profile": profile,
     }
@@ -393,8 +390,6 @@ def login_user(payload: LoginRequest, request: Request, response: Response, db: 
     set_session_cookie(response, token)
     return {
         "status": "active",
-        "access_token": token,
-        "token_type": "bearer",
         "message": "Login successful!",
         "profile": profile,
     }
@@ -412,7 +407,7 @@ def refresh_session(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User account not found.")
     token = issue_fresh_access_token_for_profile(db, profile)
     set_session_cookie(response, token)
-    return {"access_token": token, "token_type": "bearer"}
+    return {"status": "refreshed"}
 
 
 @router.post("/logout")
@@ -438,7 +433,7 @@ def verify_otp(payload: VerifyOTPRequest, response: Response, db: Session = Depe
     profile = db.query(Profile).filter(Profile.email == clean_email).first()
     is_new_user = profile is None
     if not profile:
-        user_id = f"user_{random.randint(10000000, 99999999)}"
+        user_id = f"user_{secrets.randbelow(90000000) + 10000000}"
         profile = Profile(
             user_id=user_id,
             email=clean_email,
@@ -476,8 +471,6 @@ def verify_otp(payload: VerifyOTPRequest, response: Response, db: Session = Depe
     set_session_cookie(response, token)
     return {
         "status": "success",
-        "access_token": token,
-        "token_type": "bearer",
         "message": "Account successfully verified! Welcome email sent.",
         "profile": profile,
     }
@@ -500,7 +493,6 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
             detail="No account found for this email. Please sign up first.",
         )
 
-    otp_code = str(random.randint(100000, 999999))
     otp_record = db.query(OTPVerification).filter(OTPVerification.email == clean_email).first()
     if not otp_record:
         otp_record = OTPVerification(
@@ -651,7 +643,7 @@ def resend_otp(payload: ResendOTPRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/reset-password")
-def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
+def reset_password(payload: ResetPasswordRequest, response: Response, db: Session = Depends(get_db)):
     if payload.password != payload.confirm_password:
         raise HTTPException(status_code=400, detail="Passwords do not match! Please verify and re-enter.")
 
@@ -673,10 +665,9 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
     db.refresh(profile)
 
     token = issue_fresh_access_token_for_profile(db, profile)
+    set_session_cookie(response, token)
     return {
         "status": "success",
-        "access_token": token,
-        "token_type": "bearer",
         "message": "Password reset successful! You can now sign in with your new password.",
         "profile": profile,
     }

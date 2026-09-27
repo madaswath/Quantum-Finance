@@ -46,9 +46,11 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "pocketfi_v3_jwt_signing_secret_key_change_in_production"
     JWT_SECRET_KEY: str = ""
     JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # used when SESSION_UNTIL_SIGN_OUT=false
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 12  # used when SESSION_UNTIL_SIGN_OUT=false
     # When true, JWT has no exp claim; sessions end only on sign-out (token_version bump) or idle max-age cookie.
-    SESSION_UNTIL_SIGN_OUT: bool = True
+    SESSION_UNTIL_SIGN_OUT: bool = False
+    # Honor X-Forwarded-For / X-Real-IP only when the app sits behind a trusted reverse proxy (e.g. Caddy).
+    TRUST_PROXY_HEADERS: bool = False
 
     SESSION_COOKIE_NAME: str = "pocketfi_session"
     SESSION_COOKIE_PATH: str = "/"
@@ -90,6 +92,15 @@ class Settings(BaseSettings):
 
     ADMIN_EMAILS: str = "support@pocketfi.in,madaswath@gmail.com"
 
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 465
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM_EMAIL: str = "support@pocketfi.in"
+    SMTP_TIMEOUT_SECONDS: float = 15.0
+    EMAIL_OUTBOX_MAX_ATTEMPTS: int = 5
+    EMAIL_OUTBOX_LEASE_SECONDS: int = 120
+
     # Edge Security & Limits
     MAX_REQUEST_BODY_BYTES: int = 10 * 1024 * 1024  # 10 MB
     RATE_LIMIT_ENABLED: bool = True
@@ -109,6 +120,9 @@ class Settings(BaseSettings):
     LOG_FORMAT: str = "text"  # "json" or "text" (auto "json" in production)
     METRICS_ENABLED: bool = True
     METRICS_SECRET_TOKEN: str = ""
+    WORKER_HEARTBEAT_PATH: str = "/tmp/pocketfi_worker_heartbeat"
+    WORKER_HEARTBEAT_MAX_AGE_SECONDS: int = 120
+    SENTRY_DSN: str = ""
 
     OTP_EXPIRE_MINUTES: int = 10
     OTP_RESEND_COOLDOWN_SECONDS: int = 30
@@ -130,6 +144,8 @@ class Settings(BaseSettings):
         if self.is_production:
             self.SESSION_COOKIE_SECURE = True
             self.LOG_FORMAT = "json"
+            if not self.TRUST_PROXY_HEADERS:
+                self.TRUST_PROXY_HEADERS = True
         self.RAZORPAY_KEY_ID = (self.RAZORPAY_KEY_ID or "").strip()
         self.RAZORPAY_KEY_SECRET = (self.RAZORPAY_KEY_SECRET or "").strip()
         self.RAZORPAY_WEBHOOK_SECRET = (self.RAZORPAY_WEBHOOK_SECRET or "").strip()

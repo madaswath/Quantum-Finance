@@ -15,7 +15,7 @@ type Props = {
   onAccountConfirmedChange: (v: boolean) => void
 }
 
-export const ImportAccountResolution: React.FC<Props> = ({
+export const ImportAccountResolutionCard: React.FC<Props> = ({
   account,
   resolution,
   accountOptions,

@@ -28,6 +28,7 @@ class Profile(Base):
     founder_member = Column(Boolean, default=False)
     onboarding_completed_at = Column(DateTime(timezone=True), nullable=True)
     onboarding_state = Column(Text, nullable=True)
+    notification_preferences = Column(Text, nullable=True)
     token_version = Column(Integer, nullable=False, default=1, server_default="1")
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())

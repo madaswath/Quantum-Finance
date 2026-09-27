@@ -288,6 +288,9 @@ def create_transaction(
     )
     db.commit()
     db.refresh(tx)
+    from app.services.daily_activity_reminder_service import on_transaction_logged
+
+    on_transaction_logged(db, user_id, tx.transaction_date)
     from app.services.cache_service import invalidate_user_caches
 
     invalidate_user_caches(user_id)

@@ -3,6 +3,7 @@ import { APP_PATHS } from '../../routing/paths'
 import type { NavigateFn } from '../../routing/navigation'
 import { FinalCtaBand, PrimaryCta, PublicHero, PublicSection } from '../components/PublicUi'
 import { FEATURE_GROUPS } from '../publicContent'
+import { publicInsetCard } from '../publicPageClasses'
 
 export const FeaturesPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) => (
   <>
@@ -17,7 +18,7 @@ export const FeaturesPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) =
       <PublicSection key={group.id} id={group.id} title={group.title}>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {group.items.map((item) => (
-            <article key={item} className="rounded-xl border border-white/10 p-4 text-sm text-slate-300">
+            <article key={item} className={`${publicInsetCard} text-sm pf-text-secondary`}>
               ✓ {item}
             </article>
           ))}
@@ -27,9 +28,9 @@ export const FeaturesPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) =
 
     <PublicSection title="Ready to get started?" subtitle="Create your account to use these features inside PocketFi.">
       <PrimaryCta navigate={navigate} label="Start Using PocketFi" />
-      <p className="mt-4 text-sm text-slate-500">
+      <p className="mt-4 text-sm pf-text-muted">
         Already using PocketFi?{' '}
-        <a href={APP_PATHS.login} className="text-emerald-400 font-semibold">
+        <a href={APP_PATHS.login} className="text-brand font-medium hover:text-brand-hover">
           Sign in
         </a>
       </p>

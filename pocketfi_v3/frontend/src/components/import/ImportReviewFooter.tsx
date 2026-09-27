@@ -21,7 +21,7 @@ export const ImportReviewFooter: React.FC<Props> = ({
 }) => (
   <div className="sticky bottom-0 z-10 -mx-4 px-4 py-3 bg-surface/95 backdrop-blur border-t border-border-subtle mt-4">
     <p className="text-xs font-semibold pf-text mb-2">
-      {readyCount} {variant === 'holdings' ? 'holdings' : 'transactions'} reviewed
+      {readyCount} {variant === 'investments' ? 'holdings' : 'transactions'} reviewed
     </p>
     {variant === 'investments' && !commitEnabled && (
       <div data-testid="import-investment-safety-gate" className="text-[11px] pf-text-muted mb-3 leading-relaxed">

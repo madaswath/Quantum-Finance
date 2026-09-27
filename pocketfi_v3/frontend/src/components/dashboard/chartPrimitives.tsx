@@ -28,13 +28,12 @@ export const renderDonutActiveShape = (props: {
     cx={props.cx}
     cy={props.cy}
     innerRadius={(props.innerRadius || 58) - 2}
-    outerRadius={(props.outerRadius || 82) + 8}
+    outerRadius={(props.outerRadius || 82) + 4}
     startAngle={props.startAngle}
     endAngle={props.endAngle}
     fill={props.fill}
     stroke="var(--pf-surface-elevated)"
-    strokeWidth={3}
-    style={{ filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.18))' }}
+    strokeWidth={2}
   />
 )
 

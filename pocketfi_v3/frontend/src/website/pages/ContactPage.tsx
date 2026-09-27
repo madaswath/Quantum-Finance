@@ -3,6 +3,7 @@ import { submitPublicContact } from '../../services/api'
 import type { NavigateFn } from '../../routing/navigation'
 import { PublicHero, PublicSection } from '../components/PublicUi'
 import { siteEmail } from '../siteContext'
+import { publicCalcButton, publicInputBlock, publicInsetCard } from '../publicPageClasses'
 
 const CATEGORIES = ['Account', 'Billing', 'Technical issue', 'Data & Privacy', 'Feedback', 'Other'] as const
 
@@ -44,15 +45,15 @@ export const ContactPage: React.FC<{ navigate: NavigateFn }> = () => {
 
       <PublicSection title="Contact channels">
         <div className="grid gap-4 md:grid-cols-2 max-w-3xl">
-          <div className="rounded-xl border border-white/10 p-5">
-            <h3 className="font-bold">General support</h3>
-            <a href={`mailto:${supportEmail}`} className="mt-2 inline-block text-emerald-400 font-semibold">
+          <div className={publicInsetCard}>
+            <h3 className="font-semibold pf-text">General support</h3>
+            <a href={`mailto:${supportEmail}`} className="mt-2 inline-block text-brand font-medium hover:text-brand-hover">
               {supportEmail}
             </a>
           </div>
-          <div className="rounded-xl border border-white/10 p-5">
-            <h3 className="font-bold">Billing support</h3>
-            <a href={`mailto:${billingEmail}`} className="mt-2 inline-block text-emerald-400 font-semibold">
+          <div className={publicInsetCard}>
+            <h3 className="font-semibold pf-text">Billing support</h3>
+            <a href={`mailto:${billingEmail}`} className="mt-2 inline-block text-brand font-medium hover:text-brand-hover">
               {billingEmail}
             </a>
           </div>
@@ -62,16 +63,16 @@ export const ContactPage: React.FC<{ navigate: NavigateFn }> = () => {
       <PublicSection title="Send a message">
         <form onSubmit={handleSubmit} className="max-w-xl space-y-4">
           <label className="block text-sm">
-            <span className="text-slate-300">Name</span>
-            <input required value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm" />
+            <span className="pf-text-secondary">Name</span>
+            <input required value={name} onChange={(e) => setName(e.target.value)} className={publicInputBlock} />
           </label>
           <label className="block text-sm">
-            <span className="text-slate-300">Email</span>
-            <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm" />
+            <span className="pf-text-secondary">Email</span>
+            <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={publicInputBlock} />
           </label>
           <label className="block text-sm">
-            <span className="text-slate-300">Category</span>
-            <select value={category} onChange={(e) => setCategory(e.target.value)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm">
+            <span className="pf-text-secondary">Category</span>
+            <select value={category} onChange={(e) => setCategory(e.target.value)} className={publicInputBlock}>
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -80,20 +81,16 @@ export const ContactPage: React.FC<{ navigate: NavigateFn }> = () => {
             </select>
           </label>
           <label className="block text-sm">
-            <span className="text-slate-300">Subject</span>
-            <input required value={subject} onChange={(e) => setSubject(e.target.value)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm" />
+            <span className="pf-text-secondary">Subject</span>
+            <input required value={subject} onChange={(e) => setSubject(e.target.value)} className={publicInputBlock} />
           </label>
           <label className="block text-sm">
-            <span className="text-slate-300">Message</span>
-            <textarea required rows={5} value={message} onChange={(e) => setMessage(e.target.value)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm" />
+            <span className="pf-text-secondary">Message</span>
+            <textarea required rows={5} value={message} onChange={(e) => setMessage(e.target.value)} className={publicInputBlock} />
           </label>
-          {success && <p className="text-sm text-emerald-400">{success}</p>}
-          {error && <p className="text-sm text-rose-400">{error}</p>}
-          <button
-            type="submit"
-            disabled={loading}
-            className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-[#052e1a] disabled:opacity-60"
-          >
+          {success && <p className="text-sm text-success">{success}</p>}
+          {error && <p className="text-sm text-danger">{error}</p>}
+          <button type="submit" disabled={loading} className={publicCalcButton}>
             {loading ? 'Sending…' : 'Send Message'}
           </button>
         </form>

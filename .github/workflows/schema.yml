@@ -1,20 +1,9 @@
-name: Schema Contract
+# Schema validation runs in merge-gate.yml on every v3 PR.
+# Use workflow_dispatch here for ad-hoc runs.
+name: Schema Contract (manual)
 
 on:
-  push:
-    paths:
-      - 'pocketfi_v3/backend/app/models/**'
-      - 'pocketfi_v3/backend/alembic/**'
-      - 'pocketfi_v3/db/**'
-      - 'pocketfi_v3/backend/main.py'
-      - '.github/workflows/schema.yml'
-  pull_request:
-    paths:
-      - 'pocketfi_v3/backend/app/models/**'
-      - 'pocketfi_v3/backend/alembic/**'
-      - 'pocketfi_v3/db/**'
-      - 'pocketfi_v3/backend/main.py'
-      - '.github/workflows/schema.yml'
+  workflow_dispatch:
 
 jobs:
   schema-equivalence:
@@ -61,4 +50,3 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
         run: python pocketfi_v3/db/validate_schema.py --base-url "$DATABASE_URL"
-

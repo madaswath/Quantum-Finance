@@ -35,13 +35,13 @@ export const CancellationPolicyPage: React.FC<{ navigate: NavigateFn }> = ({ nav
     <PublicHero title="Cancellation Policy" subtitle="How to cancel your PocketFi subscription and what happens next." />
     <LegalSectionList sections={CANCELLATION_SECTIONS} />
     <PublicSection title="Manage your subscription">
-      <p className="text-sm text-slate-400 max-w-2xl">
+      <p className="text-sm pf-text-muted max-w-2xl">
         Signed-in users can manage billing from{' '}
-        <a href={APP_PATHS.settings} className="text-emerald-400 font-semibold">
+        <a href={APP_PATHS.settings} className="text-brand font-medium hover:text-brand-hover">
           Settings → PocketFi Pro
         </a>
         . Payment confirmation pages live at{' '}
-        <a href={APP_PATHS.billingSuccess} className="text-emerald-400 font-semibold">
+        <a href={APP_PATHS.billingSuccess} className="text-brand font-medium hover:text-brand-hover">
           /app/billing/success
         </a>
         .
@@ -55,8 +55,8 @@ export const CancellationPolicyPage: React.FC<{ navigate: NavigateFn }> = ({ nav
 
 export const NotFoundPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) => (
   <section className="mx-auto max-w-xl px-4 py-24 sm:px-6 text-center">
-    <h1 className="text-3xl font-bold">We couldn&apos;t find that page.</h1>
-    <p className="mt-3 text-slate-400">
+    <h1 className="text-3xl font-semibold pf-text">We couldn&apos;t find that page.</h1>
+    <p className="mt-3 pf-text-muted">
       The page you&apos;re looking for may have moved or the address may be incorrect.
     </p>
     <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -69,11 +69,11 @@ export const NotFoundPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) =
 
 export const ServerErrorPage: React.FC<{ navigate: NavigateFn; onRetry?: () => void }> = ({ navigate, onRetry }) => (
   <section className="mx-auto max-w-xl px-4 py-24 sm:px-6 text-center">
-    <h1 className="text-3xl font-bold">Something went wrong.</h1>
-    <p className="mt-3 text-slate-400">Please try again. If the problem persists, contact support.</p>
+    <h1 className="text-3xl font-semibold pf-text">Something went wrong.</h1>
+    <p className="mt-3 pf-text-muted">Please try again. If the problem persists, contact support.</p>
     <div className="mt-8 flex flex-wrap justify-center gap-3">
       {onRetry && (
-        <button type="button" onClick={onRetry} className="rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold">
+        <button type="button" onClick={onRetry} className="rounded-xl border border-border-subtle px-5 py-3 text-sm font-medium pf-text-secondary hover:bg-surface-muted">
           Try Again
         </button>
       )}
@@ -84,10 +84,10 @@ export const ServerErrorPage: React.FC<{ navigate: NavigateFn; onRetry?: () => v
 )
 
 export const OfflinePage: React.FC<{ onRetry?: () => void }> = ({ onRetry }) => (
-  <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-3 text-center text-sm text-amber-100">
+  <div className="border-b border-warning-border bg-warning-muted px-4 py-3 text-center text-sm text-warning-foreground">
     You&apos;re offline. Some PocketFi website features may be unavailable until your connection is restored.{' '}
     {onRetry && (
-      <button type="button" onClick={onRetry} className="font-bold underline">
+      <button type="button" onClick={onRetry} className="font-semibold underline">
         Try Again
       </button>
     )}

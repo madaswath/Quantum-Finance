@@ -2,7 +2,10 @@ import json
 import uuid
 import time
 import logging
+import threading
+from contextlib import contextmanager
 from datetime import datetime, timezone, timedelta
+from pathlib import Path
 from typing import Optional, Dict, Any, List
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_
@@ -221,86 +224,93 @@ def execute_claimed_job(db: Session, job: BackgroundJob) -> Dict[str, Any]:
             payload = {}
 
     try:
-        job.last_heartbeat = datetime.now(timezone.utc)
-        job.progress = 15.0
-        db.commit()
-
-        result_payload = {}
-
-        if job.job_type == "reconciliation":
-            user_id = job.user_id
-            account_id = payload.get("account_id")
-            auto_fix = bool(payload.get("auto_fix", False))
-            if not user_id:
-                raise ValueError("Reconciliation job requires user_id")
-
-            job.progress = 50.0
+        with _worker_heartbeat_keepalive():
             job.last_heartbeat = datetime.now(timezone.utc)
+            job.progress = 15.0
             db.commit()
+            _touch_worker_heartbeat()
 
-            reconcile_res = reconcile_user_balances(
-                db=db,
-                user_id=user_id,
-                account_id=account_id,
-                auto_fix=auto_fix,
-                actor="background_worker",
-                source="background_job",
-            )
-            result_payload = reconcile_res
+            result_payload = {}
 
-        elif job.job_type == "sms_batch_parse":
-            sms_list = payload.get("messages", [])
-            total_count = len(sms_list)
-            parsed_count = 0
+            if job.job_type == "reconciliation":
+                user_id = job.user_id
+                account_id = payload.get("account_id")
+                auto_fix = bool(payload.get("auto_fix", False))
+                if not user_id:
+                    raise ValueError("Reconciliation job requires user_id")
 
-            for idx, _ in enumerate(sms_list):
-                parsed_count += 1
-                if (idx % 5 == 0) and total_count > 0:
-                    job.progress = round(15.0 + (idx + 1) / total_count * 75.0, 2)
-                    job.last_heartbeat = datetime.now(timezone.utc)
-                    db.commit()
+                job.progress = 50.0
+                job.last_heartbeat = datetime.now(timezone.utc)
+                db.commit()
+                _touch_worker_heartbeat()
 
-            result_payload = {
-                "total_messages": total_count,
-                "parsed_count": parsed_count,
-                "status": "completed",
-            }
+                reconcile_res = reconcile_user_balances(
+                    db=db,
+                    user_id=user_id,
+                    account_id=account_id,
+                    auto_fix=auto_fix,
+                    actor="background_worker",
+                    source="background_job",
+                )
+                result_payload = reconcile_res
 
-        elif job.job_type == "monte_carlo_fire":
-            from app.services.fire_service import run_monte_carlo_simulation
-            current_nw = float(payload.get("current_net_worth", 1000000))
-            annual_spend = float(payload.get("annual_expenses", 600000))
-            monthly_inv = float(payload.get("monthly_investment", 25000))
-            years = int(payload.get("years_to_grow", 15))
-            trials = int(payload.get("trials", 1000))
+            elif job.job_type == "sms_batch_parse":
+                sms_list = payload.get("messages", [])
+                total_count = len(sms_list)
+                parsed_count = 0
 
-            job.progress = 50.0
+                for idx, _ in enumerate(sms_list):
+                    parsed_count += 1
+                    if (idx % 5 == 0) and total_count > 0:
+                        job.progress = round(15.0 + (idx + 1) / total_count * 75.0, 2)
+                        job.last_heartbeat = datetime.now(timezone.utc)
+                        db.commit()
+                        _touch_worker_heartbeat()
+
+                result_payload = {
+                    "total_messages": total_count,
+                    "parsed_count": parsed_count,
+                    "status": "completed",
+                }
+
+            elif job.job_type == "monte_carlo_fire":
+                from app.services.fire_service import run_monte_carlo_simulation
+
+                current_nw = float(payload.get("current_net_worth", 1000000))
+                annual_spend = float(payload.get("annual_expenses", 600000))
+                monthly_inv = float(payload.get("monthly_investment", 25000))
+                years = int(payload.get("years_to_grow", 15))
+                trials = int(payload.get("trials", 1000))
+
+                job.progress = 50.0
+                job.last_heartbeat = datetime.now(timezone.utc)
+                db.commit()
+                _touch_worker_heartbeat()
+
+                sim_result = run_monte_carlo_simulation(
+                    current_net_worth=current_nw,
+                    annual_expenses=annual_spend,
+                    monthly_investment=monthly_inv,
+                    years=years,
+                    trials=trials,
+                )
+                result_payload = sim_result
+
+            else:
+                result_payload = {
+                    "message": f"Job type {job.job_type} processed successfully",
+                    "received_payload": payload,
+                }
+
+            job.status = "completed"
+            job.progress = 100.0
+            job.completed_at = datetime.now(timezone.utc)
             job.last_heartbeat = datetime.now(timezone.utc)
+            job.result = json.dumps(result_payload, default=str)
+            job.error = None
             db.commit()
-
-            sim_result = run_monte_carlo_simulation(
-                current_net_worth=current_nw,
-                annual_expenses=annual_spend,
-                monthly_investment=monthly_inv,
-                years=years,
-                trials=trials,
-            )
-            result_payload = sim_result
-
-        else:
-            result_payload = {
-                "message": f"Job type {job.job_type} processed successfully",
-                "received_payload": payload,
-            }
-
-        job.status = "completed"
-        job.progress = 100.0
-        job.completed_at = datetime.now(timezone.utc)
-        job.last_heartbeat = datetime.now(timezone.utc)
-        job.result = json.dumps(result_payload, default=str)
-        job.error = None
-        db.commit()
-        return {"status": "completed", "job_id": job_id, "result": result_payload}
+            _touch_worker_heartbeat()
+            return {"status": "completed", "job_id": job_id, "result": result_payload}
 
     except Exception as exc:
         db.rollback()
@@ -344,26 +354,73 @@ def process_job_sync(job_id: str) -> Dict[str, Any]:
         db.close()
 
 
+def run_scheduled_maintenance(db: Session) -> None:
+    """Time-based tasks (outbox, daily reminders) — run every worker tick, independent of job queue depth."""
+    try:
+        from app.services.domain_event_service import process_pending_events
+
+        process_pending_events(db, limit=25)
+    except Exception as outbox_err:
+        logger.debug("Outbox processing skipped: %s", outbox_err)
+    try:
+        from app.services.email import process_email_outbox
+
+        process_email_outbox(db, limit=25)
+    except Exception as email_err:
+        logger.debug("Email outbox processing skipped: %s", email_err)
+    try:
+        from app.services.daily_activity_reminder_service import run_daily_activity_reminder_batch
+
+        run_daily_activity_reminder_batch(db)
+    except Exception as reminder_err:
+        logger.debug("Daily reminder batch skipped: %s", reminder_err)
+
+
+def _touch_worker_heartbeat() -> None:
+    path = Path(settings.WORKER_HEARTBEAT_PATH or "/tmp/pocketfi_worker_heartbeat")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(str(time.time()), encoding="utf-8")
+    except OSError as exc:
+        logger.debug("Worker heartbeat write skipped: %s", exc)
+
+
+@contextmanager
+def _worker_heartbeat_keepalive(interval_seconds: float = 15.0):
+    """Refresh container heartbeat while a long-running job executes."""
+    _touch_worker_heartbeat()
+    stop = threading.Event()
+
+    def _loop() -> None:
+        while not stop.wait(interval_seconds):
+            _touch_worker_heartbeat()
+
+    thread = threading.Thread(target=_loop, name="worker-heartbeat", daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join(timeout=1.0)
+        _touch_worker_heartbeat()
+
+
 def run_worker_loop(poll_interval: float = 1.0, run_once: bool = False) -> None:
     """Continuous durable worker loop for standalone daemon execution."""
     logger.info("PocketFi v3 background worker started.")
     while True:
+        _touch_worker_heartbeat()
         db = SessionLocal()
         try:
+            run_scheduled_maintenance(db)
             job = claim_next_queued_job(db)
             if job:
                 logger.info("Processing background job %s (type: %s)", job.id, job.job_type)
                 execute_claimed_job(db, job)
-            elif run_once:
+                continue
+            if run_once:
                 break
-            else:
-                try:
-                    from app.services.domain_event_service import process_pending_events
-
-                    process_pending_events(db, limit=25)
-                except Exception as outbox_err:
-                    logger.debug("Outbox processing skipped: %s", outbox_err)
-                time.sleep(poll_interval)
+            time.sleep(poll_interval)
         except Exception as e:
             logger.error("Worker exception in claim loop: %s", e)
             if run_once:

@@ -16,19 +16,19 @@ $$ LANGUAGE plpgsql;
 
 
 CREATE TABLE aa_consent_handles (
-	id VARCHAR(36) NOT NULL, 
-	user_id VARCHAR(128) NOT NULL, 
-	consent_handle VARCHAR(128) NOT NULL, 
-	consent_id VARCHAR(128), 
-	status VARCHAR(32) NOT NULL, 
-	fip_ids VARCHAR(256) NOT NULL, 
-	fi_types VARCHAR(256) NOT NULL, 
-	fetch_frequency VARCHAR(32) NOT NULL, 
-	data_filter_from TIMESTAMP WITH TIME ZONE, 
-	data_filter_to TIMESTAMP WITH TIME ZONE, 
-	consent_expiry TIMESTAMP WITH TIME ZONE, 
-	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
-	updated_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	id VARCHAR(36) NOT NULL,
+	user_id VARCHAR(128) NOT NULL,
+	consent_handle VARCHAR(128) NOT NULL,
+	consent_id VARCHAR(128),
+	status VARCHAR(32) NOT NULL,
+	fip_ids VARCHAR(256) NOT NULL,
+	fi_types VARCHAR(256) NOT NULL,
+	fetch_frequency VARCHAR(32) NOT NULL,
+	data_filter_from TIMESTAMP WITH TIME ZONE,
+	data_filter_to TIMESTAMP WITH TIME ZONE,
+	consent_expiry TIMESTAMP WITH TIME ZONE,
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+	updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	PRIMARY KEY (id)
 )
 
@@ -36,15 +36,15 @@ CREATE TABLE aa_consent_handles (
 
 
 CREATE TABLE aa_data_sessions (
-	id VARCHAR(36) NOT NULL, 
-	user_id VARCHAR(128) NOT NULL, 
-	consent_id VARCHAR(128) NOT NULL, 
-	session_id VARCHAR(128) NOT NULL, 
-	status VARCHAR(32) NOT NULL, 
-	records_count INTEGER NOT NULL, 
-	error_message TEXT, 
-	fetched_at TIMESTAMP WITH TIME ZONE, 
-	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	id VARCHAR(36) NOT NULL,
+	user_id VARCHAR(128) NOT NULL,
+	consent_id VARCHAR(128) NOT NULL,
+	session_id VARCHAR(128) NOT NULL,
+	status VARCHAR(32) NOT NULL,
+	records_count INTEGER NOT NULL,
+	error_message TEXT,
+	fetched_at TIMESTAMP WITH TIME ZONE,
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	PRIMARY KEY (id)
 )
 
@@ -52,15 +52,15 @@ CREATE TABLE aa_data_sessions (
 
 
 CREATE TABLE aa_transaction_provenances (
-	id VARCHAR(36) NOT NULL, 
-	user_id VARCHAR(128) NOT NULL, 
-	transaction_id VARCHAR(128) NOT NULL, 
-	aa_session_id VARCHAR(128) NOT NULL, 
-	fip_id VARCHAR(64) NOT NULL, 
-	account_masked_number VARCHAR(32) NOT NULL, 
-	fi_type VARCHAR(32) NOT NULL, 
-	source_reference_id VARCHAR(128) NOT NULL, 
-	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	id VARCHAR(36) NOT NULL,
+	user_id VARCHAR(128) NOT NULL,
+	transaction_id VARCHAR(128) NOT NULL,
+	aa_session_id VARCHAR(128) NOT NULL,
+	fip_id VARCHAR(64) NOT NULL,
+	account_masked_number VARCHAR(32) NOT NULL,
+	fi_type VARCHAR(32) NOT NULL,
+	source_reference_id VARCHAR(128) NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	PRIMARY KEY (id)
 )
 
@@ -68,21 +68,21 @@ CREATE TABLE aa_transaction_provenances (
 
 
 CREATE TABLE accounts (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	name VARCHAR NOT NULL, 
-	type VARCHAR NOT NULL, 
-	balance NUMERIC(15, 2) NOT NULL, 
-	opening_balance NUMERIC(15, 2), 
-	balance_as_of DATE, 
-	currency VARCHAR NOT NULL, 
-	is_active BOOLEAN, 
-	sync_source VARCHAR NOT NULL, 
-	aa_consent_id VARCHAR, 
-	last_synced_at TIMESTAMP WITH TIME ZONE, 
-	needs_reauth BOOLEAN NOT NULL, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	name VARCHAR NOT NULL,
+	type VARCHAR NOT NULL,
+	balance NUMERIC(15, 2) NOT NULL,
+	opening_balance NUMERIC(15, 2),
+	balance_as_of DATE,
+	currency VARCHAR NOT NULL,
+	is_active BOOLEAN,
+	sync_source VARCHAR NOT NULL,
+	aa_consent_id VARCHAR,
+	last_synced_at TIMESTAMP WITH TIME ZONE,
+	needs_reauth BOOLEAN NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -90,15 +90,15 @@ CREATE TABLE accounts (
 
 
 CREATE TABLE ai_usage_logs (
-	id UUID NOT NULL, 
-	user_id VARCHAR, 
-	scope VARCHAR NOT NULL, 
-	model VARCHAR, 
-	prompt_tokens INTEGER NOT NULL, 
-	completion_tokens INTEGER NOT NULL, 
-	total_tokens INTEGER NOT NULL, 
-	estimated_cost_inr NUMERIC(12, 4) NOT NULL, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR,
+	scope VARCHAR NOT NULL,
+	model VARCHAR,
+	prompt_tokens INTEGER NOT NULL,
+	completion_tokens INTEGER NOT NULL,
+	total_tokens INTEGER NOT NULL,
+	estimated_cost_inr NUMERIC(12, 4) NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -106,20 +106,20 @@ CREATE TABLE ai_usage_logs (
 
 
 CREATE TABLE arthur_ai_audit_logs (
-	id UUID NOT NULL, 
-	user_id VARCHAR, 
-	provider VARCHAR NOT NULL, 
-	model VARCHAR, 
-	purpose VARCHAR NOT NULL, 
-	context_categories TEXT, 
-	prompt_tokens INTEGER NOT NULL, 
-	completion_tokens INTEGER NOT NULL, 
-	latency_ms INTEGER, 
-	result_status VARCHAR NOT NULL, 
-	fallback_used BOOLEAN NOT NULL, 
-	proposal_generated BOOLEAN NOT NULL, 
-	response_type VARCHAR, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR,
+	provider VARCHAR NOT NULL,
+	model VARCHAR,
+	purpose VARCHAR NOT NULL,
+	context_categories TEXT,
+	prompt_tokens INTEGER NOT NULL,
+	completion_tokens INTEGER NOT NULL,
+	latency_ms INTEGER,
+	result_status VARCHAR NOT NULL,
+	fallback_used BOOLEAN NOT NULL,
+	proposal_generated BOOLEAN NOT NULL,
+	response_type VARCHAR,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -127,10 +127,10 @@ CREATE TABLE arthur_ai_audit_logs (
 
 
 CREATE TABLE auth_login_lockouts (
-	email VARCHAR NOT NULL, 
-	failed_attempts INTEGER DEFAULT '0' NOT NULL, 
-	locked_until TIMESTAMP WITH TIME ZONE, 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	email VARCHAR NOT NULL,
+	failed_attempts INTEGER DEFAULT '0' NOT NULL,
+	locked_until TIMESTAMP WITH TIME ZONE,
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (email)
 )
 
@@ -138,23 +138,23 @@ CREATE TABLE auth_login_lockouts (
 
 
 CREATE TABLE background_jobs (
-	id UUID NOT NULL, 
-	user_id VARCHAR, 
-	job_type VARCHAR NOT NULL, 
-	status VARCHAR NOT NULL, 
-	idempotency_key VARCHAR, 
-	payload TEXT, 
-	result TEXT, 
-	error TEXT, 
-	attempts NUMERIC(3, 0) NOT NULL, 
-	max_attempts NUMERIC(3, 0) NOT NULL, 
-	progress NUMERIC(5, 2) NOT NULL, 
-	scheduled_at TIMESTAMP WITH TIME ZONE, 
-	started_at TIMESTAMP WITH TIME ZONE, 
-	last_heartbeat TIMESTAMP WITH TIME ZONE, 
-	completed_at TIMESTAMP WITH TIME ZONE, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR,
+	job_type VARCHAR NOT NULL,
+	status VARCHAR NOT NULL,
+	idempotency_key VARCHAR,
+	payload TEXT,
+	result TEXT,
+	error TEXT,
+	attempts NUMERIC(3, 0) NOT NULL,
+	max_attempts NUMERIC(3, 0) NOT NULL,
+	progress NUMERIC(5, 2) NOT NULL,
+	scheduled_at TIMESTAMP WITH TIME ZONE,
+	started_at TIMESTAMP WITH TIME ZONE,
+	last_heartbeat TIMESTAMP WITH TIME ZONE,
+	completed_at TIMESTAMP WITH TIME ZONE,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -162,13 +162,13 @@ CREATE TABLE background_jobs (
 
 
 CREATE TABLE billing_pricing_config (
-	id UUID NOT NULL, 
-	wealth_monthly_inr NUMERIC(12, 2), 
-	wealth_annual_inr NUMERIC(12, 2), 
-	founder_annual_inr NUMERIC(12, 2), 
-	founder_lifetime_inr NUMERIC(12, 2), 
-	updated_by VARCHAR, 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	wealth_monthly_inr NUMERIC(12, 2),
+	wealth_annual_inr NUMERIC(12, 2),
+	founder_annual_inr NUMERIC(12, 2),
+	founder_lifetime_inr NUMERIC(12, 2),
+	updated_by VARCHAR,
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -176,12 +176,12 @@ CREATE TABLE billing_pricing_config (
 
 
 CREATE TABLE budget_rules (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	type VARCHAR NOT NULL, 
-	category VARCHAR NOT NULL, 
-	reason VARCHAR, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	type VARCHAR NOT NULL,
+	category VARCHAR NOT NULL,
+	reason VARCHAR,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -189,12 +189,12 @@ CREATE TABLE budget_rules (
 
 
 CREATE TABLE budgets (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	category VARCHAR NOT NULL, 
-	allocated_amount NUMERIC(15, 2) NOT NULL, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	category VARCHAR NOT NULL,
+	allocated_amount NUMERIC(15, 2) NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -202,13 +202,13 @@ CREATE TABLE budgets (
 
 
 CREATE TABLE custom_categories (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	type VARCHAR NOT NULL, 
-	main_category VARCHAR NOT NULL, 
-	subcategory VARCHAR, 
-	color VARCHAR, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	type VARCHAR NOT NULL,
+	main_category VARCHAR NOT NULL,
+	subcategory VARCHAR,
+	color VARCHAR,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -216,17 +216,17 @@ CREATE TABLE custom_categories (
 
 
 CREATE TABLE daily_quests (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	quest_date DATE NOT NULL, 
-	quest_type VARCHAR NOT NULL, 
-	title VARCHAR NOT NULL, 
-	description VARCHAR NOT NULL, 
-	xp_reward INTEGER NOT NULL, 
-	action_route VARCHAR NOT NULL, 
-	completed BOOLEAN NOT NULL, 
-	completed_at TIMESTAMP WITH TIME ZONE, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	quest_date DATE NOT NULL,
+	quest_type VARCHAR NOT NULL,
+	title VARCHAR NOT NULL,
+	description VARCHAR NOT NULL,
+	xp_reward INTEGER NOT NULL,
+	action_route VARCHAR NOT NULL,
+	completed BOOLEAN NOT NULL,
+	completed_at TIMESTAMP WITH TIME ZONE,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -234,8 +234,8 @@ CREATE TABLE daily_quests (
 
 
 CREATE TABLE deleted_emails (
-	email VARCHAR NOT NULL, 
-	deleted_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	email VARCHAR NOT NULL,
+	deleted_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (email)
 )
 
@@ -243,16 +243,16 @@ CREATE TABLE deleted_emails (
 
 
 CREATE TABLE domain_outbox_events (
-	id UUID NOT NULL, 
-	user_id VARCHAR, 
-	event_type VARCHAR NOT NULL, 
-	payload TEXT NOT NULL, 
-	status VARCHAR NOT NULL, 
-	attempts INTEGER NOT NULL, 
-	available_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	processed_at TIMESTAMP WITH TIME ZONE, 
-	last_error TEXT, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR,
+	event_type VARCHAR NOT NULL,
+	payload TEXT NOT NULL,
+	status VARCHAR NOT NULL,
+	attempts INTEGER NOT NULL,
+	available_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	processed_at TIMESTAMP WITH TIME ZONE,
+	last_error TEXT,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -260,16 +260,16 @@ CREATE TABLE domain_outbox_events (
 
 
 CREATE TABLE goals (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	title VARCHAR NOT NULL, 
-	target_amount NUMERIC(15, 2) NOT NULL, 
-	current_amount NUMERIC(15, 2) NOT NULL, 
-	target_year NUMERIC(4, 0) NOT NULL, 
-	inflation_rate NUMERIC(5, 2), 
-	monthly_sip NUMERIC(15, 2), 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	title VARCHAR NOT NULL,
+	target_amount NUMERIC(15, 2) NOT NULL,
+	current_amount NUMERIC(15, 2) NOT NULL,
+	target_year NUMERIC(4, 0) NOT NULL,
+	inflation_rate NUMERIC(5, 2),
+	monthly_sip NUMERIC(15, 2),
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -277,21 +277,21 @@ CREATE TABLE goals (
 
 
 CREATE TABLE learning_lessons (
-	id UUID NOT NULL, 
-	slug VARCHAR NOT NULL, 
-	title VARCHAR NOT NULL, 
-	category VARCHAR NOT NULL, 
-	difficulty VARCHAR NOT NULL, 
-	summary VARCHAR NOT NULL, 
-	content_md TEXT NOT NULL, 
-	disclaimer TEXT NOT NULL, 
-	xp_reward INTEGER NOT NULL, 
-	order_index INTEGER NOT NULL, 
-	is_published BOOLEAN NOT NULL, 
-	linked_tool_slug VARCHAR, 
-	signup_intent VARCHAR, 
-	conversion_cta VARCHAR, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	slug VARCHAR NOT NULL,
+	title VARCHAR NOT NULL,
+	category VARCHAR NOT NULL,
+	difficulty VARCHAR NOT NULL,
+	summary VARCHAR NOT NULL,
+	content_md TEXT NOT NULL,
+	disclaimer TEXT NOT NULL,
+	xp_reward INTEGER NOT NULL,
+	order_index INTEGER NOT NULL,
+	is_published BOOLEAN NOT NULL,
+	linked_tool_slug VARCHAR,
+	signup_intent VARCHAR,
+	conversion_cta VARCHAR,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -299,14 +299,14 @@ CREATE TABLE learning_lessons (
 
 
 CREATE TABLE learning_quiz_questions (
-	id UUID NOT NULL, 
-	lesson_slug VARCHAR NOT NULL, 
-	question_text VARCHAR NOT NULL, 
-	options_json TEXT NOT NULL, 
-	correct_option_index INTEGER NOT NULL, 
-	explanation TEXT NOT NULL, 
-	source_reference VARCHAR, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	lesson_slug VARCHAR NOT NULL,
+	question_text VARCHAR NOT NULL,
+	options_json TEXT NOT NULL,
+	correct_option_index INTEGER NOT NULL,
+	explanation TEXT NOT NULL,
+	source_reference VARCHAR,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -314,17 +314,17 @@ CREATE TABLE learning_quiz_questions (
 
 
 CREATE TABLE ledger_audit_events (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	entity_type VARCHAR NOT NULL, 
-	entity_id UUID, 
-	action VARCHAR NOT NULL, 
-	actor VARCHAR NOT NULL, 
-	source VARCHAR NOT NULL, 
-	payload TEXT, 
-	ip_address VARCHAR, 
-	user_agent VARCHAR, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	entity_type VARCHAR NOT NULL,
+	entity_id UUID,
+	action VARCHAR NOT NULL,
+	actor VARCHAR NOT NULL,
+	source VARCHAR NOT NULL,
+	payload TEXT,
+	ip_address VARCHAR,
+	user_agent VARCHAR,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -332,22 +332,22 @@ CREATE TABLE ledger_audit_events (
 
 
 CREATE TABLE liabilities (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	name VARCHAR NOT NULL, 
-	liability_type VARCHAR NOT NULL, 
-	outstanding_amount NUMERIC(15, 2) NOT NULL, 
-	original_amount NUMERIC(15, 2) NOT NULL, 
-	interest_rate NUMERIC(5, 2) NOT NULL, 
-	emi_amount NUMERIC(15, 2), 
-	start_date DATE, 
-	due_date DATE, 
-	first_emi_date DATE, 
-	lender_bank VARCHAR, 
-	loan_account_no VARCHAR, 
-	currency VARCHAR NOT NULL, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	name VARCHAR NOT NULL,
+	liability_type VARCHAR NOT NULL,
+	outstanding_amount NUMERIC(15, 2) NOT NULL,
+	original_amount NUMERIC(15, 2) NOT NULL,
+	interest_rate NUMERIC(5, 2) NOT NULL,
+	emi_amount NUMERIC(15, 2),
+	start_date DATE,
+	due_date DATE,
+	first_emi_date DATE,
+	lender_bank VARCHAR,
+	loan_account_no VARCHAR,
+	currency VARCHAR NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -355,13 +355,13 @@ CREATE TABLE liabilities (
 
 
 CREATE TABLE net_worth_snapshots (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	snapshot_date DATE NOT NULL, 
-	total_assets NUMERIC(15, 2) NOT NULL, 
-	total_liabilities NUMERIC(15, 2) NOT NULL, 
-	net_worth NUMERIC(15, 2) NOT NULL, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	snapshot_date DATE NOT NULL,
+	total_assets NUMERIC(15, 2) NOT NULL,
+	total_liabilities NUMERIC(15, 2) NOT NULL,
+	net_worth NUMERIC(15, 2) NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -369,17 +369,17 @@ CREATE TABLE net_worth_snapshots (
 
 
 CREATE TABLE otp_verifications (
-	id UUID NOT NULL, 
-	email VARCHAR NOT NULL, 
-	username VARCHAR NOT NULL, 
-	password_hash VARCHAR NOT NULL, 
-	otp_code VARCHAR NOT NULL, 
-	is_verified BOOLEAN, 
-	otp_used_at TIMESTAMP WITH TIME ZONE, 
-	verify_fail_count INTEGER DEFAULT '0' NOT NULL, 
-	last_sent_at TIMESTAMP WITH TIME ZONE, 
-	otp_purpose VARCHAR DEFAULT 'signup' NOT NULL, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	email VARCHAR NOT NULL,
+	username VARCHAR NOT NULL,
+	password_hash VARCHAR NOT NULL,
+	otp_code VARCHAR NOT NULL,
+	is_verified BOOLEAN,
+	otp_used_at TIMESTAMP WITH TIME ZONE,
+	verify_fail_count INTEGER DEFAULT '0' NOT NULL,
+	last_sent_at TIMESTAMP WITH TIME ZONE,
+	otp_purpose VARCHAR DEFAULT 'signup' NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -387,21 +387,21 @@ CREATE TABLE otp_verifications (
 
 
 CREATE TABLE payments (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	plan_id VARCHAR NOT NULL, 
-	provider VARCHAR NOT NULL, 
-	provider_payment_id VARCHAR, 
-	provider_txn_id VARCHAR NOT NULL, 
-	amount_inr NUMERIC(12, 2) NOT NULL, 
-	credit_inr NUMERIC(12, 2) NOT NULL, 
-	currency VARCHAR NOT NULL, 
-	status VARCHAR NOT NULL, 
-	payment_method VARCHAR, 
-	paid_at TIMESTAMP WITH TIME ZONE, 
-	raw_reference TEXT, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	plan_id VARCHAR NOT NULL,
+	provider VARCHAR NOT NULL,
+	provider_payment_id VARCHAR,
+	provider_txn_id VARCHAR NOT NULL,
+	amount_inr NUMERIC(12, 2) NOT NULL,
+	credit_inr NUMERIC(12, 2) NOT NULL,
+	currency VARCHAR NOT NULL,
+	status VARCHAR NOT NULL,
+	payment_method VARCHAR,
+	paid_at TIMESTAMP WITH TIME ZONE,
+	raw_reference TEXT,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -409,12 +409,12 @@ CREATE TABLE payments (
 
 
 CREATE TABLE processed_webhook_events (
-	event_id VARCHAR NOT NULL, 
-	provider VARCHAR NOT NULL, 
-	event_type VARCHAR NOT NULL, 
-	status VARCHAR NOT NULL, 
-	payload TEXT, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	event_id VARCHAR NOT NULL,
+	provider VARCHAR NOT NULL,
+	event_type VARCHAR NOT NULL,
+	status VARCHAR NOT NULL,
+	payload TEXT,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (event_id)
 )
 
@@ -422,29 +422,30 @@ CREATE TABLE processed_webhook_events (
 
 
 CREATE TABLE profiles (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	email VARCHAR NOT NULL, 
-	name VARCHAR NOT NULL, 
-	type VARCHAR NOT NULL, 
-	currency VARCHAR NOT NULL, 
-	is_admin BOOLEAN, 
-	dob VARCHAR, 
-	place VARCHAR, 
-	occupation VARCHAR, 
-	organisation VARCHAR, 
-	monthly_take_home FLOAT, 
-	planned_retirement_age FLOAT, 
-	status VARCHAR NOT NULL, 
-	onboarding_completed BOOLEAN, 
-	password_hash VARCHAR, 
-	plan_tier VARCHAR NOT NULL, 
-	founder_member BOOLEAN, 
-	onboarding_completed_at TIMESTAMP WITH TIME ZONE, 
-	onboarding_state TEXT, 
-	token_version INTEGER DEFAULT '1' NOT NULL, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	email VARCHAR NOT NULL,
+	name VARCHAR NOT NULL,
+	type VARCHAR NOT NULL,
+	currency VARCHAR NOT NULL,
+	is_admin BOOLEAN,
+	dob VARCHAR,
+	place VARCHAR,
+	occupation VARCHAR,
+	organisation VARCHAR,
+	monthly_take_home FLOAT,
+	planned_retirement_age FLOAT,
+	status VARCHAR NOT NULL,
+	onboarding_completed BOOLEAN,
+	password_hash VARCHAR,
+	plan_tier VARCHAR NOT NULL,
+	founder_member BOOLEAN,
+	onboarding_completed_at TIMESTAMP WITH TIME ZONE,
+	onboarding_state TEXT,
+	notification_preferences TEXT,
+	token_version INTEGER DEFAULT '1' NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -452,19 +453,19 @@ CREATE TABLE profiles (
 
 
 CREATE TABLE reversible_operations (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	operation_type VARCHAR NOT NULL, 
-	status VARCHAR NOT NULL, 
-	entity_type VARCHAR NOT NULL, 
-	entity_id UUID, 
-	revert_payload TEXT, 
-	expires_at TIMESTAMP WITH TIME ZONE, 
-	applied_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	reverted_at TIMESTAMP WITH TIME ZONE, 
-	idempotency_key VARCHAR, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	operation_type VARCHAR NOT NULL,
+	status VARCHAR NOT NULL,
+	entity_type VARCHAR NOT NULL,
+	entity_id UUID,
+	revert_payload TEXT,
+	expires_at TIMESTAMP WITH TIME ZONE,
+	applied_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	reverted_at TIMESTAMP WITH TIME ZONE,
+	idempotency_key VARCHAR,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -472,17 +473,17 @@ CREATE TABLE reversible_operations (
 
 
 CREATE TABLE support_tickets (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	user_name VARCHAR NOT NULL, 
-	user_email VARCHAR NOT NULL, 
-	category VARCHAR NOT NULL, 
-	subject VARCHAR NOT NULL, 
-	message TEXT NOT NULL, 
-	admin_response TEXT, 
-	status VARCHAR NOT NULL, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	user_name VARCHAR NOT NULL,
+	user_email VARCHAR NOT NULL,
+	category VARCHAR NOT NULL,
+	subject VARCHAR NOT NULL,
+	message TEXT NOT NULL,
+	admin_response TEXT,
+	status VARCHAR NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -490,12 +491,12 @@ CREATE TABLE support_tickets (
 
 
 CREATE TABLE system_logs (
-	id UUID NOT NULL, 
-	user_id VARCHAR, 
-	action VARCHAR NOT NULL, 
-	details TEXT, 
-	ip_address VARCHAR, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR,
+	action VARCHAR NOT NULL,
+	details TEXT,
+	ip_address VARCHAR,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -503,14 +504,14 @@ CREATE TABLE system_logs (
 
 
 CREATE TABLE taxonomy_overrides (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	category_type VARCHAR NOT NULL, 
-	main_key VARCHAR NOT NULL, 
-	subcategory VARCHAR, 
-	operation VARCHAR NOT NULL, 
-	value VARCHAR, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	category_type VARCHAR NOT NULL,
+	main_key VARCHAR NOT NULL,
+	subcategory VARCHAR,
+	operation VARCHAR NOT NULL,
+	value VARCHAR,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -518,13 +519,13 @@ CREATE TABLE taxonomy_overrides (
 
 
 CREATE TABLE usage_counters (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	metric VARCHAR NOT NULL, 
-	period_key VARCHAR NOT NULL, 
-	used_count NUMERIC(10, 0) NOT NULL, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	metric VARCHAR NOT NULL,
+	period_key VARCHAR NOT NULL,
+	used_count NUMERIC(10, 0) NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -532,21 +533,21 @@ CREATE TABLE usage_counters (
 
 
 CREATE TABLE user_engagement_states (
-	user_id VARCHAR NOT NULL, 
-	total_xp INTEGER NOT NULL, 
-	level INTEGER NOT NULL, 
-	level_title VARCHAR NOT NULL, 
-	current_streak INTEGER NOT NULL, 
-	longest_streak INTEGER NOT NULL, 
-	last_activity_date DATE, 
-	streak_paused BOOLEAN NOT NULL, 
-	streak_saves_available INTEGER NOT NULL, 
-	credit_points INTEGER NOT NULL, 
-	total_credits_earned INTEGER NOT NULL, 
-	credits_cycles_completed INTEGER NOT NULL, 
-	milestone_1000_xp_claimed BOOLEAN NOT NULL, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	user_id VARCHAR NOT NULL,
+	total_xp INTEGER NOT NULL,
+	level INTEGER NOT NULL,
+	level_title VARCHAR NOT NULL,
+	current_streak INTEGER NOT NULL,
+	longest_streak INTEGER NOT NULL,
+	last_activity_date DATE,
+	streak_paused BOOLEAN NOT NULL,
+	streak_saves_available INTEGER NOT NULL,
+	credit_points INTEGER NOT NULL,
+	total_credits_earned INTEGER NOT NULL,
+	credits_cycles_completed INTEGER NOT NULL,
+	milestone_1000_xp_claimed BOOLEAN NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (user_id)
 )
 
@@ -554,14 +555,14 @@ CREATE TABLE user_engagement_states (
 
 
 CREATE TABLE user_entitlements (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	premium BOOLEAN NOT NULL, 
-	premium_until TIMESTAMP WITH TIME ZONE, 
-	plan_code VARCHAR, 
-	billing_cycle VARCHAR, 
-	lifetime BOOLEAN NOT NULL, 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	premium BOOLEAN NOT NULL,
+	premium_until TIMESTAMP WITH TIME ZONE,
+	plan_code VARCHAR,
+	billing_cycle VARCHAR,
+	lifetime BOOLEAN NOT NULL,
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -569,14 +570,14 @@ CREATE TABLE user_entitlements (
 
 
 CREATE TABLE user_learning_progress (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	lesson_slug VARCHAR NOT NULL, 
-	completed BOOLEAN NOT NULL, 
-	quiz_score INTEGER NOT NULL, 
-	xp_earned INTEGER NOT NULL, 
-	completed_at TIMESTAMP WITH TIME ZONE, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	lesson_slug VARCHAR NOT NULL,
+	completed BOOLEAN NOT NULL,
+	quiz_score INTEGER NOT NULL,
+	xp_earned INTEGER NOT NULL,
+	completed_at TIMESTAMP WITH TIME ZONE,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -584,14 +585,14 @@ CREATE TABLE user_learning_progress (
 
 
 CREATE TABLE user_pricing_overrides (
-	user_id VARCHAR NOT NULL, 
-	wealth_monthly_inr NUMERIC(12, 2), 
-	wealth_annual_inr NUMERIC(12, 2), 
-	founder_annual_inr NUMERIC(12, 2), 
-	founder_lifetime_inr NUMERIC(12, 2), 
-	note TEXT, 
-	updated_by VARCHAR, 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	user_id VARCHAR NOT NULL,
+	wealth_monthly_inr NUMERIC(12, 2),
+	wealth_annual_inr NUMERIC(12, 2),
+	founder_annual_inr NUMERIC(12, 2),
+	founder_lifetime_inr NUMERIC(12, 2),
+	note TEXT,
+	updated_by VARCHAR,
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (user_id)
 )
 
@@ -599,20 +600,20 @@ CREATE TABLE user_pricing_overrides (
 
 
 CREATE TABLE user_subscriptions (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	plan_tier VARCHAR NOT NULL, 
-	billing_cycle VARCHAR, 
-	status VARCHAR NOT NULL, 
-	provider VARCHAR, 
-	razorpay_subscription_id VARCHAR, 
-	razorpay_customer_id VARCHAR, 
-	provider_subscription_id VARCHAR, 
-	cancel_at_period_end BOOLEAN, 
-	current_period_start TIMESTAMP WITH TIME ZONE, 
-	current_period_end TIMESTAMP WITH TIME ZONE, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	plan_tier VARCHAR NOT NULL,
+	billing_cycle VARCHAR,
+	status VARCHAR NOT NULL,
+	provider VARCHAR,
+	razorpay_subscription_id VARCHAR,
+	razorpay_customer_id VARCHAR,
+	provider_subscription_id VARCHAR,
+	cancel_at_period_end BOOLEAN,
+	current_period_start TIMESTAMP WITH TIME ZONE,
+	current_period_end TIMESTAMP WITH TIME ZONE,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -620,14 +621,14 @@ CREATE TABLE user_subscriptions (
 
 
 CREATE TABLE weekly_recaps (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	week_start_date DATE NOT NULL, 
-	week_end_date DATE NOT NULL, 
-	summary_json TEXT NOT NULL, 
-	is_reviewed BOOLEAN NOT NULL, 
-	reviewed_at TIMESTAMP WITH TIME ZONE, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	week_start_date DATE NOT NULL,
+	week_end_date DATE NOT NULL,
+	summary_json TEXT NOT NULL,
+	is_reviewed BOOLEAN NOT NULL,
+	reviewed_at TIMESTAMP WITH TIME ZONE,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -635,13 +636,13 @@ CREATE TABLE weekly_recaps (
 
 
 CREATE TABLE xp_ledger_entries (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	activity_type VARCHAR NOT NULL, 
-	xp_amount INTEGER NOT NULL, 
-	idempotency_key VARCHAR, 
-	metadata_json TEXT, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	activity_type VARCHAR NOT NULL,
+	xp_amount INTEGER NOT NULL,
+	idempotency_key VARCHAR,
+	metadata_json TEXT,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
 	PRIMARY KEY (id)
 )
 
@@ -649,21 +650,21 @@ CREATE TABLE xp_ledger_entries (
 
 
 CREATE TABLE assets (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	name VARCHAR NOT NULL, 
-	asset_class VARCHAR NOT NULL, 
-	current_value NUMERIC(15, 2) NOT NULL, 
-	invested_value NUMERIC(15, 2) NOT NULL, 
-	interest_rate NUMERIC(5, 2), 
-	start_date DATE, 
-	accrued_interest NUMERIC(15, 2), 
-	held_in_account_id UUID, 
-	units NUMERIC(15, 4), 
-	currency VARCHAR NOT NULL, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	PRIMARY KEY (id), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	name VARCHAR NOT NULL,
+	asset_class VARCHAR NOT NULL,
+	current_value NUMERIC(15, 2) NOT NULL,
+	invested_value NUMERIC(15, 2) NOT NULL,
+	interest_rate NUMERIC(5, 2),
+	start_date DATE,
+	accrued_interest NUMERIC(15, 2),
+	held_in_account_id UUID,
+	units NUMERIC(15, 4),
+	currency VARCHAR NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	PRIMARY KEY (id),
 	FOREIGN KEY(held_in_account_id) REFERENCES accounts (id) ON DELETE SET NULL
 )
 
@@ -671,12 +672,12 @@ CREATE TABLE assets (
 
 
 CREATE TABLE domain_outbox_consumer_receipts (
-	id UUID NOT NULL, 
-	event_id UUID NOT NULL, 
-	consumer VARCHAR NOT NULL, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	PRIMARY KEY (id), 
-	CONSTRAINT uq_outbox_consumer_receipt UNIQUE (event_id, consumer), 
+	id UUID NOT NULL,
+	event_id UUID NOT NULL,
+	consumer VARCHAR NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	PRIMARY KEY (id),
+	CONSTRAINT uq_outbox_consumer_receipt UNIQUE (event_id, consumer),
 	FOREIGN KEY(event_id) REFERENCES domain_outbox_events (id) ON DELETE CASCADE
 )
 
@@ -684,17 +685,17 @@ CREATE TABLE domain_outbox_consumer_receipts (
 
 
 CREATE TABLE recurring_entries (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	type VARCHAR NOT NULL, 
-	title VARCHAR NOT NULL, 
-	amount NUMERIC(15, 2) NOT NULL, 
-	category VARCHAR NOT NULL, 
-	frequency VARCHAR NOT NULL, 
-	next_due_date DATE NOT NULL, 
-	account_id UUID, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	PRIMARY KEY (id), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	type VARCHAR NOT NULL,
+	title VARCHAR NOT NULL,
+	amount NUMERIC(15, 2) NOT NULL,
+	category VARCHAR NOT NULL,
+	frequency VARCHAR NOT NULL,
+	next_due_date DATE NOT NULL,
+	account_id UUID,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	PRIMARY KEY (id),
 	FOREIGN KEY(account_id) REFERENCES accounts (id) ON DELETE SET NULL
 )
 
@@ -702,28 +703,28 @@ CREATE TABLE recurring_entries (
 
 
 CREATE TABLE transactions (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	account_id UUID, 
-	to_account_id UUID, 
-	amount NUMERIC(15, 2) NOT NULL, 
-	type VARCHAR NOT NULL, 
-	category VARCHAR NOT NULL, 
-	subcategory VARCHAR, 
-	merchant VARCHAR, 
-	description TEXT, 
-	transaction_date DATE DEFAULT CURRENT_DATE NOT NULL, 
-	source VARCHAR NOT NULL, 
-	external_id VARCHAR, 
-	status VARCHAR NOT NULL, 
-	dedupe_hash VARCHAR, 
-	idempotency_key VARCHAR, 
-	parsed_from_sms BOOLEAN, 
-	raw_sms TEXT, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	PRIMARY KEY (id), 
-	FOREIGN KEY(account_id) REFERENCES accounts (id) ON DELETE CASCADE, 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	account_id UUID,
+	to_account_id UUID,
+	amount NUMERIC(15, 2) NOT NULL,
+	type VARCHAR NOT NULL,
+	category VARCHAR NOT NULL,
+	subcategory VARCHAR,
+	merchant VARCHAR,
+	description TEXT,
+	transaction_date DATE DEFAULT CURRENT_DATE NOT NULL,
+	source VARCHAR NOT NULL,
+	external_id VARCHAR,
+	status VARCHAR NOT NULL,
+	dedupe_hash VARCHAR,
+	idempotency_key VARCHAR,
+	parsed_from_sms BOOLEAN,
+	raw_sms TEXT,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	PRIMARY KEY (id),
+	FOREIGN KEY(account_id) REFERENCES accounts (id) ON DELETE CASCADE,
 	FOREIGN KEY(to_account_id) REFERENCES accounts (id) ON DELETE CASCADE
 )
 
@@ -731,16 +732,41 @@ CREATE TABLE transactions (
 
 
 CREATE TABLE notifications (
-	id UUID NOT NULL, 
-	user_id VARCHAR NOT NULL, 
-	title VARCHAR NOT NULL, 
-	message TEXT NOT NULL, 
-	type VARCHAR NOT NULL, 
-	transaction_id UUID, 
-	status VARCHAR NOT NULL, 
-	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	PRIMARY KEY (id), 
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	title VARCHAR NOT NULL,
+	message TEXT NOT NULL,
+	type VARCHAR NOT NULL,
+	transaction_id UUID,
+	status VARCHAR NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	PRIMARY KEY (id),
 	FOREIGN KEY(transaction_id) REFERENCES transactions (id) ON DELETE CASCADE
+)
+
+;
+
+
+CREATE TABLE daily_reminder_batch_runs (
+	run_date DATE NOT NULL,
+	started_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+	completed_at TIMESTAMP WITH TIME ZONE,
+	emails_sent INTEGER DEFAULT '0' NOT NULL,
+	PRIMARY KEY (run_date)
+)
+
+;
+
+
+CREATE TABLE daily_reminder_deliveries (
+	id UUID NOT NULL,
+	user_id VARCHAR NOT NULL,
+	reminder_date DATE NOT NULL,
+	channel VARCHAR NOT NULL,
+	status VARCHAR NOT NULL,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+	PRIMARY KEY (id),
+	CONSTRAINT uq_daily_reminder_delivery UNIQUE (user_id, reminder_date, channel)
 )
 
 ;
@@ -803,6 +829,7 @@ CREATE INDEX ix_transactions_dedupe_hash ON transactions (dedupe_hash);
 CREATE UNIQUE INDEX uq_transactions_user_idempotency_key ON transactions (user_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
 CREATE INDEX ix_transactions_user_id ON transactions (user_id);
 CREATE INDEX ix_notifications_user_id ON notifications (user_id);
+CREATE INDEX ix_daily_reminder_deliveries_user_id ON daily_reminder_deliveries (user_id);
 
 CREATE TRIGGER update_profiles_updated_at
   BEFORE UPDATE ON profiles

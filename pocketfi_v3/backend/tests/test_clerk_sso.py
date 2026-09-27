@@ -101,6 +101,6 @@ class TestSSOLoginEndpoint:
         )
         assert res.status_code == 200
         data = res.json()
-        assert "access_token" in data
+        assert settings.SESSION_COOKIE_NAME in res.cookies
         assert "profile" in data
         assert data["profile"]["email"] == "test_sso_automated@pocketfi.in"

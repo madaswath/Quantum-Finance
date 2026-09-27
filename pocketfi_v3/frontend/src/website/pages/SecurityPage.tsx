@@ -2,6 +2,7 @@ import React from 'react'
 import { PUBLIC_PATHS } from '../../routing/paths'
 import type { NavigateFn } from '../../routing/navigation'
 import { AnchorLink, PublicHero, PublicSection } from '../components/PublicUi'
+import { publicInsetCard } from '../publicPageClasses'
 
 const BLOCKS = [
   {
@@ -39,13 +40,13 @@ export const SecurityPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) =
     <PublicSection title="Our security approach">
       <div className="grid gap-4 md:grid-cols-2">
         {BLOCKS.map((block) => (
-          <article key={block.title} className="rounded-2xl border border-white/10 p-5">
-            <h3 className="font-bold text-slate-100">{block.title}</h3>
-            <p className="mt-2 text-sm text-slate-400 leading-relaxed">{block.body}</p>
+          <article key={block.title} className={`${publicInsetCard} p-5`}>
+            <h3 className="font-semibold pf-text">{block.title}</h3>
+            <p className="mt-2 text-sm pf-text-muted leading-relaxed">{block.body}</p>
           </article>
         ))}
       </div>
-      <p className="mt-8 text-sm text-slate-400">
+      <p className="mt-8 text-sm pf-text-muted">
         <AnchorLink navigate={navigate} href={PUBLIC_PATHS.privacy}>
           Privacy Policy
         </AnchorLink>

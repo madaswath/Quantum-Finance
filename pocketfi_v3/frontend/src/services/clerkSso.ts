@@ -191,6 +191,6 @@ export const syncPocketFiFromClerk = async (clerk: ClerkLike) => {
     throw new Error('Google sign-in did not return a PocketFi profile. Please try again.')
   }
 
-  setAuthSession(res.profile.user_id, res.profile.email || email, res.access_token)
+  setAuthSession(res.profile.user_id, res.profile.email || email)
   return res.profile
 }

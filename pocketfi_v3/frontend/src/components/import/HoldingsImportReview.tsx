@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { commitHoldingsImport, type FileImportPreviewResponse, type NormalizedHoldingCandidate } from '../../services/api'
 import { formatINRCompact } from '../../utils/formatCurrency'
 import { useToast } from '../ui/Toast'
-import { ImportAccountResolution } from './ImportAccountResolution'
+import { ImportAccountResolutionCard } from './ImportAccountResolution'
 import { ImportDetectionSummary } from './ImportDetectionSummary'
 import { ImportProgress } from './ImportProgress'
 import { ImportReviewFooter } from './ImportReviewFooter'
@@ -100,7 +100,7 @@ export const HoldingsImportReview: React.FC<Props> = ({ filename, preview, onDis
 
       <ImportDetectionSummary filename={filename} preview={preview} onChangeType={onChangeType} />
 
-      <ImportAccountResolution
+      <ImportAccountResolutionCard
         account={acct}
         resolution={resolution}
         accountOptions={accountOptions}

@@ -6,14 +6,15 @@ from contextlib import asynccontextmanager
 from typing import Dict, List
 from urllib.parse import urlparse
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.routing import Match
 from sqlalchemy import text
 
 from app.core.config import settings
-from app.core.database import engine
+from app.core.database import engine, get_db
 from app.core.observability import (
     ErrorCategory,
     ctx_request_id,
@@ -27,7 +28,7 @@ from app.api.v1 import (
     auth, admin, ledger, parser, accounts, portfolio, goals, fire,
     ai_advisor, budget, notifications, feedback, dashboard, billing, payments,
     account_data, analytics, jobs, engagement, learning, account_aggregator, operations,
-    public_calculators, commands, public_learn, sync,
+    public_calculators, commands, public_learn, sync, user_settings,
 )
 
 _logger = logging.getLogger("pocketfi.main")
@@ -43,6 +44,27 @@ async def lifespan(app: FastAPI):
         environment=settings.ENVIRONMENT,
     )
     settings.validate_production_security()
+
+    if settings.SENTRY_DSN:
+        try:
+            import sentry_sdk
+            from sentry_sdk.integrations.fastapi import FastApiIntegration
+            from sentry_sdk.integrations.logging import LoggingIntegration
+
+            sentry_sdk.init(
+                dsn=settings.SENTRY_DSN,
+                environment=settings.ENVIRONMENT,
+                release=settings.VERSION,
+                integrations=[
+                    FastApiIntegration(),
+                    LoggingIntegration(level=logging.INFO, event_level=logging.ERROR),
+                ],
+                traces_sample_rate=0.05 if settings.is_production else 0.0,
+                send_default_pii=False,
+            )
+            _logger.info("Sentry error reporting enabled")
+        except Exception as exc:
+            _logger.warning("Sentry init skipped: %s", exc)
 
     if not settings.SESSION_UNTIL_SIGN_OUT:
         minutes = int(settings.ACCESS_TOKEN_EXPIRE_MINUTES)
@@ -234,7 +256,8 @@ async def security_and_tracing_middleware(request: Request, call_next):
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com data:; "
         "img-src 'self' data: blob: https://*.clerk.com https://img.clerk.com; "
-        "connect-src 'self' https://pocketfi.in https://api.pocketfi.in https://*.clerk.accounts.dev https://api.clerk.com https://api.razorpay.com; "
+        "connect-src 'self' https://pocketfi.in https://api.pocketfi.in "
+        "https://*.clerk.accounts.dev https://clerk.pocketfi.in https://api.clerk.com https://api.razorpay.com; "
         "frame-src https://challenges.cloudflare.com https://api.razorpay.com; "
         "frame-ancestors 'none';"
     )
@@ -294,6 +317,7 @@ app.include_router(ai_advisor.router, prefix=settings.API_V1_STR)
 app.include_router(budget.router, prefix=settings.API_V1_STR)
 app.include_router(dashboard.router, prefix=settings.API_V1_STR)
 app.include_router(notifications.router, prefix=settings.API_V1_STR)
+app.include_router(user_settings.router, prefix=settings.API_V1_STR)
 app.include_router(feedback.router, prefix=settings.API_V1_STR)
 app.include_router(billing.router, prefix=settings.API_V1_STR)
 app.include_router(payments.router, prefix=settings.API_V1_STR)
@@ -394,28 +418,62 @@ def readiness_check():
     return JSONResponse(status_code=200, content=payload)
 
 
+def _require_metrics_token(request: Request) -> None:
+    if not settings.is_production:
+        return
+    token = getattr(settings, "METRICS_SECRET_TOKEN", "")
+    if token:
+        auth_header = request.headers.get("Authorization", "")
+        metrics_header = request.headers.get("X-Metrics-Token", "")
+        if auth_header != f"Bearer {token}" and metrics_header != token:
+            raise HTTPException(status_code=403, detail="Forbidden: Invalid or missing metrics authentication token.")
+    else:
+        raise HTTPException(status_code=403, detail="Forbidden: Metrics endpoint is not publicly exposed.")
+
+
 # ---------------------------------------------------------------------------
 # Prometheus Metrics Endpoint
 # ---------------------------------------------------------------------------
+@app.get("/health/ops", tags=["Health & Diagnostics"])
+def operational_health(request: Request, db: Session = Depends(get_db)):
+    """Queue depths and dead-letter counts for on-call dashboards (same auth as /metrics in prod)."""
+    _require_metrics_token(request)
+    from app.services.ops_health_service import refresh_operational_gauges
+
+    try:
+        queues = refresh_operational_gauges(db)
+    except Exception:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "unavailable", "detail": "Could not read queue depths"},
+        )
+    alerts: list[str] = []
+    if queues.get("domain_outbox_dead", 0) > 0:
+        alerts.append("domain_outbox_dead_events")
+    if queues.get("email_outbox_dead", 0) > 0:
+        alerts.append("email_outbox_dead")
+    if queues.get("background_jobs_dead_letter", 0) > 0:
+        alerts.append("background_jobs_dead_letter")
+    if queues.get("background_jobs_queued", 0) > 500:
+        alerts.append("background_jobs_queue_depth_high")
+    status = "degraded" if alerts else "ok"
+    return {"status": status, "alerts": alerts, "queues": queues}
+
+
 @app.get("/metrics", tags=["Health & Diagnostics"])
-def prometheus_metrics(request: Request):
+def prometheus_metrics(request: Request, db: Session = Depends(get_db)):
     """Prometheus metrics exposition endpoint."""
     if not getattr(settings, "METRICS_ENABLED", True):
         raise HTTPException(status_code=404, detail="Metrics endpoint is disabled.")
 
-    # In production, require authorization token if configured
-    if settings.is_production:
-        token = getattr(settings, "METRICS_SECRET_TOKEN", "")
-        if token:
-            auth_header = request.headers.get("Authorization", "")
-            metrics_header = request.headers.get("X-Metrics-Token", "")
-            is_bearer_match = auth_header == f"Bearer {token}"
-            is_header_match = metrics_header == token
-            if not (is_bearer_match or is_header_match):
-                raise HTTPException(status_code=403, detail="Forbidden: Invalid or missing metrics authentication token.")
-        else:
-            # If no secret token configured in production, block public internet access
-            raise HTTPException(status_code=403, detail="Forbidden: Metrics endpoint is not publicly exposed.")
+    _require_metrics_token(request)
+
+    try:
+        from app.services.ops_health_service import refresh_operational_gauges
+
+        refresh_operational_gauges(db)
+    except Exception:
+        pass
 
     return Response(
         content=metrics_registry.generate_prometheus_exposition(),

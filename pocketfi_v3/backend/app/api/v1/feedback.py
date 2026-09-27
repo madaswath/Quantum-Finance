@@ -4,6 +4,7 @@ from typing import Optional, List
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.admin_auth import check_admin
 from app.models.user import SupportTicket, Profile
 from app.services.email import send_email
 
@@ -145,6 +146,7 @@ def admin_list_all_tickets(
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    check_admin(current_user)
     tickets = db.query(SupportTicket).order_by(SupportTicket.created_at.desc()).all()
     total_tickets = len(tickets)
     open_tickets = sum(1 for t in tickets if t.status == 'open')
@@ -164,6 +166,7 @@ def admin_reply_ticket(
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    check_admin(current_user)
     ticket = db.query(SupportTicket).filter(SupportTicket.id == ticket_id).first()
     if not ticket:
         raise HTTPException(status_code=404, detail="Support Ticket not found")

@@ -105,7 +105,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         setAuthMode('otp')
         setInfoMsg(message)
       } else if (res.profile?.user_id) {
-        setAuthSession(res.profile.user_id, res.profile.email || email, res.access_token)
+        setAuthSession(res.profile.user_id, res.profile.email || email)
         onLoginSuccess(res.profile)
       }
     } catch (err: any) {
@@ -166,7 +166,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           confirm_password: confirmPassword,
         })
         if (res.profile?.user_id) {
-          setAuthSession(res.profile.user_id, res.profile.email || email, res.access_token)
+          setAuthSession(res.profile.user_id, res.profile.email || email)
         }
         setInfoMsg('Password reset successful! Signing you in…')
         clearPendingOtp()
@@ -179,7 +179,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         otp_code: otpCode
       })
       if (res.profile?.user_id) {
-        setAuthSession(res.profile.user_id, res.profile.email || email, res.access_token)
+        setAuthSession(res.profile.user_id, res.profile.email || email)
       }
       setInfoMsg(
         otpPurpose === 'reactivate'
@@ -233,7 +233,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         confirm_password: confirmPassword,
       })
       if (res.profile?.user_id) {
-        setAuthSession(res.profile.user_id, res.profile.email || email, res.access_token)
+        setAuthSession(res.profile.user_id, res.profile.email || email)
       }
       setInfoMsg('Password reset successful! Signing you in…')
       clearPendingOtp()

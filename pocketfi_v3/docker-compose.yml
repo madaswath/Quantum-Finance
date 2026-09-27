@@ -5,16 +5,20 @@ services:
     restart: always
     env_file:
       - .env
-    # POSTGRES_* come from .env (no ${VAR:-default} — breaks legacy docker-compose on some VMs)
     volumes:
       - postgres_v3_data:/var/lib/postgresql/data
       - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
     networks:
       - pocketfi_v3_network
-    # Postgres is reachable only inside the Docker network (backend uses db:5432).
-    # Do not bind host :5432 — conflicts with host Postgres on GCP VMs.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" || pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   backend:
+    image: ${POCKETFI_BACKEND_IMAGE:-pocketfi-v3-backend:local}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -48,13 +52,54 @@ services:
       FRONTEND_URL: ${FRONTEND_URL}
       API_PUBLIC_URL: ${API_PUBLIC_URL}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     networks:
       - pocketfi_v3_network
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=8)",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 45s
+
+  worker:
+    image: ${POCKETFI_BACKEND_IMAGE:-pocketfi-v3-backend:local}
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pocketfi_v3_worker
+    entrypoint: ["python", "worker.py"]
+    restart: always
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      WORKER_HEARTBEAT_PATH: /tmp/pocketfi_worker_heartbeat
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    networks:
+      - pocketfi_v3_network
+    healthcheck:
+      test: ["CMD", "python", "scripts/worker_healthcheck.py"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
 
   frontend:
+    image: ${POCKETFI_FRONTEND_IMAGE:-pocketfi-v3-frontend:local}
     build:
       context: ./frontend
       dockerfile: Dockerfile
@@ -65,19 +110,22 @@ services:
     container_name: pocketfi_v3_frontend
     restart: always
     environment:
-      # off = HTTP on :80 (default with host Caddy TLS). Use auto/on only for nginx-in-docker TLS.
       NGINX_SSL_MODE: ${NGINX_SSL_MODE}
     ports:
-      # Production: host Caddy terminates TLS and proxies here (deploy/Caddyfile).
-      # Do not bind host :80/:443 on this container when Caddy is running.
       - "127.0.0.1:3000:80"
     volumes:
-      # Production: NGINX_SSL_MODE=off — host Caddy terminates TLS (see deploy/Caddyfile).
       - /etc/letsencrypt:/etc/letsencrypt:ro
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     networks:
       - pocketfi_v3_network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
 networks:
   pocketfi_v3_network:

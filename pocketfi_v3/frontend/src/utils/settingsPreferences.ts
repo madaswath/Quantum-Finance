@@ -10,6 +10,7 @@ export type NotificationPreferences = {
   recurring_payment: NotificationChannelPrefs
   weekly_portfolio: NotificationChannelPrefs
   budget_alerts: NotificationChannelPrefs
+  daily_transaction_reminder: NotificationChannelPrefs
 }
 
 const TEXT_SCALE_KEY = 'pocketfi.settings.textScale.v1'
@@ -37,6 +38,24 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   recurring_payment: { email: true, inApp: true },
   weekly_portfolio: { email: true, inApp: false },
   budget_alerts: { email: false, inApp: true },
+  daily_transaction_reminder: { email: false, inApp: false },
+}
+
+export function mergeNotificationPreferences(
+  server: Partial<NotificationPreferences> | null | undefined,
+): NotificationPreferences {
+  const base = { ...DEFAULT_NOTIFICATION_PREFERENCES }
+  if (!server) return base
+  for (const key of Object.keys(base) as (keyof NotificationPreferences)[]) {
+    const row = server[key]
+    if (row && typeof row === 'object') {
+      base[key] = {
+        email: Boolean(row.email),
+        inApp: Boolean(row.inApp),
+      }
+    }
+  }
+  return base
 }
 
 export const ROLLUP_CURRENCY_OPTIONS = [

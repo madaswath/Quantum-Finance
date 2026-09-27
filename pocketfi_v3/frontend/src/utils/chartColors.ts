@@ -50,18 +50,19 @@ export function getCategoryChartColor(index: number): string {
   return CATEGORY_CHART_PALETTE[index % CATEGORY_CHART_PALETTE.length]
 }
 
-/** Theme-aware palette for donut / stacked category charts (never use for UI text). */
+/**
+ * Categorical palette for multi-series charts (donut, stacked areas).
+ * Green/red income/expense tokens are reserved for cash-flow semantics only.
+ */
 export const CATEGORY_CHART_PALETTE = [
   CHART_COLORS.primary,
   CHART_COLORS.secondary,
   CHART_COLORS.tertiary,
-  CHART_COLORS.income,
   CHART_COLORS.ai,
   CHART_COLORS.warning,
   CHART_COLORS.investment,
-  CHART_COLORS.neutral,
-  CHART_COLORS.expense,
   CHART_COLORS.transfer,
+  CHART_COLORS.neutral,
 ] as const
 
 export function resolveCategoryChartColor(name: string, index: number, overrides?: Record<string, string>): string {

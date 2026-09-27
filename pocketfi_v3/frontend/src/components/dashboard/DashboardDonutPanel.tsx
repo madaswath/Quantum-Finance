@@ -35,6 +35,8 @@ export const DashboardDonutPanel: React.FC<DashboardDonutPanelProps> = ({
   accentClass = 'pf-chart-accent-brand',
 }) => {
   const chartId = sanitizeChartId(useId())
+  const titleId = `${chartId}-title`
+  const summaryId = `${chartId}-summary`
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [hoverIndex, setHoverIndex] = useState<number | null>(null)
   const activeIndex = selectedIndex ?? hoverIndex ?? undefined
@@ -54,52 +56,25 @@ export const DashboardDonutPanel: React.FC<DashboardDonutPanelProps> = ({
     <GlassCard elevated className={`pf-chart-panel h-full flex flex-col min-h-[20rem] overflow-hidden ${accentClass}`}>
       <div className="flex items-start justify-between border-b border-border-subtle pb-3 mb-3 flex-shrink-0 gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-bold uppercase tracking-wider font-mono truncate pf-text">{title}</h3>
-          {subtitle && <p className="mt-0.5 text-[10px] pf-text-muted font-sans">{subtitle}</p>}
+          <h3 id={titleId} className="text-sm font-semibold uppercase tracking-wider font-mono truncate pf-text">{title}</h3>
+          {subtitle && <p className="mt-0.5 text-xs pf-text-muted font-sans">{subtitle}</p>}
         </div>
         <div className="text-right flex-shrink-0">
-          <p className="text-[10px] uppercase tracking-wide pf-text-muted">Total</p>
+          <p className="text-xs uppercase tracking-wide pf-text-muted">Total</p>
           <p className={`text-sm font-mono font-extrabold ${totalColorClass}`}>{formatINR(totalValue)}</p>
         </div>
       </div>
 
       <div className="flex flex-1 flex-col sm:flex-row items-center sm:items-stretch gap-5 min-h-0 overflow-hidden">
-        <div className="relative flex-shrink-0 mx-auto sm:mx-0 pf-chart-wrap--donut pf-chart-wrap--donut-premium">
+        <figure
+          className="relative flex-shrink-0 mx-auto sm:mx-0 pf-chart-wrap--donut pf-chart-wrap--donut-premium"
+          aria-labelledby={titleId}
+          aria-describedby={data.length > 0 ? summaryId : undefined}
+        >
           {data.length > 0 ? (
             <>
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <defs>
-                    {data.map((entry, index) => (
-                      <linearGradient
-                        key={`${entry.name}-grad`}
-                        id={`${chartId}-slice-${index}`}
-                        x1="0"
-                        y1="0"
-                        x2="1"
-                        y2="1"
-                      >
-                        <stop offset="0%" stopColor={entry.color} stopOpacity={1} />
-                        <stop offset="100%" stopColor={entry.color} stopOpacity={0.62} />
-                      </linearGradient>
-                    ))}
-                    <radialGradient id={`${chartId}-track`} cx="50%" cy="50%" r="50%">
-                      <stop offset="68%" stopColor="transparent" />
-                      <stop offset="69%" stopColor="var(--pf-border-subtle)" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="var(--pf-border-subtle)" stopOpacity={0.12} />
-                    </radialGradient>
-                  </defs>
-                  <Pie
-                    data={[{ value: 1 }]}
-                    dataKey="value"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={84}
-                    outerRadius={88}
-                    fill={`url(#${chartId}-track)`}
-                    stroke="none"
-                    isAnimationActive={false}
-                  />
+                <PieChart accessibilityLayer>
                   <Pie
                     data={data}
                     innerRadius={58}
@@ -115,14 +90,14 @@ export const DashboardDonutPanel: React.FC<DashboardDonutPanelProps> = ({
                     onClick={(_, index) => handleCategorySelect(index)}
                     style={{ cursor: 'pointer' }}
                     animationBegin={0}
-                    animationDuration={700}
+                    animationDuration={500}
                   >
                     {data.map((entry, index) => (
                       <Cell
                         key={`cell-${entry.name}-${index}`}
-                        fill={`url(#${chartId}-slice-${index})`}
+                        fill={entry.color}
                         stroke="var(--pf-surface-elevated)"
-                        strokeWidth={1}
+                        strokeWidth={1.5}
                       />
                     ))}
                   </Pie>
@@ -133,13 +108,32 @@ export const DashboardDonutPanel: React.FC<DashboardDonutPanelProps> = ({
                 totalLabel={totalLabel}
                 totalValue={totalValue}
               />
+              <table id={summaryId} className="sr-only">
+                <caption>{`${title} — ${totalLabel} ${formatINR(totalValue)}`}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Category</th>
+                    <th scope="col">Share</th>
+                    <th scope="col">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.map((row) => (
+                    <tr key={row.name}>
+                      <td>{row.name}</td>
+                      <td>{row.sharePct}%</td>
+                      <td>{formatINR(row.value)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </>
           ) : (
-            <div className="w-full h-full rounded-full border border-dashed border-border-subtle flex items-center justify-center text-[10px] pf-text-muted text-center px-4">
+            <div className="w-full h-full rounded-full border border-dashed border-border-subtle flex items-center justify-center text-xs pf-text-muted text-center px-4">
               {emptyMessage}
             </div>
           )}
-        </div>
+        </figure>
 
         <div
           className="flex-1 w-full min-h-0 overflow-y-auto pr-1 space-y-2 font-mono text-xs"
@@ -173,8 +167,9 @@ export const DashboardDonutPanel: React.FC<DashboardDonutPanelProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <div
-                        className="w-2.5 h-2.5 rounded-full flex-shrink-0 ring-2 ring-surface-elevated"
+                        className="w-2.5 h-2.5 rounded-full flex-shrink-0 ring-2 ring-surface-elevated border border-border-subtle"
                         style={{ backgroundColor: cat.color }}
+                        aria-hidden
                       />
                       <span className="font-sans font-medium text-xs truncate pf-text-secondary">{cat.name}</span>
                     </div>

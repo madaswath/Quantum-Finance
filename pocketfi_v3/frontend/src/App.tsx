@@ -50,7 +50,7 @@ export const App: React.FC = () => {
 
   const handleLoginSuccess = (prof?: UserProfile) => {
     if (prof?.user_id) {
-      setAuthSession(prof.user_id, prof.email, localStorage.getItem('pocketfi_token') || undefined)
+      setAuthSession(prof.user_id, prof.email)
       sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(prof))
     }
     navigate(APP_PATHS.overview, { replace: true })

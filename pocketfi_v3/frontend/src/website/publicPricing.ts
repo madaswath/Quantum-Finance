@@ -61,7 +61,7 @@ export function cellLabel(value: boolean | string): string {
 }
 
 export function planColumnClass(plan: PlanKey): string {
-  if (plan === 'premium') return 'border-emerald-500/30 bg-emerald-500/5'
-  if (plan === 'pro') return 'border-violet-500/30 bg-violet-500/5'
-  return 'border-white/10'
+  if (plan === 'premium') return 'border-brand-border bg-brand-muted/40'
+  if (plan === 'pro') return 'border-ai-border bg-ai-muted/30'
+  return 'border-border-subtle'
 }

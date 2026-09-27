@@ -23,8 +23,12 @@ frontend/dist/
 frontend/build/
 *.tsbuildinfo
 
-# Documentation (local — not shipped in deploy repo)
-docs/
+# Documentation (local — not shipped in deploy repo; ops/governance tracked for launch)
+docs/*
+!docs/operations/
+!docs/operations/**
+!docs/governance/
+!docs/governance/**
 frontend/docs/
 
 # DR drill output (scripts/db/* stay in git)

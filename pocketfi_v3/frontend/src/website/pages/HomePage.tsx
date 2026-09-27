@@ -17,6 +17,7 @@ import {
 } from '../components/PublicUi'
 import { HOME_FAQ_TEASER, HOW_IT_WORKS_STEPS, PRODUCT_PILLARS } from '../publicContent'
 import { PLAN_SUMMARY } from '../publicPricing'
+import { publicInsetCard } from '../publicPageClasses'
 
 export const HomePage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) => (
   <>
@@ -47,10 +48,10 @@ export const HomePage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) => (
           { label: 'Monthly Cash Flow', value: '+₹XX,XXX', icon: LineChart },
           { label: 'Financial Health', value: 'XX / 100', icon: Shield },
         ].map((item) => (
-          <div key={item.label} className="rounded-xl border border-white/10 bg-black/30 p-4">
-            <item.icon className="h-5 w-5 text-emerald-400" />
-            <p className="mt-3 text-xs text-slate-400">{item.label}</p>
-            <p className="text-lg font-bold">{item.value}</p>
+          <div key={item.label} className={publicInsetCard}>
+            <item.icon className="h-5 w-5 text-brand" />
+            <p className="mt-3 text-xs pf-text-muted">{item.label}</p>
+            <p className="text-lg font-bold pf-text tabular-nums">{item.value}</p>
           </div>
         ))}
       </div>
@@ -66,12 +67,12 @@ export const HomePage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) => (
         {PRODUCT_PILLARS.map((pillar) => (
           <FeatureCard key={pillar.title} title={pillar.title} description={pillar.tagline} items={[...pillar.items]} />
         ))}
-        <article className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-5 sm:col-span-2 lg:col-span-1">
+        <article className="rounded-2xl border border-ai-border bg-ai-muted/30 p-5 sm:col-span-2 lg:col-span-1">
           <div className="flex items-start gap-3">
-            <Brain className="h-6 w-6 shrink-0 text-violet-300" />
+            <Brain className="h-6 w-6 shrink-0 text-[var(--pf-ai-muted)]" />
             <div>
-              <h3 className="font-bold text-violet-200">Ask Arthur</h3>
-              <p className="mt-2 text-sm text-slate-400 leading-relaxed">
+              <h3 className="font-semibold text-[var(--pf-ai-text)]">Ask Arthur</h3>
+              <p className="mt-2 text-sm pf-text-muted leading-relaxed">
                 Arthur explains financial information, summarizes patterns, answers educational questions, and helps you
                 explore planning scenarios — as an AI financial planning &amp; education assistant, not a regulated advisor.
               </p>
@@ -87,10 +88,10 @@ export const HomePage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) => (
     <PublicSection title="How PocketFi works">
       <ol className="grid gap-4 md:grid-cols-5">
         {HOW_IT_WORKS_STEPS.map((step) => (
-          <li key={step.step} className="rounded-xl border border-white/10 p-4">
-            <p className="text-2xl font-bold text-emerald-400">{step.step}</p>
-            <h3 className="mt-2 font-bold text-slate-100">{step.title}</h3>
-            <p className="mt-2 text-sm text-slate-400">{step.body}</p>
+          <li key={step.step} className={`${publicInsetCard} list-none`}>
+            <p className="text-2xl font-bold text-brand">{step.step}</p>
+            <h3 className="mt-2 font-semibold pf-text">{step.title}</h3>
+            <p className="mt-2 text-sm pf-text-muted">{step.body}</p>
           </li>
         ))}
       </ol>
@@ -112,7 +113,7 @@ export const HomePage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) => (
     <PublicSection title="PocketFi wherever you manage your money." subtitle={`Install PocketFi on your phone for a focused app-like experience. The installed PWA opens at ${APP_PATHS.root}/ — not the marketing homepage.`}>
       <div className="flex flex-wrap gap-3">
         <SecondaryCta navigate={navigate} href={APP_PATHS.root} label="Open PocketFi" />
-        <p className="self-center text-sm text-slate-400">Install from your browser while using the app.</p>
+        <p className="self-center text-sm pf-text-muted">Install from your browser while using the app.</p>
       </div>
     </PublicSection>
 

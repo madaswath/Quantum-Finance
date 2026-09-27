@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { runPublicCalculator } from '../../../services/publicCalculatorsApi'
 import { formatINR } from '../../../utils/formatCurrency'
+import { publicCalcButton, publicInputBlock, publicPageTitle, publicResultPanel } from '../../publicPageClasses'
 
 type Field = { key: string; label: string; defaultValue: number }
 
@@ -29,25 +30,25 @@ export const SimpleCalculatorPage: React.FC<SimpleCalculatorPageProps> = ({ titl
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="text-3xl font-bold text-white">{title}</h1>
+      <h1 className={publicPageTitle}>{title}</h1>
       <div className="mt-6 grid gap-3">
         {fields.map((field) => (
-          <label key={field.key} className="text-sm text-slate-300">
+          <label key={field.key} className="text-sm pf-text-secondary">
             {field.label}
             <input
               type="number"
-              className="mt-1 w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-white"
+              className={publicInputBlock}
               value={values[field.key]}
               onChange={(e) => setValues({ ...values, [field.key]: Number(e.target.value) })}
             />
           </label>
         ))}
-        <button type="button" onClick={submit} className="rounded-xl bg-emerald-500 py-2 font-bold text-[#052e1a]">
+        <button type="button" onClick={submit} className={publicCalcButton}>
           Calculate
         </button>
       </div>
-      {error && <p className="mt-3 text-sm text-rose-400">{error}</p>}
-      {result && <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-5 text-slate-200">{renderResult(result)}</div>}
+      {error && <p className="mt-3 text-sm text-danger">{error}</p>}
+      {result && <div className={publicResultPanel}>{renderResult(result)}</div>}
     </div>
   )
 }

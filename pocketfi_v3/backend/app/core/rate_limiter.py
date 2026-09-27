@@ -15,6 +15,7 @@ from fastapi import Request
 import jwt
 
 from app.core.config import settings
+from app.core.client_ip import resolve_client_ip
 from app.core.redis import cache_key, get_redis_client, redis_provider
 from app.core.observability import metrics_registry, infra_throttled_logger
 
@@ -56,14 +57,7 @@ def resolve_client_identity(request: Request) -> Tuple[Optional[str], str]:
     Safely resolves the authenticated user_id from verified JWT (Bearer or Cookie)
     and the client's network IP. Client-supplied headers (e.g. X-User-Id) are NEVER trusted.
     """
-    client_ip = "unknown"
-    if request.client and request.client.host:
-        client_ip = request.client.host
-    
-    # Check forwarded IP from trusted proxies
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        client_ip = forwarded.split(",")[0].strip()
+    client_ip = resolve_client_ip(request)
 
     token = None
     auth_header = request.headers.get("Authorization")
@@ -152,7 +146,14 @@ def check_rate_limit(request: Request) -> Tuple[bool, str, int, int]:
 
     path = request.url.path
     # Health checks and docs bypass rate limiting
-    if path.endswith("/health") or path in ("/health", "/ready", "/docs", "/redoc", "/openapi.json"):
+    if path.endswith("/health") or path.startswith("/health/") or path in (
+        "/health",
+        "/ready",
+        "/metrics",
+        "/docs",
+        "/redoc",
+        "/openapi.json",
+    ):
         return False, "health", 0, 0
 
     user_id, client_ip = resolve_client_identity(request)

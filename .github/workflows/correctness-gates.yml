@@ -1,14 +1,9 @@
-name: Correctness Gates
+# Backend integration tests now run in merge-gate.yml.
+# Use workflow_dispatch here for ad-hoc runs without the full gate.
+name: Correctness Gates (manual)
 
 on:
-  push:
-    paths:
-      - 'pocketfi_v3/backend/**'
-      - '.github/workflows/correctness-gates.yml'
-  pull_request:
-    paths:
-      - 'pocketfi_v3/backend/**'
-      - '.github/workflows/correctness-gates.yml'
+  workflow_dispatch:
 
 jobs:
   backend-correctness:
@@ -47,7 +42,7 @@ jobs:
         working-directory: pocketfi_v3/backend
         run: python -m alembic upgrade head
 
-      - name: Gate A/B/C integration tests
+      - name: pytest
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pocketfi_test
           REDIS_ENABLED: 'false'

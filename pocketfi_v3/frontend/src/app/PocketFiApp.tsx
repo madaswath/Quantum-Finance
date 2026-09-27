@@ -173,7 +173,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
       }
       setUserProfile(prof)
       setIsAuthenticated(true)
-      setAuthSession(prof.user_id, prof.email, localStorage.getItem('pocketfi_token') || undefined)
+      setAuthSession(prof.user_id, prof.email)
       sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(prof))
       await refreshBilling()
       await runDailyCheckin()
@@ -318,7 +318,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
     sessionStorage.removeItem('pocketfi_onboarding_prompted')
     clearPendingOtp()
     if (prof?.user_id) {
-      setAuthSession(prof.user_id, prof.email, localStorage.getItem('pocketfi_token') || undefined)
+      setAuthSession(prof.user_id, prof.email)
       setUserProfile(prof)
       sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(prof))
     } else {

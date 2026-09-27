@@ -176,21 +176,30 @@ export const TopBar: React.FC<TopBarProps> = ({
       ) : (
         <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
           {notifications.map((n) => {
-            const displayMessage = n.type === 'recurring_due' && n.message?.includes('|')
-              ? n.message.split('|').slice(1).join('|')
-              : n.message
+            const pipedTypes = new Set(['recurring_due', 'daily_activity_reminder'])
+            const displayMessage =
+              pipedTypes.has(n.type) && n.message?.includes('|')
+                ? n.message.split('|').slice(1).join('|')
+                : n.message
+            const dismissOnly = pipedTypes.has(n.type)
 
             return (
               <div key={n.id} className="p-3 rounded-xl bg-surface-muted border border-border-subtle space-y-2">
                 <div>
-                  <p className={`font-bold flex items-center gap-1.5 ${n.type === 'recurring_due' ? 'text-brand' : 'text-warning'}`}>
+                  <p
+                    className={`font-bold flex items-center gap-1.5 ${
+                      n.type === 'recurring_due' || n.type === 'daily_activity_reminder'
+                        ? 'text-brand'
+                        : 'text-warning'
+                    }`}
+                  >
                     {n.type === 'recurring_due' && <CalendarClock className="w-3.5 h-3.5" />}
                     {n.title}
                   </p>
                   <p className="text-[11px] pf-text-secondary mt-0.5">{displayMessage}</p>
                 </div>
 
-                {n.type === 'recurring_due' ? (
+                {dismissOnly ? (
                   <div className="flex items-center justify-end gap-2 pt-1">
                     <button
                       onClick={() => handleResolveNotif(n.id, 'keep')}

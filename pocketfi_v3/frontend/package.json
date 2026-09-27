@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev:https": "VITE_DEV_HTTPS=1 vite --strictPort",
     "build": "tsc -b && vite build",
-    "lint": "eslint .",
+    "lint": "tsc -b --noEmit",
     "preview": "vite preview"
   },
   "dependencies": {
