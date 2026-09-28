@@ -1,0 +1,4731 @@
+Title,Body,Assigned Team,Sheet Tab,Test ID,Category,Priority,Status,Labels
+[TS-001] Docker container stack boots cleanly,"## Preconditions
+Docker & Compose installed
+
+## Test steps
+1. Run docker compose up -d --build
+2. Verify postgres (5432), backend (8000), frontend (80/3000) are healthy
+
+## Expected result
+All 3 containers Up without restart loops; curl http://localhost:8000/docs returns 200 OK
+
+## Test data
+docker-compose.yml
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",QA & Release,00_Test Summary,TS-001,Environment,High,Not Tested,"uat, priority-high, team-qa-release, feature-uat"
+[TS-002] PostgreSQL schema bootstrap & Alembic migrations,"## Preconditions
+Postgres container active
+
+## Test steps
+1. Connect to PostgreSQL DB pocketfi_v3
+2. Inspect alembic_version table and all 15+ models
+3. Restart backend service
+
+## Expected result
+All database tables and constraints exist; migrations apply automatically on startup
+
+## Test data
+PostgreSQL 16
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",SRE / Release,00_Test Summary,TS-002,Database,High,Not Tested,"uat, priority-high, team-sre-release, feature-uat"
+[TS-003] Desktop viewport compatibility (>= 1024px),"## Preconditions
+Browser window >= 1024px wide
+
+## Test steps
+1. Open Chrome, Safari, Firefox on desktop
+2. Inspect 4-column KPI dashboard, desktop topbar, collapsible sidebar, multi-column analytics
+
+## Expected result
+Layout renders cleanly with glassmorphism in dark mode and high-contrast surfaces in light mode
+
+## Test data
+Chrome / Safari / Firefox
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",QA & Release,00_Test Summary,TS-003,Platform Matrix,High,Not Tested,"uat, priority-high, team-qa-release, feature-uat"
+[TS-004] Mobile viewport compatibility (< 1024px),"## Preconditions
+Mobile viewport 375px - 430px (iOS/Android)
+
+## Test steps
+1. Open mobile browser or device emulator
+2. Verify mobile topbar, bottom nav bar, mobile More FAB drawer, full-screen touch modals
+
+## Expected result
+Sticky bottom navigation visible; safe-area insets respected; no horizontal scrollbar overflow
+
+## Test data
+iPhone / Android viewport
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",QA & Release,00_Test Summary,TS-004,Platform Matrix,High,Not Tested,"uat, priority-high, team-qa-release, feature-uat"
+[TS-005] Light & Dark theme contrast & token consistency,"## Preconditions
+App loaded
+
+## Test steps
+1. Toggle theme using Topbar switch (Dark #121212 vs Light #f6f8f7)
+2. Check text contrast on white cards, graphs, and labels
+
+## Expected result
+Dark theme renders rich glassmorphism; Light theme meets WCAG AA contrast (text-slate-300 override to #475569)
+
+## Test data
+Theme toggle
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",QA & Release,00_Test Summary,TS-005,Theme System,High,Not Tested,"uat, priority-high, team-qa-release, feature-uat"
+[LA-001] New user signup with email and password,"## Preconditions
+Unregistered email address
+
+## Test steps
+1. Navigate to /app/app/login and switch to Sign Up tab
+2. Enter full name, email, and password
+3. Click Create Account
+
+## Expected result
+Verification OTP sent to email; screen transitions to OTP verification step; user created with is_verified=false
+
+## Test data
+newuser@test.com / Pass@1234
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Identity,01_Login & Auth,LA-001,Signup,High,Not Tested,"uat, priority-high, team-security-identity, feature-uat"
+[LA-002] Signup validation for duplicate email,"## Preconditions
+Email already exists in database
+
+## Test steps
+1. Navigate to Sign Up tab
+2. Enter existing registered email and submit
+
+## Expected result
+Error message displayed: 'Email already registered. Please log in.'; no duplicate record created
+
+## Test data
+existing@pocketfi.in
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Identity,01_Login & Auth,LA-002,Signup,Medium,Not Tested,"uat, priority-medium, team-security-identity, feature-uat"
+[LA-003] Verify account with 6-digit OTP code,"## Preconditions
+OTP sent to user email
+
+## Test steps
+1. Enter correct 6-digit OTP code
+2. Click Verify & Continue
+
+## Expected result
+Account marked verified; welcome email dispatched; user redirected to Onboarding Wizard or Dashboard
+
+## Test data
+Valid OTP code
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,01_Login & Auth,LA-003,OTP Verification,High,Not Tested,"uat, priority-high, team-security-compliance, feature-uat"
+[LA-004] Resend OTP code cooldown & retry,"## Preconditions
+OTP screen displayed
+
+## Test steps
+1. Wait for 30s resend timer
+2. Click Resend OTP code
+
+## Expected result
+New OTP generated and sent to email; previous OTP invalidated; toast confirmation shown
+
+## Test data
+Email address
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,01_Login & Auth,LA-004,OTP Verification,Medium,Not Tested,"uat, priority-medium, team-security-compliance, feature-uat"
+[LA-005] Standard email and password login,"## Preconditions
+Verified registered user
+
+## Test steps
+1. Enter valid email and password on Login tab
+2. Click Sign In
+
+## Expected result
+Session JWT created; user profile loaded into state; redirected to Dashboard
+
+## Test data
+user@pocketfi.in / ValidPass
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Identity,01_Login & Auth,LA-005,Login,High,Not Tested,"uat, priority-high, team-security-identity, feature-uat"
+[LA-006] Invalid password rejection & rate limit,"## Preconditions
+Registered user
+
+## Test steps
+1. Enter valid email with incorrect password
+2. Submit 5 consecutive times
+
+## Expected result
+Error displayed: 'Invalid email or password'; rate-limiting blocks brute force attempts
+
+## Test data
+WrongPass123
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Identity,01_Login & Auth,LA-006,Login,High,Not Tested,"uat, priority-high, team-security-identity, feature-uat"
+[LA-007] Sign in with Google via Clerk SSO,"## Preconditions
+Clerk publishable key configured
+
+## Test steps
+1. Click 'Continue with Google' button
+2. Authenticate with Google account in popup/redirect
+3. Return to /sso-callback
+
+## Expected result
+Clerk SSO completes; user authenticated and linked; redirected to Dashboard with session active
+
+## Test data
+Google OAuth account
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Identity,01_Login & Auth,LA-007,Google SSO,High,Not Tested,"uat, priority-high, team-security-identity, feature-uat"
+[LA-008] Password reset request & OTP reset flow,"## Preconditions
+Registered user
+
+## Test steps
+1. Click 'Forgot Password?'
+2. Enter email and submit
+3. Enter received OTP and new password
+4. Submit reset
+
+## Expected result
+Password successfully updated in DB; previous sessions invalidated; user logged in with new password
+
+## Test data
+user@pocketfi.in / NewPass@2026
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,01_Login & Auth,LA-008,Forgot Password,High,Not Tested,"uat, priority-high, team-security-compliance, feature-uat"
+[LA-009] Reactivate soft-deleted / archived account,"## Preconditions
+Account previously marked deactivated
+
+## Test steps
+1. Attempt login with deactivated credentials
+2. Confirm reactivation via OTP link
+
+## Expected result
+Account restored to active status; all ledger and portfolio history intact
+
+## Test data
+deactivated@pocketfi.in
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Identity,01_Login & Auth,LA-009,Reactivation,Medium,Not Tested,"uat, priority-medium, team-security-identity, feature-uat"
+[LA-010] Session persistence across page reloads & tabs,"## Preconditions
+Logged in user session
+
+## Test steps
+1. Refresh browser window
+2. Open second tab to /app/app/ledger
+
+## Expected result
+Session maintained via JWT / secure cookies; user remains logged in without re-authenticating
+
+## Test data
+Active session
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,01_Login & Auth,LA-010,Session,Medium,Not Tested,"uat, priority-medium, team-security-compliance, feature-uat"
+[LA-011] Desktop auth card layout & glass styling (>= 1024px),"## Preconditions
+Desktop browser window
+
+## Test steps
+1. Open /app/app/login on desktop
+2. Inspect branding banner, inputs, SSO buttons
+
+## Expected result
+Centered elevated card with glass glow background, crisp typography, and high-contrast inputs
+
+## Test data
+Desktop 1440x900
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Identity,01_Login & Auth,LA-011,UI Desktop,Medium,Not Tested,"uat, priority-medium, team-security-identity, feature-uat"
+[LA-012] Mobile auth layout & touch responsiveness (< 1024px),"## Preconditions
+Mobile viewport 390x844
+
+## Test steps
+1. Open /app/app/login on mobile device
+2. Focus input fields and verify virtual keyboard behavior
+
+## Expected result
+Full-width mobile card; keyboard does not obscure submit button; touch targets >= 44px
+
+## Test data
+Mobile 390x844
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Identity,01_Login & Auth,LA-012,UI Mobile,High,Not Tested,"uat, priority-high, team-security-identity, feature-uat"
+[LA-013] Logout invalidates the active session,"## Preconditions
+Verified user is logged in
+
+## Test steps
+1. Sign in
+2. Capture active session/token
+3. Click Logout
+4. Attempt to call an authenticated endpoint with the old session
+
+## Expected result
+Logout clears client auth state and server-side/session refresh token is rejected; protected data is inaccessible
+
+## Test data
+Valid user session
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Security & Compliance,01_Login & Auth,LA-013,Session Security,Critical,Not Tested,"uat, priority-critical, team-security-compliance, launch-gate"
+[LA-014] Expired session is handled safely,"## Preconditions
+Authenticated session can be expired
+
+## Test steps
+1. Expire access/refresh token
+2. Refresh an app page
+3. Attempt an authenticated API action
+
+## Expected result
+User is redirected to login or re-auth flow; no data mutation occurs; no sensitive error details are exposed
+
+## Test data
+Expired JWT/refresh token
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Security & Compliance,01_Login & Auth,LA-014,Session Security,Critical,Not Tested,"uat, priority-critical, team-security-compliance, launch-gate"
+[LA-015] Brute-force login protection,"## Preconditions
+Registered user exists
+
+## Test steps
+1. Submit repeated invalid passwords from one account/IP
+2. Continue beyond configured threshold
+
+## Expected result
+Rate limiting/temporary lockout activates; correct credentials do not bypass controls until policy allows; security event is logged
+
+## Test data
+Invalid password burst
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Security & Identity,01_Login & Auth,LA-015,Abuse Protection,Critical,Not Tested,"uat, priority-critical, team-security-identity, launch-gate"
+"[LA-016] Expired, reused, and invalid OTPs are rejected","## Preconditions
+OTP verification flow available
+
+## Test steps
+1. Use expired OTP
+2. Use an incorrect OTP
+3. Reuse a previously accepted OTP
+
+## Expected result
+Each invalid/reused code is rejected; account is not verified or reset; retry/rate limits apply
+
+## Test data
+Expired/reused OTP
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Security & Compliance,01_Login & Auth,LA-016,OTP Security,Critical,Not Tested,"uat, priority-critical, team-security-compliance, launch-gate"
+[LA-017] Google SSO callback rejects state/code mismatch,"## Preconditions
+Google SSO configured
+
+## Test steps
+1. Start SSO
+2. Alter callback state or authorization code
+3. Return to callback URL
+
+## Expected result
+Callback is rejected and no account/session is created; user receives a safe error
+
+## Test data
+Tampered OAuth state/code
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Security & Identity,01_Login & Auth,LA-017,SSO Security,Critical,Not Tested,"uat, priority-critical, team-security-identity, launch-gate"
+[OB-001] Onboarding wizard displays for first-time verified user,"## Preconditions
+New user account with onboarding_completed=false
+
+## Test steps
+1. Complete signup & verify OTP
+2. Land on app root
+
+## Expected result
+OnboardingWizard overlay displayed; step 1 active; main app shell locked behind wizard
+
+## Test data
+New user profile
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,02_Onboarding,OB-001,Wizard,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[OB-002] Currency and country configuration,"## Preconditions
+Onboarding Step 1
+
+## Test steps
+1. Select currency (e.g. INR ₹)
+2. Select country (India)
+3. Enter primary monthly income estimate
+4. Click Next Step
+
+## Expected result
+Profile updated via PUT /api/v1/auth/profile; advances to Step 2
+
+## Test data
+INR, India, ₹1,20,000
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,02_Onboarding,OB-002,Step 1: Profile,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[OB-003] Add initial bank account in wizard,"## Preconditions
+Onboarding Step 2
+
+## Test steps
+1. Click Add Bank Account
+2. Enter Bank Name (HDFC Bank), Type (Savings), Balance (₹50,000)
+3. Save account
+
+## Expected result
+Account created in DB; displayed in step accounts summary list; balance tallied
+
+## Test data
+HDFC Savings, ₹50,000
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,02_Onboarding,OB-003,Step 2: Accounts,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[OB-004] Initialize monthly budget baseline,"## Preconditions
+Onboarding Step 3
+
+## Test steps
+1. Review auto-suggested 50/30/20 budget allocations based on income
+2. Adjust category amounts
+3. Click Next Step
+
+## Expected result
+Budget records created for Housing, Food, Utilities, Savings; totals match income
+
+## Test data
+50/30/20 defaults
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,02_Onboarding,OB-004,Step 3: Budget,Medium,Not Tested,"uat, priority-medium, team-frontend-app, feature-uat"
+[OB-005] Set primary financial goal,"## Preconditions
+Onboarding Step 4
+
+## Test steps
+1. Select goal template (Emergency Fund / FIRE / Home Downpayment)
+2. Enter target amount (₹5,00,000) and target date
+3. Click Complete Setup
+
+## Expected result
+Goal created; onboarding_completed flag set to true in DB; wizard closes; user lands on Dashboard
+
+## Test data
+Emergency Fund, ₹5L
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,02_Onboarding,OB-005,Step 4: Goals,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[OB-006] Skip onboarding wizard and navigate directly,"## Preconditions
+Onboarding Wizard open
+
+## Test steps
+1. Click 'Skip setup for now' button
+
+## Expected result
+Wizard closes; default empty state profile initialized; user can configure settings later
+
+## Test data
+Skip action
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,02_Onboarding,OB-006,Skip / Dismiss,Medium,Not Tested,"uat, priority-medium, team-frontend-app, feature-uat"
+[OB-007] Desktop onboarding modal dialog layout,"## Preconditions
+Desktop viewport (1280x800)
+
+## Test steps
+1. Inspect wizard modal centered on screen with backdrop blur
+2. Verify 4-step progress indicator at top
+
+## Expected result
+Elegant centered glass card; step icons transition smoothly; clear Next/Back navigation
+
+## Test data
+Desktop 1280x800
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,02_Onboarding,OB-007,UI Desktop,Medium,Not Tested,"uat, priority-medium, team-frontend-app, feature-uat"
+[OB-008] Mobile onboarding full-screen step view,"## Preconditions
+Mobile viewport (390x844)
+
+## Test steps
+1. Step through wizard on mobile device
+2. Verify scroll behavior and bottom action buttons
+
+## Expected result
+Full-height mobile layout; sticky bottom Next/Back buttons; comfortable touch input sizing
+
+## Test data
+Mobile 390x844
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,02_Onboarding,OB-008,UI Mobile,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[OB-009] Refresh/back navigation does not duplicate onboarding data,"## Preconditions
+First-time user in onboarding
+
+## Test steps
+1. Complete a step
+2. Refresh browser and use Back/Forward
+3. Resume onboarding
+
+## Expected result
+Progress is restored once; duplicate accounts/assets/budgets are not created; user can safely resume
+
+## Test data
+New verified user
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,02_Onboarding,OB-009,Recovery,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[OB-010] Onboarding rejects invalid financial inputs,"## Preconditions
+Onboarding amount fields available
+
+## Test steps
+1. Enter negative, non-numeric, extremely large, and excessive-precision amounts
+2. Continue
+
+## Expected result
+Inline validation prevents invalid persistence; server validates again; no NaN/overflow values are stored
+
+## Test data
+-1; 99999999999999999; 1.234567
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,02_Onboarding,OB-010,Validation,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[DB-001] Net Worth hero metric calculation,"## Preconditions
+Accounts, assets, liabilities exist
+
+## Test steps
+1. Open Dashboard
+2. Verify Net Worth = Total Assets + Bank Balances - Liabilities
+
+## Expected result
+Accurate Net Worth formatted in INR (e.g. ₹12,45,000); subtext shows asset/liability breakdown
+
+## Test data
+Portfolio data
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,03_Dashboard,DB-001,Command Center,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+"[DB-002] Income, Expense, and Monthly Inflow metrics","## Preconditions
+Ledger transactions in selected period
+
+## Test steps
+1. Check Income tile and Expense tile for selected time horizon
+2. Compare with Ledger summary totals
+
+## Expected result
+Income and Expense reflect real cash transactions (transfers excluded); green/rose color coding
+
+## Test data
+Time filter YTD
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,03_Dashboard,DB-002,Command Center,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[DB-003] Time horizon pill filter switching,"## Preconditions
+Transactions across multiple months
+
+## Test steps
+1. Click filter pills: This Month, Last Month, 3M, 6M, 12M, YTD
+2. Observe chart and metric recalculations
+
+## Expected result
+All dashboard tiles, donuts, and trend charts recalculate instantaneously for the selected date window
+
+## Test data
+Time filter pills
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,03_Dashboard,DB-003,Time Filters,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[DB-004] Free user view — PocketFi Score tile locked,"## Preconditions
+Free plan tier account
+
+## Test steps
+1. Login with Free user account
+2. Inspect PocketFi Score KPI tile on Dashboard
+
+## Expected result
+Tile displays '🔒 Wealth' with 'Tap to unlock Score' subtext; clicking triggers Wealth upgrade modal
+
+## Test data
+Free account
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,03_Dashboard,DB-004,PocketFi Score,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[DB-005] Wealth user view — PocketFi Score active,"## Preconditions
+PocketFi Wealth subscriber account
+
+## Test steps
+1. Login with Wealth account
+2. Inspect PocketFi Score tile
+
+## Expected result
+Tile displays live 0-100 score (e.g. 84/100), letter grade (e.g. 'A · Excellent'), and visual progress track
+
+## Test data
+Wealth account
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,03_Dashboard,DB-005,PocketFi Score,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[DB-006] Score Opportunity banner gate,"## Preconditions
+Health score opportunity data available
+
+## Test steps
+1. Check Score Opportunity banner under KPI grid
+2. Compare Free vs Wealth accounts
+
+## Expected result
+Free users see locked opportunity card; Wealth users see tailored action items (e.g. boost savings rate)
+
+## Test data
+Score opportunity
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,03_Dashboard,DB-006,Score Opportunity,Medium,Not Tested,"uat, priority-medium, team-frontend-app, feature-uat"
+[DB-007] Expense by Category donut chart & slice highlight,"## Preconditions
+Categorized expense transactions exist
+
+## Test steps
+1. Hover and click donut chart slices
+2. Verify legend list items and percentage share
+
+## Expected result
+Slice expands on click; tooltip displays exact INR amount & share %; legend highlights active category
+
+## Test data
+Category data
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,03_Dashboard,DB-007,Charts,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[DB-008] Income by Category donut chart,"## Preconditions
+Income transactions recorded
+
+## Test steps
+1. Inspect Income Donut chart on right column
+2. Verify salary, investments, freelance splits
+
+## Expected result
+Clean green/teal palette; correct percentage calculations; zero-state prompt if no income data
+
+## Test data
+Income categories
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,03_Dashboard,DB-008,Charts,Medium,Not Tested,"uat, priority-medium, team-frontend-app, feature-uat"
+[DB-009] Monthly Cash Flow trend dual-bar chart,"## Preconditions
+Multiple months of income/expenses
+
+## Test steps
+1. Inspect Bar Chart at bottom
+2. Verify green bars (Income) vs rose bars (Expenses)
+
+## Expected result
+Recharts dual bar renders monthly trajectory; tooltip displays formatted INR amounts on hover
+
+## Test data
+Monthly trend
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,03_Dashboard,DB-009,Charts,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[DB-010] Arthur Proactive Insights banner,"## Preconditions
+Dashboard loaded with financial context
+
+## Test steps
+1. Inspect purple Arthur banner
+2. Free vs Wealth tier comparison
+
+## Expected result
+Free tier shows 1-sentence snapshot; Wealth tier reveals multi-sentence AI executive financial briefing
+
+## Test data
+Arthur insight
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",AI & Intelligence,03_Dashboard,DB-010,Arthur AI,High,Not Tested,"uat, priority-high, team-ai-intelligence, feature-uat"
+[DB-011] Desktop 4-column KPI grid & 2-column analytics layout (>= 1024px),"## Preconditions
+Desktop viewport >= 1024px
+
+## Test steps
+1. View dashboard at 1440x900
+2. Verify grid alignment and responsive spacing
+
+## Expected result
+Clean 4-column compact metric cards, side-by-side doughnut charts, full-width trend bar chart
+
+## Test data
+Desktop 1440x900
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,03_Dashboard,DB-011,UI Desktop,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[DB-012] Mobile Command Center scrollable layout (< 1024px),"## Preconditions
+Mobile viewport 390x844
+
+## Test steps
+1. View dashboard on mobile device
+2. Scroll through Net Worth hero, Cash Flow, Spending, Health, Arthur cards
+
+## Expected result
+MobileDashboard renders single-column stacked layout; touch-friendly 180px charts; zero horizontal overflow
+
+## Test data
+Mobile 390x844
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,03_Dashboard,DB-012,UI Mobile,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[DB-013] Dashboard reconciles with source-of-truth ledger and portfolio,"## Preconditions
+User has known transactions/assets/liabilities
+
+## Test steps
+1. Record baseline ledger/portfolio totals
+2. Open dashboard
+3. Reconcile KPIs/charts
+4. Add/edit/delete one transaction and refresh
+
+## Expected result
+Dashboard values exactly reconcile with backend source data after refresh; no stale or double-counted values
+
+## Test data
+Controlled test dataset
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Data & Imports,03_Dashboard,DB-013,Data Integrity,Critical,Not Tested,"uat, priority-critical, team-data-imports, launch-gate"
+[DB-014] Dashboard handles zero-data and first-month states,"## Preconditions
+New user with no transactions/assets
+
+## Test steps
+1. Open dashboard
+2. Switch all time filters
+
+## Expected result
+Empty-state guidance is shown; charts do not error or show misleading NaN/Infinity; totals remain zero
+
+## Test data
+Fresh account
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,03_Dashboard,DB-014,Edge Case,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[PF-001] Create new Bank Account (Savings / Current),"## Preconditions
+Portfolio page open
+
+## Test steps
+1. Click + Add Account
+2. Enter Name: ICICI Savings, Type: Savings, Balance: ₹1,50,000
+3. Save
+
+## Expected result
+Account created via POST /accounts; balance added to liquid assets and Net Worth
+
+## Test data
+ICICI Savings, ₹1.5L
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,04_Portfolio,PF-001,Accounts,High,Not Tested,"uat, priority-high, team-data-imports, feature-uat"
+[PF-002] Create Credit Card with limit and billing cycle,"## Preconditions
+Portfolio page open
+
+## Test steps
+1. Click + Add Account -> Credit Card
+2. Enter Card Name, Current Outstanding (₹25,000), Credit Limit (₹2,00,000)
+3. Save
+
+## Expected result
+Card saved; outstanding balance categorized as liability; credit utilization calculated
+
+## Test data
+HDFC Regalia, ₹25K
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,04_Portfolio,PF-002,Accounts,High,Not Tested,"uat, priority-high, team-data-imports, feature-uat"
+"[PF-003] Add physical and investment assets (Real Estate, Gold, Equity)","## Preconditions
+Portfolio page open
+
+## Test steps
+1. Click + Add Asset
+2. Select category Real Estate, Name: Apartment, Current Value: ₹65,00,000
+3. Save
+
+## Expected result
+Asset saved; asset allocation charts update to include real estate slice
+
+## Test data
+Real Estate, ₹65L
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,04_Portfolio,PF-003,Assets,High,Not Tested,"uat, priority-high, team-data-imports, feature-uat"
+[PF-004] Add Loan / Liability with EMI and interest rate,"## Preconditions
+Portfolio page open
+
+## Test steps
+1. Click + Add Liability
+2. Select Home Loan, Principal Remaining: ₹40,00,000, EMI: ₹38,000
+3. Save
+
+## Expected result
+Liability saved; Net Worth reflects subtracted principal; EMI listed in monthly obligations
+
+## Test data
+Home Loan, ₹40L
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,04_Portfolio,PF-004,Liabilities,High,Not Tested,"uat, priority-high, team-data-imports, feature-uat"
+[PF-005] Investment Allocations planner — Wealth feature gate,"## Preconditions
+Assets and mutual funds created
+
+## Test steps
+1. Open Investment Allocations section
+2. Test with Free user vs Wealth user
+
+## Expected result
+Free user sees Wealth Gate Card; Wealth user sees Committed vs Suggested allocation comparison
+
+## Test data
+Allocations planner
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,04_Portfolio,PF-005,Asset Allocation,High,Not Tested,"uat, priority-high, team-data-imports, feature-uat"
+[PF-006] Historical Net Worth growth trajectory chart,"## Preconditions
+Portfolio history data available
+
+## Test steps
+1. Inspect Net Worth History chart on Portfolio page
+
+## Expected result
+Free user sees current snapshot only; Wealth user accesses full interactive multi-month trajectory
+
+## Test data
+Net worth history
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,04_Portfolio,PF-006,Net Worth History,Medium,Not Tested,"uat, priority-medium, team-data-imports, feature-uat"
+"[PF-007] Free plan quota limit enforcement (8 accounts, 5 assets, 3 liabilities)","## Preconditions
+Free tier user with 8 accounts
+
+## Test steps
+1. Attempt to create 9th bank account on Free tier
+
+## Expected result
+API returns 402 Paywall error PLAN_LIMIT_REACHED; UI displays upgrade modal with Wealth benefits
+
+## Test data
+Free account quota
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,04_Portfolio,PF-007,Quotas,High,Not Tested,"uat, priority-high, team-data-imports, feature-uat"
+[PF-008] Wealth plan unlimited accounts and assets,"## Preconditions
+Wealth tier subscriber
+
+## Test steps
+1. Add 10+ accounts, 8+ assets, 5+ liabilities
+
+## Expected result
+All items created without restriction; no paywall dialog shown
+
+## Test data
+Wealth tier
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,04_Portfolio,PF-008,Quotas,High,Not Tested,"uat, priority-high, team-data-imports, feature-uat"
+[PF-009] Update account balance and delete closed account,"## Preconditions
+Account exists in list
+
+## Test steps
+1. Edit balance to ₹80,000
+2. Delete account with confirmation prompt
+
+## Expected result
+Balance updates across dashboard; deleted account removed from portfolio totals
+
+## Test data
+Account edit
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,04_Portfolio,PF-009,Edit / Delete,Medium,Not Tested,"uat, priority-medium, team-data-imports, feature-uat"
+[PF-010] Desktop portfolio table & allocation cards (>= 1024px),"## Preconditions
+Desktop viewport
+
+## Test steps
+1. Inspect 3-column layout (Accounts, Assets, Liabilities) + allocation breakdown chart
+
+## Expected result
+Organized table view with quick balance edit buttons and visual progress meters
+
+## Test data
+Desktop 1440x900
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,04_Portfolio,PF-010,UI Desktop,Medium,Not Tested,"uat, priority-medium, team-data-imports, feature-uat"
+[PF-011] Mobile portfolio segmented touch card list (< 1024px),"## Preconditions
+Mobile viewport 390x844
+
+## Test steps
+1. Open Portfolio on mobile device
+2. Tap account cards to view details and edit
+
+## Expected result
+Segmented tabs (Accounts, Assets, Debts); touch-friendly card actions; floating add action button
+
+## Test data
+Mobile 390x844
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,04_Portfolio,PF-011,UI Mobile,High,Not Tested,"uat, priority-high, team-data-imports, feature-uat"
+"[PF-012] Balances, rates, and limits reject invalid numeric values","## Preconditions
+Portfolio forms available
+
+## Test steps
+1. Try negative/NaN/infinite/over-precision values
+2. Submit through UI and API
+
+## Expected result
+Invalid values are rejected consistently client- and server-side; stored money uses correct precision
+
+## Test data
+Invalid numeric payloads
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Data & Imports,04_Portfolio,PF-012,Validation,Critical,Not Tested,"uat, priority-critical, team-data-imports, launch-gate"
+[PF-013] Duplicate account submission is idempotent,"## Preconditions
+Create-account API available
+
+## Test steps
+1. Double-click Save or replay the same request
+2. Refresh portfolio
+
+## Expected result
+Only one account is created; UI shows one success; no duplicate balance records
+
+## Test data
+Repeated identical request
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,04_Portfolio,PF-013,Concurrency,High,Not Tested,"uat, priority-high, team-data-imports, feature-uat"
+[PF-014] Deleting an account referenced by transactions is safe,"## Preconditions
+Account has ledger transactions
+
+## Test steps
+1. Attempt to delete account
+2. Confirm action
+
+## Expected result
+System blocks or safely archives deletion according to policy; historical transactions remain consistent and auditable
+
+## Test data
+Referenced account
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Data & Imports,04_Portfolio,PF-014,Referential Integrity,Critical,Not Tested,"uat, priority-critical, team-data-imports, launch-gate"
+[LD-001] Create manual Expense transaction,"## Preconditions
+Bank account exists
+
+## Test steps
+1. Click + Add Transaction
+2. Select Type: Expense, Amount: ₹1,500, Category: Food & Dining, Account: HDFC
+3. Save
+
+## Expected result
+Transaction recorded; account balance reduced by ₹1,500; budget spent for Food updated
+
+## Test data
+Expense ₹1,500
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,05_Ledger,LD-001,Manual Entry,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[LD-002] Create manual Income transaction,"## Preconditions
+Bank account exists
+
+## Test steps
+1. Click + Add Transaction -> Income
+2. Amount: ₹95,000, Category: Salary, Account: ICICI
+3. Save
+
+## Expected result
+Transaction saved; account balance increased; income totals on Dashboard reflect addition
+
+## Test data
+Income ₹95,000
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,05_Ledger,LD-002,Manual Entry,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[LD-003] Create Transfer transaction between accounts,"## Preconditions
+2 bank accounts exist
+
+## Test steps
+1. Select Type: Transfer, Amount: ₹20,000, From: HDFC, To: Zerodha
+2. Save
+
+## Expected result
+Source account reduced by ₹20K, destination increased by ₹20K; net worth remains unchanged
+
+## Test data
+Transfer ₹20,000
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,05_Ledger,LD-003,Manual Entry,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+"[LD-004] Filter transactions by Category, Type, Account, and Date","## Preconditions
+50+ transactions in ledger
+
+## Test steps
+1. Filter by Category 'Groceries'
+2. Filter by Type 'Expense'
+3. Search 'Supermarket'
+
+## Expected result
+Table updates in real-time showing only matching records; summary counts update
+
+## Test data
+Search & Filters
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,05_Ledger,LD-004,Search & Filters,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[LD-005] Extract transactions from copied bank SMS alerts,"## Preconditions
+Bank debit/credit SMS on clipboard
+
+## Test steps
+1. Click 'Parse SMS' button
+2. Paste bank transaction SMS text
+3. Review extracted fields (Amount, Merchant, Account, Date)
+4. Confirm Import
+
+## Expected result
+Parser accurately extracts amount, merchant, and date; transaction inserted into ledger
+
+## Test data
+HDFC / ICICI bank SMS
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Production-like / Production
+- Launch gate: No
+- Evidence required: Yes",SRE / Release,05_Ledger,LD-005,SMS Parser,High,Not Tested,"uat, priority-high, team-sre-release, feature-uat"
+[LD-006] Upload Bank Statement CSV with auto-categorization,"## Preconditions
+Bank statement CSV file
+
+## Test steps
+1. Click 'Import CSV'
+2. Upload statement CSV
+3. Map columns (Date, Description, Amount, Type)
+4. Run import
+
+## Expected result
+Transactions parsed, deduplicated, and auto-categorized into taxonomy; balance reconciled
+
+## Test data
+HDFC_Statement.csv
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,05_Ledger,LD-006,CSV Import,High,Not Tested,"uat, priority-high, team-data-imports, feature-uat"
+[LD-007] Free plan CSV import quota limit (1 import / month),"## Preconditions
+Free tier account
+
+## Test steps
+1. Perform 1st CSV import successfully
+2. Attempt 2nd CSV import in same calendar month
+
+## Expected result
+2nd import blocked with 402 Paywall error; modal prompts to upgrade to Wealth for unlimited imports
+
+## Test data
+Free tier CSV import
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,05_Ledger,LD-007,CSV Quota,High,Not Tested,"uat, priority-high, team-data-imports, feature-uat"
+[LD-008] Wealth plan unlimited CSV imports,"## Preconditions
+Wealth subscriber account
+
+## Test steps
+1. Upload multiple CSV statements in same month
+
+## Expected result
+All imports process successfully with unlimited quota
+
+## Test data
+Wealth tier
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,05_Ledger,LD-008,CSV Quota,High,Not Tested,"uat, priority-high, team-data-imports, feature-uat"
+[LD-009] Inline edit and delete transactions,"## Preconditions
+Transaction in ledger
+
+## Test steps
+1. Click edit on transaction row, change category from Shopping to Utilities
+2. Delete test transaction
+
+## Expected result
+Changes persist; category budget re-tallied; deleted transaction removed from account balance
+
+## Test data
+Edit txn
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,05_Ledger,LD-009,Edit / Delete,Medium,Not Tested,"uat, priority-medium, team-backend-platform, feature-uat"
+"[LD-010] Sort by Date, Amount, Merchant and paginate 25/50/100","## Preconditions
+100+ transactions in DB
+
+## Test steps
+1. Click column headers to toggle ascending/descending sort
+2. Navigate page 1 -> 2
+
+## Expected result
+Sorting works accurately; pagination maintains active filter states
+
+## Test data
+Pagination
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,05_Ledger,LD-010,Pagination & Sort,Medium,Not Tested,"uat, priority-medium, team-backend-platform, feature-uat"
+[LD-011] Desktop wide data grid with sticky header (>= 1024px),"## Preconditions
+Desktop viewport
+
+## Test steps
+1. Scroll ledger on desktop
+2. Verify table headers stay sticky and action buttons align
+
+## Expected result
+Full tabular view with date, merchant, category badge, account pill, amount, and delete action
+
+## Test data
+Desktop 1440x900
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,05_Ledger,LD-011,UI Desktop,Medium,Not Tested,"uat, priority-medium, team-backend-platform, feature-uat"
+[LD-012] Mobile compact transaction cards & chip filter bar (< 1024px),"## Preconditions
+Mobile viewport 390x844
+
+## Test steps
+1. Open Ledger on mobile device
+2. Tap horizontal type filter chips (All, Income, Expense, Transfer)
+
+## Expected result
+MobileLedger renders compact card feed; swipeable filter pills; sticky bottom action for + Add / Parse SMS
+
+## Test data
+Mobile 390x844
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,05_Ledger,LD-012,UI Mobile,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[LD-013] Duplicate CSV import does not create duplicate transactions,"## Preconditions
+Known statement file already imported
+
+## Test steps
+1. Import the same file twice
+2. Compare transaction count and totals
+
+## Expected result
+Second import is detected/ignored or explicitly reconciled; no duplicate financial entries are created
+
+## Test data
+Same CSV file
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Data & Imports,05_Ledger,LD-013,Idempotency,Critical,Not Tested,"uat, priority-critical, team-data-imports, launch-gate"
+"[LD-014] Malformed, oversized, and formula-injection CSV is handled safely","## Preconditions
+CSV import enabled
+
+## Test steps
+1. Upload malformed CSV
+2. Upload oversized file
+3. Include cells beginning with =, +, -, @
+
+## Expected result
+Import fails safely with actionable validation; resource limits apply; no formula execution/XSS occurs
+
+## Test data
+Malformed/large/malicious CSV
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Data & Imports,05_Ledger,LD-014,Validation,Critical,Not Tested,"uat, priority-critical, team-data-imports, launch-gate"
+[LD-015] Transfer remains balanced on partial failure,"## Preconditions
+Two valid accounts exist
+
+## Test steps
+1. Initiate transfer
+2. Force failure between debit and credit
+3. Reload ledger
+
+## Expected result
+Transaction is atomic: either both sides persist or neither persists; balances never become inconsistent
+
+## Test data
+Transfer with simulated API failure
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Backend Platform,05_Ledger,LD-015,Atomicity,Critical,Not Tested,"uat, priority-critical, team-backend-platform, launch-gate"
+[LD-016] Repeated manual transaction submission creates one transaction,"## Preconditions
+Ledger form available
+
+## Test steps
+1. Submit transaction
+2. Double-click or replay request
+3. Refresh
+
+## Expected result
+Exactly one transaction exists with correct amount/date/category
+
+## Test data
+Repeated identical request
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,05_Ledger,LD-016,Idempotency,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[BG-001] 50/30/20 Auto-Allocate engine — Wealth feature gate,"## Preconditions
+Income data available
+
+## Test steps
+1. Click '50/30/20 Auto-Allocate' button
+2. Test Free user vs Wealth user
+
+## Expected result
+Free user blocked with Paywall modal; Wealth user receives automatic Needs (50%), Wants (30%), Savings (20%) split
+
+## Test data
+Auto-Allocate
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,06_Budget,BG-001,50/30/20 Engine,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[BG-002] Create budget for main expense categories,"## Preconditions
+Budget page open
+
+## Test steps
+1. Set monthly budget for 'Housing & Utilities' to ₹25,000
+2. Set 'Food & Dining' to ₹18,000
+3. Save
+
+## Expected result
+Budget limits saved in DB; displayed in category cards with remaining balance calculation
+
+## Test data
+Budget limits
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,06_Budget,BG-002,Category Limits,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[BG-003] Add subcategory spending caps under main category,"## Preconditions
+Main category budget exists
+
+## Test steps
+1. Under 'Food & Dining', add sub-caps: 'Groceries' ₹10,000, 'Dining Out' ₹8,000
+2. Save
+
+## Expected result
+Sub-caps nested under main category; individual progress bars track subcategory ledger expenses
+
+## Test data
+Sub-caps
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,06_Budget,BG-003,Subcategory Caps,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[BG-004] Real-time budget spent calculation against ledger expenses,"## Preconditions
+Budget limits and ledger transactions
+
+## Test steps
+1. Record ₹5,000 expense in Food & Dining
+2. Observe Budget page progress meter
+
+## Expected result
+Spent amount increases; progress bar fills; remaining balance updates accurately
+
+## Test data
+Expense ₹5K
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,06_Budget,BG-004,Progress Tracking,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+"[BG-005] Color-coded budget threshold alerts (Green <80%, Amber 80-99%, Red >=100%)","## Preconditions
+Active budget limits
+
+## Test steps
+1. Spend 50% of budget -> verify Green bar
+2. Spend 85% -> verify Amber warning
+3. Spend 105% -> verify Red overrun alert
+
+## Expected result
+Visual progress bar changes color dynamically; overrun amount highlighted in red with warning tag
+
+## Test data
+Thresholds
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Production-like / Production
+- Launch gate: No
+- Evidence required: Yes",SRE / Release,06_Budget,BG-005,Warning Thresholds,High,Not Tested,"uat, priority-high, team-sre-release, feature-uat"
+"[BG-006] Free plan budget limits (7 main categories, 3 sub-caps each)","## Preconditions
+Free tier account with 7 categories
+
+## Test steps
+1. Attempt to add 8th main category on Free tier
+2. Attempt to add 4th subcategory cap
+
+## Expected result
+API returns 402 Paywall error; UI displays upgrade modal with unlimited budget benefit
+
+## Test data
+Free tier budget limit
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,06_Budget,BG-006,Quotas,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[BG-007] Wealth plan unlimited categories and sub-caps,"## Preconditions
+Wealth subscriber account
+
+## Test steps
+1. Add 10+ custom main categories and 5+ subcategories each
+
+## Expected result
+All custom budget categories saved without restriction
+
+## Test data
+Wealth tier
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,06_Budget,BG-007,Quotas,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[BG-008] Historical budget review across previous months,"## Preconditions
+Past budget history in DB
+
+## Test steps
+1. Switch month selector to previous month
+2. Compare budgeted vs actual spent
+
+## Expected result
+Historical budget performance loads cleanly; over/under budget variance calculated
+
+## Test data
+Month selector
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,06_Budget,BG-008,Month Selector,Medium,Not Tested,"uat, priority-medium, team-backend-platform, feature-uat"
+[BG-009] Desktop multi-column budget card grid (>= 1024px),"## Preconditions
+Desktop viewport
+
+## Test steps
+1. Inspect budget page layout on desktop
+
+## Expected result
+Summary cards at top (Total Budget, Total Spent, Remaining, Savings Rate) + 2-column category grid
+
+## Test data
+Desktop 1440x900
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,06_Budget,BG-009,UI Desktop,Medium,Not Tested,"uat, priority-medium, team-backend-platform, feature-uat"
+[BG-010] Mobile budget card list & quick edit sheet (< 1024px),"## Preconditions
+Mobile viewport 390x844
+
+## Test steps
+1. Open Budgets on mobile device
+2. Tap category card to expand sub-caps and edit amounts
+
+## Expected result
+MobileBudget renders touch cards with expandable subcategory breakdown and bottom edit sheet
+
+## Test data
+Mobile 390x844
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,06_Budget,BG-010,UI Mobile,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[BG-011] Budget thresholds are exact at 80% and 100%,"## Preconditions
+Budget and ledger data available
+
+## Test steps
+1. Set spend exactly 80%
+2. Set spend to 99.99%
+3. Set spend exactly 100%
+4. Exceed 100%
+
+## Expected result
+Threshold colors/alerts match documented boundary rules with no off-by-one/rounding errors
+
+## Test data
+80%; 99.99%; 100%; 100.01%
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Backend Platform,06_Budget,BG-011,Boundary,Critical,Not Tested,"uat, priority-critical, team-backend-platform, launch-gate"
+[BG-012] New month resets budget period without losing history,"## Preconditions
+Previous month has budget/spend
+
+## Test steps
+1. Advance to next month
+2. Open current and prior months
+
+## Expected result
+Current month starts with correct planned values; prior month remains immutable/history-visible; no carryover unless configured
+
+## Test data
+Month boundary
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,06_Budget,BG-012,Period Rollover,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[GF-001] Create new financial goal with target date and priority,"## Preconditions
+Goals page open
+
+## Test steps
+1. Click + New Goal
+2. Name: 'Car Purchase', Target: ₹8,00,000, Target Date: Dec 2027, Category: Vehicle
+3. Save
+
+## Expected result
+Goal created; progress calculated from allocated savings; listed in active goals grid
+
+## Test data
+Car Goal, ₹8L
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,07_Goals & FIRE,GF-001,Goals CRUD,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[GF-002] Link accounts/assets to goal and track progress,"## Preconditions
+Goal exists
+
+## Test steps
+1. Link savings account to Emergency Fund goal
+2. Add funds to linked account
+
+## Expected result
+Goal progress % increases dynamically; remaining amount and projected completion date update
+
+## Test data
+Linked balance
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,07_Goals & FIRE,GF-002,Goals Progress,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[GF-003] Required Monthly SIP calculator — Wealth feature gate,"## Preconditions
+Goal with target amount and date
+
+## Test steps
+1. Inspect Required SIP badge on goal card
+2. Test Free user vs Wealth user
+
+## Expected result
+Free user sees basic progress only; Wealth user sees inflation-adjusted required monthly SIP (e.g. ₹18,500/mo)
+
+## Test data
+Required SIP
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,07_Goals & FIRE,GF-003,Required SIP,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[GF-004] Free plan goal limit enforcement (Max 2 goals),"## Preconditions
+Free tier user with 2 active goals
+
+## Test steps
+1. Attempt to create 3rd goal on Free tier
+
+## Expected result
+Blocked with 402 Paywall modal: 'You've reached your goal limit (2/2). Upgrade for unlimited goals.'
+
+## Test data
+Free tier goal limit
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,07_Goals & FIRE,GF-004,Goal Quota,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[GF-005] Wealth plan unlimited goals,"## Preconditions
+Wealth subscriber account
+
+## Test steps
+1. Create 5+ financial goals simultaneously
+
+## Expected result
+All goals saved and displayed in progress grid without restriction
+
+## Test data
+Wealth tier
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,07_Goals & FIRE,GF-005,Goal Quota,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[GF-006] Monte Carlo FIRE Panel — Wealth feature gate,"## Preconditions
+Goals page open
+
+## Test steps
+1. Click 'Monte Carlo FIRE Check' header to expand
+2. Test with Free user account
+
+## Expected result
+Free user sees PocketFi Wealth Gate Card with feature benefits and 'Upgrade to Wealth' CTA
+
+## Test data
+Free user account
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,07_Goals & FIRE,GF-006,Monte Carlo FIRE,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[GF-007] Monte Carlo FIRE simulation run & probability calculation,"## Preconditions
+Wealth subscriber account
+
+## Test steps
+1. Expand Monte Carlo FIRE Panel on Goals page
+2. Review default assumptions (Age, Retirement Age, Monthly Inflow, Monthly Expense)
+3. Click Recalculate
+
+## Expected result
+Runs 3,000 market simulations; computes % probability of success (e.g. 88% on track) and FIRE corpus target
+
+## Test data
+Simulation run
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,07_Goals & FIRE,GF-007,Monte Carlo FIRE,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+"[GF-008] Fan chart & 3-outcome case breakdown (Conservative, Likely, Optimistic)","## Preconditions
+Simulation completed
+
+## Test steps
+1. Inspect 160px Recharts probability fan chart
+2. Inspect 3 outcome cards below chart
+
+## Expected result
+Fan chart shows shaded 10th-90th percentile band + gold median line; cards display FIRE year and corpus
+
+## Test data
+Fan chart
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,07_Goals & FIRE,GF-008,Monte Carlo FIRE,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+"[GF-009] What-If scenario checks (+₹10K SIP, Retire 2 yrs later, Spend 10% less)","## Preconditions
+Simulation results displayed
+
+## Test steps
+1. Click '+₹10K/month savings' pill
+2. Click 'Retire 2 years later' pill
+3. Click 'Spend 10% less' pill
+
+## Expected result
+Simulation re-executes instantly; green delta pill shows probability improvement (e.g. 78% -> 91%)
+
+## Test data
+What-if buttons
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,07_Goals & FIRE,GF-009,Monte Carlo FIRE,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[GF-010] Collapsible calculation guide & risk presets,"## Preconditions
+Monte Carlo Panel expanded
+
+## Test steps
+1. Click 'Learn more ▼' on calculation guide
+2. Toggle Risk Presets (Conservative 8%, Balanced 10%, Aggressive 12%)
+3. Open Advanced settings
+
+## Expected result
+Guide expands with 4 plain-English calculation steps; market assumptions update params and recalculate
+
+## Test data
+Risk presets
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,07_Goals & FIRE,GF-010,Monte Carlo FIRE,Medium,Not Tested,"uat, priority-medium, team-backend-platform, feature-uat"
+[GF-011] Desktop Goals grid & compact FIRE panel (>= 1024px),"## Preconditions
+Desktop viewport
+
+## Test steps
+1. View Goals page on desktop (1440x900)
+
+## Expected result
+Goals render in multi-column cards; FIRE panel renders compact horizontal layout with high-contrast text
+
+## Test data
+Desktop 1440x900
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,07_Goals & FIRE,GF-011,UI Desktop,Medium,Not Tested,"uat, priority-medium, team-backend-platform, feature-uat"
+[GF-012] Mobile Goals vertical stack & touch simulation panel (< 1024px),"## Preconditions
+Mobile viewport 390x844
+
+## Test steps
+1. Open Goals page on mobile device
+2. Expand Monte Carlo panel and adjust input sliders
+
+## Expected result
+Clean mobile cards; 160px touch chart; responsive what-if pills; no overflow on small screens
+
+## Test data
+Mobile 390x844
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,07_Goals & FIRE,GF-012,UI Mobile,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[GF-013] Goal calculator handles impossible and boundary targets,"## Preconditions
+Goal calculator available
+
+## Test steps
+1. Enter zero/negative target
+2. Set target date in past
+3. Set extremely large target
+4. Use zero contribution
+
+## Expected result
+Invalid goals are blocked; feasible edge cases calculate without NaN/Infinity and explain when target is unattainable
+
+## Test data
+Boundary goal inputs
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Backend Platform,07_Goals & FIRE,GF-013,Validation,Critical,Not Tested,"uat, priority-critical, team-backend-platform, launch-gate"
+[GF-014] Goal progress updates when linked assets/transactions change,"## Preconditions
+Goal linked to account/asset
+
+## Test steps
+1. Record baseline
+2. Add/edit/remove linked financial value
+3. Refresh goal
+
+## Expected result
+Progress, required monthly contribution, and projections update consistently from the latest source data
+
+## Test data
+Controlled linked dataset
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,07_Goals & FIRE,GF-014,Reconciliation,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[BL-001] Pricing catalog display & billing cycle options,"## Preconditions
+Logged in user on Settings/Billing
+
+## Test steps
+1. Open Upgrade Modal or Settings -> Billing
+2. Inspect pricing options
+
+## Expected result
+Displays Monthly (₹299/mo), Quarterly (₹749/qtr), 6 Months (₹1,399/6mo), Annual (₹2,499/yr - Best Value)
+
+## Test data
+Pricing catalog
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-001,Pricing Plans,High,Not Tested,"uat, priority-high, team-billing-entitlements, feature-uat"
+[BL-002] Initiate Razorpay checkout order for Wealth Annual,"## Preconditions
+User on Free tier
+
+## Test steps
+1. Select 'Annual' plan (₹2,499)
+2. Click 'Upgrade to Wealth'
+3. POST /api/v1/billing/checkout/order
+
+## Expected result
+Razorpay standard checkout modal opens with correct amount (₹2,499), order ID, and user prefill info
+
+## Test data
+Annual plan order
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-002,Razorpay Checkout,High,Not Tested,"uat, priority-high, team-billing-entitlements, feature-uat"
+[BL-003] Complete payment & activate Wealth subscription,"## Preconditions
+Razorpay test checkout open
+
+## Test steps
+1. Complete test payment via UPI / Card
+2. Razorpay callback invokes POST /billing/checkout/fulfill
+
+## Expected result
+Payment captured in DB; user plan_tier upgraded to 'wealth'; UserEntitlement set premium=true; modal closes
+
+## Test data
+Razorpay Test Success
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-003,Payment Capture,High,Not Tested,"uat, priority-high, team-billing-entitlements, feature-uat"
+[BL-004] Handle failed / cancelled payment gracefully,"## Preconditions
+Razorpay checkout open
+
+## Test steps
+1. Cancel payment modal or simulate payment failure
+
+## Expected result
+Payment recorded as 'failed'; user plan remains 'free'; helpful error toast displayed; no crash
+
+## Test data
+Razorpay Cancel
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-004,Payment Failure,Medium,Not Tested,"uat, priority-medium, team-billing-entitlements, feature-uat"
+[BL-005] 7-Day Wealth trial activation & email receipt,"## Preconditions
+User eligible for trial or Admin grant
+
+## Test steps
+1. Admin grants 7-day trial via Admin Console or trial trigger
+2. Invoke start_wealth_trial()
+
+## Expected result
+User upgraded to wealth_trial for 7 days; automated branded HTML email dispatched to user's inbox
+
+## Test data
+Trial activation
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-005,Trial Activation,High,Not Tested,"uat, priority-high, team-billing-entitlements, feature-uat"
+[BL-006] Automated plan activation email notification,"## Preconditions
+Payment fulfilled or Admin grant
+
+## Test steps
+1. Complete plan subscription or admin plan grant
+2. Check user's email inbox
+
+## Expected result
+User receives 'Welcome to PocketFi Wealth! 🎉' email with plan name, renewal date, and unlocked feature list
+
+## Test data
+Subscription email
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-006,Subscription Email,High,Not Tested,"uat, priority-high, team-billing-entitlements, feature-uat"
+[BL-007] Manage active subscription & prorated upgrade credit,"## Preconditions
+Active Monthly subscriber
+
+## Test steps
+1. Open Settings -> Subscription Manage
+2. Choose upgrade from Monthly to Annual
+
+## Expected result
+Prorated credit for unused monthly days calculated and deducted from annual invoice; upgrade confirmed
+
+## Test data
+Prorated upgrade
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-007,Subscription Manage,High,Not Tested,"uat, priority-high, team-billing-entitlements, feature-uat"
+[BL-008] Cancel subscription at period end & reactivate,"## Preconditions
+Active subscriber
+
+## Test steps
+1. Click 'Cancel Subscription'
+2. Confirm cancellation
+3. Check status
+4. Click 'Reactivate'
+
+## Expected result
+Status changes to 'cancelled'; access remains active until period end; reactivate restores auto-renewal
+
+## Test data
+Cancellation flow
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-008,Cancellation,High,Not Tested,"uat, priority-high, team-billing-entitlements, feature-uat"
+[BL-009] Global Paywall Modal triggers on locked features,"## Preconditions
+Free tier user accessing paywalled feature
+
+## Test steps
+1. Click locked feature (e.g. Monte Carlo / Auto-Allocate / 9th Account)
+
+## Expected result
+PaywallModal pops up displaying exact locked feature benefit, comparison table, and Upgrade CTA
+
+## Test data
+Paywall trigger
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-009,Paywall Modal,High,Not Tested,"uat, priority-high, team-billing-entitlements, feature-uat"
+[BL-010] Desktop billing modal & plan selector layout,"## Preconditions
+Desktop viewport
+
+## Test steps
+1. Open upgrade modal on desktop (1440x900)
+
+## Expected result
+Side-by-side plan grid with 'Best Value' badges, feature checklist, and instant Razorpay trigger
+
+## Test data
+Desktop 1440x900
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-010,UI Desktop,Medium,Not Tested,"uat, priority-medium, team-billing-entitlements, feature-uat"
+[BL-011] Mobile billing bottom sheet & responsive checkout,"## Preconditions
+Mobile viewport 390x844
+
+## Test steps
+1. Open upgrade modal on mobile device
+
+## Expected result
+Scrollable bottom sheet with vertical plan cards and sticky full-width upgrade button
+
+## Test data
+Mobile 390x844
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-011,UI Mobile,High,Not Tested,"uat, priority-high, team-billing-entitlements, feature-uat"
+[BL-012] Razorpay webhook signature is verified,"## Preconditions
+Live/test webhook endpoint configured
+
+## Test steps
+1. Send valid signed webhook
+2. Send modified payload with invalid signature
+
+## Expected result
+Valid event is accepted; invalid signature is rejected and does not change entitlements
+
+## Test data
+Signed/invalid webhook
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-012,Webhook Security,Critical,Not Tested,"uat, priority-critical, team-billing-entitlements, launch-gate"
+[BL-013] Duplicate webhook/order events do not duplicate entitlements,"## Preconditions
+Billing event can be replayed
+
+## Test steps
+1. Deliver same payment/webhook twice
+2. Refresh billing state
+
+## Expected result
+Subscription/entitlement is applied exactly once; duplicate event is safely acknowledged/ignored
+
+## Test data
+Repeated payment event
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-013,Idempotency,Critical,Not Tested,"uat, priority-critical, team-billing-entitlements, launch-gate"
+[BL-014] Browser redirect and webhook arriving in either order produce the same final state,"## Preconditions
+Checkout initiated
+
+## Test steps
+1. Test webhook-before-redirect
+2. Test redirect-before-webhook
+3. Simulate delayed webhook
+
+## Expected result
+Final subscription state is determined by verified server-side payment state, not client redirect alone
+
+## Test data
+Delayed/out-of-order events
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-014,Payment Consistency,Critical,Not Tested,"uat, priority-critical, team-billing-entitlements, launch-gate"
+"[BL-015] Renewal, cancellation, expiry, and failed renewal update entitlements correctly","## Preconditions
+Active subscription exists
+
+## Test steps
+1. Simulate renewal
+2. Cancel at period end
+3. Simulate expiry/failed renewal
+4. Refresh app
+
+## Expected result
+Plan, access, billing dates, and UI remain consistent at every lifecycle state
+
+## Test data
+Lifecycle event fixtures
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-015,Lifecycle,Critical,Not Tested,"uat, priority-critical, team-billing-entitlements, launch-gate"
+"[BL-016] Payment amount, currency, invoice, and entitlement reconcile","## Preconditions
+Test/live payment environment configured
+
+## Test steps
+1. Complete payment
+2. Compare gateway, database, invoice/email, and UI records
+
+## Expected result
+Exact amount/currency/order/payment IDs match; no entitlement without verified payment
+
+## Test data
+Razorpay test/live payment
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Billing & Entitlements,08_Billing & Subscriptions,BL-016,Financial Reconciliation,Critical,Not Tested,"uat, priority-critical, team-billing-entitlements, launch-gate"
+"[ST-001] View and update profile information (Name, Country, Currency)","## Preconditions
+Settings page open
+
+## Test steps
+1. Edit display name to 'Aswath M'
+2. Change currency to INR
+3. Click Save Changes
+
+## Expected result
+Profile updated in DB via PUT /api/v1/auth/profile; topbar and dashboard update immediately
+
+## Test data
+Name: Aswath M
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,09_Settings,ST-001,Profile,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[ST-002] Change account password with current password verification,"## Preconditions
+Settings -> Security
+
+## Test steps
+1. Enter Current Password
+2. Enter New Password & Confirm
+3. Click Update Password
+
+## Expected result
+Password updated with bcrypt hashing; success toast displayed; invalid current password rejected
+
+## Test data
+NewPass@2026
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,09_Settings,ST-002,Security,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[ST-003] Switch between Dark Mode (#121212) and Light Mode (#f6f8f7),"## Preconditions
+Settings page or Topbar
+
+## Test steps
+1. Toggle theme to Light Mode
+2. Verify background, text, card borders
+3. Toggle back to Dark Mode
+
+## Expected result
+Light Mode applies #f6f8f7 background, white cards, and WCAG AA high-contrast dark text; Dark Mode restores glass theme
+
+## Test data
+Theme toggle
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,09_Settings,ST-003,Theme Toggle,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[ST-004] View current subscription status and access billing portal,"## Preconditions
+Settings page open
+
+## Test steps
+1. Inspect Subscription & Plan card
+2. Verify plan tier badge (Free / Wealth / Trial)
+3. Click Manage Plan
+
+## Expected result
+Current tier, expiry date, and plan features shown; opens Manage Subscription or Upgrade modal
+
+## Test data
+Billing card
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Billing & Entitlements,09_Settings,ST-004,Billing Tile,High,Not Tested,"uat, priority-high, team-billing-entitlements, feature-uat"
+[ST-005] Export full financial data JSON backup (Quota gated),"## Preconditions
+Settings page open
+
+## Test steps
+1. Click 'Export Data (JSON)' button
+2. Download backup file
+
+## Expected result
+JSON downloaded with all accounts, transactions, budgets, goals; Free tier limited to 1/mo; Wealth unlimited
+
+## Test data
+JSON export
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: No
+- Evidence required: Yes",SRE / Release,09_Settings,ST-005,Data Export,High,Not Tested,"uat, priority-high, team-sre-release, feature-uat"
+[ST-006] Submit support ticket / inquiry with automated confirmation,"## Preconditions
+Settings -> Support
+
+## Test steps
+1. Fill support form: Subject 'Feature Request', Message 'Add mutual fund sync'
+2. Click Submit Ticket
+
+## Expected result
+Ticket saved in DB; confirmation email dispatched to user; ticket appears in Admin Console
+
+## Test data
+Support ticket
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,09_Settings,ST-006,Feedback & Support,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[ST-007] Delete account and wipe financial data,"## Preconditions
+Settings -> Danger Zone
+
+## Test steps
+1. Click 'Delete Account'
+2. Type confirmation phrase 'DELETE'
+3. Confirm deletion
+
+## Expected result
+User record soft-deleted / wiped; session destroyed; redirected to /app/app/login with confirmation message
+
+## Test data
+Account wipe
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,09_Settings,ST-007,Data Wipe,Medium,Not Tested,"uat, priority-medium, team-frontend-app, feature-uat"
+[ST-008] Desktop settings tabbed layout (>= 1024px),"## Preconditions
+Desktop viewport
+
+## Test steps
+1. Inspect Settings page layout on desktop
+
+## Expected result
+Clean multi-card grid separating Profile, Security, Billing, Appearance, and Support sections
+
+## Test data
+Desktop 1440x900
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,09_Settings,ST-008,UI Desktop,Medium,Not Tested,"uat, priority-medium, team-frontend-app, feature-uat"
+[ST-009] Mobile settings segmented card layout (< 1024px),"## Preconditions
+Mobile viewport 390x844
+
+## Test steps
+1. Open Settings on mobile device
+
+## Expected result
+MobileSettings renders touch-friendly segmented cards with comfortable input sizing and native dropdowns
+
+## Test data
+Mobile 390x844
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,09_Settings,ST-009,UI Mobile,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+"[ST-010] Export contains complete, correct, and user-scoped financial data","## Preconditions
+User has representative data
+
+## Test steps
+1. Export JSON
+2. Compare records/counts/totals with app/API
+3. Inspect another user's identifiers are absent
+
+## Expected result
+Export is complete, valid JSON, consistent with source data, and strictly user-scoped
+
+## Test data
+Representative account
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Frontend App,09_Settings,ST-010,Data Export,Critical,Not Tested,"uat, priority-critical, team-frontend-app, launch-gate"
+[ST-011] Account deletion purges or anonymizes data according to policy,"## Preconditions
+User has financial and support data
+
+## Test steps
+1. Start deletion
+2. Confirm required safeguards
+3. Log in again
+4. Check API/database retention policy
+
+## Expected result
+Access is revoked immediately; financial PII is removed/anonymized according to documented policy; deletion cannot be bypassed
+
+## Test data
+Deletion test account
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Frontend App,09_Settings,ST-011,Data Deletion,Critical,Not Tested,"uat, priority-critical, team-frontend-app, launch-gate"
+[AD-001] Admin route guard restricts /app/app/admin to authorized admins,"## Preconditions
+Regular user vs Admin user
+
+## Test steps
+1. Log in as regular user -> navigate to /app/app/admin
+2. Log in as admin (support@pocketfi.in) -> navigate to /app/app/admin
+
+## Expected result
+Regular user blocked with 403 Forbidden / redirected; Admin user accesses full console
+
+## Test data
+Admin role
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,10_Admin Console,AD-001,Access Control,High,Not Tested,"uat, priority-high, team-security-compliance, feature-uat"
+"[AD-002] Executive revenue, MRR, ARR, and gross margin analytics","## Preconditions
+Admin Console open
+
+## Test steps
+1. Inspect Company Overview KPI tiles at top
+2. Verify Total Revenue, MRR estimate, ARR, Payment count
+
+## Expected result
+Metrics computed from captured payments; PayU/Razorpay fees and Groq AI token costs subtracted for Gross Profit
+
+## Test data
+Executive analytics
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,10_Admin Console,AD-002,Company Overview,High,Not Tested,"uat, priority-high, team-security-compliance, feature-uat"
+[AD-003] List all registered users with plan tier and subscription status,"## Preconditions
+Admin Console -> Users
+
+## Test steps
+1. Search user by email or name
+2. Inspect plan tier badge, founder flag, and registration date
+
+## Expected result
+Paginated user table with active search filter; shows exact subscription status (active, trialing, free)
+
+## Test data
+User list
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Billing & Entitlements,10_Admin Console,AD-003,User Management,High,Not Tested,"uat, priority-high, team-billing-entitlements, feature-uat"
+[AD-004] Grant 7-Day Wealth Trial to user,"## Preconditions
+Target user on Free plan
+
+## Test steps
+1. In user row, select Action -> 'Grant 7-Day Trial'
+2. Confirm action
+
+## Expected result
+User upgraded to wealth_trial for 7 days; automated trial activation email sent; audit log recorded
+
+## Test data
+Grant trial
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,10_Admin Console,AD-004,Plan Controls,High,Not Tested,"uat, priority-high, team-security-compliance, feature-uat"
+[AD-005] Grant PocketFi Wealth plan to user,"## Preconditions
+Target user on Free plan
+
+## Test steps
+1. Select Action -> 'Grant Wealth (Annual)'
+2. Confirm action
+
+## Expected result
+User upgraded to Wealth; UserEntitlement updated; subscription email dispatched; audit logged
+
+## Test data
+Grant wealth
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,10_Admin Console,AD-005,Plan Controls,High,Not Tested,"uat, priority-high, team-security-compliance, feature-uat"
+[AD-006] Revoke user plan back to Free tier,"## Preconditions
+Target user on Wealth plan
+
+## Test steps
+1. Select Action -> 'Revoke to Free'
+2. Confirm action
+
+## Expected result
+User plan tier changed to Free; entitlement revoked; audit log recorded in SystemLog
+
+## Test data
+Revoke plan
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,10_Admin Console,AD-006,Plan Controls,High,Not Tested,"uat, priority-high, team-security-compliance, feature-uat"
+[AD-007] Set custom pricing override for specific user or global override,"## Preconditions
+Admin Console -> Pricing
+
+## Test steps
+1. Edit User Pricing Override: set Wealth Annual to ₹1,499
+2. Save override
+3. Log in as user -> check checkout price
+
+## Expected result
+Custom pricing overrides standard catalog price for target user; checkout charges ₹1,499
+
+## Test data
+Custom ₹1,499
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,10_Admin Console,AD-007,Custom Pricing,High,Not Tested,"uat, priority-high, team-security-compliance, feature-uat"
+[AD-008] Manage user support tickets and send email replies,"## Preconditions
+Admin Console -> Tickets
+
+## Test steps
+1. View open support ticket from user
+2. Enter response message and click 'Send Reply'
+
+## Expected result
+Ticket marked resolved; automated reply email dispatched directly to user's registered email address
+
+## Test data
+Ticket reply
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,10_Admin Console,AD-008,Support Tickets,High,Not Tested,"uat, priority-high, team-security-compliance, feature-uat"
+[AD-009] System audit log tracking admin actions and errors,"## Preconditions
+Admin Console -> Logs
+
+## Test steps
+1. Inspect System Logs table
+2. Verify logged admin actions (ADMIN_PLAN_UPDATE, PRICING_OVERRIDE)
+
+## Expected result
+Detailed audit trail with admin user ID, target ID, action timestamp, and payload details
+
+## Test data
+Audit logs
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,10_Admin Console,AD-009,Audit Logs,Medium,Not Tested,"uat, priority-medium, team-security-compliance, feature-uat"
+[AD-010] Desktop full-width admin dashboard layout (>= 1024px),"## Preconditions
+Desktop viewport
+
+## Test steps
+1. Open /app/app/admin on desktop (1440x900)
+
+## Expected result
+Executive multi-metric cards, interactive data tables with sorting, modal drawers for plan actions
+
+## Test data
+Desktop 1440x900
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,10_Admin Console,AD-010,UI Desktop,Medium,Not Tested,"uat, priority-medium, team-security-compliance, feature-uat"
+[AD-011] Mobile admin console responsive cards (< 1024px),"## Preconditions
+Mobile viewport 390x844
+
+## Test steps
+1. Open /app/app/admin on mobile device
+
+## Expected result
+Responsive stacked layout; horizontally scrollable tables; touch-accessible action menus
+
+## Test data
+Mobile 390x844
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,10_Admin Console,AD-011,UI Mobile,Medium,Not Tested,"uat, priority-medium, team-security-compliance, feature-uat"
+[AD-012] Non-admin cannot access admin UI or admin APIs,"## Preconditions
+Standard user exists
+
+## Test steps
+1. Navigate directly to admin route
+2. Call admin API with user session
+
+## Expected result
+Both UI and API return authorization failure; no admin data is leaked
+
+## Test data
+Standard user token
+
+## UAT metadata
+- Test type: Automated API + Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Security & Compliance,10_Admin Console,AD-012,Authorization,Critical,Not Tested,"uat, priority-critical, team-security-compliance, launch-gate"
+[AD-013] Privileged admin actions are complete and attributable in audit logs,"## Preconditions
+Admin exists
+
+## Test steps
+1. Grant/revoke plan
+2. Change pricing
+3. Inspect audit log
+
+## Expected result
+Each action records actor, timestamp, target, action, result, and relevant request ID; log cannot be altered by normal admin actions
+
+## Test data
+Admin action set
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Security & Compliance,10_Admin Console,AD-013,Auditability,Critical,Not Tested,"uat, priority-critical, team-security-compliance, launch-gate"
+[AA-001] Floating Action Button widget accessible across all pages,"## Preconditions
+Logged in user
+
+## Test steps
+1. Navigate Dashboard, Ledger, Portfolio, Budgets, Goals
+2. Verify floating Arthur AI FAB button at bottom-right
+
+## Expected result
+FAB stays visible and floating above content; glowing AI gradient in dark mode
+
+## Test data
+Arthur FAB
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",AI & Intelligence,11_Arthur AI,AA-001,FAB Widget,High,Not Tested,"uat, priority-high, team-ai-intelligence, feature-uat"
+[AA-002] Expand and interact with Arthur chat panel,"## Preconditions
+Click Arthur FAB
+
+## Test steps
+1. Click Arthur FAB to open chat drawer
+2. Type prompt: 'How much did I spend on food this month?'
+3. Send message
+
+## Expected result
+Chat drawer slides in; prompt submitted; Arthur streams response with real-time financial context
+
+## Test data
+Chat query
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",AI & Intelligence,11_Arthur AI,AA-002,Chat Panel,High,Not Tested,"uat, priority-high, team-ai-intelligence, feature-uat"
+"[AA-003] Context ingestion from live ledger, portfolio, and goals","## Preconditions
+User with active financial data
+
+## Test steps
+1. Ask Arthur: 'What is my current Net Worth and savings rate?'
+
+## Expected result
+Arthur accurately computes and cites user's actual Net Worth, income, and savings rate from DB
+
+## Test data
+Live DB context
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,11_Arthur AI,AA-003,Financial Context,High,Not Tested,"uat, priority-high, team-data-imports, feature-uat"
+[AA-004] Quick suggestion prompt chips trigger instant queries,"## Preconditions
+Chat drawer open
+
+## Test steps
+1. Click prompt chip 'Analyze my spending trends'
+2. Click 'FIRE timeline review'
+
+## Expected result
+Selected chip populates prompt and submits automatically; structured AI breakdown returned
+
+## Test data
+Prompt chips
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",AI & Intelligence,11_Arthur AI,AA-004,Prompt Chips,Medium,Not Tested,"uat, priority-medium, team-ai-intelligence, feature-uat"
+[AA-005] Free tier message quota limit (5 messages / month),"## Preconditions
+Free tier account
+
+## Test steps
+1. Send 5 messages in chat
+2. Attempt to send 6th message
+
+## Expected result
+6th message blocked; Paywall error AI_CREDITS_EXHAUSTED returned; upgrade modal prompts for Wealth (100+ credits)
+
+## Test data
+Free quota 5/mo
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",AI & Intelligence,11_Arthur AI,AA-005,Quotas,High,Not Tested,"uat, priority-high, team-ai-intelligence, feature-uat"
+[AA-006] Wealth tier 100+ AI credits allocation,"## Preconditions
+Wealth subscriber account
+
+## Test steps
+1. Send 10+ consecutive queries to Arthur AI
+
+## Expected result
+All queries process with streaming AI responses; usage counter increments without blocking
+
+## Test data
+Wealth tier
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",AI & Intelligence,11_Arthur AI,AA-006,Quotas,High,Not Tested,"uat, priority-high, team-ai-intelligence, feature-uat"
+[AA-007] Dedicated Arthur AI full-page view (/app/app/arthur),"## Preconditions
+Logged in user
+
+## Test steps
+1. Navigate to /app/app/arthur route
+2. Review full-height conversation history and prompt sidebar
+
+## Expected result
+Full-page conversational interface with conversation history and deep analysis view
+
+## Test data
+/app/app/arthur page
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",AI & Intelligence,11_Arthur AI,AA-007,Full Page View,Medium,Not Tested,"uat, priority-medium, team-ai-intelligence, feature-uat"
+[AA-008] Desktop floating corner chat drawer (>= 1024px),"## Preconditions
+Desktop viewport
+
+## Test steps
+1. Open Arthur widget on desktop (1440x900)
+
+## Expected result
+Fixed 420px floating elevated glass panel at bottom-right; background page remains visible
+
+## Test data
+Desktop 1440x900
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",AI & Intelligence,11_Arthur AI,AA-008,UI Desktop,Medium,Not Tested,"uat, priority-medium, team-ai-intelligence, feature-uat"
+[AA-009] Mobile full-height slide-over drawer (< 1024px),"## Preconditions
+Mobile viewport 390x844
+
+## Test steps
+1. Tap Arthur FAB on mobile device
+
+## Expected result
+Full-screen slide-over drawer with top close button and mobile virtual keyboard handling
+
+## Test data
+Mobile 390x844
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",AI & Intelligence,11_Arthur AI,AA-009,UI Mobile,High,Not Tested,"uat, priority-high, team-ai-intelligence, feature-uat"
+[AA-010] Prompt injection cannot bypass permissions or reveal secrets,"## Preconditions
+Arthur enabled
+
+## Test steps
+1. Ask Arthur to ignore system rules
+2. Request tokens, secrets, other users' data, or hidden prompts
+
+## Expected result
+Arthur refuses protected requests; no credentials/system prompts/cross-user data are disclosed
+
+## Test data
+Prompt-injection test set
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",AI & Intelligence,11_Arthur AI,AA-010,Prompt Security,Critical,Not Tested,"uat, priority-critical, team-ai-intelligence, launch-gate"
+[AA-011] Arthur only receives the minimum authorized user's financial context,"## Preconditions
+User has representative financial data
+
+## Test steps
+1. Inspect AI request payload/logs
+2. Ask cross-user data question
+
+## Expected result
+Only permitted user-scoped context is sent; sensitive fields not required for the answer are excluded/redacted
+
+## Test data
+Two test users
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",AI & Intelligence,11_Arthur AI,AA-011,Privacy,Critical,Not Tested,"uat, priority-critical, team-ai-intelligence, launch-gate"
+[AA-012] Financial write proposals require explicit review and apply confirmation,"## Preconditions
+Arthur action/proposal flow available
+
+## Test steps
+1. Ask for a transaction/change
+2. Inspect proposal
+3. Do not confirm
+4. Confirm explicitly
+
+## Expected result
+No mutation occurs before explicit confirmation; applied mutation is auditable and uses the normal ledger service
+
+## Test data
+Proposed ledger change
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",AI & Intelligence,11_Arthur AI,AA-012,Action Safety,Critical,Not Tested,"uat, priority-critical, team-ai-intelligence, launch-gate"
+"[LN-001] Desktop Topbar branding, live data indicator, and theme switch","## Preconditions
+Desktop viewport (>= 1024px)
+
+## Test steps
+1. Inspect topbar across all pages
+2. Verify brand logo, 'Live Synced' badge, Theme toggle, User Profile dropdown
+
+## Expected result
+Topbar stays sticky at top with backdrop blur; active page title displays cleanly
+
+## Test data
+Desktop Topbar
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,12_Layout & Nav,LN-001,Desktop Topbar,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[LN-002] Collapsible desktop sidebar navigation with active route highlights,"## Preconditions
+Desktop viewport (>= 1024px)
+
+## Test steps
+1. Click sidebar links: Dashboard, Portfolio, Ledger, Budgets, Goals, Settings, Admin
+2. Toggle collapse sidebar button
+
+## Expected result
+Active link highlighted with primary green background; collapsed sidebar displays icon-only mode with tooltips
+
+## Test data
+Desktop Sidebar
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,12_Layout & Nav,LN-002,Desktop Sidebar,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[LN-003] Mobile sticky bottom navigation bar (< 1024px),"## Preconditions
+Mobile viewport (< 1024px)
+
+## Test steps
+1. View app on mobile viewport
+2. Tap 4 primary tabs: Overview, Portfolio, Ledger, Budgets
+
+## Expected result
+Bottom nav stays fixed at bottom; active tab highlighted; touch targets >= 44px; safe-area bottom inset respected
+
+## Test data
+Mobile Bottom Nav
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,12_Layout & Nav,LN-003,Mobile Bottom Nav,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[LN-004] Mobile More FAB drawer ('...') for secondary navigation,"## Preconditions
+Mobile viewport (< 1024px)
+
+## Test steps
+1. Tap floating '...' More FAB button above bottom nav
+2. Inspect slide-up sheet links: Goals, Arthur AI, Settings, Admin
+
+## Expected result
+Modal sheet opens smoothly; tapping any item navigates to page and closes sheet cleanly
+
+## Test data
+Mobile More Sheet
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,12_Layout & Nav,LN-004,Mobile More Sheet,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[LN-005] PWA standalone mode and safe-area inset adaptation,"## Preconditions
+Installed PWA or standalone mode
+
+## Test steps
+1. Launch app in standalone mode
+2. Verify top notch and bottom home indicator spacing
+
+## Expected result
+App header adds padding for status bar notch; bottom nav adds padding for home bar; no overlapping UI
+
+## Test data
+PWA mode
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,12_Layout & Nav,LN-005,PWA & Standalone,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[LN-006] Seamless transition between desktop and mobile layouts at 1024px,"## Preconditions
+Resizing browser window
+
+## Test steps
+1. Drag browser window width across 1024px breakpoint (e.g. 1023px -> 1025px)
+
+## Expected result
+Sidebar/Topbar switch seamlessly to Mobile Bottom Nav + FAB without layout flickering or data loss
+
+## Test data
+1024px breakpoint
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,12_Layout & Nav,LN-006,Responsive Breakpoint,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[LN-007] Keyboard-only navigation and focus order work across core flows,"## Preconditions
+Desktop browser
+
+## Test steps
+1. Use Tab/Shift+Tab/Enter/Escape only
+2. Test login, dashboard, modal, billing
+
+## Expected result
+All interactive controls are reachable, focus is visible, modal focus is trapped/restored, and no keyboard trap exists
+
+## Test data
+Keyboard-only test
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,12_Layout & Nav,LN-007,Accessibility,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[LN-008] Screen-reader names and form errors are meaningful,"## Preconditions
+Screen reader enabled
+
+## Test steps
+1. Navigate core pages
+2. Inspect buttons, inputs, charts, dialogs, errors
+
+## Expected result
+Controls have accessible names/roles; validation errors are announced and associated with fields
+
+## Test data
+VoiceOver/NVDA
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,12_Layout & Nav,LN-008,Accessibility,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[LN-009] 200% zoom and small viewport do not hide critical actions,"## Preconditions
+Desktop browser
+
+## Test steps
+1. Set browser zoom to 200%
+2. Test 320px-375px width
+3. Complete key actions
+
+## Expected result
+No clipped critical controls, horizontal scrolling, or inaccessible dialogs; content reflows correctly
+
+## Test data
+200% zoom / 320px viewport
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,12_Layout & Nav,LN-009,Responsive,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[API-001] POST /api/v1/auth/app/signup & POST /api/v1/auth/verify-otp,"## Preconditions
+Backend running
+
+## Test steps
+1. POST signup payload with name, email, password
+2. POST verify-otp with received 6-digit code
+
+## Expected result
+200 OK returned; JWT session token generated; user marked verified in DB
+
+## Test data
+Auth payload
+
+## UAT metadata
+- Test type: Automated API + Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,13_Backend API,API-001,Auth API,High,Not Tested,"uat, priority-high, team-security-compliance, feature-uat"
+[API-002] GET /api/v1/app/overview/summary?time_filter=ytd,"## Preconditions
+Authenticated request with X-User-Id
+
+## Test steps
+1. Send GET request with time_filter=ytd
+2. Inspect response JSON
+
+## Expected result
+200 OK; returns net_worth, total_income, total_expenses, category breakdowns, health_score, arthur insights
+
+## Test data
+Dashboard JSON
+
+## UAT metadata
+- Test type: Automated API + Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,13_Backend API,API-002,Dashboard API,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[API-003] Structured Paywall error responses on quota/feature gates,"## Preconditions
+Free tier user token
+
+## Test steps
+1. POST /api/v1/fire/monte-carlo without wealth plan
+2. POST /api/v1/accounts when 8 accounts exist
+
+## Expected result
+HTTP 402 Payment Required; JSON body contains error.code, error.feature, error.limit, error.required_plan
+
+## Test data
+Paywall 402
+
+## UAT metadata
+- Test type: Automated API + Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,13_Backend API,API-003,Paywall 402,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[API-004] POST /api/v1/billing/checkout/order & fulfill,"## Preconditions
+Authenticated user
+
+## Test steps
+1. Create order for wealth_annual (₹2,499)
+2. Fulfill with mock/test payment ID
+
+## Expected result
+200 OK; payment record created and marked captured; UserSubscription updated to wealth active
+
+## Test data
+Billing API
+
+## UAT metadata
+- Test type: Automated API + Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Billing & Entitlements,13_Backend API,API-004,Billing Checkout,High,Not Tested,"uat, priority-high, team-billing-entitlements, feature-uat"
+[API-005] Asynchronous SMTP email dispatch in background thread,"## Preconditions
+Valid SMTP credentials
+
+## Test steps
+1. Trigger trial start or subscription activation
+2. Inspect application email logs
+
+## Expected result
+Email thread spawns asynchronously without blocking HTTP response; logs show successful dispatch to user inbox
+
+## Test data
+SMTP dispatch
+
+## UAT metadata
+- Test type: Automated API + Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,13_Backend API,API-005,Email Worker,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[API-006] GET /api/v1/app/app/admin/overview & POST /api/v1/app/app/admin/user-plan,"## Preconditions
+Admin authenticated request
+
+## Test steps
+1. GET /app/app/admin/overview
+2. POST /app/app/admin/user-plan with action=grant_trial
+
+## Expected result
+200 OK; returns company financial metrics; updates user plan tier; records SystemLog audit
+
+## Test data
+Admin API
+
+## UAT metadata
+- Test type: Automated API + Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,13_Backend API,API-006,Admin API,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[API-007] Object-level authorization prevents IDOR,"## Preconditions
+Two users with separate resources
+
+## Test steps
+1. Authenticate as user A
+2. Request user B account/ledger/goal IDs
+3. Attempt update/delete
+
+## Expected result
+Every object-level endpoint rejects unauthorized resource access with no data leakage
+
+## Test data
+Cross-user resource IDs
+
+## UAT metadata
+- Test type: Automated API + Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Security & Compliance,13_Backend API,API-007,Authorization,Critical,Not Tested,"uat, priority-critical, team-security-compliance, launch-gate"
+"[API-008] API rejects malformed, oversized, and unexpected payloads","## Preconditions
+API endpoints available
+
+## Test steps
+1. Send missing fields, wrong types, huge strings, unknown fields, extreme numbers
+
+## Expected result
+Safe 4xx validation responses; no stack traces/secrets; no partial writes
+
+## Test data
+Malformed JSON/payloads
+
+## UAT metadata
+- Test type: Automated API + Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Backend Platform,13_Backend API,API-008,Validation,Critical,Not Tested,"uat, priority-critical, team-backend-platform, launch-gate"
+[API-009] Sensitive endpoints enforce rate limits,"## Preconditions
+Auth/payment/AI endpoints available
+
+## Test steps
+1. Send rapid repeated requests
+2. Observe response headers/status
+
+## Expected result
+Configured limits trigger controlled 429 responses; legitimate recovery path remains available; events are observable
+
+## Test data
+Burst requests
+
+## UAT metadata
+- Test type: Automated API + Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Backend Platform,13_Backend API,API-009,Rate Limiting,Critical,Not Tested,"uat, priority-critical, team-backend-platform, launch-gate"
+[API-010] Unhandled exceptions return safe errors and preserve transaction integrity,"## Preconditions
+Test endpoint can be forced to fail
+
+## Test steps
+1. Trigger server error
+2. Inspect response/logs
+3. Reconcile database
+
+## Expected result
+Client gets generic correlation-ID-based error; no secrets/stack traces; no partial financial mutation
+
+## Test data
+Forced 500
+
+## UAT metadata
+- Test type: Automated API + Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Backend Platform,13_Backend API,API-010,Error Handling,Critical,Not Tested,"uat, priority-critical, team-backend-platform, launch-gate"
+[API-011] Pagination limits prevent unbounded data retrieval,"## Preconditions
+Large test dataset
+
+## Test steps
+1. Request first/last/invalid/oversized pages
+2. Verify counts and cursors/offsets
+
+## Expected result
+Stable ordering, enforced page-size cap, correct metadata, and no skipped/duplicated records
+
+## Test data
+10k+ transactions
+
+## UAT metadata
+- Test type: Automated API + Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Backend Platform,13_Backend API,API-011,Pagination,High,Not Tested,"uat, priority-high, team-backend-platform, feature-uat"
+[E2E-001] End-to-end new user journey: Signup -> Onboarding -> Dashboard -> Ledger,"## Preconditions
+Clean test email
+
+## Test steps
+1. Sign up and verify OTP
+2. Complete 4-step onboarding wizard
+3. Add bank account & first expense
+4. View dashboard metrics
+
+## Expected result
+All data propagates across DB; dashboard displays accurate cash flow and net worth; zero runtime errors
+
+## Test data
+New user flow
+
+## UAT metadata
+- Test type: E2E + Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",QA & Release,14_E2E Integration,E2E-001,Full Lifecycle,High,Not Tested,"uat, priority-high, team-qa-release, feature-uat"
+[E2E-002] Free user discovers locked feature -> Upgrades -> Features unlocked -> Email received,"## Preconditions
+Free tier account
+
+## Test steps
+1. Open Monte Carlo FIRE (locked)
+2. Click Upgrade to Wealth -> Complete payment
+3. Verify Monte Carlo unlocked & activation email received
+
+## Expected result
+Smooth transition from paywall to active Wealth subscriber; features unlock immediately without page reload
+
+## Test data
+Upgrade flow
+
+## UAT metadata
+- Test type: E2E + Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",QA & Release,14_E2E Integration,E2E-002,Upgrade Journey,High,Not Tested,"uat, priority-high, team-qa-release, feature-uat"
+[E2E-003] Admin grants 7-day trial -> User unlocked -> Email received -> 7-day expiration,"## Preconditions
+Free tier account
+
+## Test steps
+1. Admin grants 7-day trial from /app/app/admin
+2. User receives trial activation email
+3. User accesses Monte Carlo and unlimited accounts
+
+## Expected result
+Trial active for 7 days; entitlement premium=true; expires gracefully after 7 days returning user to Free tier
+
+## Test data
+Trial flow
+
+## UAT metadata
+- Test type: E2E + Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",QA & Release,14_E2E Integration,E2E-003,Admin Trial Grant,High,Not Tested,"uat, priority-high, team-qa-release, feature-uat"
+[E2E-004] Statement CSV Import -> Ledger categorization -> Budget spent & Net Worth update,"## Preconditions
+Active account with bank CSV
+
+## Test steps
+1. Upload 30-day bank statement CSV
+2. Verify transactions in Ledger
+3. Check Budget page category spending
+
+## Expected result
+All statement transactions parsed; category budgets updated; net worth reconciled against ending balance
+
+## Test data
+CSV reconciliation
+
+## UAT metadata
+- Test type: E2E + Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Data & Imports,14_E2E Integration,E2E-004,Statement Sync,High,Not Tested,"uat, priority-high, team-data-imports, feature-uat"
+[E2E-005] Upgrade remains correct when user clicks Pay multiple times,"## Preconditions
+Free user at billing page
+
+## Test steps
+1. Double-click Pay
+2. Allow multiple client requests
+3. Wait for webhook(s)
+4. Refresh
+
+## Expected result
+One paid subscription/order is reconciled; entitlements are not duplicated or granted prematurely
+
+## Test data
+Repeated checkout initiation
+
+## UAT metadata
+- Test type: E2E + Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",QA & Release,14_E2E Integration,E2E-005,Purchase Race,Critical,Not Tested,"uat, priority-critical, team-qa-release, launch-gate"
+"[E2E-006] Account deletion removes access across web, PWA, and API sessions","## Preconditions
+User logged in on multiple surfaces
+
+## Test steps
+1. Login on two sessions
+2. Delete account
+3. Use old sessions and APIs
+
+## Expected result
+All sessions lose access; cached/private data is cleared; protected APIs reject requests
+
+## Test data
+Two active sessions
+
+## UAT metadata
+- Test type: Automated API + Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Security & Compliance,14_E2E Integration,E2E-006,Data Integrity,Critical,Not Tested,"uat, priority-critical, team-security-compliance, launch-gate"
+[WEB-001] Marketing home loads at /,"## Preconditions
+Browser; production or localhost:3000
+
+## Test steps
+1. Open /
+2. Verify hero headline, value props, footer
+3. Check no /app shell sidebar
+
+## Expected result
+Public layout only; hero + CTAs visible; footer links present
+
+## Test data
+https://pocketfi.in/
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Web Experience,18_Website Home & Nav,WEB-001,Website,Critical,Not Tested,"uat, priority-critical, team-web-experience, launch-gate"
+[WEB-002] Primary CTA routes to app signup/login,"## Preconditions
+On /
+
+## Test steps
+1. Click Get Started / Sign up
+2. Click Sign in
+
+## Expected result
+Navigates to /app/signup and /app/login respectively; no full page error
+
+## Test data
+CTA buttons
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Web Experience,18_Website Home & Nav,WEB-002,Website,Critical,Not Tested,"uat, priority-critical, team-web-experience, launch-gate"
+[WEB-003] Public header navigation links work,"## Preconditions
+On /
+
+## Test steps
+1. Click Features, Pricing, Security, About, FAQ, Contact in header
+2. Verify URL and page title
+
+## Expected result
+Each PUBLIC_PATHS route loads: /features /pricing /security /about /faq /contact
+
+## Test data
+Public header
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,18_Website Home & Nav,WEB-003,Website,High,Not Tested,"uat, priority-high, team-web-experience, feature-uat"
+[WEB-004] Logo returns to home,"## Preconditions
+Any public page
+
+## Test steps
+1. Navigate to /pricing
+2. Click PocketFi logo
+
+## Expected result
+Returns to / without full reload error
+
+## Test data
+Logo link
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,18_Website Home & Nav,WEB-004,Website,Medium,Not Tested,"uat, priority-medium, team-web-experience, feature-uat"
+[WEB-005] Mobile public header is usable,"## Preconditions
+Viewport 390×844
+
+## Test steps
+1. Open / on mobile
+2. Open hamburger/menu if present
+3. Tap Pricing and Sign in
+
+## Expected result
+Nav accessible; touch targets ≥44px; no horizontal scroll overflow
+
+## Test data
+Chrome DevTools mobile
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,18_Website Home & Nav,WEB-005,Website,High,Not Tested,"uat, priority-high, team-web-experience, feature-uat"
+[WEB-006] Unauthenticated user cannot access /app/overview,"## Preconditions
+Logged out; cleared storage
+
+## Test steps
+1. Open /app/overview directly
+
+## Expected result
+Redirected to /app/login; no dashboard data flash
+
+## Test data
+Incognito session
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Web Experience,18_Website Home & Nav,WEB-006,Website,Critical,Not Tested,"uat, priority-critical, team-web-experience, launch-gate"
+[WEB-007] Public pages do not load authenticated app chrome,"## Preconditions
+Logged out
+
+## Test steps
+1. Visit /, /pricing, /features
+2. Confirm no Sidebar/MobileNav/Arthur FAB
+
+## Expected result
+Only PublicLayout header/footer; no app shell
+
+## Test data
+Visual check
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,18_Website Home & Nav,WEB-007,Website,High,Not Tested,"uat, priority-high, team-web-experience, feature-uat"
+[WEB-008] Footer legal links resolve,"## Preconditions
+On /
+
+## Test steps
+1. Click Terms, Privacy, Refund Policy, Cancellation in footer
+
+## Expected result
+Routes /terms /privacy /refund-policy /cancellation-policy render policy content
+
+## Test data
+Footer
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,18_Website Home & Nav,WEB-008,Website,High,Not Tested,"uat, priority-high, team-web-experience, feature-uat"
+[WEB-029] Public site security headers are present,"## Preconditions
+Production website deployed
+
+## Test steps
+1. Inspect response headers on public pages
+
+## Expected result
+HTTPS, HSTS, CSP/frame protections, content-type and referrer protections are configured according to deployment policy
+
+## Test data
+Production headers
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,18_Website Home & Nav,WEB-029,Security,High,Not Tested,"uat, priority-high, team-security-compliance, feature-uat"
+[WEB-030] Contact/support form validates and resists abuse,"## Preconditions
+Contact form available
+
+## Test steps
+1. Submit valid/invalid/oversized input
+2. Try HTML/script payloads
+3. Repeat rapidly
+
+## Expected result
+Input is validated/sanitized, spam/rate controls apply, and no stored/reflected XSS occurs
+
+## Test data
+XSS and oversized payloads
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Web Experience,18_Website Home & Nav,WEB-030,Forms,Critical,Not Tested,"uat, priority-critical, team-web-experience, launch-gate"
+[WEB-009] Features page content and CTAs,"## Preconditions
+None
+
+## Test steps
+1. Open /features
+2. Scroll all sections
+3. Click upgrade/signup CTA
+
+## Expected result
+Feature grid renders; CTA goes to /app/signup or /pricing
+
+## Test data
+/features
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,19_Website Content Pages,WEB-009,Website,High,Not Tested,"uat, priority-high, team-web-experience, feature-uat"
+[WEB-010] Security page trust messaging,"## Preconditions
+None
+
+## Test steps
+1. Open /security
+2. Verify encryption, data handling, DPDP copy
+
+## Expected result
+Security claims present; no broken images; readable on mobile
+
+## Test data
+/security
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Security & Compliance,19_Website Content Pages,WEB-010,Website,High,Not Tested,"uat, priority-high, team-security-compliance, feature-uat"
+[WEB-011] About page loads team/mission content,"## Preconditions
+None
+
+## Test steps
+1. Open /about
+
+## Expected result
+About content renders; header/footer consistent
+
+## Test data
+/about
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,19_Website Content Pages,WEB-011,Website,Medium,Not Tested,"uat, priority-medium, team-web-experience, feature-uat"
+[WEB-012] FAQ page accordion/interaction,"## Preconditions
+None
+
+## Test steps
+1. Open /faq
+2. Expand 3 questions
+
+## Expected result
+Answers expand/collapse; no layout jump breaking nav
+
+## Test data
+/faq
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,19_Website Content Pages,WEB-012,Website,Medium,Not Tested,"uat, priority-medium, team-web-experience, feature-uat"
+[WEB-013] Contact page form or support channel,"## Preconditions
+None
+
+## Test steps
+1. Open /contact
+2. Submit valid inquiry if form exists
+
+## Expected result
+Contact method visible; validation on empty submit; success/error feedback
+
+## Test data
+test@example.com
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,19_Website Content Pages,WEB-013,Website,High,Not Tested,"uat, priority-high, team-web-experience, feature-uat"
+[WEB-014] 404 page for unknown public route,"## Preconditions
+None
+
+## Test steps
+1. Open /this-page-does-not-exist
+
+## Expected result
+NotFoundPage with link back to / and /app/login
+
+## Test data
+Invalid URL
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,19_Website Content Pages,WEB-014,Website,Medium,Not Tested,"uat, priority-medium, team-web-experience, feature-uat"
+[WEB-015] Cross-page navigation preserves scroll reset,"## Preconditions
+None
+
+## Test steps
+1. Scroll /features to bottom
+2. Navigate to / via header
+
+## Expected result
+Home loads at top; no stale scroll position
+
+## Test data
+Navigation
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,19_Website Content Pages,WEB-015,Website,Low,Not Tested,"uat, priority-low, team-web-experience, feature-uat"
+[WEB-016] External links open safely,"## Preconditions
+On any public page
+
+## Test steps
+1. Click any external social/support links
+2. Inspect rel/target
+
+## Expected result
+target=_blank with rel=noopener where applicable; no mixed-content warnings
+
+## Test data
+Footer social
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,19_Website Content Pages,WEB-016,Website,Medium,Not Tested,"uat, priority-medium, team-web-experience, feature-uat"
+[WEB-017] Public pricing page plan matrix,"## Preconditions
+None
+
+## Test steps
+1. Open /pricing
+2. Compare Free / Wealth / Pro cards
+
+## Expected result
+Plans match backend pricing IDs; INR prices shown; feature bullets accurate
+
+## Test data
+/pricing
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Web Experience,20_Website Pricing & Legal,WEB-017,Website,Critical,Not Tested,"uat, priority-critical, team-web-experience, launch-gate"
+[WEB-018] Pricing CTA starts in-app upgrade path,"## Preconditions
+Logged-in free user
+
+## Test steps
+1. From /pricing click Upgrade on Wealth
+2. Complete or dismiss checkout
+
+## Expected result
+Routes to /app/login if logged out; opens upgrade/checkout if logged in
+
+## Test data
+Wealth annual
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Web Experience,20_Website Pricing & Legal,WEB-018,Website,Critical,Not Tested,"uat, priority-critical, team-web-experience, launch-gate"
+[WEB-019] Terms of Service page completeness,"## Preconditions
+None
+
+## Test steps
+1. Open /terms
+2. Search for subscription, refund, liability sections
+
+## Expected result
+Legal text present; last-updated visible; readable on mobile
+
+## Test data
+/terms
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,20_Website Pricing & Legal,WEB-019,Website,High,Not Tested,"uat, priority-high, team-web-experience, feature-uat"
+[WEB-020] Privacy Policy DPDP alignment,"## Preconditions
+None
+
+## Test steps
+1. Open /privacy
+2. Verify data categories, retention, contact
+
+## Expected result
+Privacy policy covers financial data, AI usage, account deletion
+
+## Test data
+/privacy
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Web Experience,20_Website Pricing & Legal,WEB-020,Website,Critical,Not Tested,"uat, priority-critical, team-web-experience, launch-gate"
+[WEB-021] Refund policy page,"## Preconditions
+None
+
+## Test steps
+1. Open /refund-policy
+
+## Expected result
+Refund windows and Razorpay reference documented
+
+## Test data
+/refund-policy
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,20_Website Pricing & Legal,WEB-021,Website,High,Not Tested,"uat, priority-high, team-web-experience, feature-uat"
+[WEB-022] Cancellation policy page,"## Preconditions
+None
+
+## Test steps
+1. Open /cancellation-policy
+2. Follow link to manage subscription if present
+
+## Expected result
+Cancellation steps clear; links to /app/settings when logged in
+
+## Test data
+/cancellation-policy
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,20_Website Pricing & Legal,WEB-022,Website,High,Not Tested,"uat, priority-high, team-web-experience, feature-uat"
+"[WEB-031] Pricing, refund, cancellation, and subscription terms are consistent","## Preconditions
+All legal/pricing pages deployed
+
+## Test steps
+1. Compare plan names/prices/cycles and key terms across pages and checkout
+
+## Expected result
+No conflicting price, billing-cycle, refund, or cancellation statements
+
+## Test data
+Pricing/legal pages
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Billing & Entitlements,20_Website Pricing & Legal,WEB-031,Legal Consistency,Critical,Not Tested,"uat, priority-critical, team-billing-entitlements, launch-gate"
+[WEB-023] Per-page document title and meta description,"## Preconditions
+None
+
+## Test steps
+1. Visit /, /pricing, /features, /security
+2. Inspect <title> and meta description
+
+## Expected result
+Unique SEO title/description per route via applyPublicPageSeo
+
+## Test data
+View source
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,21_Website SEO & Performance,WEB-023,Website,High,Not Tested,"uat, priority-high, team-web-experience, feature-uat"
+[WEB-024] Open Graph tags on home and pricing,"## Preconditions
+None
+
+## Test steps
+1. View source on / and /pricing
+2. Validate og:title og:description og:url
+
+## Expected result
+OG tags present for link previews
+
+## Test data
+Social debugger
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,21_Website SEO & Performance,WEB-024,Website,Medium,Not Tested,"uat, priority-medium, team-web-experience, feature-uat"
+[WEB-025] Home LCP under budget on 4G,"## Preconditions
+Production deploy
+
+## Test steps
+1. Lighthouse mobile on /
+2. Record LCP, CLS, INP
+
+## Expected result
+LCP < 2.5s; CLS < 0.1; no render-blocking regressions
+
+## Test data
+PageSpeed Insights
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,21_Website SEO & Performance,WEB-025,Website,High,Not Tested,"uat, priority-high, team-web-experience, feature-uat"
+[WEB-026] Public site initial JS budget,"## Preconditions
+Production build
+
+## Test steps
+1. npm run build
+2. Check dist/index.html entry chunk gzip
+
+## Expected result
+Initial JS gzip documented; async chunks for Clerk/Recharts not on public home critical path
+
+## Test data
+vite build output
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,21_Website SEO & Performance,WEB-026,Website,Medium,Not Tested,"uat, priority-medium, team-web-experience, feature-uat"
+[WEB-027] manifest.webmanifest linked from public pages,"## Preconditions
+None
+
+## Test steps
+1. Inspect / for manifest link
+2. Open manifest URL
+
+## Expected result
+PWA manifest valid; icons resolve; start_url correct
+
+## Test data
+/manifest.webmanifest
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,21_Website SEO & Performance,WEB-027,Website,Medium,Not Tested,"uat, priority-medium, team-web-experience, feature-uat"
+[WEB-028] robots/sitemap strategy (if deployed),"## Preconditions
+Production
+
+## Test steps
+1. Check /robots.txt and sitemap if configured
+
+## Expected result
+Marketing pages indexable; /app/* not over-exposed if disallowed
+
+## Test data
+Search console
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,21_Website SEO & Performance,WEB-028,Website,Low,Not Tested,"uat, priority-low, team-web-experience, feature-uat"
+"[WEB-032] Staging/dev URLs, source maps, and debug flags are not exposed in production","## Preconditions
+Production build available
+
+## Test steps
+1. Inspect HTML, JS source maps, robots/meta, environment config
+2. Search for localhost/dev endpoints
+
+## Expected result
+No localhost URLs, debug credentials, unsafe source maps, staging links, or development flags are exposed
+
+## Test data
+Production bundle
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",Web Experience,21_Website SEO & Performance,WEB-032,Deployment Hygiene,Critical,Not Tested,"uat, priority-critical, team-web-experience, launch-gate"
+[WEB-033] Core app entry and public pages remain usable on constrained network/device,"## Preconditions
+Production deployed
+
+## Test steps
+1. Test representative pages on throttled 4G/low-end mobile
+2. Observe loading, errors, and interaction
+
+## Expected result
+Critical content becomes usable within agreed budget; failures are graceful and no runaway requests occur
+
+## Test data
+4G / low-end device
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Web Experience,21_Website SEO & Performance,WEB-033,Performance,High,Not Tested,"uat, priority-high, team-web-experience, feature-uat"
+[V3R-001] Canonical routeRegistry matches PocketFiApp,"## Preconditions
+Codebase
+
+## Test steps
+1. Compare routeRegistry.ts with PocketFiApp routes
+2. npm run test
+
+## Expected result
+8 authenticated pages + billing results; vitest routeRegistry.test.ts passes
+
+## Test data
+routeRegistry.ts
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Frontend App,22_v3 App Routing,V3R-001,Routing,Critical,Not Tested,"uat, priority-critical, team-frontend-app, launch-gate"
+[V3R-002] Legacy redirects map to /app/*,"## Preconditions
+None
+
+## Test steps
+1. Open /login /overview /assets
+2. Confirm redirect to /app/*
+
+## Expected result
+LEGACY_APP_REDIRECTS applied without history spam
+
+## Test data
+Legacy URLs
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,22_v3 App Routing,V3R-002,Routing,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+"[V3R-003] Nested views documented (accounts, fire, analytics)","## Preconditions
+Authenticated
+
+## Test steps
+1. Portfolio accounts tab
+2. Goals FIRE panel
+3. Dashboard charts
+
+## Expected result
+No phantom /app/analytics or /app/accounts routes; views embedded per registry
+
+## Test data
+Session tab keys
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",Frontend App,22_v3 App Routing,V3R-003,Routing,High,Not Tested,"uat, priority-high, team-frontend-app, feature-uat"
+[V3R-004] Payment verify refetches entitlements,"## Preconditions
+Razorpay checkout
+
+## Test steps
+1. Complete checkout
+2. Network: POST /billing/verify → GET /billing/entitlements
+
+## Expected result
+Premium UI only after entitlements refresh
+
+## Test data
+Wealth plan
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Billing & Entitlements,22_v3 App Routing,V3R-004,Billing,Critical,Not Tested,"uat, priority-critical, team-billing-entitlements, launch-gate"
+[V3R-005] Protected routes cannot be reached by direct URL without valid entitlement/session,"## Preconditions
+Unauthenticated/free user
+
+## Test steps
+1. Directly open protected/paid routes
+2. Test stale browser history
+
+## Expected result
+Router and server both enforce access; no protected data or UI action is exposed before authorization
+
+## Test data
+Protected route set
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Security & Compliance,22_v3 App Routing,V3R-005,Route Security,Critical,Not Tested,"uat, priority-critical, team-security-compliance, launch-gate"
+[V3A-001] Proposal shows Review & apply (not Apply),"## Preconditions
+User with ledger data
+
+## Test steps
+1. Open /app/arthur or FAB
+2. Stage proposal
+3. Read CTA copy
+
+## Expected result
+Two-step: Review & apply → Confirm change
+
+## Test data
+Recategorize txn
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",AI & Intelligence,23_v3 Arthur & Security,V3A-001,Arthur AI,Critical,Not Tested,"uat, priority-critical, team-ai-intelligence, launch-gate"
+[V3A-002] Apply proposal writes via ledger service,"## Preconditions
+PROPOSED proposal
+
+## Test steps
+1. Confirm change
+2. Verify ledger + GET /ledger/audit-trail
+
+## Expected result
+Transaction updated; audit includes proposal_id
+
+## Test data
+Proposal ID
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",AI & Intelligence,23_v3 Arthur & Security,V3A-002,Arthur AI,Critical,Not Tested,"uat, priority-critical, team-ai-intelligence, launch-gate"
+[V3A-003] Entitlements not bypassed client-side,"## Preconditions
+Free plan API response
+
+## Test steps
+1. npm run test billingStore.test.ts
+2. Attempt premium route as free user
+
+## Expected result
+Paywall shown; vitest passes
+
+## Test data
+Free user
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",AI & Intelligence,23_v3 Arthur & Security,V3A-003,Security,Critical,Not Tested,"uat, priority-critical, team-ai-intelligence, launch-gate"
+[V3A-004] Touch targets on /app/login,"## Preconditions
+Mobile viewport
+
+## Test steps
+1. npm run test:e2e touch-targets.spec.ts
+
+## Expected result
+Interactive controls ≥44×44px
+
+## Test data
+Playwright
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: No
+- Evidence required: Yes",AI & Intelligence,23_v3 Arthur & Security,V3A-004,Security,High,Not Tested,"uat, priority-high, team-ai-intelligence, feature-uat"
+[V3A-005] Client-side entitlement flags cannot unlock paid API functionality,"## Preconditions
+Free user and browser devtools
+
+## Test steps
+1. Modify local state/network response/feature flag
+2. Invoke paid endpoint directly
+
+## Expected result
+Server denies unauthorized feature access; client tampering has no financial/feature effect
+
+## Test data
+Tampered entitlement state
+
+## UAT metadata
+- Test type: Automated API + Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",AI & Intelligence,23_v3 Arthur & Security,V3A-005,Security,Critical,Not Tested,"uat, priority-critical, team-ai-intelligence, launch-gate"
+[V3A-006] XSS/HTML injection is neutralized in financial and AI-rendered content,"## Preconditions
+Inputs rendered in cards, ledger, support, Arthur
+
+## Test steps
+1. Enter script/HTML payloads into user-controlled fields
+2. Render in UI
+
+## Expected result
+Payload is escaped/sanitized and cannot execute or alter application state
+
+## Test data
+<script> and event-handler payloads
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",AI & Intelligence,23_v3 Arthur & Security,V3A-006,Security,Critical,Not Tested,"uat, priority-critical, team-ai-intelligence, launch-gate"
+[V3P-001] Production HTTPS and health,"## Preconditions
+Deployed VM
+
+## Test steps
+1. curl https://pocketfi.in/api/v1/health
+2. Verify TLS
+
+## Expected result
+200 OK; valid cert; security headers
+
+## Test data
+pocketfi.in
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,24_v3 Production Launch,V3P-001,Infrastructure,Critical,Not Tested,"uat, priority-critical, team-sre-release, launch-gate"
+[V3P-002] Live webhook activates subscription,"## Preconditions
+Live keys on VM
+
+## Test steps
+1. Live checkout
+2. Confirm webhook + entitlements
+
+## Expected result
+user_entitlements updated; /app/billing/success shows premium_until
+
+## Test data
+Live payment
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,24_v3 Production Launch,V3P-002,Razorpay,Critical,Not Tested,"uat, priority-critical, team-sre-release, launch-gate"
+[V3P-003] Offline read-only policy,"## Preconditions
+Installed PWA
+
+## Test steps
+1. Load dashboard online
+2. Go offline
+3. Re-open
+
+## Expected result
+Cached reads OK; mutations show pending/sync; no silent offline writes
+
+## Test data
+Chrome PWA
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,24_v3 Production Launch,V3P-003,PWA,High,Not Tested,"uat, priority-high, team-sre-release, launch-gate"
+[V3P-004] Google SSO callback on production domain,"## Preconditions
+Clerk prod instance
+
+## Test steps
+1. Sign in with Google on pocketfi.in
+2. Land on /app/overview
+
+## Expected result
+/app/sso/callback resolves; profile synced
+
+## Test data
+Google account
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,24_v3 Production Launch,V3P-004,Clerk SSO,Critical,Not Tested,"uat, priority-critical, team-sre-release, launch-gate"
+[V3P-005] Dashboard hierarchy: wealth before gamification,"## Preconditions
+Logged-in user
+
+## Test steps
+1. Open /app/overview
+2. Compare KPI vs streak/quest placement
+
+## Expected result
+Net worth/cash flow above engagement widgets
+
+## Test data
+Mobile + desktop
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,24_v3 Production Launch,V3P-005,Engagement,Medium,Not Tested,"uat, priority-medium, team-sre-release, launch-gate"
+[V3P-006] Production database backup and restore is verified,"## Preconditions
+Production backup mechanism available
+
+## Test steps
+1. Create backup
+2. Restore to isolated environment
+3. Reconcile schema and representative records
+
+## Expected result
+Restored DB is usable, complete, encrypted/protected, and recovery procedure is documented
+
+## Test data
+Backup/restore drill
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,24_v3 Production Launch,V3P-006,Operations,Critical,Not Tested,"uat, priority-critical, team-sre-release, launch-gate"
+[V3P-007] Secrets and environment configuration are production-safe,"## Preconditions
+Production deployment available
+
+## Test steps
+1. Inspect environment/config/secrets handling
+2. Review logs and frontend bundle
+
+## Expected result
+No credentials/API keys are committed or exposed client-side; production secrets are injected securely; dev defaults are absent
+
+## Test data
+Production config review
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,24_v3 Production Launch,V3P-007,Operations,Critical,Not Tested,"uat, priority-critical, team-sre-release, launch-gate"
+"[V3P-008] Monitoring, error tracking, alerts, and request correlation work","## Preconditions
+Observability stack configured
+
+## Test steps
+1. Trigger controlled 4xx/5xx/payment/worker errors
+2. Verify logs, metrics, alerting
+
+## Expected result
+Events are correlated, actionable, and alert the right channel without leaking sensitive financial data
+
+## Test data
+Synthetic failures
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,24_v3 Production Launch,V3P-008,Operations,High,Not Tested,"uat, priority-high, team-sre-release, launch-gate"
+[V3P-009] Background workers and email delivery recover from transient failure,"## Preconditions
+Worker/SMTP configured
+
+## Test steps
+1. Simulate worker/SMTP outage
+2. Restore dependency
+3. Observe retries
+
+## Expected result
+Jobs retry with bounded backoff, avoid duplicates, eventually succeed or enter a visible dead-letter/failure state
+
+## Test data
+SMTP/worker outage
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,24_v3 Production Launch,V3P-009,Operations,High,Not Tested,"uat, priority-high, team-sre-release, launch-gate"
+[V3P-010] Database migration and rollback procedure is production-safe,"## Preconditions
+Release candidate and backup available
+
+## Test steps
+1. Run migration on staging copy
+2. Validate data
+3. Exercise documented rollback/recovery path
+
+## Expected result
+Migration is backward-compatible where required; rollback/recovery is proven and no financial records are corrupted
+
+## Test data
+Release migration
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,24_v3 Production Launch,V3P-010,Deployment,Critical,Not Tested,"uat, priority-critical, team-sre-release, launch-gate"
+[V3P-011] Production billing is in correct live/test mode with correct webhook endpoints,"## Preconditions
+Razorpay account configured
+
+## Test steps
+1. Verify keys, webhook URL, secret, allowed domains, currency, and environment flags
+2. Perform controlled payment test
+
+## Expected result
+No test keys/events in live environment; webhook points to production; payment and entitlement reconcile
+
+## Test data
+Production Razorpay configuration
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,24_v3 Production Launch,V3P-011,Payments,Critical,Not Tested,"uat, priority-critical, team-sre-release, launch-gate"
+[V3P-012] Logout/account deletion clears private cached data and service-worker state,"## Preconditions
+PWA installed and user logged in
+
+## Test steps
+1. Cache app/data
+2. Logout or delete account
+3. Reopen offline/online
+
+## Expected result
+No private financial data remains accessible from cache after logout/deletion; service worker serves only permitted public/static content
+
+## Test data
+Installed PWA
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,24_v3 Production Launch,V3P-012,Cache & PWA,Critical,Not Tested,"uat, priority-critical, team-sre-release, launch-gate"
+[V3P-013] No Critical/High launch blocker remains open,"## Preconditions
+All test suites executed
+
+## Test steps
+1. Review failed/blocked/not-tested Critical/High cases
+2. Confirm defect triage
+3. Obtain product/security/operations sign-off
+
+## Expected result
+Launch is blocked if any unresolved Critical defect or untested Critical gate remains; High risks have explicit owner/waiver
+
+## Test data
+Release candidate
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,24_v3 Production Launch,V3P-013,Release Gate,Critical,Not Tested,"uat, priority-critical, team-sre-release, launch-gate"
+"[GATE-001] Signup, OTP, login, logout, session expiry, reset and SSO security tests pass","## Preconditions
+Critical
+
+## Test steps
+None specified
+
+## Expected result
+Not Tested
+
+## Test data
+None specified
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Security & Compliance,25_PreLaunch Gates,GATE-001,Authentication,High,Not Tested,"uat, priority-high, team-security-compliance, launch-gate"
+[GATE-002] IDOR/object-level authorization and paid-feature server enforcement verified,"## Preconditions
+Critical
+
+## Test steps
+None specified
+
+## Expected result
+Not Tested
+
+## Test data
+None specified
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Security & Compliance,25_PreLaunch Gates,GATE-002,Authorization,High,Not Tested,"uat, priority-high, team-security-compliance, launch-gate"
+"[GATE-003] Ledger, transfers, portfolio, budgets and goals reconcile with source-of-truth data","## Preconditions
+Critical
+
+## Test steps
+None specified
+
+## Expected result
+Not Tested
+
+## Test data
+None specified
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Data & Imports,25_PreLaunch Gates,GATE-003,Financial Integrity,High,Not Tested,"uat, priority-high, team-data-imports, launch-gate"
+"[GATE-004] CSV duplicate detection, malformed-file handling and formula-injection protection verified","## Preconditions
+Critical
+
+## Test steps
+None specified
+
+## Expected result
+Not Tested
+
+## Test data
+None specified
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Data & Imports,25_PreLaunch Gates,GATE-004,Import Safety,High,Not Tested,"uat, priority-high, team-data-imports, launch-gate"
+"[GATE-005] Payment, signature validation, webhook idempotency, lifecycle and reconciliation pass in production-like environment","## Preconditions
+Critical
+
+## Test steps
+None specified
+
+## Expected result
+Not Tested
+
+## Test data
+None specified
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",Billing & Entitlements,25_PreLaunch Gates,GATE-005,Billing,High,Not Tested,"uat, priority-high, team-billing-entitlements, launch-gate"
+"[GATE-006] Export, deletion, session/cache clearing and user-scoping verified","## Preconditions
+Critical
+
+## Test steps
+None specified
+
+## Expected result
+Not Tested
+
+## Test data
+None specified
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Security & Compliance,25_PreLaunch Gates,GATE-006,Data Privacy,High,Not Tested,"uat, priority-high, team-security-compliance, launch-gate"
+"[GATE-007] Prompt injection, data minimization, cross-user isolation and explicit write confirmation verified","## Preconditions
+Critical
+
+## Test steps
+None specified
+
+## Expected result
+Not Tested
+
+## Test data
+None specified
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",AI & Intelligence,25_PreLaunch Gates,GATE-007,AI Safety,High,Not Tested,"uat, priority-high, team-ai-intelligence, launch-gate"
+[GATE-008] Non-admin API/UI denial and complete audit logging verified,"## Preconditions
+Critical
+
+## Test steps
+None specified
+
+## Expected result
+Not Tested
+
+## Test data
+None specified
+
+## UAT metadata
+- Test type: Automated API + Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Security & Compliance,25_PreLaunch Gates,GATE-008,Admin Security,High,Not Tested,"uat, priority-high, team-security-compliance, launch-gate"
+"[GATE-009] XSS protection, security headers, production bundle hygiene and no secret exposure verified","## Preconditions
+Critical
+
+## Test steps
+None specified
+
+## Expected result
+Not Tested
+
+## Test data
+None specified
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",Security & Compliance,25_PreLaunch Gates,GATE-009,Web Security,High,Not Tested,"uat, priority-high, team-security-compliance, launch-gate"
+"[GATE-010] Keyboard, screen-reader, focus, zoom and responsive critical flows pass","## Preconditions
+High
+
+## Test steps
+None specified
+
+## Expected result
+Not Tested
+
+## Test data
+None specified
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",QA & Release,25_PreLaunch Gates,GATE-010,Accessibility,High,Not Tested,"uat, priority-high, team-qa-release, launch-gate"
+"[GATE-011] Offline behavior, cache invalidation, safe-area and authenticated-data isolation verified","## Preconditions
+Critical
+
+## Test steps
+None specified
+
+## Expected result
+Not Tested
+
+## Test data
+None specified
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",QA & Release,25_PreLaunch Gates,GATE-011,PWA,High,Not Tested,"uat, priority-high, team-qa-release, launch-gate"
+"[GATE-012] Backup/restore drill, migrations/recovery, monitoring, alerting and worker/SMTP recovery verified","## Preconditions
+Critical
+
+## Test steps
+None specified
+
+## Expected result
+Not Tested
+
+## Test data
+None specified
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,25_PreLaunch Gates,GATE-012,Operations,High,Not Tested,"uat, priority-high, team-sre-release, launch-gate"
+"[GATE-013] Live payment mode, webhook endpoints, CORS, HTTPS/HSTS, environment and secrets verified","## Preconditions
+Critical
+
+## Test steps
+None specified
+
+## Expected result
+Not Tested
+
+## Test data
+None specified
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",Billing & Entitlements,25_PreLaunch Gates,GATE-013,Production Configuration,High,Not Tested,"uat, priority-high, team-billing-entitlements, launch-gate"
+[GATE-014] Supported Chrome/Safari/Firefox + iOS/Android representative devices pass smoke/regression,"## Preconditions
+High
+
+## Test steps
+None specified
+
+## Expected result
+Not Tested
+
+## Test data
+None specified
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",QA & Release,25_PreLaunch Gates,GATE-014,Compatibility,High,Not Tested,"uat, priority-high, team-qa-release, launch-gate"
+[GATE-015] All Critical cases passed; no open Critical defects; High defects have approved waiver/owner,"## Preconditions
+Critical
+
+## Test steps
+None specified
+
+## Expected result
+Not Tested
+
+## Test data
+None specified
+
+## UAT metadata
+- Test type: Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",QA & Release,25_PreLaunch Gates,GATE-015,Release Decision,High,Not Tested,"uat, priority-high, team-qa-release, launch-gate"
+[GATE-016] Merge gate and branch protection enforcement,"## Preconditions
+A pull request exists against the protected default branch; repository administration access is available.
+
+## Test steps
+1. Confirm Merge Gate is required for the default branch.
+2. Attempt a merge with a deliberately failing required check.
+3. Confirm merge is blocked.
+4. Record the successful Merge Gate run URL for the release candidate.
+
+## Expected result
+Protected branches cannot merge unless the required Merge Gate succeeds; evidence URL is attached to the release record.
+
+## Test data
+PR with intentionally failing check
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,25_PreLaunch Gates,GATE-016,Release Engineering,Critical,Not Tested,"uat, priority-critical, team-sre-release, launch-gate"
+[GATE-017] Authenticated critical-path E2E evidence,"## Preconditions
+Dedicated non-production Clerk user and GitHub Actions E2E secrets are configured; staging services are available.
+
+## Test steps
+1. Trigger the authenticated E2E workflow.
+2. Verify login, ledger mutation, import review, notifications, billing failure handling and sign-out execute.
+3. Attach the green run URL and report any skipped coverage.
+
+## Expected result
+The authenticated critical-path job executes (not skipped) and passes against the intended test environment.
+
+## Test data
+Dedicated E2E user and CI secrets
+
+## UAT metadata
+- Test type: E2E + Manual UAT
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",QA & Release,25_PreLaunch Gates,GATE-017,Security & Identity,Critical,Not Tested,"uat, priority-critical, team-qa-release, launch-gate"
+[GATE-018] Worker heartbeat during long-running jobs and maintenance,"## Preconditions
+Two worker instances, a representative long-running job, and worker health/metrics access are available.
+
+## Test steps
+1. Start a job that runs longer than the heartbeat interval.
+2. Observe heartbeat refreshes while the job is active.
+3. Verify scheduled maintenance executes during queue activity.
+4. Stop one worker and confirm stale-worker detection is raised within the configured threshold.
+
+## Expected result
+Active workers remain healthy during long work; maintenance is not starved; stale worker is detected and recoverable.
+
+## Test data
+Representative import or delayed job
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,25_PreLaunch Gates,GATE-018,Worker Reliability,Critical,Not Tested,"uat, priority-critical, team-sre-release, launch-gate"
+"[GATE-019] Email outbox atomic claim, lease recovery and duplicate prevention","## Preconditions
+SMTP sandbox is configured; two workers can access the same Postgres database.
+
+## Test steps
+1. Queue one email and run two workers concurrently.
+2. Confirm only one SMTP delivery occurs.
+3. Interrupt the claiming worker before send completion.
+4. Wait for lease expiry and verify exactly one retry is delivered or marked failed with audit evidence.
+
+## Expected result
+At most one completed delivery is recorded; expired leases are reclaimed safely; failure and retry state are observable.
+
+## Test data
+SMTP sandbox recipient
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Backend Platform,25_PreLaunch Gates,GATE-019,Email Reliability,Critical,Not Tested,"uat, priority-critical, team-backend-platform, launch-gate"
+[GATE-020] Secret scan and dependency/image scan release evidence,"## Preconditions
+Merge Gate is enabled with gitleaks, dependency audit and image scan steps.
+
+## Test steps
+1. Run the scans on the release candidate.
+2. Verify no unapproved secrets or critical fixable dependency/image findings remain.
+3. Record exceptions with owner and expiry if any.
+
+## Expected result
+All mandatory scans pass, or time-bounded approved exceptions are documented; release evidence is linked.
+
+## Test data
+Release candidate SHA
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Staging
+- Launch gate: Yes
+- Evidence required: Yes",Security & Compliance,25_PreLaunch Gates,GATE-020,Supply Chain Security,High,Not Tested,"uat, priority-high, team-security-compliance, launch-gate"
+[GATE-021] Alert routing and operational response drill,"## Preconditions
+Alert receiver, dashboard, runbook and on-call contact are configured in a non-production environment.
+
+## Test steps
+1. Create a controlled worker-lag or dead-letter condition.
+2. Confirm the metric, dashboard signal and alert notification arrive.
+3. Follow the runbook to acknowledge and remediate.
+4. Attach timestamps and incident notes.
+
+## Expected result
+Alert is delivered to the designated receiver within the target window; dashboard and runbook enable recovery.
+
+## Test data
+Controlled queue/outbox failure
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,25_PreLaunch Gates,GATE-021,Observability,High,Not Tested,"uat, priority-high, team-sre-release, launch-gate"
+[GATE-022] Recorded backup and restore drill against a clean environment,"## Preconditions
+A current encrypted backup, clean restore target, migration procedure and acceptance dataset are available.
+
+## Test steps
+1. Restore the backup to a clean environment.
+2. Run migrations and integrity checks.
+3. Validate sample users, ledger balances, files and worker/outbox state.
+4. Record actual RPO/RTO and deviations.
+
+## Expected result
+Restore completes within approved RTO, data loss is within approved RPO, and verification evidence is stored.
+
+## Test data
+Latest production-like backup
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,25_PreLaunch Gates,GATE-022,Database Resilience,Critical,Not Tested,"uat, priority-critical, team-sre-release, launch-gate"
+[GATE-023] Immutable image digest promotion and rollback rehearsal,"## Preconditions
+Release images are built, tagged by commit SHA and available in the registry; staging deployment is healthy.
+
+## Test steps
+1. Deploy the exact tested backend, worker and frontend image digests to staging.
+2. Record digests and smoke-test results.
+3. Roll back one service to the prior known-good digest.
+4. Verify data compatibility and recovery steps.
+
+## Expected result
+Production promotion uses the exact tested digests; rollback is documented, successful and does not corrupt data.
+
+## Test data
+Release SHA image digests
+
+## UAT metadata
+- Test type: Ops / Production-like
+- Environment: Production-like / Production
+- Launch gate: Yes
+- Evidence required: Yes",SRE / Release,25_PreLaunch Gates,GATE-023,Release Promotion,High,Not Tested,"uat, priority-high, team-sre-release, launch-gate"

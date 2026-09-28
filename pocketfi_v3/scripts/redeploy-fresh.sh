@@ -53,8 +53,11 @@ else
   echo "WARN: Caddy not installed — HTTPS will not work. Run deploy/host-setup-debian.sh once." >&2
 fi
 
-echo "==> Start stack"
+echo "==> Database migrations (Postgres healthy → Alembic head → then API/worker)"
 free_listening_port 3000
+"$REPO_ROOT/scripts/run-alembic-migrate.sh"
+
+echo "==> Start application stack"
 docker_compose up -d
 
 echo "==> Waiting for services..."

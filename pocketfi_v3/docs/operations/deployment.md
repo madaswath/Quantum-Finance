@@ -27,7 +27,7 @@ git pull origin pocketfi_v3
 ./scripts/redeploy-fresh.sh
 ```
 
-`redeploy-fresh.sh` stops containers, prunes old images, rebuilds without cache, reloads Caddy, and runs local health checks.
+`redeploy-fresh.sh` stops containers, prunes old images, rebuilds without cache, runs **Alembic once** (`scripts/run-alembic-migrate.sh`) after Postgres is healthy and before backend/worker start, reloads Caddy, and runs local health checks.
 
 Optional: `./scripts/verify-deploy.sh` for an extra smoke pass.
 
@@ -46,4 +46,6 @@ There is **no automated blue/green rollback script** in the minimal scripts set.
 
 ## Migrations
 
-Alembic runs via backend container entrypoint on startup. For risky schema changes, run `alembic upgrade head` manually once before switching traffic, and keep migrations backward compatible with the previous app version.
+Alembic does **not** run in the backend entrypoint (avoids concurrent upgrades when multiple containers start). Each deploy runs **`./scripts/run-alembic-migrate.sh`** once — invoked from `redeploy-fresh.sh` after Postgres is healthy and before backend/worker containers start.
+
+For risky schema changes on large databases, prefer manual `CREATE INDEX CONCURRENTLY` patches (see `db/patches/`) and keep migrations backward compatible with the previous app version. Never run destructive `alembic downgrade` in production without a backup plan.

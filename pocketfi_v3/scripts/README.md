@@ -8,7 +8,8 @@ Only scripts that match **current production**: GCP VM + **host Caddy** + **Dock
 |--------|--------|---------|
 | **`sync-env-to-vm.sh`** | Laptop / Cloud Shell | Upload `.env.production` → VM, copy to `.env` |
 | **`deploy-gcp.sh`** | Laptop / Cloud Shell | `git pull` on VM + `redeploy-fresh.sh` (optional env sync) |
-| **`redeploy-fresh.sh`** | **GCP VM** | Rebuild compose, reload Caddy, health checks |
+| **`redeploy-fresh.sh`** | **GCP VM** | Rebuild compose, Alembic migrate, reload Caddy, health checks |
+| **`run-alembic-migrate.sh`** | **GCP VM / staging** | Postgres up → `alembic upgrade head` once (also called by redeploy) |
 | **`deploy/host-setup-debian.sh`** | **GCP VM once** | Docker + Caddy (not under `scripts/`, but paired) |
 
 ```bash
