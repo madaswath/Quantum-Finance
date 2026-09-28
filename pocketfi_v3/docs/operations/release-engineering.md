@@ -36,7 +36,7 @@ cd pocketfi_v3/frontend && npm ci && npm run lint && npm run build
 
 On push to **`pocketfi_v3`** or **`main`**, the **release-images** job pushes to GHCR:
 
-- `ghcr.io/<owner>/pocketfi-v3-backend:<git-sha>` (shared by API + worker)
+- `ghcr.io/<owner>/pocketfi-v3-backend:<git-sha>` (+ `:uat` from `pocketfi_v3`, `:main` from `main` only)
 - `ghcr.io/<owner>/pocketfi-v3-frontend:<git-sha>-uat` (from `pocketfi_v3` only)
 - `ghcr.io/<owner>/pocketfi-v3-frontend:<git-sha>-prod` (from `main` only)
 

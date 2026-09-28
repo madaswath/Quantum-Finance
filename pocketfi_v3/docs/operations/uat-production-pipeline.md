@@ -35,10 +35,12 @@ Set `ENVIRONMENT=production` on UAT so cookies, proxy trust, security headers, a
 | Workflow | Trigger | Environment |
 |----------|---------|-------------|
 | [Merge Gate](../../../.github/workflows/merge-gate.yml) | PR + push to `pocketfi_v3` / `main` | — |
-| [Deploy UAT](../../../.github/workflows/deploy-uat.yml) | Push to `pocketfi_v3` | `uat` |
-| [Deploy Production](../../../.github/workflows/deploy-production.yml) | Push to `main` | `production` (approval) |
+| **deploy-uat** (job in Merge Gate) | Push to `pocketfi_v3` after **Merge Gate + release-images** succeed | `uat` |
+| **deploy-production** (job in Merge Gate) | Push to `main` after gate + images; **environment approval** | `production` |
 
-Deployments run **`scripts/deploy-tested-images.sh <sha> uat|production`** on the target VM: pull GHCR images, migrate once, `compose up --no-build`, smoke checks. **No `docker compose build` on the VM.**
+Deploy jobs **`needs: [merge-gate, release-images]`**, run `docker manifest inspect` on the exact SHA tags, then SSH and run **`scripts/deploy-tested-images.sh`**. Standalone `deploy-uat.yml` / `deploy-production.yml` are **workflow_dispatch stubs only** — no push triggers.
+
+**Do not enable automatic deploy** until UAT VM, WIF, Environments, and branch rulesets are configured.
 
 Legacy **`redeploy-fresh.sh`** rebuilds locally — use only for break-glass / initial VM bootstrap, not for promoted releases.
 
@@ -74,9 +76,12 @@ Merge Gate **release-images** (on push to `pocketfi_v3` or `main`):
 
 | Artifact | Tag |
 |----------|-----|
-| Backend / worker | `ghcr.io/<owner>/pocketfi-v3-backend:<git-sha>` |
+| Backend / worker (UAT) | `ghcr.io/<owner>/pocketfi-v3-backend:<git-sha>` + mutable `:uat` |
+| Backend / worker (prod) | `ghcr.io/<owner>/pocketfi-v3-backend:<git-sha>` + mutable `:main` |
 | Frontend UAT | `ghcr.io/<owner>/pocketfi-v3-frontend:<git-sha>-uat` |
-| Frontend prod | `ghcr.io/<owner>/pocketfi-v3-frontend:<git-sha>-prod` |
+| Frontend prod | `ghcr.io/<owner>/pocketfi-v3-frontend:<git-sha>-prod` + `:main-prod` |
+
+VM deploys must pin **`<git-sha>`** tags only. Never pull `:main` on UAT; `:main` backend is production-only.
 
 Set GitHub secrets `VITE_CLERK_PUBLISHABLE_KEY_UAT` and `VITE_CLERK_PUBLISHABLE_KEY_PROD` so CI embeds the correct Clerk key at build time.
 

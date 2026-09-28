@@ -1,5 +1,5 @@
 # UAT host Caddy — copy to /etc/caddy/Caddyfile on the UAT VM.
-# Production uses deploy/Caddyfile (pocketfi.in + api routing).
+# Production uses deploy/Caddyfile (pocketfi.in). CSP mirrors production with UAT origins.
 
 uat.pocketfi.in {
     encode gzip zstd
@@ -12,7 +12,9 @@ uat.pocketfi.in {
         Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
         X-Content-Type-Options "nosniff"
         X-Frame-Options "DENY"
+        X-XSS-Protection "1; mode=block"
         Referrer-Policy "strict-origin-when-cross-origin"
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://*.clerk.accounts.dev https://clerk.pocketfi.in https://challenges.cloudflare.com https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.clerk.com https://img.clerk.com; connect-src 'self' https://uat.pocketfi.in https://*.clerk.accounts.dev https://clerk.pocketfi.in https://api.clerk.com https://api.razorpay.com; frame-src https://challenges.cloudflare.com https://api.razorpay.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';"
     }
 
     reverse_proxy 127.0.0.1:3000
