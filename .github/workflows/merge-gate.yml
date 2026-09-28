@@ -325,7 +325,7 @@ jobs:
       - backend-tests
       - schema-equivalence
       - container-scan
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/pocketfi_v3')
     permissions:
       contents: read
       packages: write
@@ -362,33 +362,53 @@ jobs:
             GIT_SHA=${{ github.sha }}
             BUILD_TIME=${{ github.run_id }}
 
-      - name: Build & push frontend
+      - name: Build & push frontend (UAT)
+        if: github.ref == 'refs/heads/pocketfi_v3'
         uses: docker/build-push-action@v6
         with:
           context: pocketfi_v3/frontend
           push: true
           tags: |
-            ${{ steps.meta.outputs.frontend }}:${{ steps.meta.outputs.sha }}
-            ${{ steps.meta.outputs.frontend }}:main
+            ${{ steps.meta.outputs.frontend }}:${{ steps.meta.outputs.sha }}-uat
+          build-args: |
+            VITE_API_URL=/api/v1
+            VITE_APP_URL=https://uat.pocketfi.in
+            VITE_CLERK_PUBLISHABLE_KEY=${{ secrets.VITE_CLERK_PUBLISHABLE_KEY_UAT }}
+
+      - name: Build & push frontend (production)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        uses: docker/build-push-action@v6
+        with:
+          context: pocketfi_v3/frontend
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.frontend }}:${{ steps.meta.outputs.sha }}-prod
+            ${{ steps.meta.outputs.frontend }}:main-prod
           build-args: |
             VITE_API_URL=/api/v1
             VITE_APP_URL=https://pocketfi.in
-            VITE_CLERK_PUBLISHABLE_KEY=pk_test_ci_placeholder
+            VITE_CLERK_PUBLISHABLE_KEY=${{ secrets.VITE_CLERK_PUBLISHABLE_KEY_PROD }}
 
-      - name: Record image digests (promote this SHA to production)
+      - name: Record image digests
         run: |
           REPO_LC=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
           SHA="${{ github.sha }}"
+          REF="${{ github.ref_name }}"
           {
             echo "## Release images (immutable)"
             echo ""
-            echo "Promote **the same digest** from staging to production — do not rebuild on the VM."
+            echo "Deploy with \`scripts/deploy-tested-images.sh ${SHA} uat|production\` — do not rebuild on the VM."
             echo ""
             echo "| Service | Tag |"
             echo "|---------|-----|"
             echo "| backend | \`ghcr.io/${REPO_LC}/pocketfi-v3-backend:${SHA}\` |"
-            echo "| frontend | \`ghcr.io/${REPO_LC}/pocketfi-v3-frontend:${SHA}\` |"
-            echo "| worker | Same image as backend, entrypoint \`python worker.py\` |"
+            if [ "$REF" = "pocketfi_v3" ]; then
+              echo "| frontend (UAT) | \`ghcr.io/${REPO_LC}/pocketfi-v3-frontend:${SHA}-uat\` |"
+            fi
+            if [ "$REF" = "main" ] || [ "$REF" = "master" ]; then
+              echo "| frontend (prod) | \`ghcr.io/${REPO_LC}/pocketfi-v3-frontend:${SHA}-prod\` |"
+            fi
+            echo "| worker | Same backend image, entrypoint \`python worker.py\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   merge-gate:

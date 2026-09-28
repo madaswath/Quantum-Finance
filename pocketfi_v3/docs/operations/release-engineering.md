@@ -34,11 +34,13 @@ cd pocketfi_v3/frontend && npm ci && npm run lint && npm run build
 
 ## Immutable images & promotion
 
-On push to `main`, the **release-images** job builds and pushes to GitHub Container Registry (GHCR):
+On push to **`pocketfi_v3`** or **`main`**, the **release-images** job pushes to GHCR:
 
-- `ghcr.io/<org>/<repo>/pocketfi-v3-backend:<git-sha>`
-- `ghcr.io/<org>/<repo>/pocketfi-v3-frontend:<git-sha>`
-- `:main` tags move with each merge; **production should pin `<git-sha>`**, not `:main`.
+- `ghcr.io/<owner>/pocketfi-v3-backend:<git-sha>` (shared by API + worker)
+- `ghcr.io/<owner>/pocketfi-v3-frontend:<git-sha>-uat` (from `pocketfi_v3` only)
+- `ghcr.io/<owner>/pocketfi-v3-frontend:<git-sha>-prod` (from `main` only)
+
+VM deploys use **`scripts/deploy-tested-images.sh`** — pin `<git-sha>`, never rebuild on the server.
 
 Backend and worker share one image; worker overrides entrypoint:
 

@@ -1,6 +1,8 @@
-# PocketFi v3 — Production deployment (VM + Compose)
+# PocketFi v3 — Deployment (VM + Compose)
 
-Production uses a **single GCP VM**, **host Caddy** for HTTPS, and **Docker Compose** (frontend on `127.0.0.1:3000`, backend internal).
+**Branch model:** `feature/* → pocketfi_v3` (UAT) → `main` (production). See [uat-production-pipeline.md](./uat-production-pipeline.md).
+
+Production uses a **GCP VM**, **host Caddy** for HTTPS, and **Docker Compose** (frontend on `127.0.0.1:3000`, backend internal). UAT uses a **separate VM** and `uat.pocketfi.in`.
 
 ```
 Internet → pocketfi.in → Caddy (:443) → 127.0.0.1:3000 (nginx in frontend container)
@@ -19,15 +21,23 @@ cd pocketfi_v3
 ./scripts/deploy-gcp.sh
 ```
 
-**On the VM** (or triggered by deploy-gcp):
+**Automated (preferred):** push to `pocketfi_v3` or `main` runs GitHub Actions deploy workflows (Workload Identity → SSH → `deploy-tested-images.sh`).
+
+**Manual promotion on the VM:**
 
 ```bash
 cd ~/Quantum-Finance/pocketfi_v3
-git pull origin pocketfi_v3
+./scripts/deploy-tested-images.sh <git-sha> uat        # UAT VM
+./scripts/deploy-tested-images.sh <git-sha> production # production VM
+```
+
+**Legacy rebuild (break-glass / first boot only):**
+
+```bash
 ./scripts/redeploy-fresh.sh
 ```
 
-`redeploy-fresh.sh` stops containers, prunes old images, rebuilds without cache, runs **Alembic once** (`scripts/run-alembic-migrate.sh`) after Postgres is healthy and before backend/worker start, reloads Caddy, and runs local health checks.
+`redeploy-fresh.sh` rebuilds images on the host — avoid for normal releases. It runs Alembic via `run-alembic-migrate.sh` before starting API/worker containers.
 
 Optional: `./scripts/verify-deploy.sh` for an extra smoke pass.
 

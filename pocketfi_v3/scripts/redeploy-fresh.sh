@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fresh production redeploy on the GCP VM: pull latest, prune images, rebuild, restart Caddy.
+# Legacy VM redeploy: pull git, rebuild images locally, migrate, restart Caddy.
+# Normal releases: use deploy-tested-images.sh (GitHub Actions) — do not rebuild on the VM.
 # Run ON the VM (not Cloud Shell unless it is the production host):
 #   cd ~/Quantum-Finance/pocketfi_v3 && ./scripts/redeploy-fresh.sh
 set -euo pipefail

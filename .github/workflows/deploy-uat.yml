@@ -1,0 +1,45 @@
+# Automatic UAT deploy when pocketfi_v3 moves forward (after Merge Gate on the same push).
+name: Deploy UAT
+
+on:
+  push:
+    branches: [pocketfi_v3]
+
+permissions:
+  contents: read
+  packages: read
+  id-token: write
+
+concurrency:
+  group: pocketfi-uat
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to UAT VM
+    runs-on: ubuntu-latest
+    environment: uat
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy tested commit to UAT (immutable images)
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          ZONE: ${{ vars.GCP_ZONE }}
+          INSTANCE: ${{ vars.GCP_INSTANCE }}
+          RELEASE_SHA: ${{ github.sha }}
+          POCKETFI_GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          gcloud compute ssh "$INSTANCE" \
+            --project "$PROJECT_ID" \
+            --zone "$ZONE" \
+            --tunnel-through-iap \
+            --command "cd ~/Quantum-Finance/pocketfi_v3 && chmod +x scripts/deploy-tested-images.sh scripts/run-alembic-migrate.sh && ./scripts/deploy-tested-images.sh '${RELEASE_SHA}' uat"
