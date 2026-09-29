@@ -486,6 +486,7 @@ jobs:
     name: Deploy UAT (gated)
     runs-on: ubuntu-latest
     needs: [merge-gate, release-images]
+    if: success() && github.event_name == 'push' && github.ref_name == 'pocketfi_v3'
     environment: uat
     permissions:
       contents: read
@@ -511,8 +512,6 @@ jobs:
           FRONTEND="ghcr.io/${OWNER}/pocketfi-v3-frontend:${RELEASE_SHA}-uat"
           docker manifest inspect "$BACKEND"
           docker manifest inspect "$FRONTEND"
-          echo "backend_image=$BACKEND" >> "$GITHUB_ENV"
-          echo "frontend_image=$FRONTEND" >> "$GITHUB_ENV"
 
       - uses: google-github-actions/auth@v2
         with:
@@ -539,7 +538,7 @@ jobs:
     name: Deploy production (gated)
     runs-on: ubuntu-latest
     needs: [merge-gate, release-images]
-    if: ${{ github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'master') && needs['merge-gate'].result == 'success' && needs['release-images'].result == 'success' }}
+    if: success() && github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'master')
     environment: production
     permissions:
       contents: read

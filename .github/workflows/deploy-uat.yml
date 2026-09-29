@@ -1,23 +1,43 @@
-# Manual UAT deploy (images must already exist in GHCR for release_sha).
+# UAT deploy after a green Merge Gate push to pocketfi_v3, or manual SHA dispatch.
 name: Deploy UAT
 
 on:
+  workflow_run:
+    workflows: [Merge Gate]
+    types: [completed]
+    branches: [pocketfi_v3]
   workflow_dispatch:
     inputs:
       release_sha:
-        description: Full git commit SHA to deploy
+        description: Full git commit SHA to deploy (images must exist in GHCR)
         required: true
 
 jobs:
   deploy-uat:
-    name: Deploy UAT (manual)
+    name: Deploy UAT
+    if: >-
+      ${{
+        (github.event_name == 'workflow_dispatch') ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push')
+      }}
     runs-on: ubuntu-latest
     environment: uat
     permissions:
+      actions: read
       contents: read
       packages: read
       id-token: write
     steps:
+      - name: Resolve release SHA
+        id: sha
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "value=${{ inputs.release_sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
 
       - name: Log in to GHCR (verify images exist)
@@ -30,7 +50,7 @@ jobs:
       - name: Verify release images for SHA
         env:
           REPO_LC: ${{ github.repository }}
-          RELEASE_SHA: ${{ inputs.release_sha }}
+          RELEASE_SHA: ${{ steps.sha.outputs.value }}
         run: |
           OWNER="$(echo "$REPO_LC" | tr '[:upper:]' '[:lower:]')"
           BACKEND="ghcr.io/${OWNER}/pocketfi-v3-backend:${RELEASE_SHA}"
@@ -51,7 +71,7 @@ jobs:
           PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
           ZONE: ${{ vars.GCP_ZONE }}
           INSTANCE: ${{ vars.GCP_INSTANCE }}
-          RELEASE_SHA: ${{ inputs.release_sha }}
+          RELEASE_SHA: ${{ steps.sha.outputs.value }}
         run: |
           gcloud compute ssh "$INSTANCE" \
             --project "$PROJECT_ID" \
