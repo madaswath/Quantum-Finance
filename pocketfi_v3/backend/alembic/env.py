@@ -3,7 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import create_engine, pool
 
-from app.core.config import settings
+from app.core.config import normalize_sync_database_url, settings
 from app.core.database import Base
 import app.models  # noqa: F401 — register all ORM tables
 
@@ -16,12 +16,7 @@ target_metadata = Base.metadata
 
 
 def get_database_url() -> str:
-    db_url = settings.DATABASE_URL
-    if db_url.startswith("postgres://"):
-        db_url = db_url.replace("postgres://", "postgresql://", 1)
-    if db_url.startswith("postgresql+asyncpg://"):
-        db_url = db_url.replace("postgresql+asyncpg://", "postgresql://", 1)
-    return db_url
+    return normalize_sync_database_url(settings.DATABASE_URL)
 
 
 def run_migrations_offline() -> None:

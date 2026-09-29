@@ -4,14 +4,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 from sqlalchemy.pool import NullPool
 
-from app.core.config import settings
+from app.core.config import normalize_sync_database_url, settings
 
-# Convert async postgresql driver string to standard sync driver for SQLAlchemy
-db_url = settings.DATABASE_URL
-if db_url.startswith("postgres://"):
-    db_url = db_url.replace("postgres://", "postgresql://", 1)
-if db_url.startswith("postgresql+asyncpg://"):
-    db_url = db_url.replace("postgresql+asyncpg://", "postgresql://", 1)
+db_url = normalize_sync_database_url(settings.DATABASE_URL)
 
 parsed = urlparse(db_url)
 host = (parsed.hostname or "").lower()

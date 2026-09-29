@@ -22,6 +22,17 @@ def _resolve_env_file() -> str | None:
     return None
 
 
+def normalize_sync_database_url(db_url: str) -> str:
+    """Use psycopg2 (psycopg2-binary) for sync SQLAlchemy; plain postgresql:// may pick psycopg v3."""
+    if db_url.startswith("postgres://"):
+        db_url = db_url.replace("postgres://", "postgresql://", 1)
+    if db_url.startswith("postgresql+asyncpg://"):
+        db_url = db_url.replace("postgresql+asyncpg://", "postgresql+psycopg2://", 1)
+    elif db_url.startswith("postgresql://"):
+        db_url = db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+    return db_url
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=_resolve_env_file(),
