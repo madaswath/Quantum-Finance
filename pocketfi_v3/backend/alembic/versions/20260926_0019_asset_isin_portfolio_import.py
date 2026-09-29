@@ -14,13 +14,19 @@ depends_on = None
 def upgrade() -> None:
     bind = op.get_bind()
     inspector = sa.inspect(bind)
-    cols = {c["name"] for c in inspector.get_columns("assets")} if "assets" in inspector.get_table_names() else set()
+    asset_tables = inspector.get_table_names()
+    cols = {c["name"] for c in inspector.get_columns("assets")} if "assets" in asset_tables else set()
+    asset_indexes = (
+        {idx["name"] for idx in inspector.get_indexes("assets")} if "assets" in asset_tables else set()
+    )
     if "isin" not in cols:
         op.add_column("assets", sa.Column("isin", sa.String(), nullable=True))
     if "symbol" not in cols:
         op.add_column("assets", sa.Column("symbol", sa.String(), nullable=True))
-    op.create_index("ix_assets_isin", "assets", ["isin"], unique=False)
-    op.create_index("ix_assets_symbol", "assets", ["symbol"], unique=False)
+    if "ix_assets_isin" not in asset_indexes:
+        op.create_index("ix_assets_isin", "assets", ["isin"], unique=False)
+    if "ix_assets_symbol" not in asset_indexes:
+        op.create_index("ix_assets_symbol", "assets", ["symbol"], unique=False)
     op.execute(
         """
         CREATE UNIQUE INDEX IF NOT EXISTS uq_assets_user_account_isin
