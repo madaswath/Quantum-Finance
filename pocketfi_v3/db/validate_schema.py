@@ -50,6 +50,13 @@ def normalize_db_url(db_url: str) -> str:
     return db_url
 
 
+def normalize_sqlalchemy_url(db_url: str) -> str:
+    db_url = normalize_db_url(db_url)
+    if db_url.startswith("postgresql://") and "+psycopg2" not in db_url:
+        db_url = db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+    return db_url
+
+
 def admin_url_for(db_url: str) -> str:
     parsed = urlparse(db_url)
     db_name = (parsed.path or "/").lstrip("/")
@@ -59,7 +66,7 @@ def admin_url_for(db_url: str) -> str:
 def create_database(db_url: str) -> None:
     parsed = urlparse(db_url)
     db_name = (parsed.path or "/").lstrip("/")
-    admin_engine = create_engine(admin_url_for(db_url), isolation_level="AUTOCOMMIT")
+    admin_engine = create_engine(normalize_sqlalchemy_url(admin_url_for(db_url)), isolation_level="AUTOCOMMIT")
     with admin_engine.connect() as conn:
         conn.execute(text(f'DROP DATABASE IF EXISTS "{db_name}"'))
         conn.execute(text(f'CREATE DATABASE "{db_name}"'))
@@ -223,8 +230,8 @@ def main() -> int:
     print("Applying Alembic migrations...")
     apply_alembic(alembic_url)
 
-    schema_engine = create_engine(schema_url)
-    alembic_engine = create_engine(alembic_url)
+    schema_engine = create_engine(normalize_sqlalchemy_url(schema_url))
+    alembic_engine = create_engine(normalize_sqlalchemy_url(alembic_url))
 
     print("Comparing schemas...")
     schema_sig = full_signature(schema_engine)

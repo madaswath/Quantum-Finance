@@ -11,7 +11,13 @@ from app.core.security import (
     extract_clerk_jwt_email,
 )
 
+import base64
+
 client = TestClient(app)
+
+_DUMMY_FAPI = base64.b64encode(b"clerk.pocketfi.in$").decode("ascii")
+_TEST_CLERK_PUB_KEY = f"pk_test_{_DUMMY_FAPI}"
+
 
 class TestClerkSSOConfiguration:
     """Test suite for Clerk SSO development and production configuration verification."""
@@ -19,9 +25,9 @@ class TestClerkSSOConfiguration:
     @pytest.fixture(autouse=True)
     def setup_clerk_settings(self, monkeypatch):
         if not settings.CLERK_PUBLISHABLE_KEY:
-            monkeypatch.setattr(settings, "CLERK_PUBLISHABLE_KEY", "pk_test_Y2xlcmsucG9ja2V0ZmkuaW4k")
+            monkeypatch.setattr(settings, "CLERK_PUBLISHABLE_KEY", _TEST_CLERK_PUB_KEY)
         if not settings.CLERK_SECRET_KEY:
-            monkeypatch.setattr(settings, "CLERK_SECRET_KEY", "sk_test_dummy_clerk_secret_key_for_testing")
+            monkeypatch.setattr(settings, "CLERK_SECRET_KEY", "sk_test_ci_placeholder")
         if not settings.CLERK_ISSUER:
             monkeypatch.setattr(settings, "CLERK_ISSUER", "https://clerk.pocketfi.in")
 

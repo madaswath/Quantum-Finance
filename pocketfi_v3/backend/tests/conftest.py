@@ -10,12 +10,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+import base64
+
 # Configure test environment before app imports
 os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/pocketfi_test")
 os.environ["REDIS_ENABLED"] = "false"
 os.environ["ENVIRONMENT"] = "test"
-os.environ.setdefault("CLERK_PUBLISHABLE_KEY", "pk_test_Y2xlcmsucG9ja2V0ZmkuaW4k")
-os.environ.setdefault("CLERK_SECRET_KEY", "sk_test_dummy_clerk_secret_key_for_testing")
+_dummy_fapi = base64.b64encode(b"clerk.pocketfi.in$").decode("ascii")
+os.environ.setdefault("CLERK_PUBLISHABLE_KEY", f"pk_test_{_dummy_fapi}")
+os.environ.setdefault("CLERK_SECRET_KEY", "sk_test_ci_placeholder")
 os.environ.setdefault("CLERK_ISSUER", "https://clerk.pocketfi.in")
 
 from app.core.database import SessionLocal, engine  # noqa: E402

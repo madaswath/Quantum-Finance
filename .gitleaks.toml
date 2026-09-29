@@ -24,5 +24,6 @@ regexes = [
   '''(?i)^SMTP_PASSWORD=$''',
   '''(?i)^METRICS_SECRET_TOKEN=REPLACE_WITH_RANDOM_TOKEN$''',
   '''(?i)pk_test_ci_placeholder''',
+  '''(?i)sk_test_ci_placeholder''',
   '''(?i)REPLACE_WITH_''',
 ]

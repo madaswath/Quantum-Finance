@@ -326,7 +326,7 @@ jobs:
             pocketfi_v3/backend
 
       - name: Trivy scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@0.35.0
         with:
           image-ref: pocketfi-v3-backend:ci
           format: table

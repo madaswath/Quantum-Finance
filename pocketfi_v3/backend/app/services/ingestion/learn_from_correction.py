@@ -60,26 +60,50 @@ def remember_category_for_merchant(
     if not pattern:
         return None
 
-    db.query(ImportCategorizationRule).filter(
-        ImportCategorizationRule.user_id == user_id,
-        ImportCategorizationRule.pattern == pattern,
-        ImportCategorizationRule.source == "user_remembered",
-    ).update({ImportCategorizationRule.enabled: False}, synchronize_session="fetch")
-
     match_type = "exact" if len(pattern.split()) <= 2 else "contains"
-    return upsert_categorization_rule(
-        db,
+
+    existing_rules = (
+        db.query(ImportCategorizationRule)
+        .filter(
+            ImportCategorizationRule.user_id == user_id,
+            ImportCategorizationRule.pattern == pattern,
+        )
+        .all()
+    )
+    if existing_rules:
+        primary = existing_rules[0]
+        primary.category_type = category_type
+        primary.category_key = category_key
+        primary.subcategory = subcategory
+        primary.transaction_nature = transaction_nature
+        primary.match_type = match_type
+        primary.match_field = "merchant"
+        primary.priority = 100
+        primary.source = "user_remembered"
+        primary.enabled = True
+        for dup in existing_rules[1:]:
+            dup.enabled = False
+        db.commit()
+        db.refresh(primary)
+        return primary
+
+    row = ImportCategorizationRule(
         user_id=user_id,
         pattern=pattern,
+        match_type=match_type,
+        match_field="merchant",
         category_type=category_type,
         category_key=category_key,
         subcategory=subcategory,
-        match_type=match_type,
-        match_field="merchant",
-        priority=100,
         transaction_nature=transaction_nature,
         source="user_remembered",
+        priority=100,
+        enabled=True,
     )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row
 
 
 def taxonomy_from_commit_row(
