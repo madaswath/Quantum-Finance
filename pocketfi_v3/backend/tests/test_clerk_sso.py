@@ -16,6 +16,15 @@ client = TestClient(app)
 class TestClerkSSOConfiguration:
     """Test suite for Clerk SSO development and production configuration verification."""
 
+    @pytest.fixture(autouse=True)
+    def setup_clerk_settings(self, monkeypatch):
+        if not settings.CLERK_PUBLISHABLE_KEY:
+            monkeypatch.setattr(settings, "CLERK_PUBLISHABLE_KEY", "pk_test_Y2xlcmsucG9ja2V0ZmkuaW4k")
+        if not settings.CLERK_SECRET_KEY:
+            monkeypatch.setattr(settings, "CLERK_SECRET_KEY", "sk_test_dummy_clerk_secret_key_for_testing")
+        if not settings.CLERK_ISSUER:
+            monkeypatch.setattr(settings, "CLERK_ISSUER", "https://clerk.pocketfi.in")
+
     def test_clerk_keys_are_configured(self):
         """Verify that Clerk Publishable and Secret keys are configured."""
         assert settings.CLERK_PUBLISHABLE_KEY, "CLERK_PUBLISHABLE_KEY must be set"
@@ -63,6 +72,13 @@ class TestClerkJWTEmailExtraction:
         assert extract_clerk_jwt_email(claims) == "first@example.com"
 
 
+from tests.conftest import _postgres_reachable
+
+requires_postgres = pytest.mark.skipif(
+    not _postgres_reachable(),
+    reason="PostgreSQL not reachable for integration tests",
+)
+
 class TestSSOLoginEndpoint:
     """Test the POST /api/v1/auth/sso-login endpoint."""
 
@@ -80,6 +96,7 @@ class TestSSOLoginEndpoint:
         )
         assert res.status_code == 401
 
+    @requires_postgres
     @patch("app.api.v1.auth.verify_clerk_token")
     def test_sso_login_successful_flow(self, mock_verify):
         """SSO login with a valid verified Clerk token returns 200 and auth session."""

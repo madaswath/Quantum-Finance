@@ -112,6 +112,13 @@ def _create_in_app_reminder(db: Session, user_id: str, day: date) -> Notificatio
 
 def _try_claim_email_delivery(db: Session, user_id: str, day: date) -> DailyReminderDelivery | None:
     """Insert delivery row; unique constraint ensures one email per user per IST day."""
+    existing = (
+        db.query(DailyReminderDelivery)
+        .filter(DailyReminderDelivery.user_id == user_id, DailyReminderDelivery.reminder_date == day)
+        .first()
+    )
+    if existing:
+        return None
     row = DailyReminderDelivery(
         user_id=user_id,
         reminder_date=day,
@@ -143,6 +150,9 @@ def _send_reminder_email(profile: Profile, day: date) -> None:
 
 
 def _try_claim_batch_run(db: Session, day: date) -> DailyReminderBatchRun | None:
+    existing = db.query(DailyReminderBatchRun).filter(DailyReminderBatchRun.run_date == day).first()
+    if existing:
+        return None
     batch = DailyReminderBatchRun(run_date=day, emails_sent=0)
     db.add(batch)
     try:
@@ -187,7 +197,7 @@ def run_daily_activity_reminder_batch(db: Session, *, force: bool = False) -> di
     Batch and per-user sends are idempotent via primary key / unique constraints.
     """
     now_ist = datetime.now(timezone.utc).astimezone(IST)
-    day = now_ist.date()
+    day = _today_ist()
     if not force and now_ist.hour != REMINDER_HOUR_IST:
         return {"skipped": 1, "emailed": 0, "profiles": 0, "reason": "outside_window"}
 
@@ -227,8 +237,9 @@ def run_daily_activity_reminder_batch(db: Session, *, force: bool = False) -> di
 
 
 def on_transaction_logged(db: Session, user_id: str, transaction_date: date | None = None) -> None:
-    """Suppress stale daily reminders once the user logs a transaction for today (IST)."""
-    day = _today_ist()
-    tx_day = transaction_date or day
-    if tx_day == day or user_has_transaction_on_date(db, user_id, day):
-        resolve_daily_activity_reminders_for_user(db, user_id, day=day)
+    """Suppress stale daily reminders once the user logs a transaction for today (IST) or transaction_date."""
+    today = _today_ist()
+    target_day = transaction_date or today
+    resolve_daily_activity_reminders_for_user(db, user_id, day=target_day)
+    if target_day != today and user_has_transaction_on_date(db, user_id, today):
+        resolve_daily_activity_reminders_for_user(db, user_id, day=today)

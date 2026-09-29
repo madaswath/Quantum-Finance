@@ -1,8 +1,7 @@
-"""Admin authorization on support ticket admin routes."""
+import pytest
+from tests.conftest import _postgres_reachable, auth_headers_for, create_test_profile
 
-from __future__ import annotations
-
-from tests.conftest import auth_headers_for, create_test_profile
+pytestmark = pytest.mark.skipif(not _postgres_reachable(), reason="PostgreSQL not reachable for integration tests")
 
 
 def test_admin_support_tickets_forbidden_for_regular_user(api_client, db):

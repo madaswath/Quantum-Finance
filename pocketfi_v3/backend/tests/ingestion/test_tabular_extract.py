@@ -120,7 +120,7 @@ def test_oversized_upload():
 
 def test_unsupported_extension():
     with pytest.raises(TabularExtractError) as exc:
-        extract_tabular_document(filename="report.pdf", content=b"%PDF")
+        extract_tabular_document(filename="report.doc", content=b"dummy word doc content")
     assert exc.value.code == "unsupported_extension"
 
 

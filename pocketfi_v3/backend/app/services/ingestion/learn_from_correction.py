@@ -64,7 +64,7 @@ def remember_category_for_merchant(
         ImportCategorizationRule.user_id == user_id,
         ImportCategorizationRule.pattern == pattern,
         ImportCategorizationRule.source == "user_remembered",
-    ).update({ImportCategorizationRule.enabled: False}, synchronize_session=False)
+    ).update({ImportCategorizationRule.enabled: False}, synchronize_session="fetch")
 
     match_type = "exact" if len(pattern.split()) <= 2 else "contains"
     return upsert_categorization_rule(

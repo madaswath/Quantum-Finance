@@ -140,11 +140,12 @@ def test_merchant_and_category_regression(merchant: str, expected_fragment: str)
 def test_jev_column_payload_excludes_raw_account_and_long_narration(monkeypatch):
     captured: dict = {}
 
-    async def _capture(payload):
-        captured.update(payload)
-        return json.dumps({"mappings": []})
+    def _capture_sync(*, state, questions):
+        captured.update(json.loads(state))
+        return {"answers": {}}
 
-    monkeypatch.setattr(jev_column_map, "_call_jev_async", _capture)
+    monkeypatch.setattr(jev_column_map, "jev_systemone_sync", _capture_sync)
+    monkeypatch.setattr(jev_column_map, "jev_configured", lambda: True)
     monkeypatch.setattr(jev_column_map, "jev_column_mapping_enabled", lambda: True)
     from app.core import config
 

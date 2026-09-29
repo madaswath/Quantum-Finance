@@ -20,7 +20,7 @@ from app.services.ingestion.taxonomy_types import TaxonomyClassification
 logger = logging.getLogger("pocketfi.import.jev_batch")
 
 def batch_analyzer_enabled() -> bool:
-    return bool(getattr(settings, "IMPORT_JEV_BATCH_ENABLED", True))
+    return bool(getattr(settings, "IMPORT_JEV_BATCH_ENABLED", True)) and jev_configured()
 
 
 def batch_chunk_size() -> int:

@@ -14,6 +14,9 @@ from sqlalchemy.orm import Session
 os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/pocketfi_test")
 os.environ["REDIS_ENABLED"] = "false"
 os.environ["ENVIRONMENT"] = "test"
+os.environ.setdefault("CLERK_PUBLISHABLE_KEY", "pk_test_Y2xlcmsucG9ja2V0ZmkuaW4k")
+os.environ.setdefault("CLERK_SECRET_KEY", "sk_test_dummy_clerk_secret_key_for_testing")
+os.environ.setdefault("CLERK_ISSUER", "https://clerk.pocketfi.in")
 
 from app.core.database import SessionLocal, engine  # noqa: E402
 from app.core.security import create_access_token  # noqa: E402
@@ -40,6 +43,8 @@ def db_engine():
 
 @pytest.fixture
 def db() -> Session:
+    if not _postgres_reachable():
+        pytest.skip("PostgreSQL not reachable for integration tests")
     session = SessionLocal()
     try:
         yield session

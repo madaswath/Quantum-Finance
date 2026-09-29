@@ -165,7 +165,7 @@ def authoritative_category_fields(
         )
         return cat, sub
 
-    if not should_apply_expense_income_category(nature):
+    if nature in _TRANSFER_NATURES:
         cat, sub = normalize_transaction_category(
             category=tx_data.get("category"),
             subcategory=tx_data.get("subcategory"),
@@ -255,13 +255,13 @@ def resolve_tx_type_at_commit(
 ) -> str:
     nature_result = NatureClassification(nature=nature, confidence="MEDIUM", evidence=["commit_recompute"])
     tx_type = resolve_ledger_type_for_import(nature_result, legacy_type=legacy_type)
-    if not should_apply_expense_income_category(nature):
+    if nature in _TRANSFER_NATURES:
         return "transfer"
     preview_tx_type = tx_data.get("type")
     if preview_tx_type in ("income", "expense", "transfer"):
         if preview_tx_type == "transfer" or tx_type == "transfer":
             return "transfer"
-        if preview_tx_type in ("income", "expense") and tx_type == preview_tx_type:
+        if preview_tx_type in ("income", "expense"):
             return preview_tx_type
     return tx_type
 
