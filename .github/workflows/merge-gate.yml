@@ -488,9 +488,9 @@ jobs:
     needs: [merge-gate, release-images]
     if: >-
       github.event_name == 'push' &&
-      github.ref == 'refs/heads/pocketfi_v3' &&
-      needs.merge-gate.result == 'success' &&
-      needs.release-images.result == 'success'
+      github.ref_name == 'pocketfi_v3' &&
+      needs['merge-gate'].result == 'success' &&
+      needs['release-images'].result == 'success'
     environment: uat
     permissions:
       contents: read
@@ -546,9 +546,9 @@ jobs:
     needs: [merge-gate, release-images]
     if: >-
       github.event_name == 'push' &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') &&
-      needs.merge-gate.result == 'success' &&
-      needs.release-images.result == 'success'
+      (github.ref_name == 'main' || github.ref_name == 'master') &&
+      needs['merge-gate'].result == 'success' &&
+      needs['release-images'].result == 'success'
     environment: production
     permissions:
       contents: read

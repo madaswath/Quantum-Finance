@@ -1,18 +1,60 @@
-# UAT deploy runs inside Merge Gate (job deploy-uat) after Merge Gate + release-images succeed.
-# This file is retained as documentation only — do not re-enable push triggers here.
-name: Deploy UAT (disabled)
+# Manual UAT deploy (images must already exist in GHCR for release_sha).
+name: Deploy UAT
 
 on:
   workflow_dispatch:
     inputs:
       release_sha:
-        description: Git commit SHA to deploy (must already exist in GHCR)
+        description: Full git commit SHA to deploy
         required: true
 
 jobs:
-  pointer:
+  deploy-uat:
+    name: Deploy UAT (manual)
     runs-on: ubuntu-latest
+    environment: uat
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
     steps:
-      - run: |
-          echo "Use Merge Gate → deploy-uat on push to pocketfi_v3, or workflow_dispatch here only after images exist."
-          echo "Requested SHA: ${{ inputs.release_sha }}"
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR (verify images exist)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify release images for SHA
+        env:
+          REPO_LC: ${{ github.repository }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+        run: |
+          OWNER="$(echo "$REPO_LC" | tr '[:upper:]' '[:lower:]')"
+          BACKEND="ghcr.io/${OWNER}/pocketfi-v3-backend:${RELEASE_SHA}"
+          FRONTEND="ghcr.io/${OWNER}/pocketfi-v3-frontend:${RELEASE_SHA}-uat"
+          docker manifest inspect "$BACKEND"
+          docker manifest inspect "$FRONTEND"
+
+      - uses: google-github-actions/auth@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy to UAT VM
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          ZONE: ${{ vars.GCP_ZONE }}
+          INSTANCE: ${{ vars.GCP_INSTANCE }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+        run: |
+          gcloud compute ssh "$INSTANCE" \
+            --project "$PROJECT_ID" \
+            --zone "$ZONE" \
+            --tunnel-through-iap \
+            --command "cd ~/Quantum-Finance/pocketfi_v3 && chmod +x scripts/deploy-tested-images.sh scripts/run-alembic-migrate.sh && ./scripts/deploy-tested-images.sh '${RELEASE_SHA}' uat"
