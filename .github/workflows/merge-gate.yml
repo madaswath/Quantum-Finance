@@ -105,7 +105,8 @@ jobs:
       VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
       CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
       CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
-    if: env.E2E_CLERK_TEST_EMAIL != '' && env.E2E_CLERK_TEST_PASSWORD != ''
+    # Job `if` cannot use job-level `env`; reference secrets directly (skipped → merge-gate OK).
+    if: ${{ secrets.E2E_CLERK_TEST_EMAIL != '' && secrets.E2E_CLERK_TEST_PASSWORD != '' }}
     services:
       postgres:
         image: postgres:16-alpine
