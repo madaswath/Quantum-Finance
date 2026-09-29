@@ -517,7 +517,8 @@ jobs:
         with:
           project_id: ${{ vars.GCP_PROJECT_ID }}
           workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
-          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          # Must be github-uat-deployer@… (not the VM runtime SA pocketfi-uat-runtime@…).
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
 
       - uses: google-github-actions/setup-gcloud@v2
 
@@ -528,6 +529,7 @@ jobs:
           INSTANCE: ${{ vars.GCP_INSTANCE }}
           RELEASE_SHA: ${{ github.sha }}
         run: |
+          gcloud auth list
           gcloud compute ssh "$INSTANCE" \
             --project "$PROJECT_ID" \
             --zone "$ZONE" \
