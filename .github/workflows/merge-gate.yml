@@ -95,18 +95,36 @@ jobs:
           npx playwright install chromium --with-deps
           npm test
 
+  # Job-level `if` cannot use `env` or `secrets`; detect credentials in a step, gate via `needs`.
+  e2e-authenticated-gate:
+    name: E2E auth credentials (gate)
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - id: check
+        env:
+          E2E_CLERK_TEST_EMAIL: ${{ secrets.E2E_CLERK_TEST_EMAIL }}
+          E2E_CLERK_TEST_PASSWORD: ${{ secrets.E2E_CLERK_TEST_PASSWORD }}
+        run: |
+          if [ -n "$E2E_CLERK_TEST_EMAIL" ] && [ -n "$E2E_CLERK_TEST_PASSWORD" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "E2E Clerk test credentials not set; authenticated E2E will be skipped."
+          fi
+
   e2e-authenticated:
     name: E2E critical path (authenticated)
     runs-on: ubuntu-latest
-    needs: frontend
+    needs: [frontend, e2e-authenticated-gate]
+    if: needs.e2e-authenticated-gate.outputs.configured == 'true'
     env:
       E2E_CLERK_TEST_EMAIL: ${{ secrets.E2E_CLERK_TEST_EMAIL }}
       E2E_CLERK_TEST_PASSWORD: ${{ secrets.E2E_CLERK_TEST_PASSWORD }}
       VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
       CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
       CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
-    # Job `if` cannot use job-level `env`; reference secrets directly (skipped → merge-gate OK).
-    if: ${{ secrets.E2E_CLERK_TEST_EMAIL != '' && secrets.E2E_CLERK_TEST_PASSWORD != '' }}
     services:
       postgres:
         image: postgres:16-alpine
