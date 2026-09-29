@@ -6,9 +6,9 @@ Only scripts that match **current production**: GCP VM + **host Caddy** + **Dock
 
 | Script | Run on | Purpose |
 |--------|--------|---------|
-| **`sync-env-to-vm.sh`** | Laptop / Cloud Shell | Upload `.env.production` → VM, copy to `.env` |
+| **`sync-env-to-vm.sh`** | Laptop / Cloud Shell | Optional: upload local env to VM (bootstrap only) |
 | **`deploy-gcp.sh`** | Laptop / Cloud Shell | `git pull` on VM + `redeploy-fresh.sh` (optional env sync) |
-| **`deploy-tested-images.sh`** | **UAT / prod VM** | Pull GHCR `<sha>`, migrate, `up --no-build`, verify (CI default) |
+| **`deploy-tested-images.sh`** | **UAT / prod VM** | Secret Manager → `.env` (600), pull GHCR `<sha>`, migrate, verify (CI default) |
 | **`redeploy-fresh.sh`** | **GCP VM** | Legacy: rebuild on host + migrate (break-glass only) |
 | **`run-alembic-migrate.sh`** | **GCP VM / staging** | Postgres up → `alembic upgrade head` once |
 | **`deploy/host-setup-debian.sh`** | **GCP VM once** | Docker + Caddy (not under `scripts/`, but paired) |
@@ -30,6 +30,8 @@ Sourced by `redeploy-fresh.sh` and `host-setup-debian.sh` — **do not delete**.
 | `lib/require-production-vm.sh` | Refuse Cloud Shell (no persistent Caddy) |
 | `lib/docker-compose.sh` | `docker compose` vs legacy `docker-compose` |
 | `lib/free-port.sh` | Free port 3000 before frontend starts |
+| `lib/apply-runtime-env.sh` | Secret Manager / local file → `.env` for deploy |
+| `lib/ghcr-images.sh` | Resolve immutable GHCR image tags |
 
 ## Optional — smoke test
 
@@ -68,5 +70,10 @@ If you need blue/green or Razorpay smoke again, recover from git history before 
 | `GCP_ZONE` | `asia-south1-c` | sync-env, deploy-gcp |
 | `USE_IAP` | `1` | gcloud tunnel |
 | `SYNC_ENV` | `1` | deploy-gcp uploads env |
+| `POCKETFI_GCP_PROJECT` | metadata / `gcloud` | Secret Manager project on VM |
+| `POCKETFI_ENV_SECRET` | `pocketfi-*-env` | Override secret id |
+| `POCKETFI_USE_LOCAL_ENV` | unset | `1` = use `.env.uat` / `.env.production` instead of secrets |
+
+On GCE, **`deploy-tested-images.sh`** reads **`pocketfi-uat-env`** or **`pocketfi-production-env`**, validates `NAME=value` lines, writes **`pocketfi_v3/.env`** mode **600**, then starts Compose.
 
 Full runbook: **`docs/deployment/gcp-vm-deploy.md`**.

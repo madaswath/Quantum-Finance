@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Upload a target-specific PocketFi v3 environment file to a VM.
+# Upload a local env file to a VM (legacy / bootstrap).
+# CI deploy uses deploy-tested-images.sh → Secret Manager pocketfi-uat-env | pocketfi-production-env.
+# Prefer updating secrets in GCP; use this only when seeding a VM before secrets exist.
 # DEPLOY_TARGET=uat selects .env.uat; production selects .env.production.
 set -euo pipefail
 

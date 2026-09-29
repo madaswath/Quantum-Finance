@@ -1,5 +1,8 @@
 # Quantum-Finance monorepo — ignore local-only paths (app-specific: pocketfi_v3/.gitignore)
 
+# Repo-root runtime env (never commit)
+/.env
+
 # Legacy product tree & archive folder (not v3 deploy line)
 pocketfi_v2/
 image/

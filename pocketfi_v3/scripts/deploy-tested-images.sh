@@ -4,8 +4,9 @@
 # Usage (on UAT or production VM):
 #   ./scripts/deploy-tested-images.sh <git-sha> <uat|production>
 #
-# Requires: .env.uat (UAT) or .env.production (production) → .env,
-# and Docker logged in to ghcr.io (or GHCR_TOKEN).
+# Runtime env: Secret Manager pocketfi-uat-env | pocketfi-production-env → .env (600) on GCE;
+# off-VM fallback .env.uat / .env.production (or POCKETFI_USE_LOCAL_ENV=1).
+# Requires Docker logged in to ghcr.io (or GHCR_TOKEN).
 set -euo pipefail
 
 RELEASE_SHA="${1:?RELEASE_SHA (full git commit) required}"
@@ -27,6 +28,8 @@ source "$REPO_ROOT/scripts/lib/docker-compose.sh"
 source "$REPO_ROOT/scripts/lib/free-port.sh"
 # shellcheck source=lib/ghcr-images.sh
 source "$REPO_ROOT/scripts/lib/ghcr-images.sh"
+# shellcheck source=lib/apply-runtime-env.sh
+source "$REPO_ROOT/scripts/lib/apply-runtime-env.sh"
 
 cd "$GIT_ROOT"
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
@@ -45,19 +48,7 @@ echo "==> Checkout deploy metadata at ${RELEASE_SHA}"
 git checkout --force "$RELEASE_SHA"
 cd "$REPO_ROOT"
 
-ENV_SOURCE_FILE=".env.production"
-if [[ "$TARGET" == "uat" ]]; then
-  ENV_SOURCE_FILE=".env.uat"
-fi
-
-if [[ -f "$ENV_SOURCE_FILE" ]]; then
-  echo "==> Applying ${ENV_SOURCE_FILE} → .env"
-  cp "$ENV_SOURCE_FILE" .env
-else
-  echo "ERROR: missing ${ENV_SOURCE_FILE} in $REPO_ROOT for target '${TARGET}'" >&2
-  echo "       Refusing to fall back to another environment file." >&2
-  exit 1
-fi
+apply_runtime_env "$TARGET" "$REPO_ROOT"
 
 ensure_docker_compose
 resolve_pocketfi_images "$RELEASE_SHA" "$TARGET"
