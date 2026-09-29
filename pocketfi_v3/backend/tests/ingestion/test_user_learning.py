@@ -29,7 +29,7 @@ def test_remembered_rule_reused(db: Session, seed_profile):
         narration="AMAZON PAY",
         transaction_nature=TransactionNature.EXPENSE.value,
         category_key="Housing",
-        subcategory="Household Staples",
+        subcategory="Rent / Mortgage",
         category_type="expense",
     )
     result = classify_import_taxonomy(
@@ -41,7 +41,7 @@ def test_remembered_rule_reused(db: Session, seed_profile):
     )
     assert result is not None
     assert result.category_id == "Housing"
-    assert result.subcategory == "Household Staples"
+    assert result.subcategory == "Rent / Mortgage"
     assert result.classification_source == "user_categorization_rule"
 
 
@@ -113,7 +113,7 @@ def test_hidden_category_not_remembered(db: Session, seed_profile):
         narration="AMAZON",
         transaction_nature=TransactionNature.EXPENSE.value,
         category_key="Housing",
-        subcategory="Household Staples",
+        subcategory="Rent / Mortgage",
         category_type="expense",
     )
     assert rule is None
@@ -209,7 +209,7 @@ def test_remember_replaces_prior_remembered_rule(db: Session, seed_profile):
         narration="AMAZON",
         transaction_nature=TransactionNature.EXPENSE.value,
         category_key="Housing",
-        subcategory="Household Staples",
+        subcategory="Rent / Mortgage",
         category_type="expense",
     )
     active = (

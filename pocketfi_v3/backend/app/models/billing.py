@@ -61,6 +61,8 @@ class BillingPricingConfig(Base):
     wealth_annual_inr = Column(Numeric(12, 2), nullable=True)
     founder_annual_inr = Column(Numeric(12, 2), nullable=True)
     founder_lifetime_inr = Column(Numeric(12, 2), nullable=True)
+    razorpay_plan_monthly_id = Column(String, nullable=True)
+    razorpay_plan_annual_id = Column(String, nullable=True)
     updated_by = Column(String, nullable=True)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 

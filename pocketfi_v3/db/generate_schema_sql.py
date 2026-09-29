@@ -21,7 +21,7 @@ HEADER = f"""-- PocketFi database schema
 -- Canonical greenfield schema (create from zero)
 -- Generated from SQLAlchemy models
 -- Last synchronized: {date.today().isoformat()}
--- Expected Alembic head: 20260924_0018
+-- Expected Alembic head: 20260927_0023
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 

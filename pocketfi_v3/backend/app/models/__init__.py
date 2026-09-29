@@ -12,10 +12,15 @@ from app.models.user import (  # noqa: F401
 from app.models.finance import (  # noqa: F401
     Account,
     Asset,
+    BackgroundJob,
     Budget,
     BudgetRule,
     CustomCategory,
+    DailyReminderBatchRun,
+    DailyReminderDelivery,
+    EmailOutbox,
     Goal,
+    LedgerAuditEvent,
     Liability,
     NetWorthSnapshot,
     Notification,
@@ -54,6 +59,7 @@ from app.models.import_intelligence import (  # noqa: F401
     ImportCategorizationRule,
     ImportFormatTemplate,
     ImportMerchantRule,
+    PortfolioImportCommit,
     TransferGroup,
     TransferGroupMember,
 )
