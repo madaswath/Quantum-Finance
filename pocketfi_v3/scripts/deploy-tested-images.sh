@@ -4,7 +4,8 @@
 # Usage (on UAT or production VM):
 #   ./scripts/deploy-tested-images.sh <git-sha> <uat|production>
 #
-# Requires: .env.production → .env, docker logged in to ghcr.io (or GHCR_TOKEN).
+# Requires: .env.uat (UAT) or .env.production (production) → .env,
+# and Docker logged in to ghcr.io (or GHCR_TOKEN).
 set -euo pipefail
 
 RELEASE_SHA="${1:?RELEASE_SHA (full git commit) required}"
@@ -44,10 +45,17 @@ echo "==> Checkout deploy metadata at ${RELEASE_SHA}"
 git checkout --force "$RELEASE_SHA"
 cd "$REPO_ROOT"
 
-if [[ -f .env.production ]]; then
-  cp .env.production .env
-elif [[ ! -f .env ]]; then
-  echo "ERROR: missing .env.production / .env in $REPO_ROOT" >&2
+ENV_SOURCE_FILE=".env.production"
+if [[ "$TARGET" == "uat" ]]; then
+  ENV_SOURCE_FILE=".env.uat"
+fi
+
+if [[ -f "$ENV_SOURCE_FILE" ]]; then
+  echo "==> Applying ${ENV_SOURCE_FILE} → .env"
+  cp "$ENV_SOURCE_FILE" .env
+else
+  echo "ERROR: missing ${ENV_SOURCE_FILE} in $REPO_ROOT for target '${TARGET}'" >&2
+  echo "       Refusing to fall back to another environment file." >&2
   exit 1
 fi
 

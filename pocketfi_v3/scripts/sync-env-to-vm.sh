@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Upload pocketfi_v3/.env to the production VM (run from Cloud Shell or laptop).
+# Upload a target-specific PocketFi v3 environment file to a VM.
+# DEPLOY_TARGET=uat selects .env.uat; production selects .env.production.
 set -euo pipefail
 
+DEPLOY_TARGET="${DEPLOY_TARGET:-production}"
 GCP_INSTANCE="${GCP_INSTANCE:-pocket}"
 GCP_ZONE="${GCP_ZONE:-asia-south1-c}"
 GCP_PROJECT="${GCP_PROJECT:-$(gcloud config get-value project 2>/dev/null || true)}"
@@ -11,18 +13,31 @@ REPO_DIR="${REPO_DIR:-}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+case "$DEPLOY_TARGET" in
+  uat)
+    DEFAULT_ENV_FILE="$REPO_ROOT/.env.uat"
+    REMOTE_ENV_NAME=".env.uat"
+    ;;
+  production)
+    DEFAULT_ENV_FILE="$REPO_ROOT/.env.production"
+    REMOTE_ENV_NAME=".env.production"
+    ;;
+  *)
+    echo "DEPLOY_TARGET must be 'uat' or 'production', got: $DEPLOY_TARGET" >&2
+    exit 1
+    ;;
+esac
+
 if [[ -n "${1:-}" ]]; then
   ENV_FILE="$1"
-elif [[ -f "$REPO_ROOT/.env.production" ]]; then
-  ENV_FILE="$REPO_ROOT/.env.production"
 else
-  ENV_FILE="$REPO_ROOT/.env"
+  ENV_FILE="$DEFAULT_ENV_FILE"
 fi
 
 if [[ ! -f "$ENV_FILE" ]]; then
   echo "Missing env file at: $ENV_FILE" >&2
-  echo "Create .env.production from .env.production.example, or pass a path:" >&2
-  echo "  ./scripts/sync-env-to-vm.sh /path/to/.env.production" >&2
+  echo "Create $(basename "$DEFAULT_ENV_FILE") from its safe example, or pass a path:" >&2
+  echo "  DEPLOY_TARGET=$DEPLOY_TARGET ./scripts/sync-env-to-vm.sh /path/to/$(basename "$DEFAULT_ENV_FILE")" >&2
   exit 1
 fi
 
@@ -33,9 +48,9 @@ else
   REMOTE_BASE="~/Quantum-Finance"
 fi
 REMOTE_POCKETFI="${REMOTE_BASE}/pocketfi_v3"
-REMOTE_PROD="${GCP_INSTANCE}:${REMOTE_POCKETFI}/.env.production"
+REMOTE_ENV="${GCP_INSTANCE}:${REMOTE_POCKETFI}/${REMOTE_ENV_NAME}"
 
-echo "==> Uploading $ENV_FILE to ${REMOTE_PROD}"
+echo "==> Uploading $ENV_FILE to ${REMOTE_ENV}"
 
 SSH=(gcloud compute ssh "$GCP_INSTANCE" --zone="$GCP_ZONE")
 if [[ -n "$GCP_PROJECT" && "$GCP_PROJECT" != "(unset)" ]]; then
@@ -48,7 +63,7 @@ SSH+=(--)
 echo "==> Ensuring ${REMOTE_POCKETFI} exists on VM"
 "${SSH[@]}" "mkdir -p ${REMOTE_POCKETFI}"
 
-SCP=(gcloud compute scp "$ENV_FILE" "$REMOTE_PROD" --zone="$GCP_ZONE")
+SCP=(gcloud compute scp "$ENV_FILE" "$REMOTE_ENV" --zone="$GCP_ZONE")
 if [[ -n "$GCP_PROJECT" && "$GCP_PROJECT" != "(unset)" ]]; then
   SCP+=(--project="$GCP_PROJECT")
 fi
@@ -58,7 +73,7 @@ fi
 
 "${SCP[@]}"
 
-echo "==> Copying .env.production → .env on VM"
-"${SSH[@]}" "cd ${REMOTE_POCKETFI} && cp .env.production .env"
+echo "==> Copying ${REMOTE_ENV_NAME} → .env on VM"
+"${SSH[@]}" "cd ${REMOTE_POCKETFI} && cp ${REMOTE_ENV_NAME} .env"
 
 echo "==> Done. Run ./scripts/deploy-gcp.sh to deploy."

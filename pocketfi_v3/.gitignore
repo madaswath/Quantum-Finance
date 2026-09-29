@@ -4,9 +4,11 @@
 .env
 .env.local
 .env.production
+.env.uat
 !.env.example
 !.env.local.example
 !.env.production.example
+!.env.uat.example
 frontend/.env
 frontend/.env.local
 
@@ -25,19 +27,6 @@ frontend/build/
 
 # Documentation (local — not shipped in deploy repo; ops/governance tracked for launch)
 docs/*
-!docs/operations/
-!docs/operations/**
-!docs/governance/
-!docs/governance/**
-# The canonical UAT baseline and GitHub Projects import are release artifacts.
-# Per-run UAT evidence and other local launch workbooks remain outside source.
-!docs/launch/
-docs/launch/*
-!docs/launch/PocketFi_v3_UAT_Execution_Ready.xlsx
-!docs/launch/github_projects_export/
-docs/launch/github_projects_export/*
-!docs/launch/github_projects_export/PocketFi_v3_GitHub_Projects_UAT_Import.csv
-docs/launch/uat-results/
 frontend/docs/
 
 # DR drill output (scripts/db/* stay in git)
