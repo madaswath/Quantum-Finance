@@ -486,8 +486,6 @@ jobs:
     name: Deploy UAT (gated)
     runs-on: ubuntu-latest
     needs: [merge-gate, release-images]
-    # Branch/event gate: uat environment deployment-branch-policy (pocketfi_v3) + skipped release-images on PR.
-    if: ${{ github.event_name == 'push' && needs['merge-gate'].result == 'success' && needs['release-images'].result == 'success' }}
     environment: uat
     permissions:
       contents: read
