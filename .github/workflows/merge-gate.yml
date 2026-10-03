@@ -531,13 +531,16 @@ jobs:
           ZONE: ${{ vars.GCP_ZONE }}
           INSTANCE: ${{ vars.GCP_INSTANCE }}
           RELEASE_SHA: ${{ github.sha }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
         run: |
           gcloud auth list
+          CMD="GHCR_TOKEN='$GHCR_TOKEN' GHCR_USER='$GHCR_USER' cd ~/Quantum-Finance/pocketfi_v3 && chmod +x scripts/deploy-tested-images.sh scripts/run-alembic-migrate.sh && ./scripts/deploy-tested-images.sh '$RELEASE_SHA' uat"
           gcloud compute ssh "$INSTANCE" \
             --project "$PROJECT_ID" \
             --zone "$ZONE" \
             --tunnel-through-iap \
-            --command "cd ~/Quantum-Finance/pocketfi_v3 && chmod +x scripts/deploy-tested-images.sh scripts/run-alembic-migrate.sh && ./scripts/deploy-tested-images.sh '${RELEASE_SHA}' uat"
+            --command "if [ -d /home/madaswath/Quantum-Finance/pocketfi_v3 ]; then sudo -u madaswath -i bash -c \"$CMD\"; else $CMD; fi"
 
   deploy-production:
     name: Deploy production (gated)
@@ -586,9 +589,12 @@ jobs:
           ZONE: ${{ vars.GCP_ZONE }}
           INSTANCE: ${{ vars.GCP_INSTANCE }}
           RELEASE_SHA: ${{ github.sha }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
         run: |
+          CMD="GHCR_TOKEN='$GHCR_TOKEN' GHCR_USER='$GHCR_USER' cd ~/Quantum-Finance/pocketfi_v3 && chmod +x scripts/deploy-tested-images.sh scripts/run-alembic-migrate.sh && ./scripts/deploy-tested-images.sh '$RELEASE_SHA' production"
           gcloud compute ssh "$INSTANCE" \
             --project "$PROJECT_ID" \
             --zone "$ZONE" \
             --tunnel-through-iap \
-            --command "cd ~/Quantum-Finance/pocketfi_v3 && chmod +x scripts/deploy-tested-images.sh scripts/run-alembic-migrate.sh && ./scripts/deploy-tested-images.sh '${RELEASE_SHA}' production"
+            --command "if [ -d /home/madaswath/Quantum-Finance/pocketfi_v3 ]; then sudo -u madaswath -i bash -c \"$CMD\"; else $CMD; fi"

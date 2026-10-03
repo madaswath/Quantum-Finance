@@ -126,9 +126,9 @@ _pocketfi_apply_env_from_secret_manager() {
   }
 
   _pocketfi_restore_secret_traps() {
-    if [[ -n "$_pf_trap_int" ]]; then eval "$_pf_trap_int"; else trap - INT; fi
-    if [[ -n "$_pf_trap_term" ]]; then eval "$_pf_trap_term"; else trap - TERM; fi
-    if [[ -n "$_pf_trap_return" ]]; then eval "$_pf_trap_return"; else trap - RETURN; fi
+    if [[ -n "${_pf_trap_int:-}" ]]; then eval "$_pf_trap_int"; else trap - INT; fi
+    if [[ -n "${_pf_trap_term:-}" ]]; then eval "$_pf_trap_term"; else trap - TERM; fi
+    if [[ -n "${_pf_trap_return:-}" ]]; then eval "$_pf_trap_return"; else trap - RETURN; fi
   }
 
   _pocketfi_secret_tmp_finish() {
