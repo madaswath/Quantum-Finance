@@ -7,12 +7,15 @@ on:
       - 'pocketfi_v3/**'
       - '.github/**'
       - '.gitleaks.toml'
+      - '.trivyignore'
   push:
     branches: [main, master, pocketfi_v3]
     paths:
       - 'pocketfi_v3/**'
       - '.github/**'
       - '.gitleaks.toml'
+      - '.trivyignore'
+  workflow_dispatch:
 
 concurrency:
   group: merge-gate-${{ github.workflow }}-${{ github.ref }}
@@ -345,7 +348,7 @@ jobs:
       - backend-tests
       - schema-equivalence
       - container-scan
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/pocketfi_v3')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/pocketfi_v3')
     permissions:
       contents: read
       packages: write
@@ -486,7 +489,7 @@ jobs:
     name: Deploy UAT (gated)
     runs-on: ubuntu-latest
     needs: [merge-gate, release-images]
-    if: ${{ !cancelled() && !failure() && github.event_name == 'push' && github.ref_name == 'pocketfi_v3' && needs['merge-gate'].result == 'success' && needs['release-images'].result == 'success' }}
+    if: ${{ !cancelled() && !failure() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name == 'pocketfi_v3' && needs['merge-gate'].result == 'success' && needs['release-images'].result == 'success' }}
     environment: uat
     permissions:
       contents: read
@@ -518,7 +521,7 @@ jobs:
           project_id: ${{ vars.GCP_PROJECT_ID }}
           workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
           # Must be github-uat-deployer@… (not the VM runtime SA pocketfi-uat-runtime@…).
-          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT || secrets.GCP_SERVICE_ACCOUNT }}
 
       - uses: google-github-actions/setup-gcloud@v2
 
@@ -540,7 +543,7 @@ jobs:
     name: Deploy production (gated)
     runs-on: ubuntu-latest
     needs: [merge-gate, release-images]
-    if: success() && github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'master')
+    if: success() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref_name == 'main' || github.ref_name == 'master')
     environment: production
     permissions:
       contents: read
@@ -573,7 +576,7 @@ jobs:
         with:
           project_id: ${{ vars.GCP_PROJECT_ID }}
           workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
-          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT || secrets.GCP_SERVICE_ACCOUNT }}
 
       - uses: google-github-actions/setup-gcloud@v2
 
