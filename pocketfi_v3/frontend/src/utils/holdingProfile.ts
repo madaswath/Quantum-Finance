@@ -45,6 +45,8 @@ export function savedValueLabel(assetClass: string): string {
   return isMutualFundClass(assetClass) ? 'Saved value' : 'Current value'
 }
 
+const has = (name: string, pattern: RegExp) => pattern.test(name)
+
 export function assetFieldProfile(assetClass: string): AssetFieldProfile {
   const name = (assetClass || '').toLowerCase()
   const cash = has(name, /savings bank|current bank|digital wallet|cash in hand/)

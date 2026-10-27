@@ -83,7 +83,8 @@ CREATE TABLE accounts (
 	needs_reauth BOOLEAN NOT NULL, 
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
-	PRIMARY KEY (id)
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_accounts_id_user UNIQUE (id, user_id)
 )
 
 ;
@@ -899,7 +900,9 @@ CREATE TABLE transactions (
 	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	PRIMARY KEY (id), 
 	FOREIGN KEY(account_id) REFERENCES accounts (id) ON DELETE CASCADE, 
-	FOREIGN KEY(to_account_id) REFERENCES accounts (id) ON DELETE CASCADE
+	FOREIGN KEY(to_account_id) REFERENCES accounts (id) ON DELETE CASCADE, 
+	FOREIGN KEY(account_id, user_id) REFERENCES accounts (id, user_id) ON DELETE CASCADE, 
+	FOREIGN KEY(to_account_id, user_id) REFERENCES accounts (id, user_id) ON DELETE CASCADE
 )
 
 ;
@@ -1001,6 +1004,7 @@ CREATE INDEX ix_weekly_recaps_user_id ON weekly_recaps (user_id);
 CREATE INDEX ix_xp_ledger_entries_user_id ON xp_ledger_entries (user_id);
 CREATE UNIQUE INDEX ix_xp_ledger_entries_idempotency_key ON xp_ledger_entries (idempotency_key);
 CREATE INDEX ix_assets_symbol ON assets (symbol);
+CREATE INDEX ix_assets_scheme_code ON assets (scheme_code);
 CREATE INDEX ix_assets_user_id ON assets (user_id);
 CREATE INDEX ix_assets_isin ON assets (isin);
 CREATE INDEX ix_domain_outbox_consumer_receipts_event_id ON domain_outbox_consumer_receipts (event_id);
