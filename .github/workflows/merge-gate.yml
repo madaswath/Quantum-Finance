@@ -348,7 +348,7 @@ jobs:
       - backend-tests
       - schema-equivalence
       - container-scan
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/pocketfi_v3')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
     permissions:
       contents: read
       packages: write
@@ -373,19 +373,6 @@ jobs:
           echo "frontend=ghcr.io/${REPO_LC}/pocketfi-v3-frontend" >> "$GITHUB_OUTPUT"
           echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
 
-      - name: Build & push backend (UAT)
-        if: github.ref == 'refs/heads/pocketfi_v3'
-        uses: docker/build-push-action@v6
-        with:
-          context: pocketfi_v3/backend
-          push: true
-          tags: |
-            ${{ steps.meta.outputs.backend }}:${{ steps.meta.outputs.sha }}
-            ${{ steps.meta.outputs.backend }}:uat
-          build-args: |
-            GIT_SHA=${{ github.sha }}
-            BUILD_TIME=${{ github.run_id }}
-
       - name: Build & push backend (production)
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         uses: docker/build-push-action@v6
@@ -398,19 +385,6 @@ jobs:
           build-args: |
             GIT_SHA=${{ github.sha }}
             BUILD_TIME=${{ github.run_id }}
-
-      - name: Build & push frontend (UAT)
-        if: github.ref == 'refs/heads/pocketfi_v3'
-        uses: docker/build-push-action@v6
-        with:
-          context: pocketfi_v3/frontend
-          push: true
-          tags: |
-            ${{ steps.meta.outputs.frontend }}:${{ steps.meta.outputs.sha }}-uat
-          build-args: |
-            VITE_API_URL=/api/v1
-            VITE_APP_URL=https://uat.pocketfi.in
-            VITE_CLERK_PUBLISHABLE_KEY=${{ secrets.VITE_CLERK_PUBLISHABLE_KEY_UAT }}
 
       - name: Build & push frontend (production)
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
@@ -434,14 +408,11 @@ jobs:
           {
             echo "## Release images (immutable)"
             echo ""
-            echo "Deploy with \`scripts/deploy-tested-images.sh ${SHA} uat|production\` — do not rebuild on the VM."
+            echo "Deploy with \`scripts/deploy-tested-images.sh ${SHA} production\` — do not rebuild on the VM."
             echo ""
             echo "| Service | Tag |"
             echo "|---------|-----|"
             echo "| backend | \`ghcr.io/${REPO_LC}/pocketfi-v3-backend:${SHA}\` |"
-            if [ "$REF" = "pocketfi_v3" ]; then
-              echo "| frontend (UAT) | \`ghcr.io/${REPO_LC}/pocketfi-v3-frontend:${SHA}-uat\` |"
-            fi
             if [ "$REF" = "main" ] || [ "$REF" = "master" ]; then
               echo "| frontend (prod) | \`ghcr.io/${REPO_LC}/pocketfi-v3-frontend:${SHA}-prod\` |"
             fi
@@ -484,63 +455,6 @@ jobs:
           check schema-equivalence "${{ needs.schema-equivalence.result }}" || failed=1
           check container-scan "${{ needs.container-scan.result }}" || failed=1
           exit "$failed"
-
-  deploy-uat:
-    name: Deploy UAT (gated)
-    runs-on: ubuntu-latest
-    needs: [merge-gate, release-images]
-    if: ${{ !cancelled() && !failure() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name == 'pocketfi_v3' && needs['merge-gate'].result == 'success' && needs['release-images'].result == 'success' }}
-    environment: uat
-    permissions:
-      contents: read
-      packages: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Log in to GHCR (verify images exist)
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Verify release images for SHA
-        env:
-          REPO_LC: ${{ github.repository }}
-          RELEASE_SHA: ${{ github.sha }}
-        run: |
-          OWNER="$(echo "$REPO_LC" | tr '[:upper:]' '[:lower:]')"
-          BACKEND="ghcr.io/${OWNER}/pocketfi-v3-backend:${RELEASE_SHA}"
-          FRONTEND="ghcr.io/${OWNER}/pocketfi-v3-frontend:${RELEASE_SHA}-uat"
-          docker manifest inspect "$BACKEND"
-          docker manifest inspect "$FRONTEND"
-
-      - uses: google-github-actions/auth@v2
-        with:
-          project_id: ${{ vars.GCP_PROJECT_ID }}
-          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
-          # Must be github-uat-deployer@… (not the VM runtime SA pocketfi-uat-runtime@…).
-          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT || secrets.GCP_SERVICE_ACCOUNT }}
-
-      - uses: google-github-actions/setup-gcloud@v2
-
-      - name: Deploy to UAT VM
-        env:
-          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
-          ZONE: ${{ vars.GCP_ZONE }}
-          INSTANCE: ${{ vars.GCP_INSTANCE }}
-          RELEASE_SHA: ${{ github.sha }}
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GHCR_USER: ${{ github.actor }}
-        run: |
-          gcloud auth list
-          CMD="export GHCR_TOKEN='$GHCR_TOKEN' GHCR_USER='$GHCR_USER' && cd ~/Quantum-Finance/pocketfi_v3 && chmod +x scripts/deploy-tested-images.sh scripts/run-alembic-migrate.sh && ./scripts/deploy-tested-images.sh '$RELEASE_SHA' uat"
-          gcloud compute ssh "$INSTANCE" \
-            --project "$PROJECT_ID" \
-            --zone "$ZONE" \
-            --tunnel-through-iap \
-            --command "if [ -d /home/madaswath/Quantum-Finance/pocketfi_v3 ]; then sudo -u madaswath -i bash -c \"$CMD\"; else $CMD; fi"
 
   deploy-production:
     name: Deploy production (gated)
