@@ -57,7 +57,7 @@ test.afterAll(() => {
 test.describe('Public pages', () => {
   test('marketing, legal, and calculator routes render', async ({ page }) => {
     const pages: Array<[string, string, string, string, RegExp]> = [
-      ['WEB-001', 'Marketing home', 'web-001-home', '/', /Your money, clearly understood/i],
+      ['WEB-001', 'Marketing home', 'web-001-home', '/', /Your money, in one place/i],
       ['WEB-017', 'Pricing', 'web-017-pricing', '/pricing', /Free|Pro/i],
       ['WEB-020', 'Privacy policy', 'web-020-privacy', '/privacy', /privacy/i],
       ['WEB-008', 'Terms', 'web-008-terms', '/terms', /terms/i],
@@ -67,7 +67,7 @@ test.describe('Public pages', () => {
       ['BRW-001', 'Features', 'brw-features', '/features', /Track|Budget|Plan/i],
       ['BRW-002', 'About', 'brw-about', '/about', /PocketFi/i],
       ['BRW-003', 'FAQ', 'brw-faq', '/faq', /What is PocketFi|free/i],
-      ['WEB-030', 'Contact form', 'web-030-contact', '/contact', /Send a message/i],
+      ['WEB-030', 'Contact form', 'web-030-contact', '/contact', /Send message/i],
       ['BRW-004', 'Calculator hub', 'brw-tools', '/tools', /calculator/i],
       ['BRW-005', 'FIRE calculator', 'brw-fire', '/tools/fire-calculator', /FIRE|fire/i],
       ['BRW-006', 'SIP calculator', 'brw-sip', '/tools/sip-calculator', /SIP|sip/i],
@@ -117,7 +117,7 @@ test.describe('Public pages', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await check(page, 'BRW-008', 'Mobile home hero', 'brw-008-mobile-home', async () => {
       await page.goto('/')
-      const heading = page.getByRole('heading', { name: /Your money, clearly understood/i })
+      const heading = page.getByRole('heading', { name: /Your money, in one place/i })
       await expect(heading).toBeVisible()
       const box = await heading.boundingBox()
       expect(box && box.x >= 0 && box.x < 390).toBeTruthy()

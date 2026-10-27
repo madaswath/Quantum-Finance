@@ -519,6 +519,8 @@ CREATE TABLE payments (
 	payment_method VARCHAR, 
 	paid_at TIMESTAMP WITH TIME ZONE, 
 	raw_reference TEXT, 
+	razorpay_order_id VARCHAR, 
+	razorpay_payment_id VARCHAR, 
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	PRIMARY KEY (id)
@@ -984,6 +986,8 @@ CREATE INDEX ix_net_worth_snapshots_user_id ON net_worth_snapshots (user_id);
 CREATE INDEX ix_otp_verifications_email ON otp_verifications (email);
 CREATE UNIQUE INDEX ix_payments_provider_payment_id ON payments (provider_payment_id);
 CREATE UNIQUE INDEX ix_payments_provider_txn_id ON payments (provider_txn_id);
+CREATE UNIQUE INDEX uq_payments_razorpay_order_id ON payments (razorpay_order_id);
+CREATE UNIQUE INDEX uq_payments_razorpay_payment_id ON payments (razorpay_payment_id);
 CREATE INDEX ix_payments_user_id ON payments (user_id);
 CREATE INDEX ix_processed_webhook_events_event_id ON processed_webhook_events (event_id);
 CREATE UNIQUE INDEX ix_profiles_user_id ON profiles (user_id);
