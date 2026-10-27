@@ -168,12 +168,16 @@ db.close()
 }
 
 test.describe('UI layout and content capture', () => {
+  test.skip(!fs.existsSync(backendPython), 'Layout capture needs the backend virtualenv')
+
   test.beforeAll(() => {
+    if (!fs.existsSync(backendPython)) return
     fs.mkdirSync(outDir, { recursive: true })
     seedUser()
   })
 
   test.afterAll(() => {
+    if (!fs.existsSync(backendPython)) return
     fs.writeFileSync(path.join(outDir, 'inventory.json'), JSON.stringify({ generated_at: new Date().toISOString(), captures }, null, 2))
     eraseUser()
   })

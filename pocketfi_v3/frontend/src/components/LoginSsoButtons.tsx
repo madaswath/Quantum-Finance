@@ -1,5 +1,6 @@
 import React from 'react'
 import { ClerkLoaded, ClerkLoading } from '@clerk/clerk-react'
+import { isUsableClerkPublishableKey } from '../services/clerkSso'
 import { LoginSsoSection } from './LoginSsoSection'
 
 interface LoginSsoButtonsProps {
@@ -29,7 +30,11 @@ const SsoButtonsSkeleton: React.FC<{ loading: boolean }> = ({ loading }) => (
   </div>
 )
 
-export const LoginSsoButtons: React.FC<LoginSsoButtonsProps> = (props) => (
+const clerkReady = isUsableClerkPublishableKey(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY)
+
+export const LoginSsoButtons: React.FC<LoginSsoButtonsProps> = (props) => {
+  if (!clerkReady) return null
+  return (
   <>
     <ClerkLoading>
       <SsoButtonsSkeleton loading={props.loading} />
@@ -38,12 +43,13 @@ export const LoginSsoButtons: React.FC<LoginSsoButtonsProps> = (props) => (
       <LoginSsoSection {...props} />
     </ClerkLoaded>
   </>
-)
+  )
+}
 
-export const SsoDivider: React.FC = () => (
+export const SsoDivider: React.FC = () => clerkReady ? (
   <div className="flex items-center gap-3 mb-5">
     <div className="pf-auth-divider-line flex-1 h-px" />
     <span className="pf-auth-divider-text text-[10px] font-mono uppercase tracking-wide">Or login with credentials</span>
     <div className="pf-auth-divider-line flex-1 h-px" />
   </div>
-)
+) : null

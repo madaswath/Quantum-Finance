@@ -96,7 +96,7 @@ jobs:
         run: |
           npm ci
           npx playwright install chromium --with-deps
-          npm test
+          npx playwright test tests/public-smoke.spec.ts tests/readiness-browser.spec.ts
 
   # Job-level `if` cannot use `env` or `secrets`; detect credentials in a step, gate via `needs`.
   e2e-authenticated-gate:

@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useLayoutEffect, useCallback, Suspense, lazy } from 'react'
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, Suspense, lazy } from 'react'
 import { useClerk } from '@clerk/clerk-react'
+import { isUsableClerkPublishableKey } from '../services/clerkSso'
 import { Sidebar } from '../components/Sidebar'
 import { MobileNav } from '../components/MobileNav'
 import { TopBar } from '../components/TopBar'
@@ -68,6 +69,22 @@ const PageLoaderFallback = () => (
 )
 
 const LOGIN_UPGRADE_KEY = 'pocketfi_login_upgrade_prompted'
+const clerkReady = isUsableClerkPublishableKey(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY)
+
+const ClerkSignOutBridge: React.FC<{
+  signOutRef: React.MutableRefObject<(() => Promise<void>) | null>
+}> = ({ signOutRef }) => {
+  const clerk = useClerk()
+  useEffect(() => {
+    signOutRef.current = async () => {
+      if (clerk.loaded) await clerk.signOut()
+    }
+    return () => {
+      signOutRef.current = null
+    }
+  }, [clerk, signOutRef])
+  return null
+}
 
 const readCachedProfile = (): UserProfile | null => {
   try {
@@ -89,7 +106,7 @@ interface PocketFiAppProps {
 }
 
 export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash = '', navigate }) => {
-  const clerk = useClerk()
+  const clerkSignOutRef = useRef<(() => Promise<void>) | null>(null)
   const cachedProfile = readCachedProfile()
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
     () => !!cachedProfile && hasStoredSession(),
@@ -356,9 +373,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
     setAuthError('')
     navigate(DEFAULT_UNAUTHENTICATED_PATH, { replace: true })
     try {
-      if (clerk.loaded) {
-        await clerk.signOut()
-      }
+      await clerkSignOutRef.current?.()
     } catch {
       // Clerk may already be signed out for email/password-only users
     }
@@ -480,6 +495,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
 
   return (
     <ToastProvider>
+      {clerkReady ? <ClerkSignOutBridge signOutRef={clerkSignOutRef} /> : null}
       <div
         className={`pf-authenticated-shell min-h-screen flex flex-col font-sans bg-page ${
           theme === 'light' ? 'light-mode pf-text' : 'theme-dark pf-text'

@@ -34,6 +34,19 @@ type SignUpLike = {
   create?: (params: { transfer: boolean }) => Promise<unknown>
 } | null | undefined
 
+/** Clerk publishable keys are pk_test_/pk_live_ plus a base64 frontend API host. */
+export function isUsableClerkPublishableKey(key: string | undefined | null): boolean {
+  const value = (key || '').trim()
+  const match = value.match(/^pk_(test|live)_([A-Za-z0-9+/]+=*)$/)
+  if (!match) return false
+  try {
+    const decoded = atob(match[2])
+    return decoded.includes('$')
+  } catch {
+    return false
+  }
+}
+
 export const getClerkProviderUrls = () => ({
   signInUrl: appUrl(APP_PATHS.login),
   signUpUrl: appUrl(APP_PATHS.signup),
