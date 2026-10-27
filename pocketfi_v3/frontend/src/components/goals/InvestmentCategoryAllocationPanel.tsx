@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { ChevronDown, ChevronRight, Lightbulb, PieChart } from 'lucide-react'
 import { GlassCard } from '../GlassCard'
-import { PremiumGate } from '../billing/PremiumGate'
+import { usePremiumAccess } from '../../core/billing/usePremiumAccess'
 import type { InvestmentAllocationRow } from '../../utils/budget503020'
 import type { AllocationInsight, LiveAllocationRow } from '../../utils/firePortfolioAllocation'
 import { formatINRCompact } from '../../utils/formatCurrency'
@@ -34,6 +34,8 @@ export const InvestmentCategoryAllocationPanel: React.FC<InvestmentCategoryAlloc
 }) => {
   const [expanded, setExpanded] = useState(defaultExpanded)
   const [showMonthlySip, setShowMonthlySip] = useState(false)
+  const { canAccess } = usePremiumAccess()
+  if (!canAccess('investment_allocations')) return null
 
   return (
     <GlassCard className="!p-4 lg:!p-6">
@@ -55,9 +57,6 @@ export const InvestmentCategoryAllocationPanel: React.FC<InvestmentCategoryAlloc
               <PieChart className="w-4 h-4 lg:w-5 lg:h-5 text-ai flex-shrink-0" />
               Investment category allocation
             </h3>
-            <p className="text-[10px] pf-text-muted mt-0.5">
-              Live mix from Portfolio accounts & holdings vs FIRE targets
-            </p>
           </div>
         </div>
         <span className="self-start flex-shrink-0 px-2 py-0.5 lg:px-3 lg:py-1 rounded-full text-[10px] lg:text-xs font-mono font-bold bg-ai-muted border border-ai-border text-ai sm:self-center">
@@ -66,7 +65,6 @@ export const InvestmentCategoryAllocationPanel: React.FC<InvestmentCategoryAlloc
       </button>
 
       {expanded && (
-        <PremiumGate feature="investment_allocations" layout="section">
           <div className="mt-4 space-y-4">
             {insights.length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -187,7 +185,6 @@ export const InvestmentCategoryAllocationPanel: React.FC<InvestmentCategoryAlloc
               )}
             </div>
           </div>
-        </PremiumGate>
       )}
     </GlassCard>
   )

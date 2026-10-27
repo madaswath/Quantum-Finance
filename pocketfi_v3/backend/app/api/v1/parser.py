@@ -13,6 +13,8 @@ from app.core.database import get_db
 from app.core.security import get_current_user
 from app.core.entitlements import consume_usage_quota
 from app.models.finance import Account, Asset, Liability
+from app.models.user import Profile
+from app.services.privacy_service import mask_loan_account, read_preferences
 from app.schemas.finance import SMSParseRequest, SMSParseResponse
 from app.services.parser_service import parse_bank_sms
 from app.services.portfolio_aggregation_service import cleanup_duplicate_account_portfolio_records
@@ -407,7 +409,12 @@ def csv_commit(
                     start_dt = parse_date_string(res.get("start_date", ""))
                     due_dt = parse_date_string(res.get("due_date", ""))
                     lender = res.get("lender_bank")
-                    acc_no = res.get("loan_account_no")
+                    profile = db.query(Profile).filter(Profile.user_id == user_id).first()
+                    prefs = read_preferences(profile.privacy_preferences if profile else None)
+                    acc_no = mask_loan_account(
+                        res.get("loan_account_no"),
+                        store_full=bool(prefs.get("store_full_loan_numbers")),
+                    )
 
                     liab_rec = Liability(
                         user_id=user_id,

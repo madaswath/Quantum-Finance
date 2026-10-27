@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.models.import_intelligence import ImportCategorizationRule
 from app.services.ingestion.categorization_rule_service import upsert_categorization_rule
 from app.services.ingestion.merchant_normalize import normalize_import_merchant
+from app.services.ingestion.narration_lexicon import SUBCATEGORY_ALIASES
 from app.services.ingestion.pocketfi_taxonomy import (
     expense_category_label,
     income_category_label,
@@ -52,6 +53,8 @@ def remember_category_for_merchant(
         return None
 
     ctx = build_user_taxonomy_context(db, user_id, category_type=category_type)
+    if category_type == "expense":
+        subcategory = SUBCATEGORY_ALIASES.get((subcategory or "").strip(), subcategory)
     ok, reason = validate_taxonomy_pair(ctx, category_key=category_key, subcategory=subcategory)
     if not ok:
         return None

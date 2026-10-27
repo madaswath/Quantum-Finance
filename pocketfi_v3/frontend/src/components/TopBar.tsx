@@ -282,7 +282,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             aria-label="Open command palette"
           >
             <Search className="w-4 h-4 pf-text-muted shrink-0" />
-            <span className="flex-1 text-left text-sm pf-text-muted truncate">Search anything…</span>
+            <span className="flex-1 text-left text-sm pf-text-muted truncate">Search transactions and accounts</span>
             <kbd className="text-[10px] font-mono pf-text-muted border border-border-subtle rounded px-1.5 py-0.5 shrink-0">
               ⌘K
             </kbd>
@@ -438,13 +438,13 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="button"
             onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
             className={`${TOPBAR_ACTION_CLASS} h-10 pl-1.5 pr-2.5 gap-2 max-w-[160px]`}
-            aria-label="Account menu"
+            aria-label={profile?.name ? `${profile.name}, account menu` : 'Account menu'}
             aria-expanded={profileDropdownOpen}
           >
             <div className="w-7 h-7 rounded-lg bg-brand-muted border border-brand-border text-brand flex items-center justify-center font-bold text-[10px] flex-shrink-0">
               {profile?.name?.charAt(0) || 'U'}
             </div>
-            <span className="truncate text-xs font-bold pf-text hidden sm:inline">{profile?.name?.split(' ')[0] || 'User'}</span>
+            <span className="truncate text-xs font-bold pf-text hidden sm:inline">{profile?.name || 'Account'}</span>
             <ChevronDown className="w-3.5 h-3.5 pf-text-muted hidden sm:block" />
           </button>
 

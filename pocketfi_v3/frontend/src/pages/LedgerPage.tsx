@@ -18,6 +18,7 @@ import { CategoryPicker } from '../components/ledger/CategoryPicker'
 import { AccountPicker } from '../components/ledger/AccountPicker'
 import { LedgerPeriodFilter, analyticsRangeForPeriod, ledgerPeriodLabel } from '../components/ledger/LedgerPeriodFilter'
 import { LedgerSubTabBar, type LedgerSubTab } from '../components/ledger/LedgerSubTabBar'
+import { PageIntro } from '../components/navigation/PageIntro'
 import { TransactionInsightsPanel } from '../components/ledger/TransactionInsightsPanel'
 import { formatINRCompact } from '../utils/formatCurrency'
 import { EditableImportRow, ImportCompletionStats, rowNeedsReview } from '../components/import/importWizardUtils'
@@ -64,7 +65,7 @@ export const LedgerPage: React.FC = () => {
 
   // Pagination State
   const [page, setPage] = useState(1)
-  const [limit, setLimit] = useState(10)
+  const [limit, setLimit] = useState(25)
 
   // Bank SMS Parser state
   const [smsInput, setSmsInput] = useState('')
@@ -764,6 +765,7 @@ export const LedgerPage: React.FC = () => {
 
   return (
     <>
+      <PageIntro title="Transactions" />
       <div className="lg:hidden space-y-3">
         {ledgerSummaryMobile}
         <LedgerPeriodFilter {...periodFilterProps} />
@@ -961,7 +963,7 @@ export const LedgerPage: React.FC = () => {
                 </th>
 
                 <th className="pb-3 pr-2"><span>Subcategory</span></th>
-                <th className="pb-3 pr-2"><span>Note</span></th>
+                <th className="pb-3 pr-2"><span>Merchant</span></th>
 
                 {/* Income/Expense Header with Click Popover */}
                 <th className="pb-3 pr-2 relative">
@@ -1140,8 +1142,8 @@ export const LedgerPage: React.FC = () => {
 
       {/* EDIT / MODIFY TRANSACTION MODAL (POPUP ON CLICKING ROW) */}
       {showEditModal && editingTransaction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
-          <GlassCard elevated className="w-full max-w-md p-6 border border-border">
+        <div className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
+          <GlassCard elevated className="w-full max-w-md p-6 border border-border max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border-subtle pb-4 mb-4">
               <h3 className="text-base font-bold pf-text flex items-center gap-2">
                 <Edit2 className="w-4 h-4 text-brand" />
@@ -1177,7 +1179,7 @@ export const LedgerPage: React.FC = () => {
                     activeModalTab === 'transfer' ? 'bg-investment-muted border border-investment-border text-investment shadow' : 'pf-text-muted hover:pf-text'
                   }`}
                 >
-                  Transfer
+                  Move between accounts
                 </button>
               </div>
 
@@ -1332,8 +1334,8 @@ export const LedgerPage: React.FC = () => {
 
       {/* ADD TRANSACTION MODAL */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
-          <GlassCard elevated className="w-full max-w-md p-6 border border-border">
+        <div className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
+          <GlassCard elevated className="w-full max-w-md p-6 border border-border max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border-subtle pb-4 mb-4">
               <h3 className="text-base font-bold pf-text">Record New Transaction</h3>
               <button onClick={() => setShowModal(false)} className="pf-text-muted hover:pf-text">✕</button>
@@ -1366,7 +1368,7 @@ export const LedgerPage: React.FC = () => {
                     activeModalTab === 'transfer' ? 'bg-investment-muted border border-investment-border text-investment shadow' : 'pf-text-muted hover:pf-text'
                   }`}
                 >
-                  Transfer
+                  Move between accounts
                 </button>
               </div>
 
@@ -1510,8 +1512,8 @@ export const LedgerPage: React.FC = () => {
 
       {/* INSTANT BANK SMS PARSER MODAL */}
       {showSMSModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
-          <GlassCard elevated className="w-full max-w-lg p-6 border border-border">
+        <div className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
+          <GlassCard elevated className="w-full max-w-lg p-6 border border-border max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border-subtle pb-3 mb-4">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-ai" />

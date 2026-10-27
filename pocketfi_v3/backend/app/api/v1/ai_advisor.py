@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.core.entitlements import consume_usage_quota, get_entitlements_summary
-from app.models.user import Profile, UserSubscription
+from app.models.user import Profile
+from app.services.privacy_service import read_preferences
 from app.services.admin_billing_service import log_ai_usage
 from app.models.events import ArthurAIAuditLog
 from app.services.arthur_context_service import ARTHUR_DISCLAIMER
@@ -45,6 +46,16 @@ async def arthur_chat(
         purpose=purpose,
         include_transactions=bool(include_transactions),
     )
+    prefs = read_preferences(prof.privacy_preferences)
+    if not prefs.get("personalized_insights"):
+        user_context.pop("financial_intelligence", None)
+    if not prefs.get("arthur_ledger_context"):
+        user_context["recent_transactions"] = []
+        user_context["budgets"] = []
+        user_context["accounts"] = []
+        user_context["goals"] = []
+        user_context["top_expense_categories"] = []
+        user_context.pop("financial_intelligence", None)
     try:
         result = await get_arthur_ai_response(user_text, user_context)
     except HTTPException as exc:

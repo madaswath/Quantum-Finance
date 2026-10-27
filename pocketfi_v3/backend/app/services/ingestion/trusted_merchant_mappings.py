@@ -3,21 +3,21 @@
 from __future__ import annotations
 
 TRUSTED_MERCHANT_EXPENSE: dict[str, tuple[str, str]] = {
-    "swiggy": ("Food", "Food Delivery"),
-    "zomato": ("Food", "Food Delivery"),
-    "blinkit": ("Groceries", "Supermarket Groceries"),
-    "bigbasket": ("Groceries", "Supermarket Groceries"),
-    "netflix": ("Bills", "OTT & Streaming"),
-    "spotify": ("Bills", "OTT & Streaming"),
-    "prime video": ("Bills", "OTT & Streaming"),
-    "amazon": ("Shopping", "Online Marketplace"),
-    "flipkart": ("Shopping", "Online Marketplace"),
-    "myntra": ("Shopping", "Clothing & Footwear"),
-    "uber": ("Travel", "Cab & Ride Share"),
-    "ola": ("Travel", "Cab & Ride Share"),
-    "irctc": ("Travel", "Trains & Bus"),
-    "pharmacy": ("Health", "Medicines & Pharmacy"),
-    "apollo": ("Health", "Medicines & Pharmacy"),
+    "swiggy": ("Food", "Dining"),
+    "zomato": ("Food", "Dining"),
+    "blinkit": ("Food", "Groceries"),
+    "bigbasket": ("Food", "Groceries"),
+    "netflix": ("Social", "Subscriptions"),
+    "spotify": ("Social", "Subscriptions"),
+    "prime video": ("Social", "Subscriptions"),
+    "amazon": ("Shopping", "Personal care"),
+    "flipkart": ("Shopping", "Personal care"),
+    "myntra": ("Shopping", "Clothes"),
+    "uber": ("Travel", "Commute"),
+    "ola": ("Travel", "Commute"),
+    "irctc": ("Travel", "Travel"),
+    "pharmacy": ("Health", "Medical"),
+    "apollo": ("Health", "Medical"),
 }
 
 TRUSTED_MERCHANT_INCOME: dict[str, tuple[str, str]] = {

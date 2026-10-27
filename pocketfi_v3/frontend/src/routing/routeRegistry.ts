@@ -64,7 +64,7 @@ export const APP_ROUTE_REGISTRY: RouteRegistryEntry[] = [
   {
     id: 'ledger',
     title: 'Transaction Ledger',
-    navLabel: 'Ledger',
+    navLabel: 'Transactions',
     path: APP_PATHS.ledger,
     surface: 'app-authenticated',
     page: 'LedgerPage',
@@ -118,7 +118,7 @@ export const APP_ROUTE_REGISTRY: RouteRegistryEntry[] = [
     viewKind: 'page',
     nav: ['sidebar', 'mobile-more'],
     navGroup: 'plan',
-    notes: 'Free tier: goals list + standard FIRE target.',
+    notes: 'FIRE target for every plan. Monte Carlo and investment allocation render here for Pro.',
   },
   {
     id: 'fire',
@@ -128,10 +128,11 @@ export const APP_ROUTE_REGISTRY: RouteRegistryEntry[] = [
     surface: 'app-authenticated',
     page: 'FirePage',
     viewKind: 'page',
-    nav: ['sidebar', 'mobile-more'],
+    nav: ['none'],
     navGroup: 'plan',
+    parentId: 'goals',
     premiumGated: true,
-    notes: 'Pro: Monte Carlo + investment category allocation.',
+    notes: 'Opens Goals. Monte Carlo and allocation stay on that page for Pro.',
   },
   {
     id: 'analytics',
@@ -369,7 +370,13 @@ export const NAV_GROUP_LABELS: Record<NavGroup, string> = {
 }
 
 export const routesByNavGroup = (group: NavGroup): RouteRegistryEntry[] =>
-  APP_ROUTE_REGISTRY.filter((e) => e.navGroup === group && e.viewKind === 'page' && e.surface === 'app-authenticated')
+  APP_ROUTE_REGISTRY.filter(
+    (e) =>
+      e.navGroup === group
+      && e.viewKind === 'page'
+      && e.surface === 'app-authenticated'
+      && e.nav.some((place) => place !== 'none'),
+  )
 
 export const ROUTED_APP_PATHS: AppPath[] = [
   APP_PATHS.overview,

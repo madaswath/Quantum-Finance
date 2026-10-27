@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, date
-from sqlalchemy import Column, String, Numeric, DateTime, Boolean, ForeignKey, Text, Date, Index, text, UniqueConstraint
+from sqlalchemy import Column, String, Numeric, DateTime, Boolean, ForeignKey, Text, Date, Index, Integer, text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 from app.core.database import Base
@@ -91,6 +91,7 @@ class Liability(Base):
     original_amount = Column(Numeric(15, 2), nullable=False, default=0.00)
     interest_rate = Column(Numeric(5, 2), nullable=False, default=0.00)
     emi_amount = Column(Numeric(15, 2), nullable=True, default=0.00)
+    tenure_months = Column(Integer, nullable=True)
     start_date = Column(Date, nullable=True)
     due_date = Column(Date, nullable=True)
     first_emi_date = Column(Date, nullable=True)

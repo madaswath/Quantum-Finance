@@ -17,7 +17,7 @@ def build_monthly_review(db: Session, user_id: str, year: int, month: int) -> di
     if not has_feature(db, user_id, "monthly_review"):
         return {
             "locked": True,
-            "message": "Monthly Financial Review is available on PocketFi Wealth.",
+            "message": "Monthly Financial Review is available on PocketFi Pro.",
         }
 
     period_start = date(year, month, 1)

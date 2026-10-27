@@ -1,10 +1,12 @@
-import React, { useMemo, useState } from 'react'
-import { Flame, Lightbulb, Sparkles, X, CheckCircle2, BookOpen } from 'lucide-react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { Flame, Lightbulb, Sparkles, X, CheckCircle2, BookOpen, Target } from 'lucide-react'
 import {
   DailyCheckinResponse,
   submitDailyTrivia,
 } from '../../services/engagementApi'
 import { openUpgradeModal } from '../billing/BillingShell'
+import { PortfolioPulseCard } from './PortfolioPulseCard'
+import { resolveAppRoute } from '../../routing/paths'
 
 const DISMISS_KEY_PREFIX = 'pocketfi.dailyCheckin.dismissed.v1.'
 
@@ -12,11 +14,13 @@ type DailyLoginPanelProps = {
   data: DailyCheckinResponse
   onClose: () => void
   onComplete?: () => void
+  onOpenRoute?: (route: string) => void
 }
 
-export const DailyLoginPanel: React.FC<DailyLoginPanelProps> = ({ data, onClose, onComplete }) => {
+export const DailyLoginPanel: React.FC<DailyLoginPanelProps> = ({ data, onClose, onComplete, onOpenRoute }) => {
   const [selected, setSelected] = useState<number | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [closeAfterAnswer, setCloseAfterAnswer] = useState(false)
   const [result, setResult] = useState<{
     correct: boolean
     correct_index: number
@@ -31,7 +35,6 @@ export const DailyLoginPanel: React.FC<DailyLoginPanelProps> = ({ data, onClose,
     if (!plans) return []
     return [
       { key: 'free', ...plans.free, cta: null },
-      { key: 'premium', ...plans.premium, cta: 'Upgrade' },
       { key: 'pro', ...plans.pro, cta: 'Go Pro' },
     ]
   }, [data.plans])
@@ -53,6 +56,7 @@ export const DailyLoginPanel: React.FC<DailyLoginPanelProps> = ({ data, onClose,
         /* ignore */
       }
       onComplete?.()
+      setCloseAfterAnswer(true)
     } catch {
       setResult({
         correct: false,
@@ -73,6 +77,12 @@ export const DailyLoginPanel: React.FC<DailyLoginPanelProps> = ({ data, onClose,
     }
     onClose()
   }
+
+  useEffect(() => {
+    if (!closeAfterAnswer) return
+    const timer = window.setTimeout(() => onClose(), 1200)
+    return () => window.clearTimeout(timer)
+  }, [closeAfterAnswer, onClose])
 
   return (
     <div className="fixed inset-0 z-[var(--z-overlay)] flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -95,6 +105,26 @@ export const DailyLoginPanel: React.FC<DailyLoginPanelProps> = ({ data, onClose,
         </div>
 
         <div className="max-h-[70vh] overflow-y-auto px-4 py-4 space-y-4">
+          {data.portfolio_pulse && <PortfolioPulseCard pulse={data.portfolio_pulse} />}
+
+          {data.earned_access?.next_unlock && (
+            <p className="text-[11px] pf-text-muted">{data.earned_access.next_unlock}</p>
+          )}
+
+          {data.daily_quest && !data.daily_quest.completed && (
+            <button
+              type="button"
+              onClick={() => onOpenRoute?.(resolveAppRoute(data.daily_quest?.action_route || '/app/overview'))}
+              className="w-full rounded-xl border border-border-subtle bg-surface-muted/40 px-3 py-3 text-left"
+            >
+              <p className="text-[10px] font-mono uppercase tracking-wide pf-text-muted flex items-center gap-1">
+                <Target className="h-3 w-3" /> Today&apos;s mission · {data.daily_quest.xp_reward} XP
+              </p>
+              <p className="mt-1 text-sm font-semibold pf-text">{data.daily_quest.title}</p>
+              <p className="text-xs pf-text-secondary">{data.daily_quest.description}</p>
+            </button>
+          )}
+
           <div className="rounded-xl border border-brand/20 bg-brand/5 px-3 py-3">
             <div className="flex items-start gap-2">
               <Lightbulb className="h-4 w-4 text-brand mt-0.5 shrink-0" />
@@ -140,6 +170,7 @@ export const DailyLoginPanel: React.FC<DailyLoginPanelProps> = ({ data, onClose,
               <p className={`mt-3 text-xs ${result.correct ? 'text-income' : 'text-warning'}`}>
                 {result.correct ? 'Correct!' : 'Not quite.'} {result.explanation}
                 {result.xpAwarded > 0 ? ` (+${result.xpAwarded} XP)` : ''}
+                {closeAfterAnswer ? ' Closing…' : ''}
               </p>
             )}
             {!result && !data.daily_trivia.already_answered && (
@@ -169,7 +200,7 @@ export const DailyLoginPanel: React.FC<DailyLoginPanelProps> = ({ data, onClose,
                   <div
                     key={plan.key}
                     className={`rounded-xl border p-2.5 text-xs ${
-                      plan.key === 'pro' ? 'border-ai/30 bg-ai/5' : plan.key === 'premium' ? 'border-brand/30 bg-brand/5' : 'border-border-subtle'
+                      plan.key === 'pro' ? 'border-ai/30 bg-ai/5' : 'border-border-subtle'
                     }`}
                   >
                     <p className="font-bold pf-text">{plan.label}</p>
@@ -192,7 +223,7 @@ export const DailyLoginPanel: React.FC<DailyLoginPanelProps> = ({ data, onClose,
                         className="mt-2 text-[10px] font-bold text-brand"
                         onClick={() => {
                           handleDismiss()
-                          openUpgradeModal(plan.key === 'pro' ? 'pro_annual' : 'wealth_annual')
+                          openUpgradeModal('pro_annual')
                         }}
                       >
                         {plan.cta}

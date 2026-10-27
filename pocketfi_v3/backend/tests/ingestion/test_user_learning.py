@@ -41,7 +41,7 @@ def test_remembered_rule_reused(db: Session, seed_profile):
     )
     assert result is not None
     assert result.category_id == "Housing"
-    assert result.subcategory == "Rent / Mortgage"
+    assert result.subcategory == "Rent"
     assert result.classification_source == "user_categorization_rule"
 
 
@@ -78,8 +78,8 @@ def test_user_a_rule_not_visible_to_user_b(db: Session, seed_profile):
         merchant="Netflix",
         narration="NETFLIX",
         transaction_nature=TransactionNature.EXPENSE.value,
-        category_key="Education",
-        subcategory="Courses & Certifications",
+        category_key="Misc",
+        subcategory="Other",
         category_type="expense",
     )
     result_b = classify_import_taxonomy(
@@ -90,7 +90,7 @@ def test_user_a_rule_not_visible_to_user_b(db: Session, seed_profile):
         narration="NETFLIX",
     )
     assert result_b is not None
-    assert result_b.category_id == "Bills"
+    assert result_b.category_id == "Social"
     assert result_b.classification_source == "trusted_merchant_mapping"
 
 

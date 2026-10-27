@@ -16,9 +16,11 @@ export function getSiteOrigin(): string {
   return ''
 }
 
-/** Domain-specific mailbox for public pages (support@current-host). */
-export function siteEmail(localPart: 'support' | 'billing'): string {
-  return `${localPart}@${getSiteHost()}`
+/** Public mailbox. Billing questions use the same address. */
+export const PUBLIC_SUPPORT_EMAIL = 'support@pocketfi.in'
+
+export function siteEmail(_localPart: 'support' | 'billing' = 'support'): string {
+  return PUBLIC_SUPPORT_EMAIL
 }
 
 /** Resolve {siteHost}, {appPath}, {pricingPath}, {supportEmail}, {billingEmail} in public copy. */

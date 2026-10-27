@@ -8,12 +8,12 @@ from sqlalchemy import func
 from app.core.admin_auth import check_admin
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.models.user import Profile, SystemLog, DeletedEmail, SupportTicket
+from app.models.user import Profile, SystemLog
 from app.models.finance import Transaction, Account
 from app.schemas.user import ProfileResponse
+from app.services.erasure_service import erase_user_data
 from app.services.user_data_service import (
     resolve_profile_by_identifier,
-    purge_user_financial_data,
     reset_user_data,
 )
 from app.services.admin_billing_service import (
@@ -37,7 +37,7 @@ router = APIRouter(prefix="/admin", tags=["Admin Console"])
 
 class AdminPlanUpdateRequest(BaseModel):
     action: Literal["grant_wealth", "revoke_wealth", "set_free", "grant_trial"]
-    plan_id: str | None = "wealth_annual"
+    plan_id: str | None = "pro_annual"
     note: str | None = None
 
 
@@ -94,13 +94,9 @@ def delete_user_profile_admin(
     profile = resolve_profile_by_identifier(db, target_user_id)
     user_id = profile.user_id
     clean_email = profile.email.lower().strip()
+    target_name = profile.name
 
-    purge_user_financial_data(db, user_id)
-    db.query(SupportTicket).filter(SupportTicket.user_id == user_id).delete(synchronize_session=False)
-    db.query(Profile).filter(Profile.user_id == user_id).delete(synchronize_session=False)
-
-    if not db.query(DeletedEmail).filter(DeletedEmail.email == clean_email).first():
-        db.add(DeletedEmail(email=clean_email))
+    erase_user_data(db, user_id, clean_email)
 
     log = SystemLog(
         user_id=current_user["user_id"],
@@ -112,7 +108,7 @@ def delete_user_profile_admin(
 
     return {
         "status": "success",
-        "message": f"User profile and all associated data for '{profile.name}' ({clean_email}) deleted successfully.",
+        "message": f"User profile and all associated data for '{target_name}' ({clean_email}) deleted successfully.",
         "target_user_id": user_id,
     }
 

@@ -7,7 +7,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_current_user, verify_clerk_token, fetch_clerk_user_email, extract_clerk_jwt_email
 from app.core.password import hash_password, verify_password, is_legacy_plaintext
-from app.models.user import Profile, OTPVerification, DeletedEmail, SupportTicket, UserSubscription
+from app.models.user import Profile, OTPVerification, DeletedEmail
 from app.services.auth_security_service import (
     issue_access_token_for_profile,
     issue_fresh_access_token_for_profile,
@@ -23,15 +23,17 @@ from app.services.auth_security_service import (
     consume_otp,
     assert_otp_resend_allowed,
 )
-from app.models.finance import (
-    Transaction, Budget, Asset, Goal, Account, Liability,
-    RecurringEntry, CustomCategory, TaxonomyOverride, BudgetRule,
-    Notification, NetWorthSnapshot, UsageCounter,
-)
 from app.schemas.user import ProfileResponse, ProfileUpdate, OnboardingStateUpdate
+from app.services.erasure_service import erase_user_data
 from app.services.email import send_email
 from app.services.billing_pricing_service import ensure_login_upgrade_notification, start_wealth_trial
 from app.services.onboarding_service import get_onboarding_state, update_onboarding_state
+from app.services.privacy_service import (
+    default_preferences,
+    dump_preferences,
+    public_policy,
+    read_preferences,
+)
 
 router = APIRouter(prefix="/auth", tags=["Authentication & User Sync"])
 
@@ -46,6 +48,12 @@ def _post_login_billing_hooks(db: Session, user_id: str, *, is_new_user: bool = 
         ensure_login_upgrade_notification(db, user_id)
     except Exception:
         pass
+    try:
+        from app.services.ingestion.recategorize_stored import recategorize_stored_transactions
+
+        recategorize_stored_transactions(db, user_id)
+    except Exception:
+        db.rollback()
 
 def is_admin_email(email: str) -> bool:
     return normalize_email(email) in settings.admin_emails_set
@@ -56,11 +64,24 @@ def normalize_email(email: str) -> str:
 
 
 def is_email_deleted(db: Session, email: str) -> bool:
-    return db.query(DeletedEmail).filter(DeletedEmail.email == normalize_email(email)).first() is not None
+    from app.services.privacy_service import email_hash
+
+    normalized = normalize_email(email)
+    return (
+        db.query(DeletedEmail)
+        .filter(DeletedEmail.email.in_([normalized, email_hash(normalized)]))
+        .first()
+        is not None
+    )
 
 
 def clear_deleted_email(db: Session, email: str) -> None:
-    db.query(DeletedEmail).filter(DeletedEmail.email == normalize_email(email)).delete(synchronize_session=False)
+    from app.services.privacy_service import email_hash
+
+    normalized = normalize_email(email)
+    db.query(DeletedEmail).filter(DeletedEmail.email.in_([normalized, email_hash(normalized)])).delete(
+        synchronize_session=False
+    )
 
 
 def _upsert_otp_record(
@@ -85,6 +106,9 @@ def _upsert_otp_record(
     else:
         otp_record.username = username
         otp_record.password_hash = password_hash
+    if purpose == "signup":
+        otp_record.privacy_policy_accepted = True
+        otp_record.data_sharing_accepted = True
     otp_code = rotate_otp_code(otp_record, purpose=purpose)
     return otp_record, otp_code
 
@@ -121,6 +145,8 @@ class SignupRequest(BaseModel):
     email: str
     password: str
     confirm_password: str
+    accept_privacy_policy: bool = False
+    accept_data_sharing: bool = False
 
 
 class LoginRequest(BaseModel):
@@ -151,6 +177,11 @@ class ResendOTPRequest(BaseModel):
 
 @router.post("/signup")
 def signup_user(payload: SignupRequest, db: Session = Depends(get_db)):
+    if not payload.accept_privacy_policy or not payload.accept_data_sharing:
+        raise HTTPException(
+            status_code=400,
+            detail="Accept the privacy policy and the data-sharing statement to create an account.",
+        )
     if payload.password != payload.confirm_password:
         raise HTTPException(status_code=400, detail="Passwords do not match! Please verify password and re-enter password.")
 
@@ -423,6 +454,56 @@ def logout_user(
     return {"status": "logged_out", "message": "Signed out successfully."}
 
 
+class PrivacyUpdate(BaseModel):
+    store_bank_sms: bool | None = None
+    store_full_loan_numbers: bool | None = None
+    arthur_ledger_context: bool | None = None
+    personalized_insights: bool | None = None
+
+
+@router.get("/privacy")
+def read_privacy(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    profile = db.query(Profile).filter(Profile.user_id == current_user["user_id"]).first()
+    if not profile:
+        raise HTTPException(status_code=404, detail="User profile not found.")
+    return {"preferences": read_preferences(profile.privacy_preferences), "policy": public_policy()}
+
+
+@router.patch("/privacy")
+def update_privacy(
+    payload: PrivacyUpdate,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    profile = db.query(Profile).filter(Profile.user_id == current_user["user_id"]).first()
+    if not profile:
+        raise HTTPException(status_code=404, detail="User profile not found.")
+    prefs = read_preferences(profile.privacy_preferences)
+    for field in ("store_bank_sms", "store_full_loan_numbers", "arthur_ledger_context", "personalized_insights"):
+        value = getattr(payload, field)
+        if value is not None:
+            prefs[field] = value
+    if not prefs.get("store_bank_sms"):
+        from app.models.finance import Transaction
+
+        db.query(Transaction).filter(Transaction.user_id == profile.user_id, Transaction.raw_sms.isnot(None)).update(
+            {Transaction.raw_sms: None},
+            synchronize_session=False,
+        )
+    if not prefs.get("store_full_loan_numbers"):
+        from app.models.finance import Liability
+        from app.services.privacy_service import mask_loan_account
+
+        for row in db.query(Liability).filter(Liability.user_id == profile.user_id).all():
+            row.loan_account_no = mask_loan_account(row.loan_account_no, store_full=False)
+    profile.privacy_preferences = dump_preferences(prefs)
+    db.commit()
+    return {"preferences": read_preferences(profile.privacy_preferences), "policy": public_policy()}
+
+
 @router.post("/verify-otp")
 def verify_otp(payload: VerifyOTPRequest, response: Response, db: Session = Depends(get_db)):
     clean_email = normalize_email(payload.email)
@@ -444,6 +525,11 @@ def verify_otp(payload: VerifyOTPRequest, response: Response, db: Session = Depe
             status="active",
             monthly_take_home=350000.0,
             password_hash=otp_record.password_hash,
+            privacy_preferences=dump_preferences(
+                default_preferences(
+                    accepted=bool(otp_record.privacy_policy_accepted and otp_record.data_sharing_accepted)
+                )
+            ),
         )
         db.add(profile)
     else:
@@ -701,28 +787,7 @@ def delete_current_user_account(
         raise HTTPException(status_code=404, detail="Profile not found")
 
     clean_email = normalize_email(profile.email)
-
-    db.query(Transaction).filter(Transaction.user_id == user_id).delete(synchronize_session=False)
-    db.query(Budget).filter(Budget.user_id == user_id).delete(synchronize_session=False)
-    db.query(Asset).filter(Asset.user_id == user_id).delete(synchronize_session=False)
-    db.query(Goal).filter(Goal.user_id == user_id).delete(synchronize_session=False)
-    db.query(Account).filter(Account.user_id == user_id).delete(synchronize_session=False)
-    db.query(Liability).filter(Liability.user_id == user_id).delete(synchronize_session=False)
-    db.query(RecurringEntry).filter(RecurringEntry.user_id == user_id).delete(synchronize_session=False)
-    db.query(CustomCategory).filter(CustomCategory.user_id == user_id).delete(synchronize_session=False)
-    db.query(TaxonomyOverride).filter(TaxonomyOverride.user_id == user_id).delete(synchronize_session=False)
-    db.query(BudgetRule).filter(BudgetRule.user_id == user_id).delete(synchronize_session=False)
-    db.query(Notification).filter(Notification.user_id == user_id).delete(synchronize_session=False)
-    db.query(NetWorthSnapshot).filter(NetWorthSnapshot.user_id == user_id).delete(synchronize_session=False)
-    db.query(UsageCounter).filter(UsageCounter.user_id == user_id).delete(synchronize_session=False)
-    db.query(SupportTicket).filter(SupportTicket.user_id == user_id).delete(synchronize_session=False)
-    db.query(UserSubscription).filter(UserSubscription.user_id == user_id).delete(synchronize_session=False)
-    db.query(OTPVerification).filter(OTPVerification.email == clean_email).delete(synchronize_session=False)
-    db.query(Profile).filter(Profile.user_id == user_id).delete(synchronize_session=False)
-
-    if not db.query(DeletedEmail).filter(DeletedEmail.email == clean_email).first():
-        db.add(DeletedEmail(email=clean_email))
-
+    erase_user_data(db, user_id, clean_email)
     db.commit()
 
     return {

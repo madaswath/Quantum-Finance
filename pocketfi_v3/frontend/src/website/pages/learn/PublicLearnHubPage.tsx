@@ -16,10 +16,10 @@ export const PublicLearnHubPage: React.FC<PublicLearnHubPageProps> = ({ navigate
   }, [])
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12">
+    <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8">
       <h1 className={publicPageTitle}>PocketFi Learn</h1>
       <p className="mt-2 pf-text-muted">Guides linked to free calculators and in-app goal setup.</p>
-      <div className="mt-8 grid gap-4">
+      <div className="mt-10 grid gap-4 sm:grid-cols-2">
         {lessons.map((lesson) => (
           <Link key={lesson.slug} href={`/learn/${lesson.slug}`} navigate={navigate} className={publicToolLinkCard}>
             <p className="text-xs uppercase tracking-wide text-brand">{lesson.category}</p>

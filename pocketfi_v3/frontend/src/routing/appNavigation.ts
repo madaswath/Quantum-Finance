@@ -7,7 +7,6 @@ import {
   ArrowUpDown,
   BookOpen,
   Calculator,
-  Flame,
   LifeBuoy,
   Upload,
   LayoutDashboard,
@@ -63,8 +62,8 @@ export function isFireRoute(pathname: string, _locationHash = ''): boolean {
   return pathname === APP_PATHS.fire
 }
 
-export function isGoalsRoute(pathname: string, locationHash: string): boolean {
-  return pathname === APP_PATHS.goals && !isFireRoute(pathname, locationHash)
+export function isGoalsRoute(pathname: string, _locationHash = ''): boolean {
+  return pathname === APP_PATHS.goals || pathname === APP_PATHS.fire
 }
 
 export function isInsightsRoute(pathname: string, locationHash: string): boolean {
@@ -101,7 +100,7 @@ export function navigateToPortfolioTab(
 }
 
 export function navigateToFire(navigate: (path: string) => void): void {
-  navigate(APP_PATHS.fire)
+  navigate(APP_PATHS.goals)
 }
 
 export function navigateToGoals(navigate: (path: string) => void): void {
@@ -161,8 +160,7 @@ export const DESKTOP_NAV_SECTIONS: AppNavSection[] = [
         id: 'accounts',
         label: 'Accounts',
         icon: Wallet,
-        path: APP_PATHS.assets,
-        activePaths: [APP_PATHS.assets],
+        path: `${APP_PATHS.assets}#${APP_ROUTE_HASH.accounts}`,
       },
       {
         id: 'ledger',
@@ -180,29 +178,20 @@ export const DESKTOP_NAV_SECTIONS: AppNavSection[] = [
   },
   {
     id: 'wealth',
-    label: 'Pro',
+    label: 'Plan',
     items: [
       {
         id: 'portfolio',
         label: 'Portfolio',
         icon: PieChart,
         path: APP_PATHS.assets,
-        activePaths: [APP_PATHS.assets],
       },
       {
         id: 'goals',
         label: 'Goals',
         icon: Target,
         path: APP_PATHS.goals,
-        activePaths: [APP_PATHS.goals],
-      },
-      {
-        id: 'fire',
-        label: 'FIRE',
-        icon: Flame,
-        path: APP_PATHS.fire,
-        premiumGated: true,
-        activePaths: [APP_PATHS.fire],
+        activePaths: [APP_PATHS.goals, APP_PATHS.fire],
       },
     ],
   },
@@ -255,9 +244,8 @@ export const MOBILE_PRIMARY_TABS: MobilePrimaryTab[] = [
 /** Grid sheet (Finboom-style) — secondary destinations; Arthur is not a primary tab. */
 export const MOBILE_MORE_ITEMS: AppNavItem[] = [
   { id: 'budget', label: 'Budget', icon: Sliders, path: APP_PATHS.budget },
-  { id: 'accounts', label: 'Accounts', icon: Wallet, path: APP_PATHS.assets },
+  { id: 'accounts', label: 'Accounts', icon: Wallet, path: `${APP_PATHS.assets}#${APP_ROUTE_HASH.accounts}` },
   { id: 'goals', label: 'Goals', icon: Target, path: APP_PATHS.goals },
-  { id: 'fire', label: 'FIRE', icon: Flame, path: APP_PATHS.fire, premiumGated: true },
   { id: 'arthur', label: 'Arthur AI', icon: Sparkles, path: APP_PATHS.arthur },
   { id: 'learning', label: 'Learning', icon: BookOpen, path: APP_PATHS.learning },
   { id: 'import', label: 'Import', icon: Upload, path: APP_PATHS.import },

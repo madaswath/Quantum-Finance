@@ -98,6 +98,9 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_SECRET: str = ""
     RAZORPAY_WEBHOOK_SECRET: str = ""
     RAZORPAY_MODE: str = "test"
+    # Sandbox Account Aggregator. Off by default. Production never mounts it:
+    # the only provider is a hardcoded sandbox, and a live FIU TSP is not wired.
+    AA_ENABLED: bool = False
     FRONTEND_URL: str = "http://localhost:3000"
     API_PUBLIC_URL: str = "http://localhost:8000/api/v1"
 
@@ -146,6 +149,11 @@ class Settings(BaseSettings):
         return self.ENVIRONMENT.lower() in ("production", "prod")
 
     @property
+    def account_aggregator_enabled(self) -> bool:
+        """Sandbox AA routes stay off unless explicitly enabled, and never in production."""
+        return bool(self.AA_ENABLED) and not self.is_production
+
+    @property
     def admin_emails_set(self) -> Set[str]:
         return {e.strip().lower() for e in self.ADMIN_EMAILS.split(",") if e.strip()}
 
@@ -179,6 +187,11 @@ class Settings(BaseSettings):
                 raise RuntimeError(
                     "FATAL SECURITY CONFIGURATION ERROR: CLERK_ISSUER must be explicitly configured in production "
                     "to enforce strict tenant isolation and issuer validation."
+                )
+            if self.RAZORPAY_KEY_ID and self.RAZORPAY_KEY_SECRET and not self.RAZORPAY_WEBHOOK_SECRET:
+                raise RuntimeError(
+                    "FATAL SECURITY CONFIGURATION ERROR: RAZORPAY_WEBHOOK_SECRET is required in production "
+                    "when Razorpay API keys are configured."
                 )
 
 

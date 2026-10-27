@@ -28,7 +28,7 @@ import { Loader2 } from 'lucide-react'
 import { SSO_ERROR_STORAGE_KEY } from '../pages/SsoCallbackPage'
 import { DailyLoginPanel, shouldShowDailyCheckin } from '../components/engagement/DailyLoginPanel'
 import { postDailyCheckin, type DailyCheckinResponse } from '../services/engagementApi'
-import { OPEN_LEARNING_EVENT } from '../utils/engagementEvents'
+import { OPEN_LEARNING_EVENT, RESUME_ONBOARDING_EVENT, ONBOARDING_PROMPTED_KEY } from '../utils/engagementEvents'
 import {
   APP_PATHS,
   DEFAULT_AUTHENTICATED_PATH,
@@ -242,11 +242,19 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
 
   useEffect(() => {
     if (userProfile && !userProfile.onboarding_completed) {
-      const prompted = sessionStorage.getItem('pocketfi_onboarding_prompted')
+      const prompted = sessionStorage.getItem(ONBOARDING_PROMPTED_KEY)
       setShowOnboarding(!prompted)
     } else {
       setShowOnboarding(false)
     }
+  }, [userProfile])
+
+  useEffect(() => {
+    const reopen = () => {
+      if (userProfile && !userProfile.onboarding_completed) setShowOnboarding(true)
+    }
+    window.addEventListener(RESUME_ONBOARDING_EVENT, reopen)
+    return () => window.removeEventListener(RESUME_ONBOARDING_EVENT, reopen)
   }, [userProfile])
 
   useLayoutEffect(() => {
@@ -315,7 +323,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
   }, [pathname, isAuthenticated, loading, navigate, authError])
 
   const handleLoginSuccess = (prof?: UserProfile) => {
-    sessionStorage.removeItem('pocketfi_onboarding_prompted')
+    sessionStorage.removeItem(ONBOARDING_PROMPTED_KEY)
     clearPendingOtp()
     if (prof?.user_id) {
       setAuthSession(prof.user_id, prof.email)
@@ -339,7 +347,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
     }
     clearAuthSession()
     resetBillingStore()
-    sessionStorage.removeItem('pocketfi_onboarding_prompted')
+    sessionStorage.removeItem(ONBOARDING_PROMPTED_KEY)
     sessionStorage.removeItem(LOGIN_UPGRADE_KEY)
     sessionStorage.removeItem('pocketfi_current_path')
     setIsAuthenticated(false)
@@ -359,7 +367,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
   const handleOnboardingComplete = (updatedProf: UserProfile) => {
     setUserProfile(updatedProf)
     setShowOnboarding(false)
-    sessionStorage.setItem('pocketfi_onboarding_prompted', '1')
+    sessionStorage.setItem(ONBOARDING_PROMPTED_KEY, '1')
   }
 
   const handleProfileSaved = (updated: UserProfile) => {
@@ -415,7 +423,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
       case APP_PATHS.fire:
         return (
           <Suspense fallback={<PageLoaderFallback />}>
-            <FirePage key={sessionKey} profile={userProfile} navigate={navigate} />
+            <FirePage key={sessionKey} navigate={navigate} />
           </Suspense>
         )
       case APP_PATHS.arthur:
@@ -484,7 +492,7 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
               onComplete={handleOnboardingComplete}
               onDismiss={() => {
                 setShowOnboarding(false)
-                sessionStorage.setItem('pocketfi_onboarding_prompted', '1')
+                sessionStorage.setItem(ONBOARDING_PROMPTED_KEY, '1')
               }}
             />
           </Suspense>
@@ -532,15 +540,26 @@ export const PocketFiApp: React.FC<PocketFiAppProps> = ({ pathname, locationHash
           navigate={navigate}
           profile={userProfile}
         />
-        <div className="pocketfi-fab-column fixed z-[var(--z-fab)] flex flex-col-reverse items-end gap-2.5 right-4 sm:right-6 lg:bottom-6 font-sans pointer-events-none [&>*]:pointer-events-auto">
+        <div className="pocketfi-fab-column fixed z-[var(--z-fab)] flex flex-col-reverse items-end gap-2.5 right-4 sm:right-6 font-sans pointer-events-none [&>*]:pointer-events-auto">
           <Suspense fallback={null}>
-            <ArthurAIChatbotWidget key={sessionKey} theme={theme} />
+            <div className="lg:hidden">
+              <ArthurAIChatbotWidget key={sessionKey} theme={theme} />
+            </div>
           </Suspense>
           <div className="hidden lg:block">
             <GlobalQuickActionsFab navigate={navigate} currentPath={pathname} />
           </div>
         </div>
-        {dailyCheckin && <DailyLoginPanel data={dailyCheckin} onClose={() => setDailyCheckin(null)} />}
+        {dailyCheckin && (
+          <DailyLoginPanel
+            data={dailyCheckin}
+            onClose={() => setDailyCheckin(null)}
+            onOpenRoute={(route) => {
+              setDailyCheckin(null)
+              navigate(route)
+            }}
+          />
+        )}
         <BillingShell />
         {isAuthenticated && <ConversionIntentPrompt />}
         <CommandPalette

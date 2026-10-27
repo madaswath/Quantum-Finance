@@ -68,7 +68,7 @@ class PaginatedTransactionsResponse(BaseModel):
 
 # --- SMS Parser Schemas ---
 class SMSParseRequest(BaseModel):
-    sms_text: str
+    sms_text: str = Field(..., max_length=4000)
 
 class SMSParseResponse(BaseModel):
     success: bool
@@ -114,6 +114,7 @@ class LiabilityBase(BaseModel):
     original_amount: float = 0.0
     interest_rate: float = 0.0
     emi_amount: Optional[float] = 0.0
+    tenure_months: Optional[int] = None
     start_date: Optional[date] = None
     due_date: Optional[date] = None
     first_emi_date: Optional[date] = None
@@ -153,6 +154,14 @@ class GoalResponse(GoalBase):
     model_config = ConfigDict(from_attributes=True)
 
 # --- FIRE Simulator Schemas ---
+class MonteCarloLoanInput(BaseModel):
+    outstanding: float = Field(0, ge=0)
+    annual_interest_rate: float = Field(0, ge=0, le=40)
+    monthly_emi: float = Field(0, ge=0)
+    kind: str = "term"
+    months_remaining: int = 0
+
+
 class FIRESimulationRequest(BaseModel):
     current_age: int = 30
     target_retirement_age: int = 50
@@ -162,6 +171,10 @@ class FIRESimulationRequest(BaseModel):
     expected_return_rate: float = 12.0
     inflation_rate: float = 6.0
     swr_rate: float = 4.0
+    monthly_income: float = 0.0
+    monthly_living_ex_emi: float = 0.0
+    income_growth_rate: float = 8.0
+    loans: list[MonteCarloLoanInput] = Field(default_factory=list)
 
 class FIRESimulationResponse(BaseModel):
     fire_number: float
@@ -191,6 +204,10 @@ class MonteCarloFireRequest(BaseModel):
     current_annual_expense: float = Field(..., ge=0)
     current_portfolio_value: float = Field(..., ge=0)
     monthly_investment: float = Field(..., ge=0)
+    monthly_income: float = Field(0, ge=0)
+    monthly_living_ex_emi: float = Field(0, ge=0)
+    income_growth_rate: float = Field(8.0, ge=0, le=20)
+    loans: list[MonteCarloLoanInput] = Field(default_factory=list)
     assumptions: Optional[MonteCarloFireAssumptions] = None
     expected_return_rate: float = Field(10.0, ge=0, le=30)
     volatility: float = Field(15.0, ge=0, le=50)

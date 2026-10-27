@@ -32,7 +32,7 @@ def test_deterministic_category_from_merchant():
     from app.services.ingestion.deterministic_category import assign_category_deterministic
 
     assignment = assign_category_deterministic(text="Swiggy", tx_type="expense")
-    assert assignment.category == "Food & Dining"
+    assert assignment.category == "Food"
 
 
 @requires_postgres
@@ -59,7 +59,7 @@ def test_user_merchant_rule_overrides(db: Session, seed_profile):
         db,
         user_id=user_id,
         pattern="swiggy",
-        category="Food & Dining",
+        category="Food",
         merchant_label="Swiggy",
         priority=10,
     )
@@ -76,7 +76,7 @@ def test_user_merchant_rule_overrides(db: Session, seed_profile):
     assert norm.merchant == "Swiggy"
     assert assignment is not None
     assert assignment.source == "user_merchant_rule"
-    assert cat == "Food & Dining"
+    assert cat == "Food"
 
 
 @requires_postgres

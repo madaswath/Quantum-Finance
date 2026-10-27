@@ -17,12 +17,16 @@ type PortfolioRow = {
   balance?: number
   type?: string
   subtitle?: string
+  note?: string
+  gainLabel?: string
+  gainPositive?: boolean
   syncStatus?: 'connected' | 'needs_reauth' | 'unknown'
   lastSyncedAt?: string | null
 }
 
 export type MobilePortfolioProps = {
   netWorth: number
+  monthChange?: number | null
   totalAssets: number
   totalLiabilities: number
   activeTab: 'assets' | 'liabilities' | 'accounts' | 'allocation'
@@ -40,6 +44,7 @@ export type MobilePortfolioProps = {
 
 export const MobilePortfolio: React.FC<MobilePortfolioProps> = ({
   netWorth,
+  monthChange = null,
   totalAssets,
   totalLiabilities,
   activeTab,
@@ -77,6 +82,11 @@ export const MobilePortfolio: React.FC<MobilePortfolioProps> = ({
         <p className={`mt-1 text-3xl font-extrabold font-mono pf-text ${netWorth >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
           ₹{formatINRCompact(netWorth)}
         </p>
+        {monthChange != null && (
+          <p className={`mt-1 text-xs font-mono ${monthChange >= 0 ? 'text-success' : 'text-danger'}`}>
+            This month {monthChange >= 0 ? '+' : ''}₹{formatINRCompact(monthChange)}
+          </p>
+        )}
         <div className="mt-3 grid grid-cols-2 gap-2 text-xs font-mono pt-2 border-t border-border-subtle">
           <span className="pf-text-income font-bold">Assets: ₹{formatINRCompact(totalAssets)}</span>
           <span className="pf-text-expense font-bold">Debt: ₹{formatINRCompact(totalLiabilities)}</span>
@@ -205,16 +215,22 @@ export const MobilePortfolio: React.FC<MobilePortfolioProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-text truncate">{row.name}</p>
-                        <p className="text-[10px] text-text-muted font-mono truncate">
+                        <p className="text-sm font-semibold pf-text truncate">{row.name}</p>
+                        <p className="text-[10px] pf-text-secondary font-mono truncate">
                           {row.subtitle || row.type}
+                          {row.note ? ` · ${row.note}` : ''}
                           {row.syncStatus === 'connected' && row.lastSyncedAt ? ` · Synced` : ''}
                           {row.syncStatus === 'needs_reauth' ? ' · Needs reauth' : ''}
                         </p>
                       </div>
-                      <p className={`text-sm font-bold font-mono flex-shrink-0 ${activeTab === 'liabilities' ? 'text-expense' : 'text-income'}`}>
-                        ₹{formatINRCompact(val)}
-                      </p>
+                      <div className="text-right flex-shrink-0">
+                        <p className={`text-sm font-bold font-mono ${activeTab === 'liabilities' ? 'text-expense' : 'text-income'}`}>
+                          ₹{formatINRCompact(val)}
+                        </p>
+                        {row.gainLabel && (
+                          <p className={`text-[10px] font-mono ${row.gainPositive ? 'text-success' : 'text-danger'}`}>{row.gainLabel}</p>
+                        )}
+                      </div>
                     </div>
                   </Wrapper>
                   {expanded && renderExpandedContent ? (

@@ -24,13 +24,13 @@ export const ImportIntentSelector: React.FC<Props> = ({ intent, onIntentChange }
         <Wallet className="w-5 h-5 text-brand shrink-0 mt-0.5" aria-hidden />
         <span className="text-[10px] font-bold uppercase tracking-wide pf-text-muted">Banking & spending</span>
       </div>
-      <h2 className="text-base font-extrabold pf-text mt-2">Transactions</h2>
+      <h2 className="text-base font-extrabold pf-text mt-2">Bank statement</h2>
       <p className="text-xs pf-text-muted mt-1 leading-relaxed">
         Bank statements, credit cards, wallets, and finance-app exports.
       </p>
       <p className="text-[10px] pf-text-muted mt-2">HDFC · ICICI · SBI · Axis · Kotak</p>
       <span className="inline-flex items-center gap-1 text-xs font-bold text-brand mt-3">
-        Import transactions <ArrowRight className="w-3.5 h-3.5" />
+        Import a bank statement <ArrowRight className="w-3.5 h-3.5" />
       </span>
     </button>
 

@@ -146,6 +146,8 @@ def commit_import_transactions(
                     resolved_account_ids=resolved_account_ids,
                 )
 
+            note = str(tx_data.get("note") or "").strip()
+            description = note or f"CSV Import from {src_name}"
             tx = Transaction(
                 user_id=user_id,
                 account_id=acc_id,
@@ -155,7 +157,7 @@ def commit_import_transactions(
                 category=norm_cat,
                 subcategory=norm_subcat,
                 merchant=commit_merchant,
-                description=f"CSV Import from {src_name}",
+                description=description,
                 transaction_date=tx_date,
                 transaction_nature=nature.value,
                 source="csv_import",

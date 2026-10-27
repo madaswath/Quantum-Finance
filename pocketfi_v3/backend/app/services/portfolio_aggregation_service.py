@@ -27,6 +27,14 @@ def normalize_portfolio_name(name: str | None) -> str:
     return (name or "").strip().lower()
 
 
+def owed_balance(acc: Account) -> float:
+    """Amount owed on a liability account. Card balances are often stored negative."""
+    balance = float(acc.balance or 0)
+    if acc.type == "credit_card":
+        return abs(balance)
+    return balance
+
+
 def is_cash_savings_asset_class(asset_class: str | None) -> bool:
     normalized = normalize_portfolio_name(asset_class)
     if not normalized:
@@ -49,7 +57,7 @@ def find_account_name_conflict(
     if not key:
         return None
     for acc in db.query(Account).filter(Account.user_id == user_id).all():
-        if exclude_account_id and normalize_id(acc.id) == normalize_id(exclude_account_id):
+        if _is_excluded_id(acc.id, exclude_account_id):
             continue
         if normalize_portfolio_name(acc.name) == key:
             return acc
@@ -67,7 +75,7 @@ def find_asset_name_conflict(
     if not key:
         return None
     for asset in db.query(Asset).filter(Asset.user_id == user_id).all():
-        if exclude_asset_id and normalize_id(asset.id) == normalize_id(exclude_asset_id):
+        if _is_excluded_id(asset.id, exclude_asset_id):
             continue
         if normalize_portfolio_name(asset.name) == key:
             return asset
@@ -85,7 +93,7 @@ def find_liability_name_conflict(
     if not key:
         return None
     for liability in db.query(Liability).filter(Liability.user_id == user_id).all():
-        if exclude_liability_id and normalize_id(liability.id) == normalize_id(exclude_liability_id):
+        if _is_excluded_id(liability.id, exclude_liability_id):
             continue
         if normalize_portfolio_name(liability.name) == key:
             return liability
@@ -123,6 +131,15 @@ def normalize_id(value: Any) -> str | None:
     if value is None:
         return None
     return str(value)
+
+
+def _is_excluded_id(row_id: Any, exclude: Any) -> bool:
+    row_key = normalize_id(row_id)
+    if not row_key or exclude is None:
+        return False
+    if isinstance(exclude, (list, tuple, set)):
+        return row_key in {normalize_id(item) for item in exclude if item is not None}
+    return row_key == normalize_id(exclude)
 
 
 def is_account_represented(
@@ -287,17 +304,17 @@ def dedupe_mirror_liabilities_for_account(
         if matches and touch_values:
             canonical = matches[0]
             canonical.name = acc.name
-            canonical.outstanding_amount = acc.balance
+            canonical.outstanding_amount = owed_balance(acc) if acc.type == "credit_card" else acc.balance
             if float(canonical.original_amount or 0) == 0:
-                canonical.original_amount = acc.opening_balance
+                canonical.original_amount = abs(float(acc.opening_balance or 0)) if acc.type == "credit_card" else acc.opening_balance
         return 0
 
     canonical = min(matches, key=lambda row: _record_timestamp(row))
     canonical.name = acc.name
     if touch_values:
-        canonical.outstanding_amount = acc.balance
+        canonical.outstanding_amount = owed_balance(acc) if acc.type == "credit_card" else acc.balance
         if float(canonical.original_amount or 0) == 0:
-            canonical.original_amount = acc.opening_balance
+            canonical.original_amount = abs(float(acc.opening_balance or 0)) if acc.type == "credit_card" else acc.opening_balance
 
     removed = 0
     for liability in matches:

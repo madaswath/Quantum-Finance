@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.models.finance import Account, Asset, Liability, Transaction, Goal
 from app.models.user import Profile
+from app.services.ingestion.recategorize_stored import recategorize_stored_transactions
 from app.services.parser_service import normalize_transaction_category
 from app.services.portfolio_aggregation_service import (
     category_for_asset_class,
@@ -284,6 +285,7 @@ def calculate_portfolio_totals(db: Session, user_id: str) -> dict[str, float]:
 
 
 def build_dashboard_summary(db: Session, user_id: str, range_key: str = "ytd") -> dict[str, Any]:
+    recategorize_stored_transactions(db, user_id)
     start_date, end_date = resolve_date_range(range_key)
 
     profile = db.query(Profile).filter(Profile.user_id == user_id).first()

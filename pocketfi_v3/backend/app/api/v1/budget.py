@@ -21,17 +21,13 @@ from app.schemas.finance import (
 router = APIRouter(prefix="/budget", tags=["Budgeting & Advanced Rules"])
 
 AUTO_ALLOCATE_PLAN = [
-    ("Food & Dining", "needs", 0.30),
-    ("Groceries & Essentials", "needs", 0.25),
-    ("Household & Utilities", "needs", 0.45),
-    ("Travel & Transport", "needs", 0.15),
-    ("Health & Medical", "needs", 0.10),
-    ("Education & Learning", "needs", 0.08),
-    ("Entertainment & Social", "wants", 0.35),
-    ("Shopping & Personal", "wants", 0.35),
-    ("Bills & Subscriptions", "wants", 0.30),
-    ("Investments & Savings", "invest", 1.0),
-    ("Miscellaneous", "fixed", 15000.0),
+    ("Food", "needs", 0.40),
+    ("Home", "needs", 0.40),
+    ("Transport", "needs", 0.12),
+    ("Health", "needs", 0.08),
+    ("Shopping", "wants", 0.50),
+    ("Fun", "wants", 0.50),
+    ("Savings", "invest", 1.0),
 ]
 
 
@@ -50,9 +46,14 @@ def _auto_allocate_amounts(monthly_income: float) -> list[tuple[str, float]]:
         else:
             amount = float(weight)
         rows.append((category, amount))
+    drift = round(monthly_income - sum(amount for _, amount in rows), 2)
+    if rows and drift:
+        name, amount = rows[-1]
+        rows[-1] = (name, round(amount + drift, 2))
     return rows
 
 from app.services.parser_service import normalize_transaction_category
+from app.services.ingestion.recategorize_stored import recategorize_stored_transactions
 
 # --- Main Category Budgets ---
 @router.get("", response_model=List[BudgetResponse])
@@ -63,6 +64,7 @@ def list_budgets(
     db: Session = Depends(get_db)
 ):
     user_id = current_user["user_id"]
+    recategorize_stored_transactions(db, user_id)
     budgets = db.query(Budget).filter(Budget.user_id == user_id).all()
     
     target_month = month or date.today().month
@@ -173,7 +175,7 @@ def auto_allocate_budgets(
         db,
         user_id,
         "budget_auto_allocate",
-        message="50/30/20 Auto-Allocate is available with PocketFi Wealth.",
+        message="50/30/20 Auto-Allocate is available with PocketFi Pro.",
     )
 
     income = monthly_income
@@ -217,20 +219,25 @@ def get_budget_suggestions(
         db,
         current_user["user_id"],
         "budget_auto_allocate",
-        message="Budget suggestions require PocketFi Wealth.",
+        message="Budget suggestions require PocketFi Pro.",
     )
     needs = round(monthly_income * 0.50, 2)
     wants = round(monthly_income * 0.30, 2)
     savings = round(monthly_income * 0.20, 2)
 
+    rows = _auto_allocate_amounts(monthly_income)
+    labels = {
+        "Food": "Needs (50%)",
+        "Home": "Needs (50%)",
+        "Transport": "Needs (50%)",
+        "Health": "Needs (50%)",
+        "Shopping": "Wants (30%)",
+        "Fun": "Wants (30%)",
+        "Savings": "Savings (20%)",
+    }
     suggestions = [
-        {"category": "Food & Dining", "recommended_amount": round(needs * 0.30, 2), "rule_bucket": "Needs (50%)"},
-        {"category": "Household & Rent", "recommended_amount": round(needs * 0.45, 2), "rule_bucket": "Needs (50%)"},
-        {"category": "Transport", "recommended_amount": round(needs * 0.15, 2), "rule_bucket": "Needs (50%)"},
-        {"category": "Health & Medical", "recommended_amount": round(needs * 0.10, 2), "rule_bucket": "Needs (50%)"},
-        {"category": "Social Life & Vacation", "recommended_amount": round(wants * 0.50, 2), "rule_bucket": "Wants (30%)"},
-        {"category": "Apparel & Shopping", "recommended_amount": round(wants * 0.50, 2), "rule_bucket": "Wants (30%)"},
-        {"category": "Investments & SIP", "recommended_amount": savings, "rule_bucket": "Savings & Debt (20%)"},
+        {"category": name, "recommended_amount": amount, "rule_bucket": labels.get(name, "")}
+        for name, amount in rows
     ]
 
     return BudgetSuggestionResponse(

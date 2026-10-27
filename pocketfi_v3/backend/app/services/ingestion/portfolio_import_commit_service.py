@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import uuid
 from typing import Any
 
@@ -25,6 +26,8 @@ from app.services.ingestion.instrument_identity import (
 from app.services.ingestion.transfer_persistence import user_import_lock
 from app.services.ledger_audit_service import log_audit_event
 from app.services.portfolio_aggregation_service import normalize_portfolio_name
+
+logger = logging.getLogger(__name__)
 
 
 class PortfolioImportCommitError(Exception):
@@ -278,4 +281,14 @@ def commit_portfolio_holdings_import(
         )
     )
     db.commit()
+    result["holdings_saved"] = int(stats["created"]) + int(stats["updated"])
+    try:
+        from app.services.snapshot_service import record_net_worth_snapshot
+        from app.services.user_financial_metrics import load_user_financial_inputs
+
+        record_net_worth_snapshot(db, user_id)
+        inputs = load_user_financial_inputs(db, user_id)
+        result["net_worth"] = float(inputs["net_worth"])
+    except Exception:
+        logger.exception("Holdings import saved, net worth line skipped")
     return result

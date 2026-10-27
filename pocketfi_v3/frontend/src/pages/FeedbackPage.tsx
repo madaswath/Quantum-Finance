@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { CheckCircle2, LifeBuoy, Loader2, MessageSquare, Send } from 'lucide-react'
+import { CheckCircle2, Loader2, MessageSquare, Send } from 'lucide-react'
 import { GlassCard } from '../components/GlassCard'
+import { PageIntro } from '../components/navigation/PageIntro'
 import { createSupportTicket, fetchUserTickets } from '../services/api'
 import { PF_FIELD, PF_LABEL, PF_SELECT } from '../utils/formClasses'
 
@@ -40,12 +41,12 @@ export const FeedbackPage: React.FC = () => {
         message: ticketMessage,
       })
       setTicketSuccessMsg(
-        res.message || 'Support ticket created. Confirmation sent from support@pocketfi.in',
+        'Your note went to support@pocketfi.in. If this was about an upload, budget, or goal, you can return to that page from the menu.',
       )
       setTicketSubject('')
       setTicketMessage('')
       await loadTickets()
-      setTimeout(() => setTicketSuccessMsg(''), 4000)
+        setTimeout(() => setTicketSuccessMsg(''), 12000)
     } catch (err) {
       console.error(err)
     } finally {
@@ -55,15 +56,7 @@ export const FeedbackPage: React.FC = () => {
 
   return (
     <div className="mobile-page max-w-3xl mx-auto pb-8 space-y-4 lg:space-y-6 font-sans">
-      <div>
-        <h1 className="text-lg font-extrabold pf-text flex items-center gap-2">
-          <LifeBuoy className="w-5 h-5 text-brand" />
-          Feedback
-        </h1>
-        <p className="text-xs pf-text-muted mt-0.5">
-          Share feedback or open a support ticket — we reply from support@pocketfi.in
-        </p>
-      </div>
+      <PageIntro title="Feedback" subtitle="We reply from support@pocketfi.in" />
 
       <GlassCard elevated>
         {ticketSuccessMsg && (

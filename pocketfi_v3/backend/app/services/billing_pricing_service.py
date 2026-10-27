@@ -254,10 +254,10 @@ def ensure_login_upgrade_notification(db: Session, user_id: str) -> None:
     db.add(
         Notification(
             user_id=user_id,
-            title="Upgrade to PocketFi Wealth",
+            title="Upgrade to PocketFi Pro",
             message=(
                 f"{marker}|Unlock Monte Carlo FIRE, unlimited accounts, Arthur AI credits, "
-                "and advanced portfolio intelligence with PocketFi Wealth."
+                "and advanced portfolio intelligence with PocketFi Pro."
             ),
             type="upgrade_prompt",
             status="pending",

@@ -3,6 +3,7 @@
 # Environment (templates tracked via !.env.*.example)
 .env
 .env.local
+.env.native
 .env.production
 .env.uat
 !.env.example
@@ -21,6 +22,9 @@ backend/.venv/
 
 # Frontend
 frontend/node_modules/
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
 frontend/dist/
 frontend/build/
 *.tsbuildinfo

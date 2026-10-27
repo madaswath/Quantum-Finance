@@ -84,7 +84,7 @@ def resolve_import_category(
         allow_row_jev=allow_row_jev,
     )
     assignment = _legacy_assignment_from_taxonomy(taxonomy) if taxonomy else None
-    final_cat = taxonomy.category if taxonomy else "Miscellaneous"
+    final_cat = taxonomy.category if taxonomy else "Other"
     final_sub = taxonomy.subcategory if taxonomy else None
     final_cat, final_sub = normalize_transaction_category(
         category=final_cat,

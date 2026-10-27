@@ -27,6 +27,7 @@ from app.services.ingestion.category_engine import (
     merchant_public,
     resolve_import_category,
 )
+from app.services.ingestion.merchant_normalize import normalize_import_merchant
 from app.services.ingestion.jev_batch_analyzer import BatchRowInput, analyze_import_rows_batch, batch_analyzer_enabled
 from app.services.ingestion.pocketfi_canonical_import import build_pocketfi_table_payload
 from app.services.ingestion.taxonomy_types import taxonomy_classification_public

@@ -11,7 +11,7 @@ type BillingShellProps = {
 export const BillingShell: React.FC<BillingShellProps> = () => {
   const [paywall, setPaywall] = useState(getPaywallState())
   const [upgradeOpen, setUpgradeOpen] = useState(false)
-  const [defaultPlanId, setDefaultPlanId] = useState('wealth_annual')
+  const [defaultPlanId, setDefaultPlanId] = useState('pro_annual')
 
   useEffect(() => subscribePaywall(() => setPaywall(getPaywallState())), [])
 
@@ -34,7 +34,7 @@ export const BillingShell: React.FC<BillingShellProps> = () => {
     sessionStorage.setItem(PENDING_BILLING_ACTION_KEY, JSON.stringify(pending))
   }
 
-  const openUpgrade = (planId = 'wealth_annual') => {
+  const openUpgrade = (planId = 'pro_annual') => {
     rememberAction()
     closePaywall()
     setDefaultPlanId(planId)
@@ -47,7 +47,7 @@ export const BillingShell: React.FC<BillingShellProps> = () => {
         open={paywall.open}
         error={paywall.error}
         onClose={closePaywall}
-        onUpgrade={() => openUpgrade(paywall.error?.feature === 'arthur_ai' ? 'wealth_annual' : 'wealth_annual')}
+        onUpgrade={() => openUpgrade('pro_annual')}
         onViewPlans={() => openUpgrade()}
       />
       <UpgradeModal

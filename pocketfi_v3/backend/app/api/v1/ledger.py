@@ -9,8 +9,11 @@ from sqlalchemy import func
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.finance import Transaction, Account, Asset
+from app.models.user import Profile
+from app.services.privacy_service import allow_raw_sms, read_preferences
 from app.schemas.finance import TransactionCreate, TransactionResponse, PaginatedTransactionsResponse, DailySummaryResponse
 from app.api.v1.accounts import ensure_asset_for_account
+from app.services.ingestion.recategorize_stored import recategorize_stored_transactions
 from app.services.ledger_audit_service import log_audit_event, reconcile_user_balances, get_audit_trail
 from app.services.operation_service import register_applied_operation
 from app.services.proposal_service import (
@@ -22,6 +25,12 @@ from app.services.proposal_service import (
 from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/ledger", tags=["Transactions Ledger"])
+
+
+def _stored_raw_sms(db: Session, user_id: str, raw_sms: str | None) -> str | None:
+    profile = db.query(Profile).filter(Profile.user_id == user_id).first()
+    prefs = read_preferences(profile.privacy_preferences if profile else None)
+    return allow_raw_sms(prefs, raw_sms)
 
 _today = date.today()
 
@@ -56,6 +65,20 @@ class _TxBalanceSnapshot:
     type: str
     account_id: Optional[str]
     to_account_id: Optional[str]
+
+
+def _require_owned_account(db: Session, user_id: str, account_id: Optional[str]):
+    """Return the account UUID when it belongs to this user. Reject cross-tenant ids."""
+    if account_id in (None, "", "null"):
+        return None
+    try:
+        parsed = uuid.UUID(str(account_id))
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(status_code=400, detail="Invalid account id")
+    acc = db.query(Account).filter(Account.id == parsed, Account.user_id == user_id).first()
+    if not acc:
+        raise HTTPException(status_code=404, detail="Account not found or access denied")
+    return acc.id
 
 
 def _snapshot_tx_balance(tx: Transaction) -> _TxBalanceSnapshot:
@@ -120,6 +143,7 @@ def list_transactions(
     db: Session = Depends(get_db)
 ):
     user_id = current_user["user_id"]
+    recategorize_stored_transactions(db, user_id)
     range_start, range_end = _resolve_ledger_range(period, month, year, start_date, end_date)
     query = db.query(Transaction).filter(Transaction.user_id == user_id)
     if range_start is not None and range_end is not None:
@@ -226,6 +250,8 @@ def create_transaction(
     db: Session = Depends(get_db)
 ):
     user_id = current_user["user_id"]
+    owned_account_id = _require_owned_account(db, user_id, payload.account_id)
+    owned_to_account_id = _require_owned_account(db, user_id, payload.to_account_id)
     cat = payload.category or "General"
     subcat = payload.subcategory
     if " - " in cat:
@@ -236,8 +262,8 @@ def create_transaction(
 
     tx = Transaction(
         user_id=user_id,
-        account_id=payload.account_id,
-        to_account_id=payload.to_account_id,
+        account_id=owned_account_id,
+        to_account_id=owned_to_account_id,
         amount=payload.amount,
         type=payload.type,
         category=cat,
@@ -246,7 +272,7 @@ def create_transaction(
         description=payload.description,
         transaction_date=payload.transaction_date or date.today(),
         parsed_from_sms=payload.parsed_from_sms,
-        raw_sms=payload.raw_sms
+        raw_sms=_stored_raw_sms(db, user_id, payload.raw_sms),
     )
     db.add(tx)
     _apply_balance_delta(db, user_id, _snapshot_tx_balance(tx))
@@ -298,11 +324,11 @@ def create_transaction(
     acc_name = None
     to_acc_name = None
     if tx.account_id:
-        acc = db.query(Account).filter(Account.id == tx.account_id).first()
+        acc = db.query(Account).filter(Account.id == tx.account_id, Account.user_id == user_id).first()
         if acc:
             acc_name = acc.name
     if tx.to_account_id:
-        to_acc = db.query(Account).filter(Account.id == tx.to_account_id).first()
+        to_acc = db.query(Account).filter(Account.id == tx.to_account_id, Account.user_id == user_id).first()
         if to_acc:
             to_acc_name = to_acc.name
 
@@ -373,9 +399,9 @@ def update_transaction(
     if "description" in payload:
         tx.description = payload["description"]
     if "account_id" in payload:
-        tx.account_id = payload["account_id"]
+        tx.account_id = _require_owned_account(db, user_id, payload["account_id"])
     if "to_account_id" in payload:
-        tx.to_account_id = payload["to_account_id"]
+        tx.to_account_id = _require_owned_account(db, user_id, payload["to_account_id"])
     if "transaction_date" in payload and payload["transaction_date"]:
         try:
             tx.transaction_date = date.fromisoformat(str(payload["transaction_date"]).split()[0])

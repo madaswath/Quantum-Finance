@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from app.models.engagement import UserEngagementState, XPLedgerEntry, DailyQuest, WeeklyRecap
-from app.models.finance import Transaction, Budget, Account
+from app.models.finance import Transaction, Budget, Account, NetWorthSnapshot
 from app.models.user import Profile
 from app.services.onboarding_service import parse_onboarding_state, ONBOARDING_STEPS
 from app.data.trivia_questions import pick_daily_trivia
@@ -551,27 +551,16 @@ PLAN_CATALOG = {
     "free": {
         "label": "Free",
         "price": "₹0",
-        "highlights": ["Daily quest & trivia", "Basic ledger & budget", "5 Arthur chats/mo"],
-    },
-    "premium": {
-        "label": "Premium",
-        "tier": "wealth",
-        "price_monthly": "₹99",
-        "price_quarterly": "₹299",
-        "price_semiannual": "₹499",
-        "price_annual": "₹899",
-        "highlights": ["FIRE & Portfolio", "100 Arthur credits/mo", "Monte Carlo & health score"],
+        "highlights": ["Ledger, budget, and goals", "2 goals, earn up to 2 more", "5 statement uploads/mo"],
     },
     "pro": {
         "label": "Pro",
         "tier": "pro",
-        "price_monthly": "₹199",
-        "price_quarterly": "₹499",
-        "price_semiannual": "₹899",
-        "price_annual": "₹1,199",
-        "price_annual_list": "₹1,499",
-        "annual_discount": "20% off yearly",
-        "highlights": ["500 Arthur credits/mo", "AI scenarios", "All Premium features"],
+        "price_monthly": "₹69",
+        "price_quarterly": "₹149",
+        "price_semiannual": "₹299",
+        "price_annual": "₹499",
+        "highlights": ["Unlimited goals and imports", "500 Arthur messages/mo", "Monte Carlo FIRE and AI scenarios"],
     },
 }
 
@@ -745,13 +734,17 @@ def get_dashboard_engagement(db: Session, user_id: str, user_name: Optional[str]
     else:
         greeting = "Good evening"
 
+    from app.core.entitlements import earned_access_snapshot
+
     return {
         "welcome": {
             "greeting": greeting,
             "name": user_name or "there",
-            "message": "Complete quests, trivia, and profile tasks to earn XP and credit points.",
+            "message": "See today's portfolio move, answer trivia, and finish the mission to earn XP.",
         },
         "engagement": _engagement_progress_payload(state),
+        "earned_access": earned_access_snapshot(db, user_id),
+        "portfolio_pulse": build_portfolio_pulse(db, user_id),
         "daily_quest": {
             "id": str(quest.id),
             "title": quest.title,
@@ -777,6 +770,115 @@ def _daily_trivia_for_user(db: Session, user_id: str, day: date) -> dict[str, An
     return pick_daily_trivia(user_id, day.isoformat(), lvl)
 
 
+PULSE_FLAT_RUPEES = 1.0
+
+
+def pulse_direction(change: float | None) -> str | None:
+    if change is None:
+        return None
+    if abs(change) < PULSE_FLAT_RUPEES:
+        return "flat"
+    return "up" if change > 0 else "down"
+
+
+def _pulse_key(user_id: str, day: date) -> str:
+    return f"daily_pulse_{user_id}_{day.isoformat()}"
+
+
+def _pulse_entry(db: Session, user_id: str, day: date) -> XPLedgerEntry | None:
+    return (
+        db.query(XPLedgerEntry)
+        .filter(XPLedgerEntry.idempotency_key == _pulse_key(user_id, day))
+        .first()
+    )
+
+
+def _pulse_meta(entry: XPLedgerEntry | None) -> dict[str, Any]:
+    if not entry or not entry.metadata_json:
+        return {}
+    try:
+        parsed = json.loads(entry.metadata_json)
+    except (TypeError, ValueError):
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def build_portfolio_pulse(db: Session, user_id: str) -> dict[str, Any]:
+    """Today's net worth against the previous saved day. Records today's snapshot."""
+    from app.services.snapshot_service import record_net_worth_snapshot
+
+    today = date.today()
+    previous = (
+        db.query(NetWorthSnapshot)
+        .filter(NetWorthSnapshot.user_id == user_id, NetWorthSnapshot.snapshot_date < today)
+        .order_by(NetWorthSnapshot.snapshot_date.desc())
+        .first()
+    )
+    current = record_net_worth_snapshot(db, user_id)
+    net = float(current.net_worth or 0) if current else 0.0
+    prior = float(previous.net_worth or 0) if previous else None
+    change = None if prior is None else round(net - prior, 2)
+    entry = _pulse_entry(db, user_id, today)
+    meta = _pulse_meta(entry)
+    return {
+        "net_worth": round(net, 2),
+        "total_assets": round(float(current.total_assets or 0), 2) if current else 0.0,
+        "total_liabilities": round(float(current.total_liabilities or 0), 2) if current else 0.0,
+        "previous_net_worth": None if prior is None else round(prior, 2),
+        "previous_date": previous.snapshot_date.isoformat() if previous else None,
+        "change": change,
+        "direction": pulse_direction(change),
+        "can_call": previous is not None,
+        "already_called": entry is not None,
+        "called_direction": meta.get("called"),
+        "correct": meta.get("correct"),
+        "xp_awarded": int(entry.xp_amount or 0) if entry else 0,
+    }
+
+
+def submit_portfolio_call(db: Session, user_id: str, called: str) -> dict[str, Any]:
+    """Guess whether net worth rose, fell, or held since the last check-in."""
+    if called not in {"up", "down", "flat"}:
+        return {"status": "error", "message": "Call up, down, or flat."}
+    pulse = build_portfolio_pulse(db, user_id)
+    if not pulse["can_call"]:
+        return {"status": "no_baseline", "portfolio_pulse": pulse}
+    if pulse["already_called"]:
+        return {"status": "already_called", "portfolio_pulse": pulse}
+
+    correct = called == pulse["direction"]
+    today = date.today()
+    xp_res = award_xp(
+        db=db,
+        user_id=user_id,
+        activity_type="daily_pulse",
+        xp_amount=20 if correct else 8,
+        idempotency_key=_pulse_key(user_id, today),
+        metadata={
+            "called": called,
+            "correct": correct,
+            "direction": pulse["direction"],
+            "change": pulse["change"],
+        },
+    )
+    credit_res = award_credits(
+        db=db,
+        user_id=user_id,
+        amount=3 if correct else 1,
+        idempotency_key=f"daily_pulse_credits_{user_id}_{today.isoformat()}",
+        activity_type="daily_pulse_credits",
+        metadata={"correct": correct},
+    )
+    revealed = build_portfolio_pulse(db, user_id)
+    return {
+        "status": "called",
+        "correct": correct,
+        "xp": xp_res,
+        "credits": credit_res,
+        "portfolio_pulse": revealed,
+    }
+
+
 def process_daily_checkin(db: Session, user_id: str) -> Dict[str, Any]:
     """Record daily login, advance streak, and return trivia + advice for today."""
     today = date.today()
@@ -791,6 +893,8 @@ def process_daily_checkin(db: Session, user_id: str) -> Dict[str, Any]:
         is not None
     )
 
+    from app.core.entitlements import earned_access_snapshot
+
     state = get_or_create_engagement_state(db, user_id)
     maybe_award_xp_milestone_credits(db, user_id)
     db.refresh(state)
@@ -801,6 +905,8 @@ def process_daily_checkin(db: Session, user_id: str) -> Dict[str, Any]:
         "date": today.isoformat(),
         "streak": streak,
         "engagement": progress,
+        "earned_access": earned_access_snapshot(db, user_id),
+        "portfolio_pulse": build_portfolio_pulse(db, user_id),
         "daily_advice": {
             "text": DAILY_FINANCIAL_ADVICE[advice_idx],
             "category": "daily_tip",

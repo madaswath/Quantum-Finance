@@ -263,25 +263,13 @@ def get_current_user(
             detail="Session has expired. Please sign in again.",
         )
     except jwt.PyJWTError:
-        # 2. Check if it is a verifiable Clerk token
-        try:
-            clerk_payload = verify_clerk_token(token)
-            clerk_user_id = clerk_payload.get("sub")
-            clean_email = extract_clerk_jwt_email(clerk_payload)
-            if not clean_email and clerk_user_id:
-                clean_email = fetch_clerk_user_email(clerk_user_id)
-
-            if clerk_user_id:
-                profile = db.query(Profile).filter(Profile.user_id == clerk_user_id).first()
-            if not profile and clean_email:
-                profile = db.query(Profile).filter(Profile.email == clean_email).first()
-        except HTTPException:
-            raise
-        except Exception:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid session token. PocketFi JWT expected; SSO tokens must use /auth/sso-login.",
-            )
+        # Clerk session JWTs are accepted only by POST /auth/sso-login, which
+        # exchanges them for a PocketFi JWT carrying token_version. Accepting
+        # them here bypassed logout and session revocation.
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid session token. PocketFi JWT expected; SSO tokens must use /auth/sso-login.",
+        )
 
     if not profile:
         raise HTTPException(

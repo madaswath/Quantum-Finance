@@ -4,6 +4,12 @@ Autonomous wealth intelligence, budgeting, and probabilistic FIRE platform — R
 
 All application code lives in this directory. Run commands from here unless noted otherwise.
 
+## Architecture choices
+
+- **Groq and Gemini, not a frontier reasoning model for every turn.** Arthur routes synthesis to Gemini when configured and uses Groq for lighter tasks. Token cost stays low enough for a ₹69–₹499 Pro subscription without giving up grounded answers.
+- **Exact SQL context, not vector retrieval.** Arthur reads the authenticated user's ledger aggregates and a short recent-transaction window. Personal-finance answers need the real balance, not a probabilistically retrieved chunk.
+- **Account Aggregator stays gated.** `AA_ENABLED` defaults to false, and production ignores the flag. The current provider is a sandbox harness used until a licensed RBI Account Aggregator TSP (Setu, Finvu, or equivalent) is integrated. Routes stay at `/api/v1/account-aggregator`.
+
 ## Structure
 
 ```text

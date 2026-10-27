@@ -103,8 +103,9 @@ export const TransactionInsightsPanel: React.FC<Props> = ({
         </p>
       </div>
 
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
       <DashboardDonutPanel
-        title={`Expenses by Category · ${rangeLabel}`}
+        title={`Expenses by category`}
         subtitle={rangeLabel}
         totalLabel="Total"
         totalValue={expenseTotal}
@@ -116,7 +117,7 @@ export const TransactionInsightsPanel: React.FC<Props> = ({
       />
 
       <DashboardDonutPanel
-        title={`Income by Category · ${rangeLabel}`}
+        title={`Income by category`}
         subtitle={rangeLabel}
         totalLabel="Total"
         totalValue={incomeTotal}
@@ -126,6 +127,7 @@ export const TransactionInsightsPanel: React.FC<Props> = ({
         valueColorClass="pf-text-income"
         accentClass="pf-chart-accent-income"
       />
+      </div>
 
       {expenseItems.length > 0 ? (
         <GlassCard className="p-4">
@@ -152,12 +154,9 @@ export const TransactionInsightsPanel: React.FC<Props> = ({
         </GlassCard>
       ) : null}
 
-      <GlassCard className="p-3 min-h-[280px]">
-        <DashboardCashFlowChart data={trend} theme={theme} />
-      </GlassCard>
+      <DashboardCashFlowChart data={trend} theme={theme} />
 
       {trajectoryLegend.length > 0 ? (
-        <GlassCard className="p-3 min-h-[280px]">
           <DashboardSpendingTrajectoryChart
             data={trajectoryData}
             legendItems={trajectoryLegend}
@@ -165,7 +164,6 @@ export const TransactionInsightsPanel: React.FC<Props> = ({
             title={`Monthly Spending by Category · ${rangeLabel}`}
             subtitle={`Stacked spending by category · ${rangeLabel.toLowerCase()}`}
           />
-        </GlassCard>
       ) : null}
     </div>
   )

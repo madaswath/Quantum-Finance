@@ -2,7 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.entitlements import require_feature
+from app.core.entitlements import (
+    earned_access_snapshot,
+    has_feature,
+    require_feature,
+    try_consume_earned_monte_carlo,
+)
 from app.core.security import get_current_user
 from app.schemas.finance import MonteCarloFireRequest, MonteCarloFireResponse
 from app.services.monte_carlo_fire_service import run_monte_carlo_fire
@@ -16,7 +21,21 @@ def simulate_monte_carlo_fire(
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    require_feature(db, current_user["user_id"], "monte_carlo_fire")
+    user_id = current_user["user_id"]
+    if not has_feature(db, user_id, "monte_carlo_fire"):
+        if not try_consume_earned_monte_carlo(db, user_id):
+            earned = earned_access_snapshot(db, user_id)
+            if earned["monte_carlo_weekly"]["unlocked"]:
+                require_feature(
+                    db,
+                    user_id,
+                    "monte_carlo_fire",
+                    message=(
+                        "This week's earned FIRE simulation is used. "
+                        "A new one opens next week. Pro runs it on every visit to Goals."
+                    ),
+                )
+            require_feature(db, user_id, "monte_carlo_fire")
     try:
         return run_monte_carlo_fire(payload)
     except ValueError as exc:

@@ -143,6 +143,19 @@ def validate_nature_and_type(
         raise ImportCommitValidationError("nature_type_mismatch", "Income/expense row cannot use transfer nature")
 
 
+def _commit_narration(tx_data: dict, merchant: str = "") -> str:
+    """CSV note plus merchant, skipping the generic import banner."""
+    note = str(tx_data.get("note") or tx_data.get("description") or "").strip()
+    if note.lower().startswith("csv import from"):
+        note = ""
+    merchant_text = str(merchant or tx_data.get("merchant") or "").strip()
+    parts: list[str] = []
+    for part in (note, merchant_text):
+        if part and part not in parts:
+            parts.append(part)
+    return " ".join(parts)
+
+
 def authoritative_category_fields(
     db: Session,
     user_id: str,
@@ -181,7 +194,7 @@ def authoritative_category_fields(
         user_id=user_id,
         nature=nature,
         merchant=merchant,
-        narration=merchant,
+        narration=_commit_narration(tx_data, merchant),
         raw_category=tx_data.get("raw_category") or tx_data.get("category"),
         raw_subcategory=tx_data.get("raw_subcategory") or tx_data.get("subcategory"),
     )
@@ -229,7 +242,7 @@ def recompute_nature_at_commit(
     raw_cat = tx_data.get("raw_category") or tx_data.get("category", "")
     raw_subcat = tx_data.get("raw_subcategory") or tx_data.get("subcategory", "")
     nature_result = classify_import_transaction_nature(
-        narration=tx_data.get("merchant") or "",
+        narration=_commit_narration(tx_data),
         merchant=tx_data.get("merchant"),
         raw_direction=direction_raw,
         source_account_name=src_name,

@@ -135,11 +135,14 @@ export const hasPortfolioNameConflict = (
   const key = normalizePortfolioName(name)
   if (!key) return false
 
+  const sameExcludedId = (rowId: unknown, excludeId?: string) =>
+    Boolean(excludeId) && normalizeId(rowId) === normalizeId(excludeId)
+
   if (
     accounts.some(
       (row) =>
         normalizePortfolioName(row.name || '') === key &&
-        (!exclude?.accountId || row.id !== exclude.accountId),
+        !sameExcludedId(row.id, exclude?.accountId),
     )
   ) {
     return true
@@ -149,7 +152,7 @@ export const hasPortfolioNameConflict = (
     assets.some(
       (row) =>
         normalizePortfolioName(row.name || '') === key &&
-        (!exclude?.assetId || row.id !== exclude.assetId),
+        !sameExcludedId(row.id, exclude?.assetId),
     )
   ) {
     return true
@@ -158,7 +161,7 @@ export const hasPortfolioNameConflict = (
   return liabilities.some(
     (row) =>
       normalizePortfolioName(row.name || '') === key &&
-      (!exclude?.liabilityId || row.id !== exclude.liabilityId),
+      !sameExcludedId(row.id, exclude?.liabilityId),
   )
 }
 
@@ -209,6 +212,10 @@ export const computePortfolioTotals = (
 
   accounts.forEach((acc) => {
     const bal = parseFloat(acc.balance) || 0
+    if (acc.type === 'credit_card') {
+      if (bal !== 0) totalCreditCardDebt += Math.abs(bal)
+      return
+    }
     if (acc.type !== 'credit_card' && bal > 0) {
       totalPositiveAccountBalances += bal
     }
@@ -222,7 +229,6 @@ export const computePortfolioTotals = (
     }
 
     if (acc.type === 'credit_card') {
-      if (bal < 0) totalCreditCardDebt += Math.abs(bal)
       return
     }
 
@@ -231,10 +237,12 @@ export const computePortfolioTotals = (
 
   const totalAssets = recordedAssetHoldings + standaloneAccountBalances
 
-  let totalLiabilities = liabilities.reduce(
-    (sum, l) => sum + (parseFloat(l.outstanding_amount) || 0),
-    0,
-  )
+  let totalLiabilities = liabilities.reduce((sum, l) => {
+    const val = parseFloat(l.outstanding_amount) || 0
+    const isCard = String(l.liability_type || '').toLowerCase().includes('card')
+    if (isCard) return sum + Math.abs(val)
+    return sum + (val > 0 ? val : 0)
+  }, 0)
 
   accounts.forEach((acc) => {
     const bal = parseFloat(acc.balance) || 0

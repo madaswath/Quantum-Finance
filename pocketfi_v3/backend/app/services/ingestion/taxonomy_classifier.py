@@ -56,6 +56,16 @@ def _pair_from_statement_column(
     )
 
 
+def _statement_is_generic(statement: TaxonomyClassification) -> bool:
+    """A blank or miscellaneous statement column should not block the note."""
+    sub = (statement.subcategory or "").strip()
+    if statement.category_id == "Misc" and sub in ("", "Other"):
+        return True
+    if statement.category_id == "Other" and sub in ("", "Other Income"):
+        return True
+    return False
+
+
 def classify_import_taxonomy(
     db: Session,
     *,
@@ -122,12 +132,6 @@ def classify_import_taxonomy(
             evidence=["pocketfi_merchant_map"],
         )
 
-    statement = _pair_from_statement_column(ctx, raw_category=raw_category, raw_subcategory=raw_subcategory)
-    if statement and statement.classification_source == "statement_column":
-        ok, _ = validate_taxonomy_pair(ctx, category_key=statement.category_id, subcategory=statement.subcategory)
-        if ok:
-            return statement
-
     det = deterministic_taxonomy_pair(text=text, category_type=category_type)
     if det:
         cat_key, sub = det
@@ -137,15 +141,21 @@ def classify_import_taxonomy(
             subcategory=sub,
             classification_source="deterministic_narration",
             confidence="MEDIUM",
-            evidence=["keyword_taxonomy"],
+            evidence=["keyword_lexicon"],
         )
+
+    statement = _pair_from_statement_column(ctx, raw_category=raw_category, raw_subcategory=raw_subcategory)
+    if statement and statement.classification_source == "statement_column" and not _statement_is_generic(statement):
+        ok, _ = validate_taxonomy_pair(ctx, category_key=statement.category_id, subcategory=statement.subcategory)
+        if ok:
+            return statement
 
     use_row_jev = allow_row_jev if allow_row_jev is not None else not batch_analyzer_enabled()
     if use_row_jev:
         jev = jev_category_module.classify_taxonomy_with_jev(
             db=db,
             user_id=user_id,
-            merchant=merchant or narration,
+            merchant=text or merchant or narration,
             category_type=category_type,
         )
         if jev:

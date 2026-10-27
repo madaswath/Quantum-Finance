@@ -1,4 +1,4 @@
-/** Public pricing matrix — must match Razorpay / billing catalog. */
+/** Public pricing matrix. Prices match the Pro catalog in billing_service.PRICING_PLANS. Limits match entitlements.PLAN_LIMITS. */
 
 export const PLAN_SUMMARY = {
   free: {
@@ -7,15 +7,6 @@ export const PLAN_SUMMARY = {
     monthlyFrom: '₹0',
     tagline: 'Start managing your finances',
   },
-  premium: {
-    name: 'Premium',
-    price: '₹99',
-    monthlyFrom: '₹99/mo',
-    quarterly: '₹299/qtr',
-    semiannual: '₹499/6 mo',
-    annual: '₹899/yr',
-    tagline: 'Advanced planning & intelligence',
-  },
   pro: {
     name: 'Pro',
     price: '₹69',
@@ -23,35 +14,33 @@ export const PLAN_SUMMARY = {
     quarterly: '₹149/qtr',
     semiannual: '₹299/6 mo',
     annual: '₹499/yr',
-    annualList: '₹1,499/yr',
-    tagline: 'Maximum Arthur AI & scenarios',
+    tagline: 'Unlimited planning and 500 Arthur messages a month',
   },
 } as const
 
-type PlanKey = 'free' | 'premium' | 'pro'
+type PlanKey = 'free' | 'pro'
 
 export type PlanFeatureRow = {
   label: string
   free: boolean | string
-  premium: boolean | string
   pro: boolean | string
 }
 
 export const PLAN_FEATURE_MATRIX: PlanFeatureRow[] = [
-  { label: 'Transaction ledger & categories', free: true, premium: true, pro: true },
-  { label: 'Accounts & net worth snapshot', free: true, premium: true, pro: true },
-  { label: '503020 budgeting', free: true, premium: true, pro: true },
-  { label: 'Basic goals tracking', free: '2 goals', premium: 'Unlimited', pro: 'Unlimited' },
-  { label: 'CSV import', free: '2/mo', premium: 'Unlimited', pro: 'Unlimited' },
-  { label: 'Data export', free: '1/mo', premium: 'Unlimited', pro: 'Unlimited' },
-  { label: 'FIRE calculator', free: true, premium: true, pro: true },
-  { label: 'Monte Carlo FIRE', free: false, premium: true, pro: true },
-  { label: 'Investment allocation planner', free: false, premium: true, pro: true },
-  { label: 'Advanced health score breakdown', free: false, premium: true, pro: true },
-  { label: 'Monthly financial review', free: false, premium: true, pro: true },
-  { label: 'Arthur AI credits', free: '10/mo', premium: '100/mo', pro: '500/mo' },
-  { label: 'AI scenario planning', free: false, premium: false, pro: true },
-  { label: 'Learning center & daily quests', free: true, premium: true, pro: true },
+  { label: 'Transaction ledger and categories', free: true, pro: true },
+  { label: 'Accounts and net worth', free: 'Up to 10 accounts', pro: 'Unlimited' },
+  { label: '50/30/20 budgeting', free: '7 categories', pro: 'Unlimited' },
+  { label: 'Goals', free: '2, earn up to 2 more', pro: 'Unlimited' },
+  { label: 'Statement upload', free: '5/mo', pro: 'Unlimited' },
+  { label: 'Data export', free: '1/mo', pro: 'Unlimited' },
+  { label: 'FIRE calculator', free: true, pro: true },
+  { label: 'Monte Carlo FIRE', free: false, pro: true },
+  { label: 'Investment allocation planner', free: false, pro: true },
+  { label: 'Advanced health score', free: false, pro: true },
+  { label: 'Monthly financial review', free: false, pro: true },
+  { label: 'Arthur messages', free: '10/mo', pro: '500/mo' },
+  { label: 'AI scenario planning', free: false, pro: true },
+  { label: 'Learning center and daily quests', free: true, pro: true },
 ]
 
 export function cellLabel(value: boolean | string): string {
@@ -61,7 +50,6 @@ export function cellLabel(value: boolean | string): string {
 }
 
 export function planColumnClass(plan: PlanKey): string {
-  if (plan === 'premium') return 'border-brand-border bg-brand-muted/40'
   if (plan === 'pro') return 'border-ai-border bg-ai-muted/30'
   return 'border-border-subtle'
 }

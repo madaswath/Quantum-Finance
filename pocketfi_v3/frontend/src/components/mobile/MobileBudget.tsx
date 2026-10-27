@@ -1,6 +1,5 @@
 import React from 'react'
 import { ChevronDown, ChevronRight, Plus, Zap } from 'lucide-react'
-import { PremiumGate } from '../billing/PremiumGate'
 import {
   MobileActionRow,
   MobileEmptyState,
@@ -57,6 +56,7 @@ export type MobileBudgetProps = {
 const fmt = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 
 export const MobileBudget: React.FC<MobileBudgetProps> = ({
+  monthlyTakeHome,
   mainBudgetsMap,
   subcategoryNamesMap,
   subcategoryBudgetsMap,
@@ -65,7 +65,6 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
   onToggleExpand,
   onAutoAllocate,
   autoAllocating,
-  isPremium,
   onAdd,
   freePlanHint,
   onEditCategory,
@@ -82,9 +81,11 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
   onNextMonth,
 }) => {
   const mainKeys = Object.keys(mainBudgetsMap)
-  const totalAllocated = mainKeys.reduce((sum, key) => sum + Number(mainBudgetsMap[key].allocated_amount || 0), 0)
   const totalSpent = mainKeys.reduce((sum, key) => sum + Number(mainBudgetsMap[key].spent_amount || mainBudgetsMap[key].spent || 0), 0)
-  const spentPct = budgetSpentBarWidthPct(totalSpent, totalAllocated)
+  const categoryTotal = mainKeys.reduce((sum, key) => sum + Number(mainBudgetsMap[key].allocated_amount || 0), 0)
+  const overIncome = monthlyTakeHome > 0 && categoryTotal > monthlyTakeHome + 1
+  const budgetLimit = monthlyTakeHome
+  const spentPct = budgetSpentBarWidthPct(totalSpent, budgetLimit)
 
   return (
     <div className="mobile-page space-y-4 font-sans">
@@ -94,23 +95,24 @@ export const MobileBudget: React.FC<MobileBudgetProps> = ({
           <span className="text-sm font-bold">{monthLabel}</span>
           <button type="button" onClick={onNextMonth} className="min-h-[44px] px-2">›</button>
         </div>
-        <p className="text-[11px] font-mono pf-text-muted">Spent {fmt(totalSpent)} · Allocated {fmt(totalAllocated)}</p>
+        <p className="text-[11px] font-mono pf-text-muted">Spent {fmt(totalSpent)} · Limit {fmt(budgetLimit)}</p>
+        {overIncome && (
+          <p className="text-[11px] font-semibold text-warning">
+            Caps total {fmt(categoryTotal)}, {fmt(categoryTotal - monthlyTakeHome)} over income.
+          </p>
+        )}
         <div className="h-3 rounded-full bg-surface-muted overflow-hidden">
           <div
-            className={`h-full ${totalSpent > totalAllocated ? 'bg-expense' : 'bg-brand'}`}
+            className={`h-full ${budgetLimit > 0 && totalSpent > budgetLimit ? 'bg-expense' : 'bg-brand'}`}
             style={{ width: `${spentPct}%` }}
           />
         </div>
       </div>
 
       <MobileActionRow>
-        {isPremium ? (
-          <button type="button" onClick={onAutoAllocate} disabled={autoAllocating} className={`${mobileActionBtn} pf-btn-ai border border-ai-border`}>
-            <Zap className="w-4 h-4" /> {autoAllocating ? 'Allocating…' : 'Auto-Allocate'}
-          </button>
-        ) : (
-          <PremiumGate feature="budget_auto_allocate" layout="inline" />
-        )}
+        <button type="button" onClick={onAutoAllocate} disabled={autoAllocating} className={`${mobileActionBtn} pf-btn-ai border border-ai-border`}>
+          <Zap className="w-4 h-4" /> {autoAllocating ? 'Allocating…' : 'Auto-Allocate'}
+        </button>
         <button type="button" onClick={onAdd} className={`${mobileActionBtn} pf-btn-primary`}>
           <Plus className="w-4 h-4" /> Add cap
         </button>

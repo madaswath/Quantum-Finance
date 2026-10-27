@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { scheduleKind } from '../utils/loanPayoff'
 import { GlassCard } from '../components/GlassCard'
 import { PremiumGate } from '../components/billing/PremiumGate'
 import {
@@ -7,17 +8,19 @@ import {
   Briefcase, Users, MoreHorizontal, ShieldCheck, Bitcoin, ChevronRight, ChevronDown, ChevronLeft, X, Info
 } from 'lucide-react'
 import {
-  fetchAssets, createAsset, updateAsset, deleteAsset, fetchLiabilities, createLiability, updateLiability, deleteLiability, fetchAccounts, createAccount, updateAccount, deleteAccount, createRecurringEntry
+  fetchAssets, createAsset, updateAsset, deleteAsset, fetchLiabilities, createLiability, updateLiability, deleteLiability, fetchAccounts, createAccount, updateAccount, deleteAccount, createRecurringEntry, fetchNetWorthHistory
 } from '../services/api'
 import {
   COMMON_ASSET_TYPES, ALL_ASSET_CATEGORIES, COMMON_LIABILITY_TYPES, ASSET_CATEGORIES, LIABILITY_TYPES,
   getAssetSubcategories, getAssetSubcategoryGroups, isCashSavingsAssetClass, accountTypeForAssetClass,
+  netWorthMonthChange, portfolioBucketLabel, portfolioMoneyBucket,
 } from '../utils/taxonomy'
 import { CASH_ACCOUNT_TYPES, computePortfolioTotals, buildAssetTabRows, buildLiabilityTabRows, findLinkedAsset, findLinkedLiability, getAccountHoldingType, inferAssetClassFromAccount, normalizeId, hasPortfolioNameConflict } from '../utils/portfolioAggregation'
 import { formatINRCompact } from '../utils/formatCurrency'
 import { GroupedSelectOptions } from '../components/TaxonomySelectOptions'
 import { consumeQuickAction, QUICK_ACTION_EVENT, QuickAction } from '../utils/quickActions'
 import { MobilePortfolio } from '../components/mobile/MobilePortfolio'
+import { PageIntro } from '../components/navigation/PageIntro'
 import { ReauthBanner, extractReauthAccounts } from '../components/portfolio/ReauthBanner'
 import {
   PortfolioHoldingSnapshot,
@@ -28,6 +31,17 @@ import { LoadingState } from '../components/ui/LoadingState'
 
 import { APP_PATHS } from '../routing/paths'
 import { resolvePortfolioSubTab, type PortfolioSubTab } from '../routing/appNavigation'
+
+function addMonths(isoDate: string, months: number): string {
+  const date = new Date(isoDate)
+  if (Number.isNaN(date.getTime())) return isoDate
+  const day = date.getDate()
+  date.setDate(1)
+  date.setMonth(date.getMonth() + months)
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
+  date.setDate(Math.min(day, lastDay))
+  return date.toISOString().slice(0, 10)
+}
 
 type PortfolioPageProps = {
   locationHash?: string
@@ -47,6 +61,8 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
 
   // PER-TAB PAGINATION STATE (5 ITEMS PER PAGE)
   const [assetPage, setAssetPage] = useState(1)
+  const [assetBucket, setAssetBucket] = useState<'all' | 'cash' | 'investments' | 'property'>('all')
+  const [monthDelta, setMonthDelta] = useState<number | null>(null)
   const [liabilityPage, setLiabilityPage] = useState(1)
   const [accountPage, setAccountPage] = useState(1)
   const ITEMS_PER_PAGE = 5
@@ -99,6 +115,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
   const [liabInterestRate, setLiabInterestRate] = useState('')
   const [emiAmount, setEmiAmount] = useState('')
   const [liabStartDate, setLiabStartDate] = useState(new Date().toISOString().split('T')[0])
+  const [liabTenureMonths, setLiabTenureMonths] = useState('')
   const [liabDueDate, setLiabDueDate] = useState(new Date().toISOString().split('T')[0])
   const [firstEmiDate, setFirstEmiDate] = useState(new Date().toISOString().split('T')[0])
   const [lenderBank, setLenderBank] = useState('')
@@ -119,6 +136,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
   const [accOriginalAmt, setAccOriginalAmt] = useState('0')
   const [accEmiAmount, setAccEmiAmount] = useState('0')
   const [accStartDate, setAccStartDate] = useState(new Date().toISOString().split('T')[0])
+  const [accTenureMonths, setAccTenureMonths] = useState('')
   const [accDueDate, setAccDueDate] = useState(new Date().toISOString().split('T')[0])
   const [accLenderBank, setAccLenderBank] = useState('')
   const [accLoanAccountNo, setAccLoanAccountNo] = useState('')
@@ -148,9 +166,18 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
 
   useEffect(() => {
     loadData()
+    fetchNetWorthHistory()
+      .then((data) => setMonthDelta(netWorthMonthChange(data.history || [])))
+      .catch(() => setMonthDelta(null))
   }, [])
 
   useEffect(() => {
+    const stored = sessionStorage.getItem('pocketfi_asset_bucket')
+    if (stored === 'cash' || stored === 'investments' || stored === 'property') {
+      setAssetBucket(stored)
+      setActiveSubTab('assets')
+      sessionStorage.removeItem('pocketfi_asset_bucket')
+    }
     const tab = resolvePortfolioSubTab(APP_PATHS.assets, locationHash) as PortfolioSubTab | null
     if (tab) setActiveSubTab(tab)
   }, [locationHash])
@@ -250,10 +277,15 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
   const checkLiabilityDuplicate = (name: string) =>
     hasPortfolioNameConflict(name, accounts, assets, liabilities)
 
-  const checkAccountDuplicate = (name: string) =>
-    hasPortfolioNameConflict(name, accounts, assets, liabilities, {
+  const checkAccountDuplicate = (name: string) => {
+    const linkedAsset = editingAccount ? findLinkedAsset(editingAccount, assets) : null
+    const linkedLiability = editingAccount ? findLinkedLiability(editingAccount, liabilities) : null
+    return hasPortfolioNameConflict(name, accounts, assets, liabilities, {
       accountId: editingAccount?.id,
+      assetId: linkedAsset?.id,
+      liabilityId: linkedLiability?.id,
     })
+  }
 
   const findLinkedAssetForAccount = (acc: any) => findLinkedAsset(acc, assets)
   const findLinkedLiabilityForAccount = (acc: any) => findLinkedLiability(acc, liabilities)
@@ -349,6 +381,11 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
     const outAmt = parseFloat(outstandingAmt) || 0
     const origAmt = parseFloat(originalAmt) || outAmt
 
+    const tenureMonths = parseInt(liabTenureMonths, 10)
+    const termEnd = scheduleKind(liabType) === 'term' && liabStartDate && tenureMonths > 0
+      ? addMonths(liabStartDate, tenureMonths)
+      : (liabDueDate || null)
+
     try {
       const liabilityPayload = {
         name: liabName,
@@ -357,8 +394,9 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
         original_amount: origAmt,
         interest_rate: parseFloat(liabInterestRate) || 0,
         emi_amount: parseFloat(emiAmount) || 0,
+        tenure_months: tenureMonths > 0 ? tenureMonths : null,
         start_date: liabStartDate || null,
-        due_date: liabDueDate || null,
+        due_date: termEnd,
         first_emi_date: firstEmiDate || null,
         lender_bank: lenderBank || null,
         loan_account_no: loanAccountNo || null,
@@ -445,6 +483,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
     setOriginalAmt(String(row.original_amount ?? row.outstanding_amount ?? ''))
     setLiabInterestRate(row.interest_rate ? String(row.interest_rate) : '')
     setEmiAmount(row.emi_amount ? String(row.emi_amount) : '')
+    setLiabTenureMonths(row.tenure_months ? String(row.tenure_months) : '')
     setLiabStartDate(row.start_date || new Date().toISOString().split('T')[0])
     setLiabDueDate(row.due_date || new Date().toISOString().split('T')[0])
     setLenderBank(row.lender_bank || '')
@@ -519,6 +558,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
       value: l.emi_amount > 0 ? `₹${formatINRShort(parseFloat(l.emi_amount))}` : '—',
     },
     { label: 'Start date', value: formatPortfolioDisplayDate(l.start_date) },
+    { label: 'Tenure', value: l.tenure_months ? `${l.tenure_months} months` : '—' },
     { label: 'Due date', value: formatPortfolioDisplayDate(l.due_date) },
     ...(l.lender_bank ? [{ label: 'Lender', value: l.lender_bank }] : []),
   ]
@@ -552,6 +592,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
       setAccInterestRate((matchingLiab?.interest_rate || 0).toString())
       setAccEmiAmount((matchingLiab?.emi_amount || 0).toString())
       if (matchingLiab?.start_date) setAccStartDate(matchingLiab.start_date)
+      setAccTenureMonths(matchingLiab?.tenure_months ? String(matchingLiab.tenure_months) : '')
       if (matchingLiab?.due_date) setAccDueDate(matchingLiab.due_date)
       setAccLenderBank(matchingLiab?.lender_bank || '')
       setAccLoanAccountNo(matchingLiab?.loan_account_no || '')
@@ -575,9 +616,10 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
     const origAmt = parseFloat(accOriginalAmt) || opBal
     const rate = parseFloat(accInterestRate) || 0
     const emi = parseFloat(accEmiAmount) || 0
+    const isCard = /credit card/i.test(accSubcat)
     const finalAccType =
       accClassification === 'liability'
-        ? 'credit_card'
+        ? (isCard ? 'credit_card' : (accType === 'credit_card' ? 'bank' : accType || 'bank'))
         : accType === 'credit_card'
           ? 'bank'
           : accType
@@ -609,6 +651,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
       original_amount: origAmt,
       interest_rate: rate,
       emi_amount: emi,
+      tenure_months: parseInt(accTenureMonths, 10) > 0 ? parseInt(accTenureMonths, 10) : null,
       start_date: accStartDate || null,
       due_date: accDueDate || null,
       lender_bank: accLenderBank || null,
@@ -690,8 +733,12 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
   }
 
   // Sliced paginated arrays (5 items per page)
-  const totalAssetPages = Math.ceil(assetTabRows.length / ITEMS_PER_PAGE) || 1
-  const paginatedAssets = assetTabRows.slice((assetPage - 1) * ITEMS_PER_PAGE, assetPage * ITEMS_PER_PAGE)
+  const filteredAssetRows =
+    assetBucket === 'all'
+      ? assetTabRows
+      : assetTabRows.filter((row) => portfolioMoneyBucket(row.asset_class || '') === assetBucket)
+  const totalAssetPages = Math.ceil(filteredAssetRows.length / ITEMS_PER_PAGE) || 1
+  const paginatedAssets = filteredAssetRows.slice((assetPage - 1) * ITEMS_PER_PAGE, assetPage * ITEMS_PER_PAGE)
 
   const totalLiabilityPages = Math.ceil(liabilityTabRows.length / ITEMS_PER_PAGE) || 1
   const paginatedLiabilities = liabilityTabRows.slice((liabilityPage - 1) * ITEMS_PER_PAGE, liabilityPage * ITEMS_PER_PAGE)
@@ -701,18 +748,28 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
 
   const mobilePortfolioRows =
     activeSubTab === 'assets'
-      ? assetTabRows.map((r) => ({
-          id: String(r.id),
-          name: r.name,
-          value: parseFloat(String(r.current_value || 0)),
-          subtitle: r.asset_class,
-        }))
+      ? filteredAssetRows.map((r) => {
+          const bucket = portfolioMoneyBucket(r.asset_class || '')
+          const invested = parseFloat(String(r.invested_value || 0))
+          const current = parseFloat(String(r.current_value || 0))
+          const cash = bucket === 'cash'
+          const gain = current - invested
+          return {
+            id: String(r.id),
+            name: r.name,
+            value: current,
+            subtitle: `${portfolioBucketLabel(bucket)} · ${r.asset_class || 'Holding'}`,
+            gainLabel: cash || invested <= 0 ? undefined : `${gain >= 0 ? '+' : ''}₹${formatINRShort(gain)}`,
+            gainPositive: gain >= 0,
+          }
+        })
       : activeSubTab === 'liabilities'
         ? liabilityTabRows.map((r) => ({
             id: String(r.id),
             name: r.name,
             value: parseFloat(String(r.outstanding_amount || r.original_amount || 0)),
             subtitle: r.liability_type,
+            note: r.source === 'account' ? 'Same loan as in Accounts' : undefined,
           }))
         : accounts.map((a) => ({
             id: String(a.id),
@@ -741,11 +798,22 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
     return <LoadingState variant="metric" label="Loading portfolio…" className="min-h-[40vh]" />
   }
 
+  const accountsView = activeSubTab === 'accounts'
+
   return (
     <>
+      <PageIntro
+        title={accountsView ? 'Accounts' : 'Portfolio'}
+        subtitle={
+          accountsView
+            ? 'Bank, cash, card, and loan balances. A loan edited here updates the matching liability.'
+            : 'Assets are what you own. Liabilities are what you owe. Net worth is assets minus liabilities.'
+        }
+      />
       <div className="lg:hidden">
         <MobilePortfolio
           netWorth={netWorthVal}
+          monthChange={monthDelta}
           totalAssets={totalAssetVal}
           totalLiabilities={totalLiabVal}
           activeTab={activeSubTab}
@@ -853,6 +921,11 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
             <p className={`text-2xl font-extrabold ${netWorthVal >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
               ₹{formatINRShort(netWorthVal)}
             </p>
+            {monthDelta != null && (
+              <p className={`text-[10px] mt-1 font-mono ${monthDelta >= 0 ? 'text-success' : 'text-danger'}`}>
+                This month {monthDelta >= 0 ? '+' : ''}₹{formatINRShort(monthDelta)}
+              </p>
+            )}
           </div>
           <Sparkles className="w-6 h-6 text-brand" />
         </GlassCard>
@@ -922,10 +995,10 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
-            <div className="flex flex-col sm:flex-row items-center gap-8 p-4 rounded-2xl bg-surface-muted border border-border-subtle">
-              <div className="relative w-44 h-44 flex items-center justify-center flex-shrink-0">
+            <div className="flex flex-col sm:flex-row items-stretch gap-6 p-4 rounded-2xl bg-surface-muted border border-border-subtle">
+              <div className="relative w-52 h-52 mx-auto sm:mx-0 flex items-center justify-center flex-shrink-0">
                 <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                  <path className="pf-text/10" strokeWidth="4" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  <path className="pf-text/10" strokeWidth="5.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                   {totalAssetVal > 0 && Object.keys(categoryGroups).map((catName, index) => {
                     const catObj = categoryGroups[catName]
                     const pct = (catObj.totalVal / totalAssetVal) * 100
@@ -944,7 +1017,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         cy="18"
                         r="15.9155"
                         stroke={catObj.color}
-                        strokeWidth="4"
+                        strokeWidth="5.5"
                         strokeDasharray={`${pct} ${100 - pct}`}
                         strokeDashoffset={`-${accumulatedPct}`}
                         fill="none"
@@ -959,7 +1032,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                 </div>
               </div>
 
-              <div className="space-y-3 font-mono text-xs w-full">
+              <div className="space-y-3 font-mono text-xs w-full min-w-0">
                 {Object.keys(categoryGroups).map(catName => {
                   const catObj = categoryGroups[catName]
                   const pct = totalAssetVal > 0 ? ((catObj.totalVal / totalAssetVal) * 100).toFixed(1) : '0'
@@ -969,9 +1042,9 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         <span className={`w-3 h-3 rounded-full ${catObj.dotColor}`} />
                         <span className="font-bold pf-text">{catName}</span>
                       </div>
-                      <div className="flex items-center gap-6">
+                      <div className="flex items-center gap-4 shrink-0 tabular-nums">
                         <span className="font-extrabold pf-text">{pct}%</span>
-                        <span className="pf-text-muted w-20 text-right">₹{formatINRShort(catObj.totalVal)}</span>
+                        <span className="pf-text-muted text-right">₹{formatINRShort(catObj.totalVal)}</span>
                       </div>
                     </div>
                   )
@@ -1073,47 +1146,18 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
           </div>
 
           <div className="space-y-4 font-sans text-xs">
-            {(categoryGroups['Real Estate'].totalVal === 0 || categoryGroups['Commodities'].totalVal === 0) && (
-              <div className="p-4 rounded-2xl bg-warning-muted border border-warning-border text-warning space-y-1">
-                <p className="font-bold flex items-center gap-2 text-sm text-warning">
-                  <AlertTriangle className="w-4 h-4 flex-shrink-0 text-warning" />
-                  <span>No Real Estate & Commodities</span>
-                </p>
-                <p className="text-xs text-amber-200/80">
-                  You've set targets but have nothing allocated. ₹{formatINRShort(totalAssetVal * 0.2)} needed to meet targets.
+            {categoryGroups.Equity.items.length + categoryGroups.Debt.items.length > 0 ? (
+              <div className="p-4 rounded-2xl border border-border-subtle bg-surface space-y-1">
+                <p className="font-bold text-sm pf-text">A suggestion, not a target you set</p>
+                <p className="text-xs pf-text-secondary">
+                  Cash is {categoryGroups['Cash & Savings'].totalVal > 0 ? `₹${formatINRShort(categoryGroups['Cash & Savings'].totalVal)}` : 'not listed separately'}.
+                  Equity is {categoryGroups.Equity.totalVal > 0 ? `₹${formatINRShort(categoryGroups.Equity.totalVal)}` : 'not listed yet'}.
+                  Move the next SIP toward the mix you actually want.
                 </p>
               </div>
+            ) : (
+              <p className="text-xs pf-text-secondary">Allocation notes appear after you add an investment.</p>
             )}
-
-            <div className="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/30 text-investment space-y-1">
-              <p className="font-bold flex items-center gap-2 text-sm text-investment">
-                <Sparkles className="w-4 h-4 flex-shrink-0 text-investment" />
-                <span>Trim Cash & Savings</span>
-              </p>
-              <p className="text-xs text-blue-200/80">
-                Overweight in liquid cash. Reducing ₹{formatINRShort(Math.max(0, categoryGroups['Cash & Savings'].totalVal - (totalAssetVal * 0.05)))} brings it to your 5% target.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-ai-muted border border-ai-border text-ai space-y-1">
-              <p className="font-bold flex items-center gap-2 text-sm text-ai">
-                <TrendingUp className="w-4 h-4 flex-shrink-0 text-ai" />
-                <span>Boost Equity</span>
-              </p>
-              <p className="text-xs text-ai/80">
-                Underweight by {Math.abs((categoryGroups['Equity'].totalVal / Math.max(1, totalAssetVal) * 100) - 55).toFixed(1)}%. Adding ₹{formatINRShort(Math.max(0, (totalAssetVal * 0.55) - categoryGroups['Equity'].totalVal))} closes the gap to 55%.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-success-muted border border-success-border text-success space-y-1">
-              <p className="font-bold flex items-center gap-2 text-sm text-success">
-                <ArrowRight className="w-4 h-4 flex-shrink-0 text-success" />
-                <span>Next Investment</span>
-              </p>
-              <p className="text-xs text-success/80">
-                Route your next SIP or lump-sum to Equity for the biggest impact on balance.
-              </p>
-            </div>
           </div>
         </div>
       </GlassCard>
@@ -1123,14 +1167,34 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
       {/* SUB-TAB 1: ASSETS & HOLDINGS (PAGINATED 5 PER PAGE) */}
       {activeSubTab === 'assets' && (
         <GlassCard space-y-4>
-          <div className="flex justify-end mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div className="flex rounded-lg border border-border-subtle overflow-hidden text-xs">
-              <button type="button" className={`px-3 py-1.5 ${holdingLayout === 'list' ? 'bg-brand text-white' : ''}`} onClick={() => setHoldingLayout('list')}>List</button>
-              <button type="button" className={`px-3 py-1.5 ${holdingLayout === 'group' ? 'bg-brand text-white' : ''}`} onClick={() => setHoldingLayout('group')}>Group</button>
+              {([
+                ['all', 'All'],
+                ['cash', 'Cash'],
+                ['investments', 'Investments'],
+                ['property', 'Property'],
+              ] as const).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`px-3 py-1.5 ${assetBucket === id ? 'bg-brand text-white' : ''}`}
+                  onClick={() => {
+                    setAssetBucket(id)
+                    setAssetPage(1)
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
-          {assetTabRows.length === 0 ? (
-            <p className="text-center py-6 text-xs pf-text-muted font-mono">No assets recorded. Click "+ Add Asset / Liability" to open the 2-Step Wizard.</p>
+          {filteredAssetRows.length === 0 ? (
+            <p className="text-center py-6 text-xs pf-text-muted font-mono">
+              {assetTabRows.length === 0
+                ? 'No assets recorded. Add a holding or upload an investment file.'
+                : `Nothing in ${assetBucket === 'all' ? 'this list' : portfolioBucketLabel(assetBucket)} yet.`}
+            </p>
           ) : (
             <>
               <div className="overflow-x-auto">
@@ -1153,6 +1217,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                     ).map((a) => {
                       const inv = parseFloat(a.invested_value) || 0
                       const curr = parseFloat(a.current_value) || 0
+                      const cashBalance = a.source === 'account' && /savings|cash|wallet/i.test(String(a.asset_class || ''))
                       const gain = curr - inv
                       const returnPct = inv > 0 ? ((gain / inv) * 100).toFixed(1) : '0'
                       const allocPct = totalAssetVal > 0 ? ((curr / totalAssetVal) * 100).toFixed(1) : '0'
@@ -1161,17 +1226,26 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                       return (
                         <React.Fragment key={a.id}>
                         <tr className="hover:bg-surface-muted cursor-pointer" onClick={() => setOpenHoldingId(open ? null : String(a.id))}>
-                          <td className="py-3 font-medium font-sans pf-text">{a.name}</td>
+                          <td className="py-3 font-medium font-sans pf-text">
+                            <span>{a.name}</span>
+                            <span className="block text-[10px] pf-text-secondary font-sans">{portfolioBucketLabel(portfolioMoneyBucket(a.asset_class || ''))}</span>
+                          </td>
                           <td className="py-3"><span className="px-2 py-0.5 rounded bg-surface-muted text-brand font-sans">{a.asset_class}</span></td>
-                          <td className="py-3 text-right pf-text-muted">₹{formatINRShort(inv)}</td>
+                          <td className="py-3 text-right pf-text-muted">{cashBalance ? '—' : `₹${formatINRShort(inv)}`}</td>
                           <td className="py-3 text-right text-warning">
                             {a.interest_rate > 0 ? `${a.interest_rate}% p.a.` : '-'}
                             {a.accrued_interest > 0 && <span className="block text-[10px] text-success">+₹{formatINRShort(a.accrued_interest)} accrued</span>}
                           </td>
                           <td className="py-3 text-right font-bold pf-text">₹{formatINRShort(curr)}</td>
-                          <td className={`py-3 text-right font-bold ${gain >= 0 ? 'text-success' : 'text-danger'}`}>
-                            {gain >= 0 ? '+' : ''}₹{formatINRShort(gain)}
-                            <span className="block text-[10px]">{returnPct}%</span>
+                          <td className={`py-3 text-right font-bold ${cashBalance ? 'pf-text-muted' : gain >= 0 ? 'text-success' : 'text-danger'}`}>
+                            {cashBalance ? (
+                              'Cash balance'
+                            ) : (
+                              <>
+                                {gain >= 0 ? '+' : ''}₹{formatINRShort(gain)}
+                                <span className="block text-[10px]">{returnPct}%</span>
+                              </>
+                            )}
                           </td>
                           <td className="py-3 text-right text-brand font-bold">{allocPct}%</td>
                         </tr>
@@ -1204,7 +1278,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
               {/* PAGINATION CONTROLS (5 PER PAGE) */}
               <div className="flex items-center justify-between border-t border-border-subtle pt-3 text-xs font-mono pf-text-muted">
                 <span>
-                  Showing {Math.min((assetPage - 1) * ITEMS_PER_PAGE + 1, assetTabRows.length)} to {Math.min(assetPage * ITEMS_PER_PAGE, assetTabRows.length)} of {assetTabRows.length} assets
+                  Showing {filteredAssetRows.length === 0 ? 0 : Math.min((assetPage - 1) * ITEMS_PER_PAGE + 1, filteredAssetRows.length)} to {Math.min(assetPage * ITEMS_PER_PAGE, filteredAssetRows.length)} of {filteredAssetRows.length} assets
                   {assetTab.assetAccountCount > 0 && (
                     <span className="pf-text-muted"> · {assetTab.assetAccountCount} from accounts</span>
                   )}
@@ -1265,6 +1339,9 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           <td className="py-3 font-medium font-sans pf-text">
                             <div>
                               <span>{l.name}</span>
+                              {l.source === 'account' && (
+                                <span className="block text-[10px] pf-text-secondary font-sans">Same loan as in Accounts</span>
+                              )}
                               {l.lender_bank && <span className="block text-[10px] pf-text-muted">{l.lender_bank} • Acc #{l.loan_account_no || 'N/A'}</span>}
                             </div>
                           </td>
@@ -1354,7 +1431,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
             <div>
               <h3 className="text-sm font-bold pf-text">Integrated Bank Accounts & Wallets</h3>
               <p className="text-[10px] pf-text-muted font-mono mt-1">
-                {assetTab.assetAccountCount} asset accounts · {liabilityTab.liabilityAccountCount} liability accounts · {accounts.length} total
+                {assetTab.assetAccountCount} {assetTab.assetAccountCount === 1 ? 'asset account' : 'asset accounts'} · {liabilityTab.liabilityAccountCount} {liabilityTab.liabilityAccountCount === 1 ? 'liability account' : 'liability accounts'} · {accounts.length} total
                 {assetTab.assetAccountCount + liabilityTab.liabilityAccountCount === accounts.length ? ' (matched)' : ''}
               </p>
             </div>
@@ -1391,6 +1468,9 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                       <th className="pb-3">Account Type</th>
                       <th className="pb-3">Asset / Liability</th>
                       <th className="pb-3">Opening Balance</th>
+                      <th className="pb-3">Rate</th>
+                      <th className="pb-3">Principal</th>
+                      <th className="pb-3">EMI</th>
                       <th className="pb-3">Balance As Of</th>
                       <th className="pb-3 text-right">Current Ledger Balance</th>
                       <th className="pb-3 text-right">Actions</th>
@@ -1413,7 +1493,9 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           {acc.name}
                         </td>
                         <td className="py-3 uppercase text-[10px]">
-                          <span className="px-2 py-0.5 rounded bg-surface-muted pf-text">{acc.type}</span>
+                          <span className="px-2 py-0.5 rounded bg-surface-muted pf-text normal-case">
+                            {{ bank: 'Bank', credit_card: 'Credit card', cash: 'Cash', wallet: 'Wallet', broker: 'Broker' }[acc.type as string] || acc.type}
+                          </span>
                         </td>
                         <td className="py-3">
                           <span
@@ -1428,9 +1510,24 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           <span className="block text-[10px] pf-text-muted mt-0.5 font-sans normal-case">{holdingLabel}</span>
                         </td>
                         <td className="py-3 pf-text-muted">₹{formatINRShort(acc.opening_balance || 0)}</td>
-                        <td className="py-3 pf-text-muted">{acc.balance_as_of || '2026-08-30'}</td>
-                        <td className={`py-3 text-right font-extrabold ${acc.balance >= 0 ? 'text-success' : 'text-danger'}`}>
-                          ₹{formatINRShort(acc.balance)}
+                        <td className="py-3 pf-text">
+                          {holdingType === 'liability'
+                            ? (Number(linkedLiab?.interest_rate) > 0 ? `${linkedLiab.interest_rate}%` : '—')
+                            : (Number(linkedAsset?.interest_rate) > 0 ? `${linkedAsset.interest_rate}%` : '—')}
+                        </td>
+                        <td className="py-3 pf-text-muted">
+                          {holdingType === 'liability'
+                            ? `₹${formatINRShort(linkedLiab?.original_amount || acc.opening_balance || 0)}`
+                            : `₹${formatINRShort(linkedAsset?.invested_value || acc.opening_balance || 0)}`}
+                        </td>
+                        <td className="py-3 pf-text-muted">
+                          {holdingType === 'liability' && Number(linkedLiab?.emi_amount) > 0
+                            ? `₹${formatINRShort(linkedLiab.emi_amount)}`
+                            : '—'}
+                        </td>
+                        <td className="py-3 pf-text-muted">{acc.balance_as_of || '—'}</td>
+                        <td className={`py-3 text-right font-extrabold ${acc.type === 'credit_card' || acc.balance < 0 ? 'text-danger' : 'text-success'}`}>
+                          {acc.type === 'credit_card' ? `Owed ₹${formatINRShort(Math.abs(acc.balance))}` : `₹${formatINRShort(acc.balance)}`}
                         </td>
                         <td className="py-3 text-right">
                           <div className="flex items-center justify-end gap-2">
@@ -1487,7 +1584,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
 
       {/* 2-STEP MULTI-STEP WIZARD MODAL (ADD ASSET & ADD LIABILITY) */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
+        <div className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
           <GlassCard elevated className="w-full max-w-2xl p-6 border border-border max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border-subtle pb-4 mb-4">
               <div>
@@ -1877,6 +1974,21 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
+                      {scheduleKind(liabType) === 'term' && (
+                        <div>
+                          <label className="block pf-text-muted mb-1">Tenure (months) *</label>
+                          <input
+                            type="number"
+                            min={1}
+                            required
+                            value={liabTenureMonths}
+                            onChange={(e) => setLiabTenureMonths(e.target.value)}
+                            className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
+                            placeholder="e.g. 60"
+                          />
+                          <p className="mt-1 text-[11px] pf-text-muted">EMIs run from the start date for this many months.</p>
+                        </div>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1974,7 +2086,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
 
       {/* RICH ADD & EDIT ACCOUNT MODAL (EXACT SAME AS CSV CONFLICT WIZARD) */}
       {showAccountModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
+        <div className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md font-sans">
           <GlassCard elevated className="w-full max-w-xl p-6 border border-border max-h-[92vh] overflow-y-auto">
             {/* Header & Classification Toggle */}
             <div className="flex items-center justify-between border-b border-border-subtle pb-4 mb-4">
@@ -2203,6 +2315,19 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                       />
                     </div>
+                    {scheduleKind(accSubcat) === 'term' && (
+                      <div>
+                        <label className="block pf-text-muted mb-1">Tenure (months)</label>
+                        <input
+                          type="number"
+                          min={1}
+                          value={accTenureMonths}
+                          onChange={(e) => setAccTenureMonths(e.target.value)}
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
+                          placeholder="e.g. 60"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

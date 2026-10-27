@@ -186,22 +186,20 @@ async def security_and_tracing_middleware(request: Request, call_next):
                 parsed = urlparse(referer_header)
                 req_origin = f"{parsed.scheme}://{parsed.netloc}" if parsed.scheme and parsed.netloc else None
 
-            if req_origin:
-                allowed = get_allowed_origins()
-                if req_origin not in allowed:
-                    metrics_registry.inc_counter(
-                        "security_events_total",
-                        labels={"event_type": "csrf_rejected"},
-                    )
-                    metrics_registry.inc_counter(
-                        "http_requests_total",
-                        labels={"method": request.method, "route": request.url.path, "status": "403"},
-                    )
-                    return JSONResponse(
-                        status_code=403,
-                        content={"detail": "CSRF verification failed: cross-origin request rejected."},
-                        headers={"X-Request-ID": request_id},
-                    )
+            if not req_origin or req_origin not in get_allowed_origins():
+                metrics_registry.inc_counter(
+                    "security_events_total",
+                    labels={"event_type": "csrf_rejected"},
+                )
+                metrics_registry.inc_counter(
+                    "http_requests_total",
+                    labels={"method": request.method, "route": request.url.path, "status": "403"},
+                )
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": "CSRF verification failed: cross-origin request rejected."},
+                    headers={"X-Request-ID": request_id},
+                )
 
     # 4. Tiered Rate Limiting for API routes
     if request.url.path.startswith(settings.API_V1_STR):
@@ -328,7 +326,8 @@ app.include_router(analytics.router, prefix=settings.API_V1_STR)
 app.include_router(jobs.router, prefix=settings.API_V1_STR)
 app.include_router(engagement.router, prefix=settings.API_V1_STR)
 app.include_router(learning.router, prefix=settings.API_V1_STR)
-app.include_router(account_aggregator.router, prefix=settings.API_V1_STR)
+if settings.account_aggregator_enabled:
+    app.include_router(account_aggregator.router, prefix=settings.API_V1_STR)
 app.include_router(operations.router, prefix=settings.API_V1_STR)
 app.include_router(public_calculators.router, prefix=settings.API_V1_STR)
 app.include_router(commands.router, prefix=settings.API_V1_STR)

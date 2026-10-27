@@ -11,21 +11,13 @@ export type CategoryCapRule =
 
 /** Main expense category → 50/30/20 bucket + share within that bucket (or fixed ₹). */
 export const CATEGORY_CAP_RULES: Record<string, CategoryCapRule> = {
-  'Food & Dining': { bucket: 'need', weight: 0.30 },
-  'Groceries & Essentials': { bucket: 'need', weight: 0.25 },
-  'Household & Utilities': { bucket: 'need', weight: 0.45 },
-  'Housing & Utilities': { bucket: 'need', weight: 0.45 },
-  'Travel & Transport': { bucket: 'need', weight: 0.15 },
-  'Health & Medical': { bucket: 'need', weight: 0.10 },
-  'Education & Learning': { bucket: 'need', weight: 0.08 },
-  'Entertainment & Social': { bucket: 'want', weight: 0.35 },
-  'Social Life & Entertainment': { bucket: 'want', weight: 0.35 },
-  'Shopping & Personal': { bucket: 'want', weight: 0.35 },
-  'Shopping & Clothes': { bucket: 'want', weight: 0.35 },
-  'Bills & Subscriptions': { bucket: 'want', weight: 0.30 },
-  'Miscellaneous': { bucket: 'fixed', amount: 15_000 },
-  /** Tracks outbound SIP / savings — capped by full 20% invest surplus */
-  'Investments & Savings': { bucket: 'invest', weight: 1.0 },
+  Food: { bucket: 'need', weight: 0.40 },
+  Home: { bucket: 'need', weight: 0.40 },
+  Transport: { bucket: 'need', weight: 0.12 },
+  Health: { bucket: 'need', weight: 0.08 },
+  Shopping: { bucket: 'want', weight: 0.50 },
+  Fun: { bucket: 'want', weight: 0.50 },
+  Savings: { bucket: 'invest', weight: 1.0 },
 }
 
 /** How to split the 20% monthly invest surplus on Goals (Investment Category Allocations). */
@@ -149,14 +141,20 @@ export function getCategoryGroupBadge(categoryName: string) {
 }
 
 export function buildDefaultCategoryCaps(monthlyInflow: number): Record<string, number> {
+  const income = Math.round(monthlyInflow)
   const caps: Record<string, number> = {}
+  if (income <= 0) return caps
   for (const [category, rule] of Object.entries(CATEGORY_CAP_RULES)) {
     if (rule.bucket === 'fixed') {
       caps[category] = Math.round(rule.amount)
     } else {
-      caps[category] = Math.round(monthlyInflow * POOL_SHARE[rule.bucket] * rule.weight)
+      caps[category] = Math.round(income * POOL_SHARE[rule.bucket] * rule.weight)
     }
   }
+  const names = Object.keys(caps)
+  const drift = income - names.reduce((sum, name) => sum + caps[name], 0)
+  const adjust = caps.Savings != null ? 'Savings' : names[names.length - 1]
+  if (adjust) caps[adjust] = Math.max(0, caps[adjust] + drift)
   return caps
 }
 
@@ -176,12 +174,13 @@ function matchInvestKeyword(text: string, keywords: readonly string[]) {
   return keywords.some((k) => lower.includes(k))
 }
 
-/** Build Investment Category Allocation rows from 20% monthly surplus. */
+/** Monthly amount aimed at each bucket. Uses the household invest figure when the ledger and budget set one. */
 export function buildInvestmentAllocations(
   monthlyInflow: number,
   committed: { budgets: Array<{ category?: string; allocated_amount?: number | string }>; recurring: Array<{ title?: string; amount?: number | string }>; goals: Array<{ monthly_sip?: number | string }> },
+  investAmount?: number,
 ): InvestmentAllocationRow[] {
-  const investSurplus = getMonthlyInvestSurplus(monthlyInflow)
+  const investSurplus = investAmount != null ? Math.round(investAmount) : getMonthlyInvestSurplus(monthlyInflow)
 
   const investBudgetRows = committed.budgets.filter((b) => {
     const cat = String(b.category || '').toLowerCase()

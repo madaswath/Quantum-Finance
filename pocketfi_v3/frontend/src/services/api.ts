@@ -653,6 +653,8 @@ export const commitHoldingsImport = async (payload: HoldingsCommitPayload) => {
   invalidateCache('dashboard:')
   return response.data as {
     status: string
+    net_worth?: number
+    holdings_saved?: number
     stats: Record<string, number>
     row_errors: { row_number: number; code: string; message: string }[]
   }
@@ -799,6 +801,14 @@ export const simulateMonteCarloFIRE = async (payload: any) => {
 export const fetchHealthScore = async () => {
   const response = await apiClient.get('/dashboard/health-score')
   return response.data
+}
+
+export const fetchNetWorthHistory = async () => {
+  const response = await apiClient.get('/dashboard/net-worth-history', { params: { limit: 40 } })
+  return response.data as {
+    locked: boolean
+    history: Array<{ snapshot_date: string; net_worth: number }>
+  }
 }
 
 export const fetchFinancialSnapshot = async () => {
@@ -1044,6 +1054,16 @@ export const createBudgetRule = async (payload: any) => {
 // --- OTP Signup & Verification APIs ---
 export const signupUser = async (payload: any) => {
   const response = await apiClient.post('/auth/signup', payload)
+  return response.data
+}
+
+export const getPrivacyPreferences = async () => {
+  const response = await apiClient.get('/auth/privacy')
+  return response.data
+}
+
+export const updatePrivacyPreferences = async (payload: Record<string, boolean>) => {
+  const response = await apiClient.patch('/auth/privacy', payload)
   return response.data
 }
 

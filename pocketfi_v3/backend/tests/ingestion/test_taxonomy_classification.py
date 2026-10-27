@@ -27,7 +27,7 @@ def test_resolve_expense_category_key_from_label():
 
 def test_trusted_swiggy_mapping():
     pair = trusted_merchant_pair(merchant="Swiggy", narration="UPI-SWIGGY", category_type="expense")
-    assert pair == ("Food", "Food Delivery")
+    assert pair == ("Food", "Dining")
 
 
 def test_trusted_salary_income():
@@ -48,7 +48,7 @@ def test_user_categorization_rule_beats_trusted_map(db: Session, seed_profile):
         pattern="swiggy",
         category_type="expense",
         category_key="Social",
-        subcategory="Outings & Recreation",
+        subcategory="Outings",
         priority=100,
     )
     result = classify_import_taxonomy(
@@ -61,7 +61,7 @@ def test_user_categorization_rule_beats_trusted_map(db: Session, seed_profile):
     assert result is not None
     assert result.classification_source == "user_categorization_rule"
     assert result.category_id == "Social"
-    assert result.subcategory == "Outings & Recreation"
+    assert result.subcategory == "Outings"
 
 
 @requires_postgres
@@ -74,8 +74,8 @@ def test_trusted_netflix_streaming(db: Session, seed_profile):
         narration="NETFLIX COM",
     )
     assert result is not None
-    assert result.category_id == "Bills"
-    assert result.subcategory == "OTT & Streaming"
+    assert result.category_id == "Social"
+    assert result.subcategory == "Subscriptions"
     assert result.classification_source == "trusted_merchant_mapping"
 
 
@@ -142,4 +142,4 @@ def test_ambiguous_fallback_requires_review(db: Session, seed_profile):
     )
     assert result is not None
     assert result.requires_review is True
-    assert result.classification_source == "fallback"
+    assert result.classification_source in ("fallback", "pending_batch")

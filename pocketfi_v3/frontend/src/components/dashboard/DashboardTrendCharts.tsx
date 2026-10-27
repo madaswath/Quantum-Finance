@@ -71,7 +71,7 @@ export const DashboardCashFlowChart: React.FC<DashboardCashFlowChartProps> = ({ 
         </div>
       }
       legend={
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-3 text-xs font-mono">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-mono">
           <span className="inline-flex items-center gap-1.5 pf-text-secondary">
             <span className="pf-chart-legend-swatch pf-chart-legend-swatch--income" /> Income
           </span>
@@ -85,7 +85,7 @@ export const DashboardCashFlowChart: React.FC<DashboardCashFlowChartProps> = ({ 
       }
     >
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={enrichedData} margin={{ top: 16, right: 12, left: 0, bottom: 4 }} barGap={6} barCategoryGap="20%">
+        <ComposedChart data={enrichedData} margin={{ top: 12, right: 8, left: 4, bottom: 0 }} barGap={6} barCategoryGap="22%">
           <CartesianGrid stroke={gridStroke} strokeDasharray="4 4" vertical={false} />
           <XAxis dataKey="month" stroke={axisStroke} fontSize={12} tickLine={false} axisLine={false} dy={6} />
           <YAxis
@@ -94,7 +94,7 @@ export const DashboardCashFlowChart: React.FC<DashboardCashFlowChartProps> = ({ 
             tickFormatter={(val) => formatINRAxis(val)}
             tickLine={false}
             axisLine={false}
-            width={56}
+            width={72}
           />
           <Tooltip content={<DashboardChartTooltip />} formatter={seriesTooltipFormatter} cursor={{ fill: 'var(--pf-surface-muted)', opacity: 0.28 }} />
           <Bar dataKey="income" name="Income" fill={CHART_COLORS.income} fillOpacity={0.88} radius={[4, 4, 0, 0]} maxBarSize={34} />
@@ -138,7 +138,7 @@ export const DashboardSpendingTrajectoryChart: React.FC<DashboardSpendingTraject
       subtitle={subtitle}
       legend={
         legendItems.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 text-xs font-mono">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-mono">
             {legendItems.map((item) => (
               <span key={item.name} className="inline-flex items-center gap-1.5 max-w-full pf-text-secondary">
                 <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ backgroundColor: item.color }} />
@@ -147,12 +147,12 @@ export const DashboardSpendingTrajectoryChart: React.FC<DashboardSpendingTraject
             ))}
           </div>
         ) : (
-          <p className="mt-3 text-[10px] font-mono pf-text-muted">No category spending in this period</p>
+          <p className="text-xs font-mono pf-text-muted">No category spending in this period</p>
         )
       }
     >
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 16, right: 12, left: 0, bottom: 4 }}>
+        <AreaChart data={data} margin={{ top: 12, right: 8, left: 4, bottom: 0 }}>
           <CartesianGrid stroke={gridStroke} strokeDasharray="4 4" vertical={false} />
           <XAxis dataKey="month" stroke={axisStroke} fontSize={12} tickLine={false} axisLine={false} dy={6} />
           <YAxis
@@ -161,7 +161,7 @@ export const DashboardSpendingTrajectoryChart: React.FC<DashboardSpendingTraject
             tickFormatter={(val) => formatINRAxis(val)}
             tickLine={false}
             axisLine={false}
-            width={56}
+            width={72}
           />
           <Tooltip content={<DashboardChartTooltip />} formatter={seriesTooltipFormatter} />
           {legendItems.map((item) => (

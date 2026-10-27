@@ -23,7 +23,7 @@ export const FEATURE_META: Record<string, FeatureMeta> = {
     title: "You've reached your goal limit",
     subtitle: 'Plan all your financial goals',
     benefit: 'Create unlimited goals with progress tracking and AI-powered planning.',
-    freeLabel: '2 goals',
+    freeLabel: '2 goals · earn up to 2 more',
     wealthLabel: 'Unlimited goals',
     cta: 'Upgrade to Pro',
   },
@@ -31,7 +31,7 @@ export const FEATURE_META: Record<string, FeatureMeta> = {
     title: "You've reached your CSV import limit",
     subtitle: 'Import your transactions faster',
     benefit: 'Unlimited CSV imports with smarter categorization and reconciliation.',
-    freeLabel: '2 file uploads / month',
+    freeLabel: '5 file uploads / month',
     wealthLabel: 'Unlimited imports',
     cta: 'Upgrade to Pro',
   },
@@ -49,9 +49,9 @@ export const FEATURE_META: Record<string, FeatureMeta> = {
     benefit:
       'Get personalized financial analysis, portfolio insights, goal planning, FIRE analysis, and monthly reviews.',
     freeLabel: '10 chats / month',
-    wealthLabel: '100+ AI credits / month',
+    wealthLabel: '500 Arthur messages / month',
     cta: 'Unlock Arthur',
-    priceHint: '₹75/month when billed annually',
+    priceHint: '₹42/month when billed annually',
   },
   portfolio: {
     title: "You've reached your portfolio limit",
@@ -149,7 +149,7 @@ export const FEATURE_META: Record<string, FeatureMeta> = {
     freeLabel: 'Free plan',
     wealthLabel: 'PocketFi Pro',
     cta: 'Upgrade to Pro',
-    priceHint: '₹899/year · ₹75/month equivalent',
+    priceHint: '₹499/year · ₹42/month equivalent',
   },
 }
 
@@ -157,14 +157,12 @@ export const getFeatureMeta = (feature: string): FeatureMeta =>
   FEATURE_META[feature] || FEATURE_META.subscription
 
 export const PRO_BENEFITS = [
-  'Unlimited assets & goals',
-  'Income & expense insights',
-  'Live price refresh',
-  'Family profiles',
-  'Net worth tracking',
-  'Import from any broker',
-  'Monte Carlo FIRE & allocation planner',
-  '500 Arthur AI credits / month',
+  'Unlimited accounts, goals, and budgets',
+  'Unlimited statement uploads and exports',
+  'Monte Carlo FIRE and allocation planner',
+  'Monthly amount each goal still needs',
+  '500 Arthur messages a month',
+  'Full health score and monthly review',
 ]
 
 /** @deprecated Use PRO_BENEFITS — Premium and Pro are unified as Pro in the product UI. */

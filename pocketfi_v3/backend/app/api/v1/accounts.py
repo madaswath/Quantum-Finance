@@ -8,12 +8,17 @@ from app.core.database import get_db
 from app.core.security import get_current_user
 from app.core.entitlements import check_numeric_limit
 from app.models.finance import Account, Transaction, Asset, Liability
+from app.models.user import Profile
+from app.services.privacy_service import mask_loan_account, read_preferences
 from app.schemas.finance import AccountResponse
 from app.services.portfolio_aggregation_service import (
     CASH_ACCOUNT_TYPES,
     cleanup_duplicate_account_portfolio_records,
     assert_unique_portfolio_name,
     clear_orphan_holdings_for_account_name,
+    normalize_id,
+    normalize_portfolio_name,
+    owed_balance,
 )
 
 router = APIRouter(prefix="/accounts", tags=["Accounts"])
@@ -119,6 +124,15 @@ def _liabilities_for_account(db: Session, user_id: str, acc: Account, previous_n
     )
 
 
+def _parse_optional_date(value: Any) -> date | None:
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(str(value).split()[0])
+    except Exception:
+        return None
+
+
 def _apply_holding_to_asset(asset: Asset, acc: Account, holding: Dict[str, Any]) -> None:
     asset.name = acc.name
     asset.held_in_account_id = acc.id
@@ -127,43 +141,48 @@ def _apply_holding_to_asset(asset: Asset, acc: Account, holding: Dict[str, Any])
     if holding.get("asset_class"):
         asset.asset_class = holding["asset_class"]
     if "interest_rate" in holding:
-        asset.interest_rate = float(holding["interest_rate"])
-    if holding.get("start_date"):
-        try:
-            asset.start_date = date.fromisoformat(str(holding["start_date"]).split()[0])
-        except Exception:
-            pass
+        asset.interest_rate = float(holding["interest_rate"] or 0)
+    if "start_date" in holding:
+        asset.start_date = _parse_optional_date(holding.get("start_date"))
     if "accrued_interest" in holding:
         asset.accrued_interest = float(holding["accrued_interest"])
 
 
-def _apply_holding_to_liability(liability: Liability, acc: Account, holding: Dict[str, Any]) -> None:
+def _apply_holding_to_liability(
+    db: Session,
+    user_id: str,
+    liability: Liability,
+    acc: Account,
+    holding: Dict[str, Any],
+) -> None:
     liability.name = acc.name
-    liability.outstanding_amount = acc.balance
+    liability.outstanding_amount = owed_balance(acc) if acc.type == "credit_card" else acc.balance
     if "original_amount" in holding:
-        liability.original_amount = float(holding["original_amount"])
+        liability.original_amount = float(holding["original_amount"] or 0)
     elif float(liability.original_amount or 0) == 0:
-        liability.original_amount = acc.opening_balance
+        liability.original_amount = abs(float(acc.opening_balance or 0)) if acc.type == "credit_card" else acc.opening_balance
     if holding.get("liability_type"):
         liability.liability_type = holding["liability_type"]
     if "interest_rate" in holding:
-        liability.interest_rate = float(holding["interest_rate"])
+        liability.interest_rate = float(holding["interest_rate"] or 0)
     if "emi_amount" in holding:
-        liability.emi_amount = float(holding["emi_amount"])
-    if holding.get("start_date"):
-        try:
-            liability.start_date = date.fromisoformat(str(holding["start_date"]).split()[0])
-        except Exception:
-            pass
-    if holding.get("due_date"):
-        try:
-            liability.due_date = date.fromisoformat(str(holding["due_date"]).split()[0])
-        except Exception:
-            pass
+        liability.emi_amount = float(holding["emi_amount"] or 0)
+    if "tenure_months" in holding:
+        raw_tenure = holding.get("tenure_months")
+        liability.tenure_months = int(raw_tenure) if raw_tenure not in (None, "") else None
+    if "start_date" in holding:
+        liability.start_date = _parse_optional_date(holding.get("start_date"))
+    if "due_date" in holding:
+        liability.due_date = _parse_optional_date(holding.get("due_date"))
     if "lender_bank" in holding:
-        liability.lender_bank = holding["lender_bank"]
+        liability.lender_bank = holding["lender_bank"] or None
     if "loan_account_no" in holding:
-        liability.loan_account_no = holding["loan_account_no"]
+        profile = db.query(Profile).filter(Profile.user_id == user_id).first()
+        prefs = read_preferences(profile.privacy_preferences if profile else None)
+        liability.loan_account_no = mask_loan_account(
+            holding["loan_account_no"],
+            store_full=bool(prefs.get("store_full_loan_numbers")),
+        )
 
 
 def ensure_asset_for_account(
@@ -243,11 +262,13 @@ def ensure_liability_for_account(
         .filter(Liability.user_id == user_id, func.lower(Liability.name) == acc.name.lower())
         .first()
     )
-    balance = float(acc.balance or 0)
-    opening = float(acc.opening_balance or balance)
+    balance = owed_balance(acc) if acc.type == "credit_card" else float(acc.balance or 0)
+    opening = abs(float(acc.opening_balance or balance)) if acc.type == "credit_card" else float(acc.opening_balance or balance)
     liability_type = "Credit Card" if acc.type == "credit_card" else "Personal Loan"
 
     if liability:
+        if acc.type == "credit_card" and float(liability.outstanding_amount or 0) < 0:
+            liability.outstanding_amount = balance
         if create_only:
             return
         liability.name = acc.name
@@ -360,12 +381,12 @@ def sync_account_to_assets_and_liabilities(
 
     for liab in _liabilities_for_account(db, user_id, acc, previous_name_lower):
         if holding:
-            _apply_holding_to_liability(liab, acc, holding)
+            _apply_holding_to_liability(db, user_id, liab, acc, holding)
         else:
             liab.name = acc.name
-            liab.outstanding_amount = acc.balance
+            liab.outstanding_amount = owed_balance(acc) if acc.type == "credit_card" else acc.balance
             if float(liab.original_amount or 0) == 0:
-                liab.original_amount = acc.opening_balance
+                liab.original_amount = abs(float(acc.opening_balance or 0)) if acc.type == "credit_card" else acc.opening_balance
 
 
 def _extract_holding_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -379,6 +400,7 @@ def _extract_holding_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
         "liability_type",
         "original_amount",
         "emi_amount",
+        "tenure_months",
         "due_date",
         "lender_bank",
         "loan_account_no",
@@ -551,12 +573,26 @@ def update_account(
     previous_name_lower = acc.name.lower()
 
     if "name" in payload:
+        account_key = normalize_portfolio_name(acc.name)
+        linked_asset_ids = [
+            row.id
+            for row in db.query(Asset).filter(Asset.user_id == user_id).all()
+            if normalize_id(row.held_in_account_id) == normalize_id(acc.id)
+            or normalize_portfolio_name(row.name) == account_key
+        ]
+        linked_liability_ids = [
+            row.id
+            for row in db.query(Liability).filter(Liability.user_id == user_id).all()
+            if normalize_portfolio_name(row.name) == account_key
+        ]
         try:
             acc.name = assert_unique_portfolio_name(
                 db,
                 user_id,
                 str(payload["name"]),
                 exclude_account_id=acc.id,
+                exclude_asset_id=linked_asset_ids,
+                exclude_liability_id=linked_liability_ids,
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -568,7 +604,10 @@ def update_account(
         if "balance" in payload:
             acc.balance = float(payload["balance"])
         else:
-            tx_sum = db.query(Transaction).filter(Transaction.account_id == acc.id).all()
+            tx_sum = db.query(Transaction).filter(
+                Transaction.account_id == acc.id,
+                Transaction.user_id == user_id,
+            ).all()
             net_movement = sum(float(t.amount) if t.type == 'income' else -float(t.amount) if t.type == 'expense' else 0.0 for t in tx_sum)
             acc.balance = new_op + net_movement
     elif "balance" in payload:

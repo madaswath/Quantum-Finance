@@ -17,7 +17,7 @@ export const LedgerSubTabBar: React.FC<Props> = ({ active, onChange, compact }) 
       { id: 'income', label: 'Income', active: active === 'income', onClick: () => onChange('income') },
       { id: 'expense', label: 'Expense', active: active === 'expense', onClick: () => onChange('expense') },
       { id: 'transfer', label: 'Transfer', active: active === 'transfer', onClick: () => onChange('transfer') },
-      { id: 'insights', label: 'Insights', active: active === 'insights', onClick: () => onChange('insights') },
+      { id: 'insights', label: 'Charts', active: active === 'insights', onClick: () => onChange('insights') },
     ]}
   />
 )

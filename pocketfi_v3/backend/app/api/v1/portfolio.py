@@ -6,7 +6,9 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.finance import Asset, Liability
+from app.models.user import Profile
 from app.schemas.finance import AssetCreate, AssetResponse, LiabilityCreate, LiabilityResponse
+from app.services.privacy_service import mask_loan_account, read_preferences
 from app.api.v1.accounts import ensure_all_account_portfolio_holdings, sync_asset_to_account, sync_liability_to_account
 
 from app.services.portfolio_aggregation_service import (
@@ -16,6 +18,12 @@ from app.services.portfolio_aggregation_service import (
 )
 
 router = APIRouter(prefix="/portfolio", tags=["Portfolio Assets & Liabilities"])
+
+
+def _loan_number_for_storage(db: Session, user_id: str, value: str | None) -> str | None:
+    profile = db.query(Profile).filter(Profile.user_id == user_id).first()
+    prefs = read_preferences(profile.privacy_preferences if profile else None)
+    return mask_loan_account(value, store_full=bool(prefs.get("store_full_loan_numbers")))
 
 @router.get("/assets", response_model=List[AssetResponse])
 def list_assets(
@@ -172,11 +180,12 @@ def create_liability(
         original_amount=payload.original_amount,
         interest_rate=payload.interest_rate,
         emi_amount=payload.emi_amount,
+        tenure_months=payload.tenure_months,
         start_date=payload.start_date,
         due_date=payload.due_date,
         first_emi_date=payload.first_emi_date,
         lender_bank=payload.lender_bank,
-        loan_account_no=payload.loan_account_no,
+        loan_account_no=_loan_number_for_storage(db, user_id, payload.loan_account_no),
         currency=payload.currency
     )
     db.add(liability)
@@ -222,6 +231,9 @@ def update_liability(
         liability.interest_rate = float(payload["interest_rate"])
     if "emi_amount" in payload:
         liability.emi_amount = float(payload["emi_amount"])
+    if "tenure_months" in payload:
+        raw_tenure = payload["tenure_months"]
+        liability.tenure_months = int(raw_tenure) if raw_tenure not in (None, "") else None
     if "start_date" in payload and payload["start_date"]:
         try:
             liability.start_date = date.fromisoformat(str(payload["start_date"]).split()[0])
@@ -240,7 +252,7 @@ def update_liability(
     if "lender_bank" in payload:
         liability.lender_bank = payload["lender_bank"]
     if "loan_account_no" in payload:
-        liability.loan_account_no = payload["loan_account_no"]
+        liability.loan_account_no = _loan_number_for_storage(db, user_id, payload["loan_account_no"])
     if "currency" in payload:
         liability.currency = payload["currency"]
 

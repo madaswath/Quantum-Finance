@@ -114,18 +114,18 @@ def parse_bank_sms(sms_text: str) -> SMSParseResponse:
         account_last4 = acc_match.group(1)
 
     # 5. Determine Category
-    category = "General"
+    category = "Other"
     lower_text = cleaned_text.lower()
     if any(k in lower_text for k in ['swiggy', 'zomato', 'restaurant', 'food', 'cafe', 'dine']):
-        category = "Food & Dining"
+        category = "Food"
     elif any(k in lower_text for k in ['uber', 'ola', 'fuel', 'petrol', 'fastag', 'transit']):
-        category = "Travel & Transport"
+        category = "Transport"
     elif any(k in lower_text for k in ['zerodha', 'groww', 'sip', 'mutual fund', 'stocks', 'asset']):
-        category = "Investments"
+        category = "Savings"
     elif any(k in lower_text for k in ['salary', 'interest', 'dividend', 'cashback']):
         category = "Income"
     elif any(k in lower_text for k in ['rent', 'electricity', 'wifi', 'recharge', 'bill']):
-        category = "Bills & Utilities"
+        category = "Home"
 
     success = amount is not None
     confidence = 0.95 if (amount and merchant != "Unknown Vendor") else (0.7 if amount else 0.0)
@@ -145,44 +145,21 @@ def parse_bank_sms(sms_text: str) -> SMSParseResponse:
 
 def infer_category_from_text(text: str, tx_type: str = "expense") -> str:
     """Infer a spending/income category label from merchant or note text."""
-    lower = (text or "").strip().lower()
-    if not lower:
-        return "Salary" if tx_type == "income" else "Miscellaneous"
+    from app.services.ingestion.narration_lexicon import match_narration
+    from app.services.ingestion.pocketfi_taxonomy import expense_category_label
+
+    raw = (text or "").strip()
+    if not raw:
+        return "Salary" if tx_type == "income" else "Other"
 
     if tx_type == "income":
-        if any(k in lower for k in ["salary", "payroll", "wage", "stipend"]):
-            return "Salary"
-        if any(k in lower for k in ["dividend", "interest"]):
-            return "Interest Income"
-        if any(k in lower for k in ["rental", "rent"]):
-            return "Rental Income"
-        if any(k in lower for k in ["freelance", "business", "consult"]):
-            return "Business / Freelance"
-        if any(k in lower for k in ["refund", "cashback"]):
-            return "Refunds & Cashbacks"
-        return "Other Income"
+        hit = match_narration(raw, category_type="income")
+        return hit[1] if hit else "Other Income"
 
-    if any(k in lower for k in ["swiggy", "zomato", "restaurant", "cafe", "dine", "breakfast", "lunch", "dinner"]):
-        return "Food & Dining"
-    if any(k in lower for k in ["grocery", "grocer", "supermarket", "milk", "vegetable", "bigbasket", "blinkit"]):
-        return "Groceries & Essentials"
-    if any(k in lower for k in ["rent", "electricity", "wifi", "broadband", "water", "gas", "maid", "maintenance", "society"]):
-        return "Housing & Utilities"
-    if any(k in lower for k in ["uber", "ola", "fuel", "petrol", "diesel", "fastag", "metro", "cab", "flight", "irctc"]):
-        return "Travel & Transport"
-    if any(k in lower for k in ["zerodha", "groww", "sip", "mutual fund", "stock", "fd", "deposit", "ppf", "nps"]):
-        return "Investments & Savings"
-    if any(k in lower for k in ["amazon", "flipkart", "myntra", "shopping", "mall", "apparel"]):
-        return "Shopping & Personal"
-    if any(k in lower for k in ["hospital", "pharmacy", "medical", "doctor", "health", "diagnostic"]):
-        return "Health & Medical"
-    if any(k in lower for k in ["netflix", "spotify", "movie", "entertainment", "prime video"]):
-        return "Entertainment & Social"
-    if any(k in lower for k in ["recharge", "subscription", "insurance premium", "tax", "credit card bill"]):
-        return "Bills & Subscriptions"
-    if any(k in lower for k in ["school", "tuition", "coaching", "course", "certification", "book"]):
-        return "Education & Learning"
-    return "Miscellaneous"
+    hit = match_narration(raw, category_type="expense")
+    if not hit:
+        return "Other"
+    return expense_category_label(hit[0])
 
 
 def normalize_transaction_category(
@@ -241,15 +218,26 @@ def normalize_transaction_category(
         cat = infer_category_from_text(note or subcat, tx_type)
 
     if not cat:
-        cat = "Salary" if tx_type == "income" else "Miscellaneous"
+        cat = "Salary" if tx_type == "income" else "Other"
 
     legacy_aliases = {
-        "Household & Utilities": "Housing & Utilities",
-        "Shopping & Clothes": "Shopping & Personal",
-        "Social Life & Entertainment": "Entertainment & Social",
-        "Bills & Utilities": "Bills & Subscriptions",
-        "Investments": "Investments & Savings",
-        "General": "Miscellaneous",
+        "Food & Dining": "Food",
+        "Groceries & Essentials": "Food",
+        "Housing & Utilities": "Home",
+        "Household & Utilities": "Home",
+        "Travel & Transport": "Transport",
+        "Health & Medical": "Health",
+        "Shopping & Personal": "Shopping",
+        "Shopping & Clothes": "Shopping",
+        "Entertainment & Social": "Fun",
+        "Social Life & Entertainment": "Fun",
+        "Bills & Subscriptions": "Other",
+        "Bills & Utilities": "Other",
+        "Education & Learning": "Other",
+        "Investments & Savings": "Savings",
+        "Investments": "Savings",
+        "Miscellaneous": "Other",
+        "General": "Other",
         "Income": "Other Income",
     }
     cat = legacy_aliases.get(cat, cat)

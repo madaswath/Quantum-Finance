@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Flame,
-  Sparkles,
   Trophy,
   Target,
   BookOpen,
@@ -20,6 +19,7 @@ import {
 import { openUpgradeModal } from '../billing/BillingShell'
 import { resolveAppRoute } from '../../routing/paths'
 import { usePremiumAccess } from '../../core/billing/usePremiumAccess'
+import { PortfolioPulseCard } from './PortfolioPulseCard'
 
 interface DashboardEngagementHubProps {
   onOpenLearning?: () => void
@@ -94,7 +94,6 @@ export const DashboardEngagementHubPanel: React.FC<DashboardEngagementHubProps> 
 
   if (!hub || !engagement) return null
 
-  const premiumPricing = hub.plans?.premium
   const proPricing = hub.plans?.pro
 
   return (
@@ -143,10 +142,18 @@ export const DashboardEngagementHubPanel: React.FC<DashboardEngagementHubProps> 
               <div className="h-full bg-ai transition-all" style={{ width: `${creditsProgress}%` }} />
             </div>
             <p className="text-[10px] pf-text-muted mt-1 font-mono">
-              Collect {engagement.credits_target} credits · {engagement.credits_cycles_completed} cycles completed
+              {engagement.credit_points} of {engagement.credits_target || 100} until your next goal.
             </p>
           </div>
         </div>
+        {hub.portfolio_pulse && (
+          <div className="mt-4">
+            <PortfolioPulseCard pulse={hub.portfolio_pulse} onUpdated={() => void loadHub()} />
+            {hub.earned_access?.next_unlock && (
+              <p className="mt-2 text-[11px] pf-text-muted">{hub.earned_access.next_unlock}</p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="p-4 sm:p-5 grid grid-cols-1 xl:grid-cols-3 gap-4">
@@ -224,43 +231,23 @@ export const DashboardEngagementHubPanel: React.FC<DashboardEngagementHubProps> 
         {/* Plans + quest shortcut */}
         <div className="xl:col-span-1 space-y-3">
           {billing.plan === 'free' && (
-            <div className="grid grid-cols-1 gap-2">
-              <div className="rounded-xl border border-brand-border bg-brand-bg/40 p-3">
-                <div className="flex items-center gap-2 mb-1">
-                  <Sparkles className="w-4 h-4 text-brand" />
-                  <span className="text-xs font-bold text-brand">Pro</span>
-                  <span className="text-[10px] font-mono pf-text-muted ml-auto">
-                    {premiumPricing?.price_annual ?? premiumPricing?.price_monthly ?? '—'}
-                    {premiumPricing?.price_annual ? '/yr' : premiumPricing?.price_monthly ? '/mo' : ''}
-                  </span>
-                </div>
-                <ul className="text-[10px] pf-text-secondary space-y-0.5 mb-2">
-                  {hub.plans.premium.highlights.slice(0, 3).map((h) => (
-                    <li key={h}>• {h}</li>
-                  ))}
-                </ul>
-                <button type="button" onClick={() => openUpgradeModal('wealth_annual')} className="pf-btn-soft w-full py-1.5 rounded-lg text-[10px] font-bold">
-                  Upgrade to Pro
-                </button>
+            <div className="rounded-xl border border-ai-border bg-ai-bg/30 p-3">
+              <div className="flex items-center gap-2 mb-1">
+                <Crown className="w-4 h-4 pf-text-ai" />
+                <span className="text-xs font-bold pf-text-ai">Pro</span>
+                <span className="text-[10px] font-mono pf-text-muted ml-auto">
+                  {proPricing?.price_annual ?? proPricing?.price_monthly ?? '—'}
+                  {proPricing?.price_annual ? '/yr' : proPricing?.price_monthly ? '/mo' : ''}
+                </span>
               </div>
-              <div className="rounded-xl border border-ai-border bg-ai-bg/30 p-3">
-                <div className="flex items-center gap-2 mb-1">
-                  <Crown className="w-4 h-4 pf-text-ai" />
-                  <span className="text-xs font-bold pf-text-ai">Pro</span>
-                  <span className="text-[10px] font-mono pf-text-muted ml-auto">
-                    {proPricing?.price_annual ?? proPricing?.price_monthly ?? '—'}
-                    {proPricing?.price_annual ? '/yr' : proPricing?.price_monthly ? '/mo' : ''}
-                  </span>
-                </div>
-                <ul className="text-[10px] pf-text-secondary space-y-0.5 mb-2">
-                  {hub.plans.pro.highlights.slice(0, 3).map((h) => (
-                    <li key={h}>• {h}</li>
-                  ))}
-                </ul>
-                <button type="button" onClick={() => openUpgradeModal('pro_annual')} className="w-full py-1.5 rounded-lg text-[10px] font-bold border border-ai-border bg-ai text-ai-fg">
-                  Go Pro
-                </button>
-              </div>
+              <ul className="text-[10px] pf-text-secondary space-y-0.5 mb-2">
+                {(hub.plans?.pro?.highlights ?? []).slice(0, 3).map((h) => (
+                  <li key={h}>• {h}</li>
+                ))}
+              </ul>
+              <button type="button" onClick={() => openUpgradeModal('pro_annual')} className="w-full py-1.5 rounded-lg text-[10px] font-bold border border-ai-border bg-ai text-ai-fg">
+                Go Pro
+              </button>
             </div>
           )}
 

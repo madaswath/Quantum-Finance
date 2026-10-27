@@ -176,13 +176,13 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md font-sans"
+      className="fixed inset-0 z-[var(--z-overlay)] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md font-sans"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
     >
-      <GlassCard elevated className="w-full sm:max-w-4xl p-4 sm:p-6 border border-border max-h-[96vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl">
-        <div className="flex items-start justify-between border-b border-border-subtle pb-3 mb-4 gap-3">
+      <GlassCard elevated className="w-full sm:max-w-4xl !p-0 border border-border h-[92vh] sm:h-auto sm:max-h-[88vh] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl shadow-2xl">
+        <div className="flex-shrink-0 flex items-start justify-between border-b border-border-subtle p-4 sm:p-5 gap-3">
           <div>
             <h2 id={titleId} className="text-lg font-bold pf-text flex items-center gap-2">
               <Upload className="w-5 h-5 text-ai" aria-hidden />
@@ -190,12 +190,12 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
             </h2>
             <p className="text-xs pf-text-muted mt-1">CSV, TSV, TXT, XLSX, or PDF (tables)</p>
           </div>
-          <button type="button" onClick={onClose} className="pf-text-muted hover:pf-text px-2" aria-label="Close import wizard">
+          <button type="button" onClick={onClose} className="pf-text-muted hover:pf-text px-2 py-1 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg hover:bg-surface-muted" aria-label="Close import wizard">
             ✕
           </button>
         </div>
 
-        <nav aria-label="Import steps" className="flex flex-wrap gap-1 mb-5">
+        <nav aria-label="Import steps" className="flex-shrink-0 flex flex-wrap gap-1.5 px-4 sm:px-6 pt-3 pb-2 border-b border-border-subtle/50">
           {STEPS.map((label, i) => {
             const n = i + 1
             const active = step === n
@@ -219,6 +219,7 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
           })}
         </nav>
 
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
         {importing && step === 4 && (
           <div className="mb-4 p-3 rounded-xl bg-ai-muted border border-ai-border space-y-2 font-mono text-xs" aria-live="polite">
             <div className="flex justify-between">
@@ -575,6 +576,7 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
             <h3 className="text-lg font-bold pf-text">Import finished</h3>
             <ul className="text-sm pf-text-secondary space-y-1 font-mono text-left max-w-sm mx-auto">
               <li>Imported: {completionStats.imported}</li>
+              <li>These rows are now in Transactions. Budget spent follows their categories. A holding import updates the portfolio.</li>
               <li>Duplicates skipped: {completionStats.duplicatesSkipped}</li>
               <li>Transfers linked: {completionStats.transferPairsLinked}</li>
               <li>Items requiring later review: {completionStats.needsReview}</li>
@@ -583,26 +585,30 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
               )}
               {completionStats.failed > 0 && <li className="text-danger">Failed: {completionStats.failed}</li>}
             </ul>
-            <button type="button" className="pf-btn pf-btn-ai font-bold text-xs" onClick={onClose}>
-              View Ledger
+            <button type="button" className="pf-btn pf-btn-ai font-bold text-xs" onClick={() => { window.location.assign('/app/budget') }}>
+              Open Budget
             </button>
           </section>
         )}
+        </div>
 
         {step < 5 && (
-          <div className="flex justify-between mt-6 pt-4 border-t border-border-subtle">
+          <div className="flex-shrink-0 flex justify-between items-center p-4 sm:px-6 border-t border-border-subtle bg-surface/95 backdrop-blur-sm">
             <button
               type="button"
-              className="px-3 py-2 rounded-xl bg-surface-muted pf-text text-xs flex items-center gap-1 disabled:opacity-40"
+              className="px-3.5 py-2 rounded-xl bg-surface-muted pf-text text-xs flex items-center gap-1.5 disabled:opacity-40 hover:bg-surface-elevated transition-colors min-h-[40px]"
               disabled={step <= 1 || importing}
               onClick={() => onStepChange(Math.max(1, step - 1))}
             >
               <ChevronLeft className="w-4 h-4" aria-hidden /> Back
             </button>
+            {step === 1 && !previewData && (
+              <span className="text-[11px] pf-text-muted hidden sm:inline">Select or drop a statement file above to proceed</span>
+            )}
             {step === 4 ? (
               <button
                 type="button"
-                className="pf-btn pf-btn-ai font-bold text-xs flex items-center gap-2 disabled:opacity-50"
+                className="pf-btn pf-btn-ai font-bold text-xs flex items-center gap-2 disabled:opacity-50 min-h-[40px] px-5"
                 disabled={importing || needsColumnMap || !transactions.length}
                 onClick={() => onCommit()}
               >
@@ -612,7 +618,7 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
             ) : (
               <button
                 type="button"
-                className="pf-btn pf-btn-ai font-bold text-xs flex items-center gap-1 disabled:opacity-50"
+                className="pf-btn pf-btn-ai font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 min-h-[40px] px-5"
                 disabled={
                   (step === 1 && !previewData) ||
                   (step === 2 && !canLeaveDetect) ||

@@ -49,7 +49,7 @@ export const SubnavShellLayout: React.FC<SubnavShellLayoutProps> = ({
               className={cn('pf-subnav-shell__nav-btn', active && 'pf-nav-active')}
             >
               <span className="flex items-center gap-2 min-w-0">
-                <Icon className="w-4 h-4 flex-shrink-0" />
+                <Icon className="w-4 h-4 flex-shrink-0" aria-hidden />
                 <span className="truncate">{label}</span>
               </span>
               {active ? <ChevronRight className="w-4 h-4 flex-shrink-0 opacity-60" /> : null}

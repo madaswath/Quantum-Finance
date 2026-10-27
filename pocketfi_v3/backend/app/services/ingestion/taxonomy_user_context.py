@@ -160,5 +160,5 @@ def fallback_pair(ctx: UserTaxonomyContext) -> tuple[str, str, str]:
     key = "Misc" if "Misc" in ctx.categories else next(iter(ctx.categories))
     label = ctx.categories[key]["label"]
     subs = ctx.categories[key]["subcategories"]
-    sub = "Uncategorized Expense" if "Uncategorized Expense" in subs else (subs[0] if subs else "")
+    sub = "Other" if "Other" in subs else (subs[-1] if subs else "")
     return key, label, sub

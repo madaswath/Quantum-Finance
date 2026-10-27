@@ -48,17 +48,21 @@ export const SidebarPlanFooter: React.FC<{ collapsed?: boolean; onNavigate?: (pa
       >
         <p className="text-xs font-bold pf-text">{isPremium ? planLabel : 'Upgrade to Pro'}</p>
         <p className="mt-0.5 text-[11px] pf-text-muted">
-          {isPremium ? 'Pro features active' : 'Unlock score, goals & Arthur'}
+          {isPremium ? 'Pro features active' : 'Unlimited budgets and more Arthur messages'}
         </p>
-        <div className="mt-2.5 h-1.5 rounded-full overflow-hidden bg-surface border border-border-subtle">
-          <div className="h-full bg-brand transition-all" style={{ width: `${usagePct}%` }} />
-        </div>
         {aiLimit ? (
-          <p className="mt-1.5 text-[10px] pf-text-muted tabular-nums">
-            Arthur {aiUsed}/{aiLimit} this month
-          </p>
+          <>
+            <div className="mt-2.5 h-1.5 rounded-full overflow-hidden bg-surface border border-border-subtle">
+              <div className="h-full bg-brand transition-all" style={{ width: `${usagePct}%` }} />
+            </div>
+            <p className="mt-1.5 text-[10px] pf-text-muted tabular-nums">
+              Arthur {aiUsed}/{aiLimit} this month
+            </p>
+          </>
         ) : (
-          <p className="mt-1.5 text-[10px] pf-text-muted">{usagePct}% of plan capacity</p>
+          <p className="mt-1.5 text-[10px] pf-text-muted">
+            {isPremium ? planLabel : 'Free includes the ledger, budget, goals, and statement import'}
+          </p>
         )}
       </button>
     </div>

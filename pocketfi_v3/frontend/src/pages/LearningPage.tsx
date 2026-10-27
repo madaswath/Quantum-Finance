@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { LearningCenterContent } from '../components/learning/LearningCenterContent'
+import { PageIntro } from '../components/navigation/PageIntro'
 
 const TABS = ['Challenges', 'Topics', 'Posts', 'Newsletter'] as const
 
@@ -7,10 +8,7 @@ export const LearningPage: React.FC = () => {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Challenges')
   return (
     <div className="mobile-page max-w-6xl mx-auto pb-8 space-y-4 font-sans">
-      <div>
-        <h1 className="text-lg font-extrabold pf-text">Learn</h1>
-        <p className="text-xs pf-text-muted mt-0.5">Challenges, topics, and financial education</p>
-      </div>
+      <PageIntro title="Learn" />
       <div className="flex flex-wrap gap-2 border-b border-border-subtle pb-2">
         {TABS.map((name) => (
           <button

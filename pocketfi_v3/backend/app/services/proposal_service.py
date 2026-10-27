@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
@@ -16,6 +17,35 @@ from app.services.ledger_audit_service import log_audit_event
 
 PROPOSAL_TTL_HOURS = 72
 VALID_PROPOSAL_TYPES = frozenset({"transaction_recategorize", "transaction_update"})
+VALID_TX_TYPES = frozenset({"income", "expense", "transfer", "investment"})
+_TEXT_FIELDS = ("category", "subcategory", "merchant", "description")
+
+
+def _validate_proposal_changes(changes: dict[str, Any]) -> None:
+    """Reject types and amounts that would corrupt the ledger on apply."""
+    for field in _TEXT_FIELDS:
+        if field not in changes:
+            continue
+        value = changes[field]
+        if not isinstance(value, str) or not value.strip() or len(value) > 200:
+            raise HTTPException(status_code=400, detail=f"Invalid {field}.")
+        changes[field] = value.strip()
+    if "type" in changes:
+        tx_type = str(changes["type"]).strip().lower()
+        if tx_type not in VALID_TX_TYPES:
+            raise HTTPException(status_code=400, detail="Invalid transaction type.")
+        changes["type"] = tx_type
+    if "amount" in changes:
+        raw = changes["amount"]
+        if isinstance(raw, bool) or isinstance(raw, (dict, list)):
+            raise HTTPException(status_code=400, detail="Invalid amount.")
+        try:
+            amount = float(raw)
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail="Invalid amount.")
+        if not math.isfinite(amount):
+            raise HTTPException(status_code=400, detail="Invalid amount.")
+        changes["amount"] = amount
 
 
 def _utcnow() -> datetime:
@@ -173,6 +203,9 @@ def apply_ledger_proposal(
         raise HTTPException(status_code=404, detail="Transaction no longer exists.")
 
     changes = payload.get("changes") or {}
+    if not isinstance(changes, dict):
+        raise HTTPException(status_code=400, detail="Proposal changes must be an object.")
+    _validate_proposal_changes(changes)
     old_state = payload.get("old_state") or {}
 
     from app.api.v1.ledger import _apply_balance_delta, _snapshot_tx_balance
@@ -190,7 +223,7 @@ def apply_ledger_proposal(
     if "type" in changes:
         tx.type = changes["type"]
     if "amount" in changes:
-        tx.amount = float(changes["amount"])
+        tx.amount = changes["amount"]
 
     _apply_balance_delta(db, user_id, old_snapshot, reverse=True)
     _apply_balance_delta(db, user_id, _snapshot_tx_balance(tx))

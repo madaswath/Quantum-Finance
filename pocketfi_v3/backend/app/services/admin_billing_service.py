@@ -263,14 +263,14 @@ def admin_update_user_plan(
             ent.plan_code = "free"
         message = "User moved to Free plan."
     elif action == "grant_wealth":
-        plan = get_plan_by_id(plan_id or "wealth_annual")
+        plan = get_plan_by_id(plan_id or "pro_annual")
         if not plan:
             raise ValueError("Unknown plan")
         activate_subscription_from_plan(db, target_user_id, plan, founder=plan["id"].startswith("founder_"), provider="admin")
         message = f"Granted {plan['name']} ({plan.get('cycle') or 'custom'})."
     elif action == "grant_trial":
         start_wealth_trial(db, target_user_id)
-        message = "Granted 7-day Wealth trial."
+        message = "Granted 7-day Pro trial."
     else:
         raise ValueError("Unsupported action")
 

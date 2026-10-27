@@ -1,39 +1,26 @@
 import React from 'react'
-import { APP_PATHS } from '../../routing/paths'
 import type { NavigateFn } from '../../routing/navigation'
 import { FinalCtaBand, PrimaryCta, PublicHero, PublicSection } from '../components/PublicUi'
 import { FEATURE_GROUPS } from '../publicContent'
-import { publicInsetCard } from '../publicPageClasses'
 
 export const FeaturesPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) => (
   <>
     <PublicHero
-      title="Everything you need to understand and plan your money."
-      subtitle="PocketFi combines tracking, budgeting, goals, wealth views, learning, and Arthur AI in one workspace."
+      title="Five ways PocketFi holds your money."
+      subtitle="Track what comes in and goes out. Budget it. Plan ahead. Understand the whole picture. Learn as you go."
     >
       <PrimaryCta navigate={navigate} />
     </PublicHero>
 
-    {FEATURE_GROUPS.map((group) => (
-      <PublicSection key={group.id} id={group.id} title={group.title}>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {group.items.map((item) => (
-            <article key={item} className={`${publicInsetCard} text-sm pf-text-secondary`}>
-              ✓ {item}
-            </article>
-          ))}
-        </div>
-      </PublicSection>
-    ))}
-
-    <PublicSection title="Ready to get started?" subtitle="Create your account to use these features inside PocketFi.">
-      <PrimaryCta navigate={navigate} label="Start Using PocketFi" />
-      <p className="mt-4 text-sm pf-text-muted">
-        Already using PocketFi?{' '}
-        <a href={APP_PATHS.login} className="text-brand font-medium hover:text-brand-hover">
-          Sign in
-        </a>
-      </p>
+    <PublicSection title="What is included">
+      <div className="grid gap-4 md:grid-cols-2">
+        {FEATURE_GROUPS.map((group) => (
+          <article id={group.id} key={group.id} className="rounded-2xl border border-border-subtle bg-surface p-5">
+            <h3 className="text-xl font-semibold pf-text">{group.title}</h3>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed pf-text-secondary">{group.items.join('  ·  ')}</p>
+          </article>
+        ))}
+      </div>
     </PublicSection>
 
     <FinalCtaBand navigate={navigate} />

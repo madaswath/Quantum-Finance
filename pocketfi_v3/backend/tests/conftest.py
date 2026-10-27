@@ -20,6 +20,20 @@ _dummy_fapi = base64.b64encode(b"clerk.pocketfi.in$").decode("ascii")
 os.environ.setdefault("CLERK_PUBLISHABLE_KEY", f"pk_test_{_dummy_fapi}")
 os.environ.setdefault("CLERK_SECRET_KEY", "sk_test_ci_placeholder")
 os.environ.setdefault("CLERK_ISSUER", "https://clerk.pocketfi.in")
+# The auth sweep calls every route from one address. Keep production limits, and
+# lift them only for this process so 429 does not hide 401 assertions.
+for _rate_key in (
+    "RATE_LIMIT_AUTH_PER_MINUTE",
+    "RATE_LIMIT_EXPENSIVE_PER_MINUTE",
+    "RATE_LIMIT_AUTH_USER_PER_MINUTE",
+    "RATE_LIMIT_ANONYMOUS_PER_MINUTE",
+    "RATE_LIMIT_ADMIN_PER_MINUTE",
+    "RATE_LIMIT_REQUESTS_PER_MINUTE",
+    "RATE_LIMIT_ARTHUR_FREE_PER_MINUTE",
+    "RATE_LIMIT_ARTHUR_PREMIUM_PER_MINUTE",
+    "RATE_LIMIT_ARTHUR_PRO_PER_MINUTE",
+):
+    os.environ[_rate_key] = "100000"
 
 from app.core.database import SessionLocal, engine  # noqa: E402
 from app.core.security import create_access_token  # noqa: E402

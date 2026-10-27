@@ -46,7 +46,7 @@ export const BillingResultPage: React.FC<BillingResultPageProps> = ({ mode, onNa
           setMessage(
             pendingRaw
               ? 'Pro is now active. You can continue where you left off.'
-              : 'Premium is now active.',
+              : 'Pro is now active.',
           )
           setPremiumUntil(res.premium_until || null)
           setStatus('active')

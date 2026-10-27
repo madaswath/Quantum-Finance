@@ -2,7 +2,6 @@ import React from 'react'
 import { PUBLIC_PATHS } from '../../routing/paths'
 import type { NavigateFn } from '../../routing/navigation'
 import { AnchorLink, PublicHero, PublicSection } from '../components/PublicUi'
-import { publicInsetCard } from '../publicPageClasses'
 
 const BLOCKS = [
   {
@@ -38,11 +37,11 @@ export const SecurityPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) =
       subtitle="We design PocketFi to protect sensitive financial information at every layer."
     />
     <PublicSection title="Our security approach">
-      <div className="grid gap-4 md:grid-cols-2">
+      <div>
         {BLOCKS.map((block) => (
-          <article key={block.title} className={`${publicInsetCard} p-5`}>
-            <h3 className="font-semibold pf-text">{block.title}</h3>
-            <p className="mt-2 text-sm pf-text-muted leading-relaxed">{block.body}</p>
+          <article key={block.title} className="border-t border-border-subtle py-5">
+            <h3 className="text-lg font-semibold pf-text">{block.title}</h3>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed pf-text-secondary">{block.body}</p>
           </article>
         ))}
       </div>

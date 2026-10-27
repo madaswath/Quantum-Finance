@@ -41,8 +41,14 @@ export function buildArthurWelcomeText(profile: UserProfile | null | undefined):
   const username = arthurUsernameGreeting(profile)
   let text = `Hi ${username}, I am Arthur, your Financial Assistant. How can I help you today?`
   const missing = getMissingArthurProfileFields(profile)
-  if (missing.length > 0) {
-    text += `\n\nI don't have your ${missing.join(', ')} yet. Share them here or update Settings → Profile so I can tailor answers.`
+  const onlyDob = missing.length === 1 && missing[0] === 'date of birth'
+  if (onlyDob) {
+    text += '\n\nI can use the ledger you already have. A date of birth makes the retirement age more precise.'
+  } else if (missing.length > 0) {
+    text += `\n\nI don't have your ${missing.join(', ')} yet. Add them in Settings. Date of birth and retirement age change Goals. Take-home pay changes Budget.`
+  }
+  if (!profile?.monthly_take_home) {
+    text += '\n\nNext step: finish setup, upload one file, or log today’s spending for 10 XP and 5 credits.'
   }
   return text
 }

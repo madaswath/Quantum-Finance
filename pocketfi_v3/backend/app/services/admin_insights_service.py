@@ -40,7 +40,7 @@ def _format_metrics_for_prompt(metrics: dict[str, Any]) -> str:
         f"ARR estimate (INR): {rev['arr_estimate_inr']}",
         f"Captured payments: {rev['payment_count']}",
         f"Failed payments: {rev['failed_payments']}",
-        f"Premium users: {users['premium']}",
+        f"Pro users: {users['premium']}",
         f"Free users: {users['free']}",
         f"Founder members: {users['founder_members']}",
         f"Active subscriptions: {users['active_subscriptions']}",

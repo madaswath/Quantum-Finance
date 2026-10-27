@@ -33,8 +33,8 @@ const CATALOG_PRICES = {
 type PricingField = keyof typeof CATALOG_PRICES
 
 const PRICING_FIELDS: { key: PricingField; label: string }[] = [
-  { key: 'wealth_monthly_inr', label: 'Wealth Monthly' },
-  { key: 'wealth_annual_inr', label: 'Wealth Annual' },
+  { key: 'wealth_monthly_inr', label: 'Legacy monthly price' },
+  { key: 'wealth_annual_inr', label: 'Legacy annual price' },
   { key: 'founder_annual_inr', label: 'Founder Annual' },
   { key: 'founder_lifetime_inr', label: 'Founder Lifetime' },
 ]
@@ -43,27 +43,20 @@ const formatInr = (value: number) =>
   `₹${Math.round(value).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
 
 const PLAN_OPTIONS = [
-  { id: 'wealth_monthly', label: 'Premium · Monthly', tier: 'wealth' as const },
-  { id: 'wealth_quarterly', label: 'Premium · Quarterly', tier: 'wealth' as const },
-  { id: 'wealth_semiannual', label: 'Premium · 6-month', tier: 'wealth' as const },
-  { id: 'wealth_annual', label: 'Premium · Annual', tier: 'wealth' as const },
   { id: 'pro_monthly', label: 'Pro · Monthly', tier: 'pro' as const },
   { id: 'pro_quarterly', label: 'Pro · Quarterly', tier: 'pro' as const },
   { id: 'pro_semiannual', label: 'Pro · 6-month', tier: 'pro' as const },
   { id: 'pro_annual', label: 'Pro · Annual', tier: 'pro' as const },
-  { id: 'founder_annual', label: 'Founder · Annual', tier: 'wealth' as const },
-  { id: 'founder_lifetime', label: 'Founder · Lifetime', tier: 'wealth' as const },
+  { id: 'founder_annual', label: 'Founder · Annual', tier: 'pro' as const },
+  { id: 'founder_lifetime', label: 'Founder · Lifetime', tier: 'pro' as const },
 ]
 
 const PAYMENTS_PAGE_SIZE = 5
 
 function planTierLabel(tier: string | undefined): { label: string; className: string } {
   const t = (tier || 'free').toLowerCase()
-  if (t === 'pro') {
+  if (t === 'pro' || t === 'wealth') {
     return { label: 'Pro', className: 'bg-ai-muted border border-ai-border text-ai' }
-  }
-  if (t === 'wealth') {
-    return { label: 'Premium', className: 'bg-success-muted border border-success-border text-success' }
   }
   return { label: 'Free', className: 'bg-surface-muted border border-border-subtle pf-text-muted' }
 }
@@ -171,7 +164,7 @@ export const AdminBillingPanel: React.FC<AdminBillingPanelProps> = ({
     try {
       await adminSetUserPlan(userId, {
         action,
-        plan_id: planId || selectedPlans[userId] || 'wealth_annual',
+        plan_id: planId || selectedPlans[userId] || 'pro_annual',
       })
       await loadBilling()
     } catch (err: any) {
@@ -312,7 +305,7 @@ export const AdminBillingPanel: React.FC<AdminBillingPanelProps> = ({
         <GlassCard className="p-4 flex items-center gap-3">
           <Users className="h-5 w-5 text-ai" />
           <div>
-            <p className="text-[10px] pf-text-muted uppercase font-bold">Premium Users</p>
+            <p className="text-[10px] pf-text-muted uppercase font-bold">Pro users</p>
             <p className="text-lg font-bold pf-text">{overview?.users?.premium || 0}</p>
           </div>
         </GlassCard>
@@ -480,7 +473,7 @@ export const AdminBillingPanel: React.FC<AdminBillingPanelProps> = ({
             <tbody className="divide-y divide-white/5">
               {billingUsers.map((u) => {
                 const tier = planTierLabel(u.plan_tier)
-                const selectedPlan = selectedPlans[u.user_id] || 'wealth_annual'
+                const selectedPlan = selectedPlans[u.user_id] || 'pro_annual'
                 const selectedTier = PLAN_OPTIONS.find((p) => p.id === selectedPlan)?.tier || 'wealth'
                 const adminProfile =
                   adminByUserId.get(u.user_id) ||
@@ -533,7 +526,7 @@ export const AdminBillingPanel: React.FC<AdminBillingPanelProps> = ({
                     <div className="pf-admin-user-actions ml-auto">
                       <div className="pf-admin-user-actions__primary">
                         <select
-                          value={selectedPlans[u.user_id] || 'wealth_annual'}
+                          value={selectedPlans[u.user_id] || 'pro_annual'}
                           onChange={(e) => setSelectedPlans((prev) => ({ ...prev, [u.user_id]: e.target.value }))}
                           disabled={isLoading}
                         >

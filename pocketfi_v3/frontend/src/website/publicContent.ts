@@ -7,7 +7,7 @@ export const HOME_FAQ_TEASER = [
   },
   {
     q: 'Is PocketFi free?',
-    a: 'Yes. Core tracking, budgeting, and engagement features are free. Premium and Pro unlock advanced planning and Arthur AI credits.',
+    a: 'Yes. Core tracking, budgeting, and engagement features are free. Pro unlocks unlimited planning and 500 Arthur messages a month.',
   },
   {
     q: 'Is my financial data secure?',
@@ -49,7 +49,7 @@ export const FAQ_SECTIONS = [
     title: 'Accounts & data',
     items: [
       { q: 'What financial information can I track?', a: 'Accounts, transactions, categories, budgets, goals, portfolio holdings, liabilities, and net worth.' },
-      { q: 'Can I import statements?', a: 'Yes. CSV imports are supported with plan-based limits on the Free tier.' },
+      { q: 'Can I import statements?', a: 'Yes. Free includes 5 statement uploads a month. Pro includes unlimited uploads. You review the rows before they update your ledger or portfolio.' },
       { q: 'Can I manually add transactions?', a: 'Yes. The ledger supports manual entry, categorization, and reconciliation workflows.' },
       {
         q: 'Can I delete my data?',
@@ -62,7 +62,7 @@ export const FAQ_SECTIONS = [
   {
     title: 'Budgeting & planning',
     items: [
-      { q: 'What is the 50/30/20 budget?', a: 'A framework that splits take-home income across needs (50%), wants (30%), and savings/investments (30%). PocketFi helps you track progress against it.' },
+      { q: 'What is the 50/30/20 budget?', a: 'A framework that splits take-home income across needs (50%), wants (30%), and savings and investments (20%). PocketFi helps you track progress against it.' },
       { q: 'What is FIRE planning?', a: 'Financial Independence, Retire Early planning — estimating when invested assets could cover living expenses.' },
       { q: 'What is Monte Carlo analysis?', a: 'A probabilistic simulation that models many market outcomes to show a range of possible FIRE timelines — not a single guaranteed result.' },
       {
@@ -83,13 +83,12 @@ export const FAQ_SECTIONS = [
   {
     title: 'Subscription',
     items: [
-      { q: 'What does Premium include?', a: 'Monte Carlo FIRE, unlimited accounts/goals/imports, 100 Arthur credits/month, advanced health score, and monthly review features.', link: PUBLIC_PATHS.pricing, linkLabel: 'View pricing' },
-      { q: 'What does Pro include?', a: 'Everything in Premium plus 500 Arthur credits/month and AI scenario planning features.', link: PUBLIC_PATHS.pricing, linkLabel: 'View pricing' },
+      { q: 'What does Pro include?', a: 'Unlimited accounts, goals, budgets, and imports, Monte Carlo FIRE, advanced health score, monthly review, AI scenario planning, and 500 Arthur messages a month.', link: PUBLIC_PATHS.pricing, linkLabel: 'View pricing' },
       { q: 'How do I cancel?', a: 'Open PocketFi → Settings → PocketFi Pro → Subscription.', link: PUBLIC_PATHS.cancellationPolicy, linkLabel: 'Cancellation Policy' },
       { q: 'What is the refund policy?', a: 'See our Refund Policy for eligibility and timelines.', link: PUBLIC_PATHS.refundPolicy, linkLabel: 'Refund Policy' },
       {
         q: 'What happens after cancellation?',
-        a: 'When you cancel at period end, Premium/Pro features remain until the paid period ends. Your data stays in your account unless you delete it.',
+        a: 'When you cancel at period end, Pro features remain until the paid period ends. Your data stays in your account unless you delete it.',
       },
     ],
   },
@@ -104,7 +103,7 @@ export const FAQ_SECTIONS = [
 
 export const TERMS_SECTIONS = [
   { heading: '1. Introduction', paragraphs: ['These Terms & Conditions govern your use of PocketFi. By creating an account or using the service, you agree to these terms.', 'PocketFi provides personal finance management and educational tools — not regulated investment, tax, legal, or financial advisory services.'] },
-  { heading: '2. Definitions', paragraphs: ['"PocketFi", "we", "us" refers to the PocketFi platform.', '"User", "you" refers to the individual using PocketFi.', '"Subscription" refers to paid Premium or Pro plans billed through Razorpay.'] },
+  { heading: '2. Definitions', paragraphs: ['"PocketFi", "we", "us" refers to the PocketFi platform.', '"User", "you" refers to the individual using PocketFi.', '"Subscription" refers to a paid Pro plan billed through Razorpay.'] },
   { heading: '3. Eligibility', paragraphs: ['You must be at least 18 years old and capable of entering a binding agreement under applicable law.'] },
   { heading: '4. Account registration', paragraphs: ['You are responsible for maintaining the confidentiality of your credentials and for activity under your account.', 'Provide accurate registration information and keep your profile up to date.'] },
   { heading: '5. Use of PocketFi', paragraphs: ['Use PocketFi only for lawful personal finance management purposes.', 'Do not attempt to access other users\' data or disrupt the service.'] },
@@ -156,25 +155,25 @@ export const PRIVACY_SECTIONS = [
 
 export const REFUND_SECTIONS = [
   { heading: '1. Overview', paragraphs: ['This Refund Policy explains when PocketFi subscription payments may be refunded.'] },
-  { heading: '2. Subscription payments', paragraphs: ['Premium and Pro subscriptions are billed in INR through Razorpay according to the plan selected at checkout.'] },
+  { heading: '2. Subscription payments', paragraphs: ['Pro subscriptions are billed in INR through Razorpay according to the plan selected at checkout.'] },
   { heading: '3. Eligibility for refunds', paragraphs: ['Refunds may be considered for billing errors, duplicate charges, or failed activations reported within 7 days of payment.'] },
   { heading: '4. Duplicate payments', paragraphs: ['If you were charged twice for the same billing period, contact us with your Razorpay payment ID.'] },
   { heading: '5. Failed or cancelled transactions', paragraphs: ['If payment succeeded but your plan did not activate, contact support with your transaction reference.'] },
   { heading: '6. Refund request process', paragraphs: ['Email {supportEmail} with your registered email, payment ID, and description of the issue.'] },
   { heading: '7. Refund processing timeline', paragraphs: ['Approved refunds are processed to the original payment method within 5–10 business days, subject to Razorpay and bank timelines.'] },
   { heading: '8. Exceptions', paragraphs: ['Partial-period refunds for change-of-mind cancellations are generally not provided unless required by law.'] },
-  { heading: '9. Contact', paragraphs: ['{billingEmail} or {supportEmail}'] },
+  { heading: '9. Contact', paragraphs: ['{supportEmail}'] },
 ] as const
 
 export const CANCELLATION_SECTIONS = [
   { heading: '1. How to cancel', paragraphs: ['Sign in to PocketFi → Settings → PocketFi Pro → Subscription. Choose cancel at period end or immediate cancellation where supported.'] },
   { heading: '2. When cancellation takes effect', paragraphs: ['Cancel at period end stops the next renewal. Your plan remains active until the current paid period expires.'] },
-  { heading: '3. Access after cancellation', paragraphs: ['After the paid period ends, Premium/Pro entitlements revert to Free tier limits. Your data remains unless you delete your account.'] },
+  { heading: '3. Access after cancellation', paragraphs: ['After the paid period ends, Pro entitlements revert to Free tier limits. Your data remains unless you delete your account.'] },
   { heading: '4. Automatic renewal', paragraphs: ['Subscriptions renew automatically at the selected billing frequency unless cancelled before renewal.'] },
   { heading: '5. Refund treatment', paragraphs: ['Cancellation does not automatically trigger a refund. See the Refund Policy.'] },
-  { heading: '6. Failed renewals', paragraphs: ['If renewal payment fails, Premium/Pro features may be suspended until payment succeeds.'] },
+  { heading: '6. Failed renewals', paragraphs: ['If renewal payment fails, Pro features may be suspended until payment succeeds.'] },
   { heading: '7. Reactivation', paragraphs: ['You may resubscribe anytime from Settings or the upgrade flow inside the app.'] },
-  { heading: '8. Contact', paragraphs: ['Questions: {supportEmail} or {billingEmail}'] },
+  { heading: '8. Contact', paragraphs: ['Questions: {supportEmail}'] },
 ] as const
 
 export const PRODUCT_PILLARS = [
@@ -194,10 +193,9 @@ export const HOW_IT_WORKS_STEPS = [
 ] as const
 
 export const FEATURE_GROUPS = [
-  { id: 'overview', title: 'Financial Overview', items: ['Net worth', 'Assets', 'Liabilities', 'Financial health', 'Cash flow', 'Wealth trends'] },
-  { id: 'money', title: 'Money Management', items: ['Ledger', 'Transactions', 'Categories', 'Accounts', 'Income', 'Expenses', 'Imports'] },
-  { id: 'budget', title: 'Budgeting', items: ['50/30/20 framework', 'Category budgets', 'Spending limits', 'Budget progress', 'Spending analysis'] },
-  { id: 'planning', title: 'Goals & Planning', items: ['Financial goals', 'Savings targets', 'FIRE planning', 'Monte Carlo scenarios', 'Investment allocation', 'Long-term projections'] },
-  { id: 'wealth', title: 'Wealth', items: ['Portfolio tracking', 'Asset allocation', 'Debt tracking', 'Net worth evolution'] },
-  { id: 'intelligence', title: 'Intelligence & Learning', items: ['Arthur AI', 'AI financial explanations', 'Financial insights', 'Learning Center', 'Daily Money Quest', 'Weekly Money Date'] },
+  { id: 'track', title: 'Track', items: ['Transactions', 'Income', 'Expenses', 'Accounts', 'Categories', 'Statement imports'] },
+  { id: 'budget', title: 'Budget', items: ['50/30/20 framework', 'Spending categories', 'Budget limits', 'Spending progress', 'Cash-flow awareness'] },
+  { id: 'plan', title: 'Plan', items: ['Financial goals', 'Savings targets', 'Debt planning', 'FIRE scenarios', 'Long-term projections'] },
+  { id: 'understand', title: 'Understand', items: ['Net worth', 'Assets', 'Liabilities', 'Portfolio', 'Wealth trends'] },
+  { id: 'learn', title: 'Learn', items: ['Arthur AI', 'Financial insights', 'Learning Center', 'Daily Money Quest', 'Weekly Money Date'] },
 ] as const

@@ -10,26 +10,14 @@ from app.services.ingestion.jev_import_session import get_jev_import_session
 from sqlalchemy.orm import Session
 
 from app.services.ingestion.deterministic_category import CategoryAssignment
-from app.services.ingestion.pocketfi_taxonomy import resolve_expense_category_key, resolve_income_main_key, subcategory_slug
+from app.services.ingestion.pocketfi_taxonomy import expense_taxonomy, resolve_expense_category_key, resolve_income_main_key, subcategory_slug
 from app.services.ingestion.privacy_sanitize import sanitize_sample_cell
 from app.services.ingestion.taxonomy_types import TaxonomyClassification
 from app.services.ingestion.taxonomy_user_context import build_user_taxonomy_context, finalize_taxonomy_pair
 
 logger = logging.getLogger("pocketfi.import.jev_category")
 
-IMPORT_EXPENSE_CATEGORIES = [
-    "Food & Dining",
-    "Groceries & Essentials",
-    "Housing & Utilities",
-    "Travel & Transport",
-    "Investments & Savings",
-    "Shopping & Personal",
-    "Health & Medical",
-    "Entertainment & Social",
-    "Bills & Subscriptions",
-    "Education & Learning",
-    "Miscellaneous",
-]
+IMPORT_EXPENSE_CATEGORIES = [meta["label"] for meta in expense_taxonomy().values()]
 
 IMPORT_INCOME_CATEGORIES = [
     "Salary",

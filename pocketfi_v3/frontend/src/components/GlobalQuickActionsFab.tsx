@@ -47,15 +47,15 @@ export const GlobalQuickActionsFab: React.FC<GlobalQuickActionsFabProps> = ({ na
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={`p-4 rounded-full shadow-modal hover:scale-110 transition-all duration-300 flex items-center justify-center border min-h-[56px] min-w-[56px] ${
-          open ? 'bg-expense border-expense-border rotate-45' : 'bg-brand border-brand-border'
+        className={`h-12 w-12 rounded-full shadow-modal transition-all duration-300 flex items-center justify-center border ${
+          open ? 'bg-expense border-expense-border' : 'bg-brand border-brand-border'
         }`}
         style={{ color: open ? 'var(--pf-expense-fg)' : 'var(--pf-brand-fg)' }}
-        title="Quick actions"
+        title={open ? 'Close' : 'Add'}
         aria-expanded={open}
-        aria-label="Quick actions menu"
+        aria-label={open ? 'Close add menu' : 'Add'}
       >
-        <Plus className="w-6 h-6" />
+        <Plus className={`w-5 h-5 ${open ? 'rotate-45' : ''}`} />
       </button>
     </>
   )

@@ -4,7 +4,6 @@ import { GlassCard } from '../GlassCard'
 import { formatINR } from '../../utils/formatCurrency'
 import {
   CategoryLegendItem,
-  DONUT_LEGEND_MAX_HEIGHT,
   DonutCenterLabel,
   renderDonutActiveShape,
   renderDonutInactiveShape,
@@ -21,6 +20,7 @@ interface DashboardDonutPanelProps {
   emptyMessage: string
   valueColorClass?: string
   accentClass?: string
+  embedded?: boolean
 }
 
 export const DashboardDonutPanel: React.FC<DashboardDonutPanelProps> = ({
@@ -33,6 +33,7 @@ export const DashboardDonutPanel: React.FC<DashboardDonutPanelProps> = ({
   emptyMessage,
   valueColorClass,
   accentClass = 'pf-chart-accent-brand',
+  embedded = false,
 }) => {
   const chartId = sanitizeChartId(useId())
   const titleId = `${chartId}-title`
@@ -52,22 +53,25 @@ export const DashboardDonutPanel: React.FC<DashboardDonutPanelProps> = ({
     setHoverIndex(null)
   }, [data])
 
+  const Shell: React.FC<{ className: string; children: React.ReactNode }> = ({ className, children }) =>
+    embedded ? <div className={className}>{children}</div> : <GlassCard elevated className={className}>{children}</GlassCard>
+
   return (
-    <GlassCard elevated className={`pf-chart-panel h-full flex flex-col min-h-[20rem] overflow-hidden ${accentClass}`}>
-      <div className="flex items-start justify-between border-b border-border-subtle pb-3 mb-3 flex-shrink-0 gap-3">
+    <Shell className={`pf-chart-panel h-full flex flex-col overflow-hidden ${accentClass}`}>
+      <div className="pf-chart-header flex-shrink-0">
         <div className="min-w-0">
-          <h3 id={titleId} className="text-sm font-semibold uppercase tracking-wider font-mono truncate pf-text">{title}</h3>
-          {subtitle && <p className="mt-0.5 text-xs pf-text-muted font-sans">{subtitle}</p>}
+          <h3 id={titleId} className="text-sm font-semibold pf-text">{title}</h3>
+          {subtitle && <p className="mt-1 text-xs pf-text-muted font-sans">{subtitle}</p>}
         </div>
-        <div className="text-right flex-shrink-0">
-          <p className="text-xs uppercase tracking-wide pf-text-muted">Total</p>
-          <p className={`text-sm font-mono font-extrabold ${totalColorClass}`}>{formatINR(totalValue)}</p>
+        <div className="text-left sm:text-right">
+          <p className="text-[11px] uppercase tracking-wide pf-text-muted">{totalLabel}</p>
+          <p className={`text-sm font-mono font-extrabold tabular-nums ${totalColorClass}`}>{formatINR(totalValue)}</p>
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col sm:flex-row items-center sm:items-stretch gap-5 min-h-0 overflow-hidden">
+      <div className="pf-donut-layout">
         <figure
-          className="relative flex-shrink-0 mx-auto sm:mx-0 pf-chart-wrap--donut pf-chart-wrap--donut-premium"
+          className="relative pf-chart-wrap--donut pf-chart-wrap--donut-premium justify-self-center sm:justify-self-start"
           aria-labelledby={titleId}
           aria-describedby={data.length > 0 ? summaryId : undefined}
         >
@@ -77,8 +81,8 @@ export const DashboardDonutPanel: React.FC<DashboardDonutPanelProps> = ({
                 <PieChart accessibilityLayer>
                   <Pie
                     data={data}
-                    innerRadius={58}
-                    outerRadius={82}
+                    innerRadius={64}
+                    outerRadius={92}
                     paddingAngle={2.5}
                     dataKey="value"
                     nameKey="name"
@@ -135,10 +139,7 @@ export const DashboardDonutPanel: React.FC<DashboardDonutPanelProps> = ({
           )}
         </figure>
 
-        <div
-          className="flex-1 w-full min-h-0 overflow-y-auto pr-1 space-y-2 font-mono text-xs"
-          style={{ maxHeight: DONUT_LEGEND_MAX_HEIGHT }}
-        >
+        <div className="pf-donut-legend font-mono text-xs">
           {data.length === 0 ? (
             <p className="pf-text-muted text-center py-6">{emptyMessage}</p>
           ) : (
@@ -192,6 +193,6 @@ export const DashboardDonutPanel: React.FC<DashboardDonutPanelProps> = ({
           )}
         </div>
       </div>
-    </GlassCard>
+    </Shell>
   )
 }

@@ -14,6 +14,8 @@ class Payment(Base):
     plan_id = Column(String, nullable=False)
     provider = Column(String, nullable=False, default="razorpay")
     provider_payment_id = Column(String, nullable=True, unique=True, index=True)
+    razorpay_order_id = Column(String, nullable=True, unique=True, index=True)
+    razorpay_payment_id = Column(String, nullable=True, unique=True, index=True)
     provider_txn_id = Column(String, nullable=False, unique=True, index=True)
     amount_inr = Column(Numeric(12, 2), nullable=False)
     credit_inr = Column(Numeric(12, 2), nullable=False, default=0)

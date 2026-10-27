@@ -18,7 +18,9 @@ from app.services.billing_service import (
     activate_subscription_from_plan,
     build_manage_options,
     create_pending_payment,
+    claim_webhook_event,
     fulfill_payment,
+    get_payment_for_razorpay_order,
     get_plan_by_id,
     get_wealth_plan_by_id,
     quote_plan_change,
@@ -75,7 +77,7 @@ def _activate_wealth(db: Session, user_id: str, billing_cycle: str, founder: boo
     if founder:
         plan = get_plan_by_id("founder_annual") or get_plan_by_id("founder_lifetime")
     if not plan:
-        plan = {"id": f"wealth_{billing_cycle}", "name": "PocketFi Wealth", "price_inr": 0, "cycle": billing_cycle}
+        plan = {"id": f"pro_{billing_cycle}", "name": "PocketFi Pro", "price_inr": 0, "cycle": billing_cycle}
     return activate_subscription_from_plan(db, user_id, plan, founder=founder, provider="manual")
 
 
@@ -115,7 +117,7 @@ def _subscription_payload(sub: UserSubscription | None, entitlement: UserEntitle
 
 def _entitlements_payload(db: Session, user_id: str) -> dict:
     summary = get_entitlements_summary(db, user_id)
-    limits = get_plan_limits(summary["plan_tier"])
+    limits = summary["limits"]
     accounts = db.query(Account).filter(Account.user_id == user_id).all()
     goals_count = db.query(Goal).filter(Goal.user_id == user_id).count()
     summary["resources"] = {
@@ -146,7 +148,7 @@ def _billing_me(db: Session, user_id: str) -> dict:
         "plan_tier": get_plan_tier(db, user_id),
         "plan": entitlement.plan_code if entitlement else (sub.billing_cycle if sub else "free"),
         "status": sub.status if sub else "none",
-        "premium": get_plan_tier(db, user_id) == "wealth",
+        "premium": get_plan_tier(db, user_id) in {"wealth", "pro"},
         "premium_until": entitlement.premium_until.isoformat() if entitlement and entitlement.premium_until else None,
         "founder_member": bool(profile and profile.founder_member),
         "subscription": _subscription_payload(sub, entitlement),
@@ -267,6 +269,7 @@ def create_checkout(
         raise HTTPException(status_code=500, detail=f"Could not create Razorpay order: {exc}") from exc
 
     payment.provider_payment_id = order["id"]
+    payment.razorpay_order_id = order["id"]
     payment.raw_reference = serialize_razorpay_payload({"order": order})
     db.commit()
     db.refresh(payment)
@@ -298,13 +301,11 @@ def verify_payment(
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    payment = (
-        db.query(Payment)
-        .filter(
-            Payment.provider_payment_id == payload.razorpay_order_id,
-            Payment.user_id == current_user["user_id"],
-        )
-        .first()
+    payment = get_payment_for_razorpay_order(
+        db,
+        payload.razorpay_order_id,
+        user_id=current_user["user_id"],
+        lock=True,
     )
     if not payment:
         raise HTTPException(status_code=404, detail="Payment not found.")
@@ -354,7 +355,7 @@ def verify_payment(
     return {
         "status": "captured" if payment.status == "captured" else payment.status,
         "already_processed": result["already_processed"],
-        "message": "Payment verified. PocketFi Wealth is now active.",
+        "message": "Payment verified. PocketFi Pro is now active.",
         "txnid": payment.provider_txn_id,
         "plan": plan["id"] if plan else payment.plan_id,
         "plan_tier": sub.plan_tier if sub else "wealth",
@@ -391,7 +392,7 @@ def payment_status(
         "raw_status": payment.status,
         "amount_inr": float(payment.amount_inr),
         "plan_id": payment.plan_id,
-        "premium": get_plan_tier(db, payment.user_id) == "wealth",
+        "premium": get_plan_tier(db, payment.user_id) in {"wealth", "pro"},
         "premium_until": entitlement.premium_until.isoformat() if entitlement and entitlement.premium_until else None,
     }
 
@@ -401,12 +402,10 @@ async def razorpay_webhook(request: Request, db: Session = Depends(get_db)):
     body = await request.body()
     signature = request.headers.get("X-Razorpay-Signature", "")
 
-    if settings.is_production and not settings.RAZORPAY_WEBHOOK_SECRET:
-        raise HTTPException(status_code=500, detail="Webhook signing secret is not configured on the server.")
-
-    if settings.RAZORPAY_WEBHOOK_SECRET:
-        if not signature or not verify_webhook_signature(body, signature):
-            raise HTTPException(status_code=400, detail="Invalid webhook signature.")
+    if not settings.RAZORPAY_WEBHOOK_SECRET:
+        raise HTTPException(status_code=503, detail="Webhook signing secret is not configured on the server.")
+    if not signature or not verify_webhook_signature(body, signature):
+        raise HTTPException(status_code=400, detail="Invalid webhook signature.")
 
     import json
 
@@ -423,28 +422,27 @@ async def razorpay_webhook(request: Request, db: Session = Depends(get_db)):
     order_id = entity.get("order_id")
     payment_id = entity.get("id")
     event_id = str(payload.get("event_id") or payload.get("id") or f"rzp_{payment_id}_{event_type}")
+    raw_payload = body.decode("utf-8")
 
-    # Transaction-safe event idempotency check
-    from app.models.billing import ProcessedWebhookEvent
-    existing_event = db.query(ProcessedWebhookEvent).filter(ProcessedWebhookEvent.event_id == event_id).first()
-    if existing_event:
-        return {"status": "already_processed", "event_id": event_id}
-
-    payment = db.query(Payment).filter(Payment.provider_payment_id == order_id).first()
+    payment = get_payment_for_razorpay_order(db, str(order_id or ""), lock=True)
     if not payment:
         raise HTTPException(status_code=404, detail="Payment order reference not found.")
 
-    # Idempotency check on payment status
-    if payment.status == "success":
-        db.add(ProcessedWebhookEvent(
-            event_id=event_id,
-            provider="razorpay",
-            event_type=event_type,
-            status="already_processed",
-            payload=body.decode("utf-8")[:4000],
-        ))
+    amount_paise = entity.get("amount")
+    if amount_paise is not None and int(amount_paise) != int(round(float(payment.amount_inr) * 100)):
+        raise HTTPException(status_code=400, detail="Webhook amount does not match the order.")
+    currency = entity.get("currency")
+    if currency and str(currency).upper() != "INR":
+        raise HTTPException(status_code=400, detail="Unexpected webhook currency.")
+
+    if payment.status in {"captured", "success"}:
+        claim_webhook_event(db, event_id=event_id, event_type=event_type, payload=raw_payload)
         db.commit()
-        return {"status": "already_processed", "payment_id": str(payment.id)}
+        return {"status": "already_processed", "payment_id": str(payment.id), "event_id": event_id}
+
+    if not claim_webhook_event(db, event_id=event_id, event_type=event_type, payload=raw_payload):
+        db.commit()
+        return {"status": "already_processed", "event_id": event_id}
 
     fulfill_payment(
         db,
@@ -454,15 +452,6 @@ async def razorpay_webhook(request: Request, db: Session = Depends(get_db)):
         raw_reference=serialize_razorpay_payload(payload),
         status="success",
     )
-
-    db.add(ProcessedWebhookEvent(
-        event_id=event_id,
-        provider="razorpay",
-        event_type=event_type,
-        status="processed",
-        payload=body.decode("utf-8")[:4000],
-    ))
-    db.commit()
     return {"status": "ok", "payment_id": str(payment.id), "event_id": event_id}
 
 
@@ -471,9 +460,9 @@ def _redeem_promo_code(db: Session, user_id: str, raw_code: str) -> UserSubscrip
     promo = PROMO_CODES.get(code)
     if not promo:
         raise HTTPException(status_code=403, detail="Invalid promo code.")
-    plan = get_plan_by_id(f"wealth_{promo['billing_cycle']}") or {
-        "id": "wealth_annual",
-        "name": "PocketFi Wealth",
+    plan = get_plan_by_id(f"pro_{promo['billing_cycle']}") or {
+        "id": "pro_annual",
+        "name": "PocketFi Pro",
         "price_inr": 0,
         "cycle": promo["billing_cycle"],
     }
@@ -496,7 +485,7 @@ def redeem_promo(
     promo = PROMO_CODES[payload.promo_code.strip().lower()]
     return {
         "status": "activated",
-        "message": f"{promo['label']} applied — PocketFi Wealth is now active.",
+        "message": f"{promo['label']} applied — PocketFi Pro is now active.",
         "plan_tier": sub.plan_tier,
         "billing_cycle": sub.billing_cycle,
     }
@@ -508,6 +497,11 @@ def upgrade_plan(
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if settings.is_production and not payments_enabled():
+        raise HTTPException(
+            status_code=503,
+            detail="Paid upgrades are unavailable until Razorpay checkout is configured.",
+        )
     if payments_enabled() and not payload.promo_code:
         raise HTTPException(
             status_code=400,
@@ -519,7 +513,7 @@ def upgrade_plan(
         promo = PROMO_CODES[payload.promo_code.strip().lower()]
         return {
             "status": "activated",
-            "message": f"{promo['label']} applied — PocketFi Wealth is now active.",
+            "message": f"{promo['label']} applied — PocketFi Pro is now active.",
             "plan_tier": sub.plan_tier,
             "billing_cycle": sub.billing_cycle,
         }
@@ -556,6 +550,11 @@ def change_plan(
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if settings.is_production and not payments_enabled():
+        raise HTTPException(
+            status_code=503,
+            detail="Plan changes require Razorpay checkout.",
+        )
     if payments_enabled():
         quote = resolve_checkout_amount(db, current_user["user_id"], payload.plan_id)
         from app.core.entitlements import build_paywall_error
@@ -629,7 +628,7 @@ def cancel_subscription(
         db.commit()
         return {
             "status": "cancelled",
-            "message": "Subscription cancelled immediately. PocketFi Wealth access has ended.",
+            "message": "Subscription cancelled immediately. PocketFi Pro access has ended.",
             "effective_end": sub.current_period_end.isoformat(),
         }
 
@@ -639,7 +638,7 @@ def cancel_subscription(
     end = sub.current_period_end.isoformat() if sub.current_period_end else None
     return {
         "status": "cancelled",
-        "message": "Subscription cancelled. You keep PocketFi Wealth until the end of your billing period.",
+        "message": "Subscription cancelled. You keep PocketFi Pro until the end of your billing period.",
         "effective_end": end,
     }
 

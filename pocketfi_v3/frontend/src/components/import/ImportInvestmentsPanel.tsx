@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { previewFileImport, type FileImportPreviewResponse } from '../../services/api'
+import { formatINRCompact } from '../../utils/formatCurrency'
 import { HoldingsImportReview } from './HoldingsImportReview'
 import { ImportErrorState } from './ImportErrorState'
 import { ImportProgress } from './ImportProgress'
@@ -17,6 +18,7 @@ export const ImportInvestmentsPanel: React.FC<Props> = ({ onHistory, onSwitchToT
   const [errorDetail, setErrorDetail] = useState<string | null>(null)
   const [filename, setFilename] = useState<string | null>(null)
   const [preview, setPreview] = useState<FileImportPreviewResponse | null>(null)
+  const [savedLine, setSavedLine] = useState<string | null>(null)
 
   const reset = () => {
     setPreview(null)
@@ -74,7 +76,16 @@ export const ImportInvestmentsPanel: React.FC<Props> = ({ onHistory, onSwitchToT
         preview={preview}
         onDismiss={reset}
         onChangeType={onSwitchToTransactions}
-        onCommitted={({ rowCount, imported }) => onHistory?.({ filename, rowCount, imported })}
+        onCommitted={({ rowCount, imported, netWorth }) => {
+          onHistory?.({ filename, rowCount, imported })
+          if (imported) {
+            setSavedLine(
+              netWorth == null
+                ? `${rowCount} holdings saved.`
+                : `${rowCount} holdings saved. Net worth is now ${formatINRCompact(netWorth)}.`,
+            )
+          }
+        }}
       />
     )
   }
@@ -83,6 +94,21 @@ export const ImportInvestmentsPanel: React.FC<Props> = ({ onHistory, onSwitchToT
     <div className="space-y-4">
       <ImportProgress current={1} />
       <ImportUploadDropzone intent="investments" busy={busy} onFile={(f) => void runPreview(f)} />
+      {savedLine && (
+        <div className="rounded-xl border border-border-subtle bg-surface p-3">
+          <p className="text-sm font-semibold pf-text">{savedLine}</p>
+          <button
+            type="button"
+            className="mt-2 text-sm font-bold text-brand"
+            onClick={() => {
+              sessionStorage.setItem('pocketfi_asset_bucket', 'investments')
+              window.location.assign('/app/assets')
+            }}
+          >
+            Open investments
+          </button>
+        </div>
+      )}
       {errorKind && (
         <ImportErrorState
           kind={errorKind}

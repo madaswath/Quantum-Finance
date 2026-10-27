@@ -22,7 +22,7 @@ PLAN_LIMITS: dict[str, dict[str, Any]] = {
         "goals": 2,
         "budgets": 7,
         "budget_subcategories_per_category": 3,
-        "csv_imports_per_month": 2,
+        "csv_imports_per_month": 5,
         "arthur_messages_per_month": 10,
         "data_exports_per_month": 1,
         "features": {
@@ -164,6 +164,124 @@ def get_plan_tier(db: Session, user_id: str) -> str:
     return "free"
 
 
+EARNED_GOAL_SLOTS_CAP = 2
+EARNED_CSV_IMPORT_CAP = 2
+MONTE_CARLO_PREVIEW_LEVEL = 8
+EARNED_MONTE_CARLO_METRIC = "earned_monte_carlo_week"
+
+
+def engagement_level_from_xp(total_xp: int) -> int:
+    return max(1, (int(total_xp or 0) // 100) + 1)
+
+
+def earned_csv_import_bonus(level: int) -> int:
+    """Level 3 adds one statement upload a month. Level 5 adds a second. Cap is two."""
+    bonus = 0
+    if level >= 3:
+        bonus += 1
+    if level >= 5:
+        bonus += 1
+    return min(EARNED_CSV_IMPORT_CAP, bonus)
+
+
+def _engagement_xp(db: Session, user_id: str) -> int:
+    from app.models.engagement import UserEngagementState
+
+    state = db.query(UserEngagementState).filter(UserEngagementState.user_id == user_id).first()
+    if not state:
+        return 0
+    return int(state.total_xp or 0)
+
+
+def _engagement_level(db: Session, user_id: str) -> int:
+    return engagement_level_from_xp(_engagement_xp(db, user_id))
+
+
+def week_period_key(day: date | None = None) -> str:
+    current = day or date.today()
+    iso = current.isocalendar()
+    return f"{iso.year}-W{iso.week:02d}"
+
+
+def earned_access_snapshot(db: Session, user_id: str) -> dict[str, Any]:
+    level = _engagement_level(db, user_id)
+    unlocked = level >= MONTE_CARLO_PREVIEW_LEVEL
+    used = get_usage_count(db, user_id, EARNED_MONTE_CARLO_METRIC, week_period_key()) if unlocked else 0
+    if level < 3:
+        next_unlock = "Reach level 3 for one extra statement upload each month."
+    elif level < 5:
+        next_unlock = "Reach level 5 for a second extra statement upload each month."
+    elif level < MONTE_CARLO_PREVIEW_LEVEL:
+        next_unlock = "Reach level 8 for one FIRE simulation each week."
+    else:
+        next_unlock = "One FIRE simulation is open each week. Pro runs it on every visit to Goals."
+    return {
+        "level": level,
+        "extra_statement_uploads": earned_csv_import_bonus(level),
+        "next_unlock": next_unlock,
+        "monte_carlo_weekly": {
+            "unlocked": unlocked,
+            "used": used,
+            "limit": 1,
+            "remaining": max(0, 1 - used) if unlocked else 0,
+        },
+    }
+
+
+def try_consume_earned_monte_carlo(db: Session, user_id: str) -> bool:
+    """Spend the weekly earned FIRE run. Pro access is handled by the caller."""
+    if _engagement_level(db, user_id) < MONTE_CARLO_PREVIEW_LEVEL:
+        return False
+    period = week_period_key()
+    used = get_usage_count(db, user_id, EARNED_MONTE_CARLO_METRIC, period)
+    if used >= 1:
+        return False
+    row = (
+        db.query(UsageCounter)
+        .filter(
+            UsageCounter.user_id == user_id,
+            UsageCounter.metric == EARNED_MONTE_CARLO_METRIC,
+            UsageCounter.period_key == period,
+        )
+        .first()
+    )
+    if not row:
+        row = UsageCounter(
+            user_id=user_id,
+            metric=EARNED_MONTE_CARLO_METRIC,
+            period_key=period,
+            used_count=1,
+        )
+        db.add(row)
+    else:
+        row.used_count = int(row.used_count or 0) + 1
+    db.commit()
+    return True
+
+
+def goal_slots_from_cycles(base: int | None, cycles_completed: int) -> int | None:
+    """Each finished 100-credit cycle adds one goal on a capped plan, up to two extras."""
+    if base is None:
+        return None
+    bonus = min(EARNED_GOAL_SLOTS_CAP, max(0, int(cycles_completed or 0)))
+    return base + bonus
+
+
+def _credit_cycles_completed(db: Session, user_id: str) -> int:
+    from app.models.engagement import UserEngagementState
+
+    state = db.query(UserEngagementState).filter(UserEngagementState.user_id == user_id).first()
+    if not state:
+        return 0
+    return int(state.credits_cycles_completed or 0)
+
+
+def effective_numeric_cap(db: Session, user_id: str, metric: str, cap: int | None) -> int | None:
+    if metric != "goals":
+        return cap
+    return goal_slots_from_cycles(cap, _credit_cycles_completed(db, user_id))
+
+
 def get_plan_limits(plan_tier: str) -> dict[str, Any]:
     return PLAN_LIMITS.get(plan_tier, PLAN_LIMITS["free"])
 
@@ -250,18 +368,18 @@ def _default_limit_message(feature: str, usage: int, limit: int) -> str:
 
 def _default_feature_message(feature: str) -> str:
     messages = {
-        "net_worth_history": "Net worth history is available with PocketFi Wealth.",
-        "monte_carlo_fire": "Monte Carlo FIRE simulations are available with PocketFi Wealth.",
-        "monthly_review": "Monthly financial reviews are available with PocketFi Wealth.",
-        "proactive_insights": "Proactive AI insights are available with PocketFi Wealth.",
-        "advanced_health_score": "Advanced PocketFi Score breakdown is available with PocketFi Wealth.",
-        "advanced_portfolio": "Advanced portfolio analytics are available with PocketFi Wealth.",
-        "arthur_ai": "Arthur AI requires PocketFi Wealth.",
-        "csv_import": "Unlimited CSV imports are available with PocketFi Wealth.",
-        "exports": "Unlimited exports are available with PocketFi Wealth.",
-        "budget_auto_allocate": "50/30/20 Auto-Allocate is available with PocketFi Wealth.",
+        "net_worth_history": "Net worth history is available with PocketFi Pro.",
+        "monte_carlo_fire": "Monte Carlo FIRE simulations are available with PocketFi Pro.",
+        "monthly_review": "Monthly financial reviews are available with PocketFi Pro.",
+        "proactive_insights": "Proactive AI insights are available with PocketFi Pro.",
+        "advanced_health_score": "Advanced PocketFi Score breakdown is available with PocketFi Pro.",
+        "advanced_portfolio": "Advanced portfolio analytics are available with PocketFi Pro.",
+        "arthur_ai": "Arthur AI requires PocketFi Pro.",
+        "csv_import": "Unlimited CSV imports are available with PocketFi Pro.",
+        "exports": "Unlimited exports are available with PocketFi Pro.",
+        "budget_auto_allocate": "50/30/20 Auto-Allocate is available with PocketFi Pro.",
     }
-    return messages.get(feature, "This feature requires PocketFi Wealth.")
+    return messages.get(feature, "This feature requires PocketFi Pro.")
 
 
 def check_numeric_limit(
@@ -275,7 +393,7 @@ def check_numeric_limit(
 ) -> None:
     tier = get_plan_tier(db, user_id)
     limits = get_plan_limits(tier)
-    cap = limits.get(metric)
+    cap = effective_numeric_cap(db, user_id, metric, limits.get(metric))
     if cap is None:
         return
     if current_count >= cap:
@@ -304,6 +422,8 @@ def check_usage_quota(
     cap = limits.get(metric)
     if cap is None:
         return
+    if metric == "csv_imports_per_month":
+        cap = cap + earned_csv_import_bonus(_engagement_level(db, user_id))
     used = get_usage_count(db, user_id, metric)
     if used >= cap:
         feature_key = feature or METRIC_FEATURE_MAP.get(metric, metric)
@@ -344,8 +464,11 @@ def consume_usage_quota(db: Session, user_id: str, metric: str) -> dict[str, Any
     check_usage_quota(db, user_id, metric)
     used = increment_usage(db, user_id, metric)
     tier = get_plan_tier(db, user_id)
-    limits = get_plan_limits(tier)
+    limits = dict(get_plan_limits(tier))
     cap = limits.get(metric)
+    if metric == "csv_imports_per_month" and isinstance(cap, int):
+        cap = cap + earned_csv_import_bonus(_engagement_level(db, user_id))
+        limits["csv_imports_per_month"] = cap
     return {"metric": metric, "used": used, "limit": cap, "plan_tier": tier, "usage_percentage": _meter(metric, db, user_id, limits).get("usage_percentage")}
 
 
@@ -440,7 +563,14 @@ def _meter(metric: str, db: Session, user_id: str, limits: dict[str, Any]) -> di
 
 def get_entitlements_summary(db: Session, user_id: str) -> dict[str, Any]:
     tier = get_plan_tier(db, user_id)
-    limits = get_plan_limits(tier)
+    limits = dict(get_plan_limits(tier))
+    if isinstance(limits.get("goals"), int):
+        limits["goals"] = effective_numeric_cap(db, user_id, "goals", limits["goals"])
+    if isinstance(limits.get("csv_imports_per_month"), int):
+        limits["csv_imports_per_month"] = limits["csv_imports_per_month"] + earned_csv_import_bonus(
+            _engagement_level(db, user_id)
+        )
+    earned = earned_access_snapshot(db, user_id)
     usage = {
         "arthur_messages_per_month": get_usage_count(db, user_id, "arthur_messages_per_month"),
         "csv_imports_per_month": get_usage_count(db, user_id, "csv_imports_per_month"),
@@ -453,11 +583,12 @@ def get_entitlements_summary(db: Session, user_id: str) -> dict[str, Any]:
     }
     return {
         "plan_tier": tier,
-        "plan_label": {"free": "Free", "wealth": "Premium", "pro": "Pro"}.get(tier, tier),
+        "plan_label": {"free": "Free", "wealth": "Pro", "pro": "Pro"}.get(tier, tier),
         "premium": tier in {"wealth", "pro"},
         "is_pro": tier == "pro",
         "limits": limits,
         "usage": usage,
         "meters": meters,
         "features": limits.get("features", {}),
+        "earned_access": earned,
     }

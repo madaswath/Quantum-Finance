@@ -8,6 +8,7 @@ import { ArthurMessageProposals } from '../components/arthur/ArthurMessagePropos
 import { usePremiumAccess } from '../core/billing/usePremiumAccess'
 import { openUpgradeModal } from '../components/billing/BillingShell'
 import { ARTHUR_QUICK_PROMPTS, buildArthurWelcomeText } from '../utils/arthurChat'
+import { PageIntro } from '../components/navigation/PageIntro'
 
 interface Message {
   id: string
@@ -105,15 +106,7 @@ export const ArthurAIPage: React.FC<{ theme?: ThemePreset }> = () => {
 
   return (
     <div className="mobile-page space-y-4 lg:space-y-6 lg:pb-6">
-      <div className="flex items-center gap-2">
-        <div className="p-2 rounded-xl bg-ai-muted border border-ai-border text-ai">
-          <Bot className="w-5 h-5" />
-        </div>
-        <div>
-          <h1 className="text-lg font-extrabold pf-text">Arthur AI</h1>
-          <p className="text-[11px] pf-text-muted">Financial assistant — your profile data only</p>
-        </div>
-      </div>
+      <PageIntro title="Arthur" />
 
       <ArthurQuotaMeter />
 

@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Optional, Dict, Any, List
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_
 
@@ -41,15 +42,27 @@ def enqueue_job(
     Register and enqueue a new durable background job with idempotency support.
     Pushes to Redis queue if available, backed by PostgreSQL persistence.
     """
-    # Check idempotency
+    # Idempotency is per user. A global unique key must not return another tenant's job.
     if idempotency_key:
         existing = (
             db.query(BackgroundJob)
-            .filter(BackgroundJob.idempotency_key == idempotency_key)
+            .filter(
+                BackgroundJob.idempotency_key == idempotency_key,
+                BackgroundJob.user_id == user_id,
+            )
             .first()
         )
         if existing:
             return existing
+        taken = (
+            db.query(BackgroundJob.id)
+            .filter(BackgroundJob.idempotency_key == idempotency_key)
+            .first()
+        )
+        if taken:
+            from fastapi import HTTPException
+
+            raise HTTPException(status_code=409, detail="Idempotency key is not available.")
 
     payload_str = json.dumps(payload, default=str) if payload is not None else None
 
@@ -65,7 +78,13 @@ def enqueue_job(
         scheduled_at=scheduled_at,
     )
     db.add(job)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=409, detail="Idempotency key is not available.")
     db.refresh(job)
 
     # Push to Redis queue if available
@@ -276,7 +295,7 @@ def execute_claimed_job(db: Session, job: BackgroundJob) -> Dict[str, Any]:
             annual_spend = float(payload.get("annual_expenses", 600000))
             monthly_inv = float(payload.get("monthly_investment", 25000))
             years = int(payload.get("years_to_grow", 15))
-            trials = int(payload.get("trials", 1000))
+            trials = max(1, min(int(payload.get("trials", 1000)), 2000))
 
             job.progress = 50.0
             job.last_heartbeat = datetime.now(timezone.utc)
@@ -369,6 +388,12 @@ def run_scheduled_maintenance(db: Session) -> None:
         run_daily_activity_reminder_batch(db)
     except Exception as reminder_err:
         logger.debug("Daily reminder batch skipped: %s", reminder_err)
+    try:
+        from app.services.privacy_service import apply_retention
+
+        apply_retention(db)
+    except Exception as retention_err:
+        logger.debug("Retention cleanup skipped: %s", retention_err)
 
 
 def _touch_worker_heartbeat() -> None:

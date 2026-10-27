@@ -14,7 +14,7 @@
 
 - **Access** — Export via product (CSV/settings) where available; support ticket for full export
 - **Correction** — Profile and ledger edits in-app
-- **Erasure** — Verified identity → delete profile and owned rows; retain billing records where law requires
+- **Erasure** — `DELETE /api/v1/auth/delete-account` runs `erase_user_data`, which deletes every `user_id` table registered in `erasure_service.py`. `tests/test_dpdp_erasure.py` fails CI if a new `user_id` table is missing from that registry. Payment rows are retained for tax and reconciliation. Arthur's prompt is educational: it must not prescribe allocation percentages or name products, and a response check replaces output that does.
 
 Document actual SLAs in your privacy policy on pocketfi.in.
 

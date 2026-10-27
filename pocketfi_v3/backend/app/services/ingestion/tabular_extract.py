@@ -49,8 +49,25 @@ TRANSACTION_COLUMN_KEYWORDS = frozenset(
 )
 
 HOLDINGS_KEYWORDS = frozenset(
-    {"isin", "symbol", "scrip", "quantity", "qty", "units", "nav", "price", "holding", "folio"}
+    {
+        "isin",
+        "symbol",
+        "scrip",
+        "quantity",
+        "qty",
+        "units",
+        "nav",
+        "price",
+        "unit price",
+        "holding",
+        "folio",
+        "asset class",
+        "current value",
+        "invested value",
+    }
 )
+
+_DATEISH = re.compile(r"^\d{1,4}[-/]\d{1,2}[-/]\d{1,4}$")
 
 INSTRUCTION_SHEET_NAMES = frozenset(
     {"readme", "instructions", "help", "cover", "summary", "index", "disclaimer", "notes"}
@@ -89,25 +106,45 @@ def _parse_delimited_text(text: str, *, delimiter: str | None = None) -> list[li
     return [[cell.strip() for cell in row] for row in reader]
 
 
+def _looks_like_value(cell: str) -> bool:
+    s = cell.replace(",", "").replace("₹", "").strip()
+    if s.startswith("(") and s.endswith(")"):
+        s = s[1:-1].strip()
+    if _DATEISH.match(s):
+        return True
+    try:
+        float(s)
+        return True
+    except ValueError:
+        return False
+
+
+def _header_row_text(cells: list[str]) -> str:
+    return " ".join(c.lower().replace("_", " ") for c in cells)
+
+
 def _find_header_index(rows: list[list[str]], *, scan_limit: int = 25) -> int:
-    """Pick the row that best resembles a transaction table header (not intro prose)."""
+    """Pick the row that best resembles a table header (not intro prose or a data row)."""
     best_idx = 0
     best_score = 0.0
     for idx, row in enumerate(rows[:scan_limit]):
         cells = [str(c).strip() for c in row if str(c).strip()]
         if not cells:
             continue
-        row_str = " ".join(c.lower() for c in cells)
+        row_str = _header_row_text(cells)
         hits = sum(1 for kw in HEADER_KEYWORDS if kw in row_str)
         col_bonus = 2 if len(cells) >= 3 else 0
         tx_bonus = 2 if sum(1 for kw in TRANSACTION_COLUMN_KEYWORDS if kw in row_str) >= 2 else 0
+        holdings_bonus = 2 if sum(1 for kw in HOLDINGS_KEYWORDS if kw in row_str) >= 2 else 0
         date_amount_bonus = (
             2
             if any(k in row_str for k in ("date", "period", "txn"))
             and any(k in row_str for k in ("amount", "debit", "credit"))
             else 0
         )
-        score = hits + col_bonus + tx_bonus + date_amount_bonus
+        value_cells = sum(1 for c in cells if _looks_like_value(c))
+        data_penalty = 4 if len(cells) >= 3 and value_cells >= 2 and value_cells * 2 >= len(cells) else 0
+        score = hits + col_bonus + tx_bonus + holdings_bonus + date_amount_bonus - data_penalty
         if score > best_score:
             best_score = score
             best_idx = idx
@@ -129,7 +166,7 @@ def _score_sheet(name: str, rows: list[list[str]]) -> tuple[float, int, SheetKin
         base_penalty = 0.0
 
     header_idx = _find_header_index(rows)
-    header_cells = " ".join(c.lower() for c in rows[header_idx]) if header_idx < len(rows) else ""
+    header_cells = _header_row_text([str(c).strip() for c in rows[header_idx] if str(c).strip()]) if header_idx < len(rows) else ""
 
     tx_hits = sum(1 for kw in TRANSACTION_COLUMN_KEYWORDS if kw in header_cells)
     date_hit = 1 if any(k in header_cells for k in ("date", "period", "txn date", "value date")) else 0

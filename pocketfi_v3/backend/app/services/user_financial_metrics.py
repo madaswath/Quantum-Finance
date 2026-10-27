@@ -59,32 +59,33 @@ def load_user_financial_inputs(db: Session, user_id: str) -> dict[str, Any]:
         if not is_investment_category(b.category)
     )
 
+    non_inv_txs = (
+        db.query(Transaction)
+        .filter(Transaction.user_id == user_id, Transaction.type == "expense")
+        .all()
+    )
+    living_txs = [tx for tx in non_inv_txs if not is_investment_category(tx.category)]
+    if living_txs:
+        months_present = {
+            (tx.transaction_date.year, tx.transaction_date.month)
+            for tx in living_txs
+            if tx.transaction_date
+        }
+        total_living_spent = sum(float(tx.amount or 0.0) for tx in living_txs)
+        spent_living_monthly = round(total_living_spent / max(1, len(months_present)), 2)
+    else:
+        spent_living_monthly = 0.0
+
     profile_take_home = float(profile.monthly_take_home or 0.0) if profile else 0.0
 
-    # 2. Monthly Outflows (Living Expenses only — investments go to monthly surplus)
     if budget_living_expenses > 0:
         monthly_outflows = budget_living_expenses
+    elif spent_living_monthly > 0:
+        monthly_outflows = spent_living_monthly
+    elif profile_take_home > 0:
+        monthly_outflows = round(profile_take_home * 0.50, 2)
     else:
-        # Fallback: Monthly average of non-investment living expense transactions
-        non_inv_txs = (
-            db.query(Transaction)
-            .filter(Transaction.user_id == user_id, Transaction.type == "expense")
-            .all()
-        )
-        living_txs = [tx for tx in non_inv_txs if not is_investment_category(tx.category)]
-        
-        if living_txs:
-            months_present = set(
-                (tx.transaction_date.year, tx.transaction_date.month)
-                for tx in living_txs
-                if tx.transaction_date
-            )
-            total_living_spent = sum(float(tx.amount or 0.0) for tx in living_txs)
-            monthly_outflows = round(total_living_spent / max(1, len(months_present)), 2)
-        elif profile_take_home > 0:
-            monthly_outflows = round(profile_take_home * 0.50, 2)
-        else:
-            monthly_outflows = 0.0
+        monthly_outflows = 0.0
 
     # 3. Monthly Inflows
     if profile_take_home > 0:
@@ -104,7 +105,7 @@ def load_user_financial_inputs(db: Session, user_id: str) -> dict[str, Any]:
             total_income = sum(float(tx.amount or 0.0) for tx in income_txs)
             monthly_inflows = round(total_income / max(1, len(months_inc)), 2)
         else:
-            monthly_inflows = 350000.0
+            monthly_inflows = 0.0
 
     liquid_assets = float(
         db.query(func.coalesce(func.sum(Account.balance), 0))
@@ -137,6 +138,8 @@ def load_user_financial_inputs(db: Session, user_id: str) -> dict[str, Any]:
         "profile": profile,
         "monthly_inflows": monthly_inflows,
         "monthly_outflows": monthly_outflows,
+        "budget_living_monthly": round(budget_living_expenses, 2),
+        "spent_living_monthly": spent_living_monthly,
         "monthly_surplus": max(0.0, monthly_inflows - monthly_outflows),
         "current_age": current_age,
         "retire_age": retire_age,

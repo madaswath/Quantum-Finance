@@ -13,7 +13,7 @@ export const PUBLIC_PAGE_SEO: Record<string, { title: string; description: strin
   },
   [PUBLIC_PATHS.pricing]: {
     title: 'PocketFi Pricing — Plans for Personal Finance',
-    description: 'Free, Premium, and Pro plans with transparent INR pricing. Start free and upgrade when you need more.',
+    description: 'Free and Pro plans with transparent INR pricing. Start free and upgrade when you need more.',
   },
   [PUBLIC_PATHS.security]: {
     title: 'PocketFi Security & Privacy',
@@ -58,6 +58,34 @@ export const PUBLIC_PAGE_SEO: Record<string, { title: string; description: strin
   [PUBLIC_TOOL_PATHS.sip]: {
     title: 'SIP Calculator — PocketFi',
     description: 'Project mutual fund SIP wealth with compounding returns.',
+  },
+  [PUBLIC_TOOL_PATHS.stepUpSip]: {
+    title: 'Step-up SIP Calculator — PocketFi',
+    description: 'See how raising a monthly SIP each year changes the corpus.',
+  },
+  [PUBLIC_TOOL_PATHS.goal]: {
+    title: 'Goal Calculator — PocketFi',
+    description: 'Monthly SIP needed for an inflation-adjusted goal.',
+  },
+  [PUBLIC_TOOL_PATHS.emi]: {
+    title: 'EMI Calculator — PocketFi',
+    description: 'Loan EMI, total interest, and the balance left each year.',
+  },
+  [PUBLIC_TOOL_PATHS.netWorth]: {
+    title: 'Net Worth Calculator — PocketFi',
+    description: 'Add what you own and what you owe.',
+  },
+  [PUBLIC_TOOL_PATHS.emergencyFund]: {
+    title: 'Emergency Fund Calculator — PocketFi',
+    description: 'Months of spending a cash buffer should cover.',
+  },
+  [PUBLIC_TOOL_PATHS.assetAllocation]: {
+    title: 'Asset Allocation Calculator — PocketFi',
+    description: 'A starting mix of equity, debt, and gold from age and risk.',
+  },
+  [PUBLIC_TOOL_PATHS.retirement]: {
+    title: 'Retirement Calculator — PocketFi',
+    description: 'Corpus needed by the age you plan to stop working.',
   },
   [PUBLIC_PATHS.learn]: {
     title: 'PocketFi Learn — Personal Finance Guides',

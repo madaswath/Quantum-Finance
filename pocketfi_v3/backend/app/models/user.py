@@ -29,6 +29,7 @@ class Profile(Base):
     onboarding_completed_at = Column(DateTime(timezone=True), nullable=True)
     onboarding_state = Column(Text, nullable=True)
     notification_preferences = Column(Text, nullable=True)
+    privacy_preferences = Column(Text, nullable=True)
     token_version = Column(Integer, nullable=False, default=1, server_default="1")
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -62,6 +63,8 @@ class OTPVerification(Base):
     verify_fail_count = Column(Integer, nullable=False, default=0, server_default="0")
     last_sent_at = Column(DateTime(timezone=True), nullable=True)
     otp_purpose = Column(String, nullable=False, default="signup", server_default="signup")
+    privacy_policy_accepted = Column(Boolean, nullable=False, default=False, server_default="false")
+    data_sharing_accepted = Column(Boolean, nullable=False, default=False, server_default="false")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class AuthLoginLockout(Base):

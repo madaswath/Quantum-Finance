@@ -2,6 +2,7 @@ import React, { useEffect } from 'react'
 import { PUBLIC_PATHS, PUBLIC_TOOL_PATHS } from '../routing/paths'
 import type { NavigateFn } from '../routing/navigation'
 import { PublicLayout } from './PublicLayout'
+import { PublicNavigateContext } from './components/ToolBackLink'
 import { applyPublicPageSeo } from './publicSeo'
 import { HomePage } from './pages/HomePage'
 import { FeaturesPage } from './pages/FeaturesPage'
@@ -30,6 +31,7 @@ import {
   emergencyFields,
   emiFields,
   goalFields,
+  composeNetWorth,
   netWorthFields,
   renderAllocation,
   renderEmergency,
@@ -89,7 +91,7 @@ export const PublicSite: React.FC<PublicSiteProps> = ({ pathname, navigate }) =>
       page = <ToolsHubPage navigate={navigate} />
       break
     case PUBLIC_TOOL_PATHS.fire:
-      page = <FireCalculatorPage navigate={navigate} />
+      page = <FireCalculatorPage navigate={navigate} variant="fire" />
       break
     case PUBLIC_TOOL_PATHS.sip:
       page = <SipCalculatorPage />
@@ -98,21 +100,55 @@ export const PublicSite: React.FC<PublicSiteProps> = ({ pathname, navigate }) =>
       page = <HealthCheckPage />
       break
     case PUBLIC_TOOL_PATHS.goal:
-      page = <SimpleCalculatorPage title="Goal Calculator" slug="goal" fields={goalFields} renderResult={renderGoal} />
+      page = (
+        <SimpleCalculatorPage
+          title="Goal Calculator"
+          intro="Find the monthly SIP that reaches a goal after inflation, starting from what you have already saved."
+          slug="goal"
+          fields={goalFields}
+          renderResult={renderGoal}
+        />
+      )
       break
     case PUBLIC_TOOL_PATHS.emi:
-      page = <SimpleCalculatorPage title="EMI Calculator" slug="emi" fields={emiFields} renderResult={renderEmi} />
+      page = (
+        <SimpleCalculatorPage
+          title="EMI Calculator"
+          intro="See the monthly payment, the interest you pay, and how the balance falls each year."
+          slug="emi"
+          fields={emiFields}
+          renderResult={renderEmi}
+        />
+      )
       break
     case PUBLIC_TOOL_PATHS.netWorth:
-      page = <SimpleCalculatorPage title="Net Worth Calculator" slug="net-worth" fields={netWorthFields} renderResult={renderNetWorth} />
+      page = (
+        <SimpleCalculatorPage
+          title="Net Worth Calculator"
+          intro="Add what you own and what you still owe. The result is the gap between the two."
+          slug="net-worth"
+          fields={netWorthFields}
+          composePayload={composeNetWorth}
+          renderResult={renderNetWorth}
+        />
+      )
       break
     case PUBLIC_TOOL_PATHS.emergencyFund:
-      page = <SimpleCalculatorPage title="Emergency Fund Calculator" slug="emergency-fund" fields={emergencyFields} renderResult={renderEmergency} />
+      page = (
+        <SimpleCalculatorPage
+          title="Emergency Fund Calculator"
+          intro="A cash buffer is a number of months of spending you can cover without selling investments."
+          slug="emergency-fund"
+          fields={emergencyFields}
+          renderResult={renderEmergency}
+        />
+      )
       break
     case PUBLIC_TOOL_PATHS.assetAllocation:
       page = (
         <SimpleCalculatorPage
           title="Asset Allocation Calculator"
+          intro="A starting mix of equity, debt, and gold from your age and how much swing you can accept. This is a guide, not a product recommendation."
           slug="asset-allocation"
           fields={allocationFields}
           renderResult={renderAllocation}
@@ -120,7 +156,7 @@ export const PublicSite: React.FC<PublicSiteProps> = ({ pathname, navigate }) =>
       )
       break
     case PUBLIC_TOOL_PATHS.retirement:
-      page = <FireCalculatorPage navigate={navigate} />
+      page = <FireCalculatorPage navigate={navigate} variant="retirement" />
       break
     case PUBLIC_TOOL_PATHS.stepUpSip:
       page = <StepUpSipCalculatorPage />
@@ -136,5 +172,9 @@ export const PublicSite: React.FC<PublicSiteProps> = ({ pathname, navigate }) =>
       }
   }
 
-  return <PublicLayout navigate={navigate}>{page}</PublicLayout>
+  return (
+    <PublicNavigateContext.Provider value={navigate}>
+      <PublicLayout navigate={navigate} pathname={pathname}>{page}</PublicLayout>
+    </PublicNavigateContext.Provider>
+  )
 }

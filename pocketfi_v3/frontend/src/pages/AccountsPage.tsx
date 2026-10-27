@@ -3,7 +3,9 @@ import React, { useState, useEffect } from 'react'
 import { GlassCard } from '../components/GlassCard'
 import { Wallet, Plus, TrendingUp, CreditCard, Landmark, Calendar } from 'lucide-react'
 import { fetchAccounts, createAccount } from '../services/api'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
+import { formatINRAxis } from '../utils/formatCurrency'
+import { DashboardChartTooltip } from '../components/dashboard/chartPrimitives'
 
 export const AccountsPage: React.FC = () => {
   const [accounts, setAccounts] = useState<any[]>([])
@@ -112,17 +114,30 @@ export const AccountsPage: React.FC = () => {
 
       {/* Cash Flow Recharts Audit */}
       <GlassCard>
-        <h3 className="text-base font-bold pf-text mb-2">Monthly Inflow vs Outflow Audit</h3>
-        <p className="text-xs pf-text-muted mb-6">Historical cashflow comparison across active accounts</p>
+        <div className="pf-chart-header">
+          <div>
+            <h3 className="text-sm font-semibold pf-text">Monthly inflow and outflow</h3>
+            <p className="mt-1 text-xs pf-text-muted">Cash moving through the accounts on this page</p>
+          </div>
+          <div className="pf-chart-header-legend flex flex-wrap gap-4 text-xs">
+            <span className="inline-flex items-center gap-1.5 pf-text-secondary">
+              <span className="pf-chart-legend-swatch pf-chart-legend-swatch--income" /> Inflow
+            </span>
+            <span className="inline-flex items-center gap-1.5 pf-text-secondary">
+              <span className="pf-chart-legend-swatch pf-chart-legend-swatch--expense" /> Outflow
+            </span>
+          </div>
+        </div>
 
-        <div className="h-64 w-full">
+        <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={cashflowData}>
-              <XAxis dataKey="month" stroke="#86868b" fontSize={12} />
-              <YAxis stroke="#86868b" fontSize={12} />
-              <Tooltip contentStyle={{ backgroundColor: '#1c1c1e', borderColor: '#333' }} />
-              <Bar dataKey="Inflow" fill={CHART_COLORS.income} radius={[6, 6, 0, 0]} />
-              <Bar dataKey="Outflow" fill={CHART_COLORS.expense} radius={[6, 6, 0, 0]} />
+            <BarChart data={cashflowData} margin={{ top: 12, right: 8, left: 4, bottom: 0 }} barGap={6} barCategoryGap="22%">
+              <CartesianGrid stroke="var(--pf-chart-grid)" strokeDasharray="4 4" vertical={false} />
+              <XAxis dataKey="month" stroke="var(--pf-chart-axis)" fontSize={12} tickLine={false} axisLine={false} />
+              <YAxis stroke="var(--pf-chart-axis)" fontSize={12} tickFormatter={(val) => formatINRAxis(val)} tickLine={false} axisLine={false} width={72} />
+              <Tooltip content={<DashboardChartTooltip />} cursor={{ fill: 'var(--pf-surface-muted)', opacity: 0.28 }} />
+              <Bar dataKey="Inflow" name="Inflow" fill={CHART_COLORS.income} radius={[4, 4, 0, 0]} maxBarSize={36} />
+              <Bar dataKey="Outflow" name="Outflow" fill={CHART_COLORS.expense} radius={[4, 4, 0, 0]} maxBarSize={36} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -130,8 +145,8 @@ export const AccountsPage: React.FC = () => {
 
       {/* Add Account Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <GlassCard elevated className="w-full max-w-md p-6 border border-border">
+        <div className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <GlassCard elevated className="w-full max-w-md p-6 border border-border max-h-[90vh] overflow-y-auto">
             <h3 className="text-base font-bold pf-text mb-4">Add Account / Wallet</h3>
             <form onSubmit={handleCreate} className="space-y-4 text-xs">
               <div>

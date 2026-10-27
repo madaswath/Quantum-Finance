@@ -3,7 +3,10 @@ import { UserProfile, ThemePreset } from '../types'
 import { LoadingState } from '../components/ui/LoadingState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { DashboardHomeLayout } from '../components/dashboard/DashboardHomeLayout'
-import { fetchBudgets, fetchDashboardSummary, fetchTransactions } from '../services/api'
+import { fetchDashboardSummary, fetchLiabilities, fetchTransactions } from '../services/api'
+import { fetchEngagementProfile } from '../services/engagementApi'
+import { ONBOARDING_PROMPTED_KEY } from '../utils/engagementEvents'
+import { peekConversionIntent } from '../services/conversionIntent'
 import { isOfflineLiteActive, loadDashboardSnapshot, saveDashboardSnapshot } from '../services/offlineLite'
 import { isFinancialEmpty, floatVal } from '../utils/financialState'
 import { setDashboardInsight } from '../utils/dashboardInsight'
@@ -31,6 +34,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const [loadError, setLoadError] = useState('')
   const [offlineSyncedAt, setOfflineSyncedAt] = useState<string | null>(null)
   const [budgetAllocated, setBudgetAllocated] = useState(0)
+  const [upcomingBills, setUpcomingBills] = useState<Array<{ name: string; amount: number }>>([])
+  const [loggedToday, setLoggedToday] = useState(true)
+  const [creditsToNextGoal, setCreditsToNextGoal] = useState<number | null>(null)
 
   const loadDashboardData = async (options?: { silent?: boolean }) => {
     if (!options?.silent) setLoading(true)
@@ -67,11 +73,20 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     const now = new Date()
     Promise.all([
       fetchDashboardSummary('this_month'),
-      fetchTransactions(undefined, undefined, 1, 5, now.getMonth() + 1, now.getFullYear(), undefined, undefined, { period: 'month' }),
+      fetchTransactions(undefined, undefined, 1, 40, now.getMonth() + 1, now.getFullYear(), undefined, undefined, { period: 'month' }),
+      fetchEngagementProfile().catch(() => null),
     ])
-      .then(([monthData, txData]) => {
+      .then(([monthData, txData, engagement]) => {
         setMonthSummary(monthData)
-        setRecentTx(txData?.items || [])
+        const items = txData?.items || []
+        setRecentTx(items.slice(0, 5))
+        const today = new Date().toISOString().slice(0, 10)
+        setLoggedToday(items.some((tx: { transaction_date?: string }) => String(tx.transaction_date || '').slice(0, 10) === today))
+        if (engagement) {
+          const target = engagement.credits_target || 100
+          const points = engagement.credit_points || 0
+          setCreditsToNextGoal(Math.max(0, target - points))
+        }
       })
       .catch(() => {
         setMonthSummary(null)
@@ -80,15 +95,21 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   }, [summary?.transaction_count])
 
   useEffect(() => {
-    fetchBudgets()
-      .then((rows: Array<{ allocated_amount?: number; allocated?: number }>) => {
-        const total = (rows || []).reduce(
-          (sum, row) => sum + floatVal(row.allocated_amount ?? row.allocated),
-          0,
-        )
-        setBudgetAllocated(total)
+    setBudgetAllocated(floatVal(profile?.monthly_take_home))
+  }, [profile?.monthly_take_home])
+
+  useEffect(() => {
+    fetchLiabilities()
+      .then((rows: Array<{ name?: string; emi_amount?: number; liability_type?: string }>) => {
+        const bills = (rows || [])
+          .map((row) => ({
+            name: row.name || row.liability_type || 'Bill',
+            amount: floatVal(row.emi_amount),
+          }))
+          .filter((row) => row.amount > 0)
+        setUpcomingBills(bills)
       })
-      .catch(() => setBudgetAllocated(0))
+      .catch(() => setUpcomingBills([]))
   }, [])
 
   const wealthSummary = summary?.wealth_summary
@@ -153,7 +174,18 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       budgetSpent={monthExpenses}
       goalsSummary={summary?.goals_summary || null}
       recentTransactions={recentTx}
+      loggedToday={loggedToday}
+      setupSkipped={Boolean(profile && !profile.onboarding_completed && sessionStorage.getItem(ONBOARDING_PROMPTED_KEY))}
+      creditsToNextGoal={creditsToNextGoal}
+      calculatorNote={(() => {
+        const saved = peekConversionIntent()
+        if (!saved?.payload) return null
+        if (saved.payload.monthly_sip) return `Use the calculator SIP of ₹${Number(saved.payload.monthly_sip).toLocaleString('en-IN')} when you resume setup.`
+        if (saved.payload.fire_number) return `Use the calculator retirement target of ₹${Number(saved.payload.fire_number).toLocaleString('en-IN')} when you resume setup.`
+        return 'Use the numbers from the calculator when you resume setup.'
+      })()}
       offlineSyncedAt={offlineSyncedAt}
+      upcomingBills={upcomingBills}
     />
   )
 }

@@ -1,19 +1,22 @@
-/** Shared Tailwind classes for marketing / public tool pages (uses --pf-* tokens). */
+/** Public site type and form styles. Consumer fintech: sans, product cards, pill actions. */
 
-export const publicPageTitle = 'text-3xl font-semibold pf-text sm:text-4xl'
+export const publicPageTitle =
+  'text-4xl font-semibold leading-[1.08] tracking-tight pf-text sm:text-5xl'
+
+export const publicSectionTitle =
+  'text-2xl font-semibold leading-tight tracking-tight pf-text sm:text-3xl'
 
 export const publicInput =
-  'rounded-xl border border-border-subtle bg-surface-muted px-3 py-2 text-sm pf-text placeholder:pf-text-muted focus:outline-none focus:ring-2 focus:ring-[var(--pf-control-focus-ring)]'
+  'min-h-[44px] w-full rounded-xl border border-[var(--pf-border-strong)] bg-surface px-3 py-2 text-sm pf-text placeholder:pf-text-muted focus:outline-none focus:border-brand'
 
-export const publicInputBlock = `mt-1 w-full ${publicInput}`
+export const publicInputBlock = `mt-2 ${publicInput}`
 
 export const publicCalcButton =
-  'rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-brand-900 hover:bg-brand-hover disabled:opacity-60 transition-colors'
+  'inline-flex items-center rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-900 hover:bg-brand-hover disabled:opacity-60'
 
-export const publicResultPanel =
-  'mt-6 rounded-2xl border border-border-subtle bg-surface-muted/50 p-5 pf-text-secondary'
+export const publicResultPanel = 'mt-8 rounded-2xl border border-border-subtle bg-surface p-5 pf-text-secondary'
 
 export const publicToolLinkCard =
-  'block rounded-2xl border border-border-subtle bg-surface-muted/40 p-5 hover:border-brand-border transition-colors'
+  'group block rounded-2xl border border-border-subtle bg-surface p-5 transition-colors hover:border-brand'
 
-export const publicInsetCard = 'rounded-xl border border-border-subtle bg-surface-muted/40 p-4'
+export const publicInsetCard = 'rounded-2xl border border-border-subtle bg-surface p-5'

@@ -33,9 +33,38 @@ export interface ProfileTask {
   claimable: boolean;
 }
 
+export interface EarnedAccess {
+  level: number;
+  extra_statement_uploads: number;
+  next_unlock: string;
+  monte_carlo_weekly: {
+    unlocked: boolean;
+    used: number;
+    limit: number;
+    remaining: number;
+  };
+}
+
+export interface PortfolioPulse {
+  net_worth: number;
+  total_assets: number;
+  total_liabilities: number;
+  previous_net_worth: number | null;
+  previous_date: string | null;
+  change: number | null;
+  direction: 'up' | 'down' | 'flat' | null;
+  can_call: boolean;
+  already_called: boolean;
+  called_direction?: string | null;
+  correct?: boolean | null;
+  xp_awarded: number;
+}
+
 export interface DashboardEngagementHub {
   welcome: { greeting: string; name: string; message: string };
   engagement: EngagementProfile;
+  earned_access?: EarnedAccess;
+  portfolio_pulse?: PortfolioPulse;
   daily_quest: DailyQuestData;
   daily_trivia: {
     question: string;
@@ -152,6 +181,8 @@ export interface DailyCheckinResponse {
     streak_bonus_xp?: number;
   };
   engagement: EngagementProfile;
+  earned_access?: EarnedAccess;
+  portfolio_pulse?: PortfolioPulse;
   daily_advice: { text: string; category: string };
   daily_trivia: {
     question_id: string;
@@ -159,15 +190,32 @@ export interface DailyCheckinResponse {
     options: string[];
     already_answered: boolean;
   };
+  daily_quest?: {
+    id: string;
+    title: string;
+    description: string;
+    xp_reward: number;
+    action_route: string;
+    completed: boolean;
+  };
   plans?: {
     free: { label: string; price?: string; highlights: string[] };
-    premium: { label: string; tier: string; price_monthly?: string; price_annual?: string; highlights: string[] };
     pro: { label: string; tier: string; price_monthly?: string; price_annual?: string; highlights: string[] };
   };
 }
 
 export async function postDailyCheckin(): Promise<DailyCheckinResponse> {
   const res = await apiClient.post<DailyCheckinResponse>('/engagement/daily-checkin');
+  return res.data;
+}
+
+export async function submitDailyPulse(direction: 'up' | 'down' | 'flat'): Promise<{
+  status: string;
+  correct?: boolean;
+  xp?: { awarded: number };
+  portfolio_pulse: PortfolioPulse;
+}> {
+  const res = await apiClient.post('/engagement/daily-pulse/call', { direction });
   return res.data;
 }
 

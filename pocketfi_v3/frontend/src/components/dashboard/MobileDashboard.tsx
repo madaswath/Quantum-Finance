@@ -116,7 +116,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
 
       {loadError && <div className="pf-banner pf-banner-danger">{loadError}</div>}
 
-      <div className="pf-hero-networth">
+      <div className="pf-balance-card">
         <Money
           label="Net worth"
           value={netWorthValue}
@@ -171,7 +171,7 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
           <p className="pf-section-label">Cash Flow</p>
           {hasExpenseBreakdown && onNavigate && (
             <button type="button" onClick={() => onNavigate(APP_PATHS.ledger)} className="text-[11px] font-semibold touch-manipulation min-h-[44px] px-1 pf-text-muted">
-              Ledger →
+              Transactions →
             </button>
           )}
         </div>
@@ -188,18 +188,24 @@ export const MobileDashboard: React.FC<MobileDashboardProps> = ({
             )}
           </div>
         ) : (
-          <div className="rounded-xl border border-border-subtle bg-surface overflow-hidden pf-chart-wrap" style={{ height: 180 }}>
+          <>
+          <div className="mb-2 flex flex-wrap items-center gap-3 text-[11px] pf-text-secondary">
+            <span className="inline-flex items-center gap-1.5"><span className="pf-chart-legend-swatch pf-chart-legend-swatch--income" /> Income</span>
+            <span className="inline-flex items-center gap-1.5"><span className="pf-chart-legend-swatch pf-chart-legend-swatch--expense" /> Expenses</span>
+          </div>
+          <div className="rounded-xl border border-border-subtle bg-surface overflow-hidden" style={{ height: 220 }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyTrend} margin={{ top: 8, right: 8, left: 4, bottom: 4 }} barGap={3} barCategoryGap="16%">
-                <CartesianGrid stroke={gridStroke} strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="month" stroke={axisStroke} fontSize={10} tickLine={false} axisLine={false} />
-                <YAxis stroke={axisStroke} fontSize={10} tickFormatter={(v) => formatINRAxis(v)} tickLine={false} axisLine={false} width={44} />
+              <BarChart data={monthlyTrend} margin={{ top: 12, right: 8, left: 0, bottom: 0 }} barGap={4} barCategoryGap="18%">
+                <CartesianGrid stroke={gridStroke} strokeDasharray="4 4" vertical={false} />
+                <XAxis dataKey="month" stroke={axisStroke} fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis stroke={axisStroke} fontSize={11} tickFormatter={(v) => formatINRAxis(v)} tickLine={false} axisLine={false} width={64} />
                 <Tooltip {...chartTooltip} formatter={seriesTooltipFormatter} cursor={{ fill: 'var(--pf-surface-muted)', opacity: 0.35 }} />
-                <Bar dataKey="income" name="Income" fill={CHART_COLORS.income} radius={[4, 4, 0, 0]} maxBarSize={14} />
-                <Bar dataKey="expenses" name="Expenses" fill={CHART_COLORS.expense} radius={[4, 4, 0, 0]} maxBarSize={14} />
+                <Bar dataKey="income" name="Income" fill={CHART_COLORS.income} radius={[4, 4, 0, 0]} maxBarSize={18} />
+                <Bar dataKey="expenses" name="Expenses" fill={CHART_COLORS.expense} radius={[4, 4, 0, 0]} maxBarSize={18} />
               </BarChart>
             </ResponsiveContainer>
           </div>
+          </>
         )}
       </section>
 

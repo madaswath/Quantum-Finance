@@ -43,7 +43,7 @@ export const PublicLearnArticlePage: React.FC<PublicLearnArticlePageProps> = ({ 
           }}
           className="rounded-xl border border-border-subtle px-4 py-2.5 text-sm font-medium pf-text-secondary hover:bg-surface-muted"
         >
-          Create in PocketFi
+          Create your plan in PocketFi
         </Link>
       </div>
       <p className="mt-6 text-xs pf-text-muted not-prose">{lesson.disclaimer}</p>

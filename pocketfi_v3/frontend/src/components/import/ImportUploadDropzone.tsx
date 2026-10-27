@@ -39,7 +39,7 @@ export const ImportUploadDropzone: React.FC<Props> = ({ intent, busy, onFile }) 
           ref={inputRef}
           data-testid="import-file-input"
           type="file"
-          accept=".csv,.tsv,.txt,.xlsx"
+          accept=".csv,.tsv,.txt,.xlsx,.pdf"
           className="sr-only"
           onChange={(e) => pick(e.target.files?.[0])}
         />
@@ -49,7 +49,7 @@ export const ImportUploadDropzone: React.FC<Props> = ({ intent, busy, onFile }) 
           <Upload className="w-10 h-10 pf-text-muted mx-auto" aria-hidden />
         )}
         <h3 className="text-sm font-extrabold pf-text mt-3">Upload statement or export</h3>
-        <p className="text-xs pf-text-muted mt-1">Drag and drop a CSV or Excel file here</p>
+        <p className="text-xs pf-text-muted mt-1">Drag and drop a bank or investment statement. CSV, Excel, or PDF.</p>
         <button
           type="button"
           disabled={busy}

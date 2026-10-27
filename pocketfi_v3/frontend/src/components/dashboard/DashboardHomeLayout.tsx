@@ -2,6 +2,7 @@ import React from 'react'
 import { formatINR, formatINRCompact } from '../../utils/formatCurrency'
 import { Section } from '../ui/Section'
 import { APP_PATHS } from '../../routing/paths'
+import { resumeOnboarding } from '../../utils/engagementEvents'
 import type { GoalsSummaryData } from '../GoalsProgressCard'
 import type { WealthSummaryData } from '../WealthSummaryCard'
 import { DashboardOnboardingHero } from './DashboardOnboardingHero'
@@ -30,7 +31,12 @@ export interface DashboardHomeLayoutProps {
     transaction_date?: string
     account_name?: string
   }>
+  loggedToday?: boolean
+  setupSkipped?: boolean
+  creditsToNextGoal?: number | null
+  calculatorNote?: string | null
   offlineSyncedAt?: string | null
+  upcomingBills?: Array<{ name: string; amount: number }>
 }
 
 function dashboardGreeting(): string {
@@ -60,7 +66,12 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
   budgetSpent,
   goalsSummary,
   recentTransactions,
+  loggedToday = true,
+  setupSkipped = false,
+  creditsToNextGoal = null,
+  calculatorNote = null,
   offlineSyncedAt,
+  upcomingBills = [],
 }) => {
   const netFlow = totalIncome - totalExpenses
   const saved = Math.max(0, netFlow)
@@ -74,6 +85,12 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
   const budgetPct = budgetAllocated > 0 ? Math.min(100, (budgetSpent / budgetAllocated) * 100) : 0
   const pacePct = (dayOfMonth / daysInMonth) * 100
   const overBudget = budgetAllocated > 0 && budgetSpent > budgetAllocated
+  const budgetLeft = Math.max(0, budgetAllocated - budgetSpent)
+  const liabilityRows = wealthSummary?.liability_accounts || []
+  const cardDebt = liabilityRows
+    .filter((row) => /card/i.test(`${row.subtitle || ''} ${row.name || ''}`))
+    .reduce((sum, row) => sum + (Number(row.value) || 0), 0)
+  const loanDebt = Math.max(0, totalLiabilities - cardDebt)
 
   const ASSET_COLORS = ['#10b981', '#06b6d4', '#3b82f6', '#14b8a6', '#6366f1', '#84cc16', '#22c55e']
   const LIABILITY_COLORS = ['#f43f5e', '#ef4444', '#f97316', '#e11d48', '#fb7185', '#fb923c']
@@ -136,48 +153,99 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
 
   return (
     <div className="pf-home-layout space-y-5 font-sans max-w-6xl mx-auto pb-4">
-      <header className="space-y-1">
+      <header className="pf-page-title space-y-1">
         <h1 className="pf-narrative-greeting">
           {dashboardGreeting()}, {firstName}
         </h1>
-        <p className="pf-narrative-lead">Overview across accounts, cash flow, budget, and goals.</p>
+        <p className="pf-narrative-lead">Your accounts, cash flow, budget, and goals.</p>
       </header>
 
       {loadError ? <div className="pf-banner pf-banner-danger">{loadError}</div> : null}
+      {setupSkipped ? (
+        <section className="rounded-2xl border border-border-subtle bg-surface p-4">
+          <p className="text-sm font-semibold pf-text">Setup is still open</p>
+          <p className="mt-1 text-xs pf-text-secondary">We will ask again next visit. You can finish income and one account now.</p>
+          <button type="button" className="mt-3 text-sm font-bold text-brand" onClick={() => resumeOnboarding()}>
+            Resume setup
+          </button>
+        </section>
+      ) : null}
+      {calculatorNote ? (
+        <section className="rounded-2xl border border-border-subtle bg-surface p-4">
+          <p className="text-sm font-semibold pf-text">Use the numbers from the calculator</p>
+          <p className="mt-1 text-xs pf-text-secondary">{calculatorNote}</p>
+        </section>
+      ) : null}
+      {!loggedToday ? (
+        <section className="rounded-2xl border border-brand/40 bg-brand-muted p-4">
+          <p className="text-sm font-semibold pf-text">Log today’s spending</p>
+          <p className="mt-1 text-xs pf-text-secondary">
+            +10 XP and +5 credits
+            {creditsToNextGoal != null ? ` · ${creditsToNextGoal} credits until your next goal` : ''}.
+          </p>
+          <button
+            type="button"
+            className="mt-3 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-brand-foreground"
+            onClick={() => onNavigate?.(APP_PATHS.ledger)}
+          >
+            Add today’s transaction
+          </button>
+        </section>
+      ) : null}
       {offlineSyncedAt ? (
         <div className="pf-banner pf-banner-warning text-sm">
           Offline — last synced {new Date(offlineSyncedAt).toLocaleString()}.
         </div>
       ) : null}
 
-      <div className="pf-surface-level-2 rounded-2xl border border-border-subtle p-4 lg:p-5">
-        <p className="text-[10px] font-bold uppercase tracking-wider pf-text-muted">Net worth · ₹ INR</p>
-        <p className="mt-2 text-3xl lg:text-4xl font-extrabold tabular-nums pf-text">{formatINR(netWorthValue)}</p>
-        <div className="mt-3 flex justify-end">
-          <button type="button" onClick={() => onNavigate?.(APP_PATHS.assets)} className="text-xs font-semibold text-brand">
-            View history →
+      <section className="pf-balance-card" aria-label="Net worth">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] pf-balance-muted">Net worth · ₹ INR</p>
+        <p className="mt-2 text-4xl font-semibold tabular-nums">{formatINR(netWorthValue)}</p>
+        <p className="mt-2 text-sm pf-balance-muted">
+          Assets {formatINRCompact(totalAssets)} · Loans {formatINRCompact(loanDebt)} · Cards {formatINRCompact(cardDebt)}
+        </p>
+        <p className="mt-3 text-sm font-semibold">{formatINR(budgetLeft)} left in this month's budget</p>
+        <div className="mt-6 grid grid-cols-3 gap-3 border-t border-white/15 pt-4">
+          <div>
+            <p className="text-[11px] uppercase tracking-wide pf-balance-muted">In</p>
+            <p className="mt-1 text-sm font-semibold tabular-nums">{formatINRCompact(totalIncome)}</p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase tracking-wide pf-balance-muted">Out</p>
+            <p className="mt-1 text-sm font-semibold tabular-nums">{formatINRCompact(totalExpenses)}</p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase tracking-wide pf-balance-muted">Saved</p>
+            <p className="mt-1 text-sm font-semibold tabular-nums">{formatINRCompact(saved)}</p>
+          </div>
+        </div>
+        {upcomingBills.length > 0 ? (
+          <div className="mt-4 border-t border-white/15 pt-3">
+            <p className="text-[11px] uppercase tracking-wide pf-balance-muted">Coming up</p>
+            <ul className="mt-2 space-y-1">
+              {upcomingBills.map((bill) => (
+                <li key={bill.name} className="flex items-baseline justify-between gap-3 text-sm">
+                  <span>{bill.name}</span>
+                  <span className="tabular-nums font-semibold">{formatINR(bill.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <div className="mt-4 flex flex-wrap justify-end gap-4">
+          <button type="button" onClick={() => onNavigate?.(APP_PATHS.import)} className="text-sm font-semibold pf-balance-muted">
+            Update from a statement
+          </button>
+          <button type="button" onClick={() => onNavigate?.(APP_PATHS.assets)} className="text-sm font-semibold pf-balance-muted">
+            View accounts
           </button>
         </div>
-      </div>
+      </section>
 
-      <div className="pf-surface-level-2 rounded-2xl border border-border-subtle p-4">
+      <div className="rounded-2xl border border-border-subtle bg-surface p-4">
         <div className="flex items-center justify-between mb-3">
-          <p className="text-[10px] font-bold uppercase tracking-wider pf-text-muted">This month</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider pf-text-muted">Budget this month</p>
           <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-surface-muted pf-text-muted">{monthBadge()}</span>
-        </div>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm font-mono tabular-nums">
-          <span>
-            <span className="text-[10px] pf-text-muted uppercase mr-1">In</span>
-            <span className="font-bold pf-text-income">{formatINRCompact(totalIncome)}</span>
-          </span>
-          <span>
-            <span className="text-[10px] pf-text-muted uppercase mr-1">Out</span>
-            <span className="font-bold pf-text-expense">{formatINRCompact(totalExpenses)}</span>
-          </span>
-          <span>
-            <span className="text-[10px] pf-text-muted uppercase mr-1">Saved</span>
-            <span className="font-bold pf-text">{formatINRCompact(saved)}</span>
-          </span>
         </div>
         <div className="mt-4 relative h-2 rounded-full bg-surface-muted overflow-hidden">
           <div
@@ -214,9 +282,10 @@ export const DashboardHomeLayout: React.FC<DashboardHomeLayoutProps> = ({
         }
       >
         <DashboardDonutPanel
-          title="Account Allocation"
+          embedded
+          title="Account allocation"
           subtitle={`Assets (${assetAccounts.length}) · Liabilities (${liabilityAccounts.length})`}
-          totalLabel="Gross Wealth"
+          totalLabel="Assets + debt"
           totalValue={wealthTotal}
           totalColorClass="pf-text"
           data={wealthSplit}

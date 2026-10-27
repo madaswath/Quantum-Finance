@@ -1,7 +1,6 @@
 import React from 'react'
 import type { NavigateFn } from '../../routing/navigation'
 import { PublicHero, PublicSection } from '../components/PublicUi'
-import { publicInsetCard } from '../publicPageClasses'
 
 const PHILOSOPHY = [
   'Trust before intelligence',
@@ -32,9 +31,9 @@ export const AboutPage: React.FC<{ navigate: NavigateFn }> = () => (
       </p>
     </PublicSection>
     <PublicSection title="Product philosophy">
-      <ul className="grid gap-2 sm:grid-cols-2 max-w-3xl">
+      <ul className="max-w-xl">
         {PHILOSOPHY.map((item) => (
-          <li key={item} className={`${publicInsetCard} text-sm pf-text-secondary`}>
+          <li key={item} className="border-t border-border-subtle py-3 text-sm pf-text-secondary">
             {item}
           </li>
         ))}

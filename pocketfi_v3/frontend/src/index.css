@@ -71,6 +71,7 @@
     --pf-radius-sm: 8px;
     --pf-radius-md: 12px;
     --pf-radius-lg: 16px;
+    --pf-hero-fill: linear-gradient(135deg, #163f2d 0%, #2d5a41 55%, #244a35 100%);
     --pf-text-scale: 1;
     --pf-settings-toggle-on: #0b2d4a;
     --pf-pro-upgrade: #a65d39;
@@ -87,21 +88,21 @@
   :root,
   .theme-dark,
   .dark {
-    --pf-page: #111827;
-    --pf-surface: #1a2332;
-    --pf-surface-muted: #243044;
-    --pf-surface-strong: #2d3748;
-    --pf-surface-elevated: #1a2332;
+    --pf-page: #09110d;
+    --pf-surface: #101a15;
+    --pf-surface-muted: #17231d;
+    --pf-surface-strong: #223029;
+    --pf-surface-elevated: #101a15;
     --pf-surface-overlay: rgba(0, 0, 0, 0.72);
 
-    --pf-border: #374151;
-    --pf-border-strong: #4b5563;
-    --pf-border-subtle: #1f2937;
+    --pf-border: #31443a;
+    --pf-border-strong: #3d564a;
+    --pf-border-subtle: #293a31;
 
     --pf-text: #f9fafb;
     --pf-text-primary: #f9fafb;
     --pf-text-secondary: #d1d5db;
-    --pf-text-muted: #9ca3af;
+    --pf-text-muted: #84958b;
     --pf-text-disabled: #6b7280;
 
     --pf-brand-50: #ecfdf5;
@@ -219,23 +220,30 @@
   .light-mode,
   html.light,
   html[data-theme="light"] {
-    --pf-page: #f8fafc;
+    --pf-page: #eef2ef;
     --pf-surface: #ffffff;
-    --pf-surface-muted: #f1f5f9;
-    --pf-surface-strong: #e2e8f0;
+    --pf-surface-muted: #e3ebe6;
+    --pf-surface-strong: #d3ddd7;
     --pf-surface-brand: #ecfdf5;
     --pf-surface-elevated: #ffffff;
-    --pf-surface-overlay: rgba(11, 45, 74, 0.38);
+    --pf-surface-overlay: rgba(11, 45, 74, 0.45);
 
-    --pf-border: #e2e8f0;
-    --pf-border-strong: #cbd5e1;
-    --pf-border-subtle: #f1f5f9;
+    --pf-border: #c3d0c8;
+    --pf-border-strong: #8ea398;
+    --pf-border-subtle: #d0dbd5;
 
-    --pf-text: #0b2d4a;
-    --pf-text-primary: #0b2d4a;
-    --pf-text-secondary: #475569;
-    --pf-text-muted: #64748b;
-    --pf-text-disabled: #94a3b8;
+    --pf-text: #0c1914;
+    --pf-text-primary: #0c1914;
+    --pf-text-secondary: #24382f;
+    --pf-text-muted: #2a4036;
+    --pf-text-disabled: #5a6f65;
+    /* Text on white. Button fills stay on --pf-brand so navy labels keep contrast. */
+    --pf-ink-brand: #065f46;
+    --pf-ink-success: #047857;
+    --pf-ink-danger: #b91c1c;
+    --pf-ink-warning: #9a3412;
+    --pf-ink-info: #1d4ed8;
+    --pf-ink-ai: #4338ca;
 
     --pf-brand-50: #ecfdf5;
     --pf-brand-100: #d1fae5;
@@ -303,7 +311,7 @@
     --pf-disabled-border: #e2e8f0;
 
     --pf-control-bg: #ffffff;
-    --pf-control-border: #e2e8f0;
+    --pf-control-border: #8ea398;
     --pf-control-hover-bg: #f8fafc;
     --pf-control-active-bg: #ecfdf5;
     --pf-control-active-border: #10b981;
@@ -317,7 +325,7 @@
     --pf-logo-icon-bg: #ffffff;
     --pf-logo-icon-border: #e2e8f0;
     --pf-logo-trust: #0b2d4a;
-    --pf-logo-motto: #64748b;
+    --pf-logo-motto: #3d5248;
 
     --pf-shadow-card: 0 4px 16px rgba(11, 45, 74, 0.06);
     --pf-shadow-elevated: 0 10px 30px rgba(11, 45, 74, 0.08);
@@ -378,6 +386,13 @@
   background-clip: text;
   color: transparent;
 }
+.light-mode .pf-logo-word-fi,
+html.light .pf-logo-word-fi {
+  background: linear-gradient(135deg, #065f46 0%, #047857 58%, #0f766e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 .pf-logo-motto {
   color: var(--pf-logo-motto);
 }
@@ -426,6 +441,50 @@
 /* Financial semantic helpers */
 .pf-text-income  { color: var(--pf-income); }
 .pf-text-expense { color: var(--pf-expense); }
+
+/* Bright fills fail as type on a white page. Light theme uses a darker ink for the same roles. */
+.light-mode .text-brand,
+html.light .text-brand,
+.light-mode .pf-text-brand,
+.light-mode .hover\:text-brand:hover,
+html.light .hover\:text-brand:hover,
+.light-mode .group:hover .group-hover\:text-brand {
+  color: var(--pf-ink-brand);
+}
+.light-mode .text-success,
+html.light .text-success,
+.light-mode .pf-text-success,
+.light-mode .text-income,
+html.light .text-income,
+.light-mode .pf-text-income {
+  color: var(--pf-ink-success);
+}
+.light-mode .text-danger,
+html.light .text-danger,
+.light-mode .pf-text-danger,
+.light-mode .text-expense,
+html.light .text-expense,
+.light-mode .pf-text-expense {
+  color: var(--pf-ink-danger);
+}
+.light-mode .text-warning,
+html.light .text-warning,
+.light-mode .pf-text-warning {
+  color: var(--pf-ink-warning);
+}
+.light-mode .text-info,
+html.light .text-info,
+.light-mode .pf-text-info,
+.light-mode .text-investment,
+html.light .text-investment,
+.light-mode .pf-text-investment {
+  color: var(--pf-ink-info);
+}
+.light-mode .text-ai,
+html.light .text-ai,
+.light-mode .pf-text-ai {
+  color: var(--pf-ink-ai);
+}
 
 .pf-section-label {
   font-size: 11px;
@@ -802,7 +861,7 @@
      SIGNATURE WEALTH HERO SURFACE & CARDS (Visual System 2.0)
   ───────────────────────────────────────────────────────────────────── */
   .pf-hero-wealth {
-    background: linear-gradient(135deg, #163f2d 0%, #2d5a41 55%, #244a35 100%);
+    background: var(--pf-hero-fill);
     color: #ffffff;
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 1rem;
@@ -894,7 +953,7 @@
   }
   /* Must follow .pf-kpi-card — base card sets var(--pf-surface) which hides white hero text in light mode */
   .pf-kpi-card.pf-hero-wealth {
-    background: linear-gradient(135deg, #163f2d 0%, #2d5a41 55%, #244a35 100%);
+    background: var(--pf-hero-fill);
     color: #ffffff;
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow: 0 12px 32px rgba(22, 63, 45, 0.22);
@@ -922,19 +981,19 @@
     color: var(--pf-brand-700);
   }
   .light-mode .pf-kpi-card.pf-hero-wealth .pf-kpi-card__value.pf-text-expense {
-    color: var(--pf-expense);
+    color: var(--pf-ink-danger);
   }
   .light-mode .pf-kpi-card.pf-hero-wealth .pf-kpi-card__value.pf-text-income {
-    color: var(--pf-income);
+    color: var(--pf-ink-success);
   }
   .light-mode .pf-kpi-card.pf-hero-wealth .pf-kpi-card__badge--hero {
     background: var(--pf-brand-bg);
-    color: var(--pf-brand);
+    color: var(--pf-ink-brand);
     border: 1px solid var(--pf-brand-border);
   }
   .light-mode .pf-kpi-card.pf-hero-wealth .pf-kpi-card__icon--hero {
     background: var(--pf-brand-bg);
-    color: var(--pf-brand);
+    color: var(--pf-ink-brand);
     border: 1px solid var(--pf-brand-border);
   }
   .pf-hero-wealth .pf-kpi-card__value.pf-text-expense {
@@ -1064,6 +1123,54 @@
   .pf-chart-panel {
     overflow: hidden;
   }
+  .pf-chart-header {
+    display: grid;
+    gap: 0.75rem;
+    padding-bottom: 0.75rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--pf-border-subtle);
+  }
+  .pf-chart-header-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .pf-chart-header-legend {
+    min-width: 0;
+  }
+  @media (min-width: 768px) {
+    .pf-chart-header {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+    }
+    .pf-chart-header-legend {
+      grid-column: 1 / -1;
+    }
+  }
+  .pf-donut-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-items: center;
+  }
+  .pf-donut-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+    max-height: 16rem;
+    overflow-y: auto;
+    padding-right: 0.15rem;
+  }
+  @media (min-width: 640px) {
+    .pf-donut-layout {
+      grid-template-columns: 220px minmax(0, 1fr);
+      align-items: start;
+    }
+    .pf-donut-legend {
+      max-height: 220px;
+    }
+  }
   .pf-chart-wrap {
     width: 100%;
     height: 220px;
@@ -1076,8 +1183,8 @@
     flex-shrink: 0;
   }
   .pf-chart-wrap--donut-premium {
-    width: 188px;
-    height: 188px;
+    width: 220px;
+    height: 220px;
   }
   .pf-chart-wrap--premium {
     height: 260px;
@@ -1510,12 +1617,21 @@
    NOTE: Once all pages are fully migrated to semantic classes, these
    safety-net overrides will be removed in a future cleanup pass.
 ───────────────────────────────────────────────────────────────────────── */
-.light-mode header,
+.light-mode .app-topbar,
+.light-mode .pf-site-header,
 .light-mode aside {
   background: var(--pf-surface) !important;
   border-color: var(--pf-border) !important;
   color: var(--pf-text) !important;
   box-shadow: 0 1px 0 var(--pf-border) !important;
+}
+
+.light-mode header.pf-page-title,
+.light-mode .pf-home-layout > header,
+.light-mode .pf-kpi-card__head {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
 }
 
 .light-mode .bg-black\/40,
@@ -1724,7 +1840,7 @@
   --mobile-nav-height: calc(var(--mobile-nav-bar) + var(--app-safe-bottom));
   --mobile-arthur-clearance: 4.25rem;
   --mobile-main-padding-bottom: calc(var(--mobile-nav-height) + var(--mobile-arthur-clearance));
-  --mobile-fab-bottom: calc(var(--mobile-nav-height) + 0.5rem);
+  --mobile-fab-bottom: calc(var(--mobile-nav-height) + 1rem);
   --mobile-sheet-max-height: calc(100dvh - var(--mobile-nav-height) - var(--mobile-topbar-total) - 0.75rem);
   --mobile-page-padding: 16px;
   --mobile-section-gap: 16px;
@@ -1737,7 +1853,7 @@
   --z-sidebar: 30;
   --z-topbar: 40;
   --z-navigation: 50;
-  --z-fab: 50;
+  --z-fab: 40;
   --z-overlay: 120;
   --z-critical-modal: 130;
 }
@@ -1745,6 +1861,15 @@
 .app-topbar {
   background: var(--pf-surface);
   border-bottom: 1px solid var(--pf-border-subtle);
+}
+
+.pf-page-title,
+.pf-section-title,
+.pf-subnav-section-header.pf-page-title {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin-bottom: 1rem;
 }
 
 .pf-topbar {
@@ -1971,7 +2096,8 @@
 
 @media (min-width: 1024px) {
   .app-main-shell {
-    padding-bottom: 1.5rem;
+    padding-bottom: 6.5rem;
+    scroll-padding-bottom: 6.5rem;
   }
 }
 
@@ -2086,45 +2212,6 @@ html.pwa-standalone #root {
   }
 }
 
-/* ─────────────────────────────────────────────────────────────────────────
-   VISUAL SYSTEM 3.0 — Calm Wealth OS
-───────────────────────────────────────────────────────────────────────── */
-:root,
-.theme-dark,
-.dark {
-  --pf-page: #09110d;
-  --pf-surface: #101a15;
-  --pf-surface-muted: #17231d;
-  --pf-border-subtle: #293a31;
-  --pf-text-muted: #84958b;
-}
-
-.light-mode,
-html.light {
-  --pf-page: #f6f8f7;
-  --pf-surface: #ffffff;
-  --pf-surface-muted: #f0f3f1;
-  --pf-border-subtle: #dde5e0;
-  --pf-text: #132019;
-  --pf-text-secondary: #53635a;
-  --pf-text-muted: #7a8981;
-}
-
-:root {
-  --pf-space-1: 4px;
-  --pf-space-2: 8px;
-  --pf-space-3: 12px;
-  --pf-space-4: 16px;
-  --pf-space-5: 20px;
-  --pf-space-6: 24px;
-  --pf-space-7: 32px;
-  --pf-space-8: 40px;
-  --pf-space-9: 48px;
-  --pf-space-10: 64px;
-  --pf-ai-surface: #f5f3ff;
-  --pf-ai-accent: #6d5ae6;
-}
-
 .tabular-nums,
 .pf-money,
 .pf-money-value {
@@ -2199,20 +2286,26 @@ html.light {
   line-height: 1.5;
 }
 
+.pf-balance-card,
 .pf-hero-networth {
-  background: var(--pf-surface);
-  border: 1px solid var(--pf-border-subtle);
-  border-radius: 20px;
-  padding: var(--pf-space-6);
+  background: #0b2d4a;
+  color: #f8fafc;
+  border-radius: 24px;
+  padding: 1.5rem;
+  box-shadow: 0 18px 40px rgba(11, 45, 74, 0.28);
 }
 
-.light-mode .pf-hero-networth {
-  background: linear-gradient(180deg, #f0f7f3 0%, var(--pf-surface) 100%);
+.pf-balance-card .pf-text,
+.pf-balance-card .pf-text-secondary,
+.pf-hero-networth .pf-text,
+.pf-hero-networth .pf-text-secondary {
+  color: #f8fafc;
 }
 
-.theme-dark .pf-hero-networth,
-.dark .pf-hero-networth {
-  background: linear-gradient(180deg, #132019 0%, var(--pf-surface) 100%);
+.pf-balance-muted,
+.pf-balance-card .pf-text-muted,
+.pf-hero-networth .pf-text-muted {
+  color: #a7f3d0;
 }
 
 .pf-ledger-day-label {

@@ -245,15 +245,15 @@ def send_trial_started_email(to_email: str, name: str, end_date: Any) -> bool:
         return False
 
     end_str = end_date.strftime("%d %b %Y") if hasattr(end_date, "strftime") else str(end_date)
-    subject = "Your 7-Day PocketFi Wealth Trial is Active! 🚀"
+    subject = "Your 7-day PocketFi Pro trial is active"
 
     body_text = f"""Hello {name},
 
-Great news! Your 7-day complimentary trial of PocketFi Wealth has been activated.
+Great news! Your 7-day complimentary trial of PocketFi Pro has been activated.
 
 Your trial is valid until: {end_str}
 
-Here are the premium features now unlocked on your account:
+Here are the Pro features now unlocked on your account:
 • Monte Carlo FIRE Simulation: Run thousands of market projections to test your retirement plan.
 • Arthur AI Copilot: Instant, tailored intelligence on your spending, investments, and net worth.
 • Advanced PocketFi Score: Unlock your full 5-pillar health score and actionable recommendations.
@@ -293,12 +293,12 @@ https://pocketfi.in
 <body>
   <div class="card">
     <div class="header">
-      <h1>PocketFi Wealth</h1>
+      <h1>PocketFi Pro</h1>
       <div class="badge">7-Day Complimentary Trial</div>
     </div>
     <div class="content">
       <p>Hello <strong>{name}</strong>,</p>
-      <p>Your 7-day complimentary trial of <strong>PocketFi Wealth</strong> is now active!</p>
+      <p>Your 7-day complimentary trial of <strong>PocketFi Pro</strong> is now active!</p>
       
       <div class="highlight-box">
         <p style="margin: 0; font-size: 13px; color: #94a3b8;">Trial Access Period:</p>
@@ -346,20 +346,20 @@ def send_subscription_activated_email(
     else:
         end_str = "Lifetime Access"
 
-    subject = f"Welcome to PocketFi Wealth! 🎉 Your {plan_name} is Active"
+    subject = f"Welcome to PocketFi Pro. Your {plan_name} is active"
 
     body_text = f"""Hello {name},
 
-Thank you for upgrading to PocketFi Wealth! Your subscription for {plan_name} ({cycle_label}) has been successfully activated.
+Thank you for upgrading to PocketFi Pro! Your subscription for {plan_name} ({cycle_label}) has been successfully activated.
 
 Subscription Details:
 • Plan: {plan_name}
 • Billing Cycle: {cycle_label}
 • Next Renewal / Active Until: {end_str}
 
-Premium Features Unlocked:
+Pro features unlocked:
 • Monte Carlo FIRE Simulation & Retirement Horizon Planner
-• Arthur AI Financial Copilot (100+ credits/month)
+• Arthur AI Financial Copilot (500 messages/month)
 • Full 5-Pillar PocketFi Score & Improvement Actions
 • Unlimited Accounts, Goals, and CSV Imports/Exports
 • Asset Allocation & Rebalancing Intelligence
@@ -398,12 +398,12 @@ https://pocketfi.in
 <body>
   <div class="card">
     <div class="header">
-      <h1>PocketFi Wealth</h1>
+      <h1>PocketFi Pro</h1>
       <div class="badge">Subscription Active</div>
     </div>
     <div class="content">
       <p>Hello <strong>{name}</strong>,</p>
-      <p>Thank you for subscribing to <strong>PocketFi Wealth</strong>! Your account has been upgraded with full fiduciary intelligence.</p>
+      <p>Thank you for subscribing to <strong>PocketFi Pro</strong>! Your account has been upgraded with full fiduciary intelligence.</p>
       
       <div class="highlight-box">
         <div class="detail-row"><span style="color: #94a3b8;">Plan:</span> <strong style="color: #f8fafc;">{plan_name}</strong></div>
@@ -411,10 +411,10 @@ https://pocketfi.in
         <div class="detail-row" style="margin-bottom: 0;"><span style="color: #94a3b8;">Renewal / Valid Until:</span> <strong style="color: #10b981;">{end_str}</strong></div>
       </div>
 
-      <p style="font-weight: 600; color: #f8fafc; margin-bottom: 8px;">Your PocketFi Wealth Privileges:</p>
+      <p style="font-weight: 600; color: #f8fafc; margin-bottom: 8px;">Your PocketFi Pro privileges:</p>
       <ul class="feature-list">
         <li><strong>Monte Carlo FIRE Simulator:</strong> Probabilistic financial independence modeling.</li>
-        <li><strong>Arthur AI Financial Copilot:</strong> 100+ monthly AI credits for smart portfolio and expense analysis.</li>
+        <li><strong>Arthur AI Financial Copilot:</strong> 500 messages a month for spending, investments, and net worth.</li>
         <li><strong>5-Pillar Health Score:</strong> Comprehensive assessment with targeted action steps.</li>
         <li><strong>Unlimited Accounts & Goals:</strong> No caps on banks, investments, or goal planning.</li>
         <li><strong>Asset Allocation Intelligence:</strong> Benchmark and rebalance your wealth across asset classes.</li>

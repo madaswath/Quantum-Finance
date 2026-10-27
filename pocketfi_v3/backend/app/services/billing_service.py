@@ -6,10 +6,13 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
+from app.services.privacy_service import minimize_payment_payload
 from fastapi import HTTPException
+from sqlalchemy import or_
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.models.billing import Payment, UserEntitlement
+from app.models.billing import Payment, ProcessedWebhookEvent, UserEntitlement
 from app.models.user import Profile, UserSubscription
 
 CYCLE_ORDER = ["monthly", "quarterly", "semiannual", "annual"]
@@ -24,10 +27,6 @@ CYCLE_DAYS = {
 
 PRICING_PLANS = [
     {"id": "free", "name": "PocketFi Free", "price_inr": 0, "cycle": None},
-    {"id": "wealth_monthly", "name": "PocketFi Premium", "price_inr": 99, "cycle": "monthly"},
-    {"id": "wealth_quarterly", "name": "PocketFi Premium", "price_inr": 299, "cycle": "quarterly"},
-    {"id": "wealth_semiannual", "name": "PocketFi Premium", "price_inr": 499, "cycle": "semiannual"},
-    {"id": "wealth_annual", "name": "PocketFi Premium", "price_inr": 899, "cycle": "annual", "badge": "Best Value"},
     {"id": "pro_monthly", "name": "PocketFi Pro", "price_inr": 69, "cycle": "monthly"},
     {"id": "pro_quarterly", "name": "PocketFi Pro", "price_inr": 149, "cycle": "quarterly"},
     {"id": "pro_semiannual", "name": "PocketFi Pro", "price_inr": 299, "cycle": "semiannual"},
@@ -42,13 +41,22 @@ PRICING_PLANS = [
     {"id": "founder_lifetime", "name": "Founder's Lifetime Access", "price_inr": 6999, "cycle": "lifetime", "limited": True},
 ]
 
-WEALTH_PLANS = [plan for plan in PRICING_PLANS if plan["id"].startswith("wealth_")]
+# Earlier wealth_* prices stay resolvable for subscriptions already purchased.
+# They are not offered at checkout.
+LEGACY_WEALTH_PLANS = [
+    {"id": "wealth_monthly", "name": "PocketFi Pro", "price_inr": 99, "cycle": "monthly"},
+    {"id": "wealth_quarterly", "name": "PocketFi Pro", "price_inr": 299, "cycle": "quarterly"},
+    {"id": "wealth_semiannual", "name": "PocketFi Pro", "price_inr": 499, "cycle": "semiannual"},
+    {"id": "wealth_annual", "name": "PocketFi Pro", "price_inr": 899, "cycle": "annual"},
+]
+
+WEALTH_PLANS = LEGACY_WEALTH_PLANS
 PRO_PLANS = [plan for plan in PRICING_PLANS if plan["id"].startswith("pro_")]
 
 FOUNDER_CODES = {"FOUNDER500", "POCKETFI-FOUNDER"}
-PROMO_CODES = {
-    "pocketfi100": {"billing_cycle": "annual", "founder": False, "label": "PocketFi 100 promo"},
-}
+# Public promo strings must not grant paid plans. Add codes only through a
+# reviewed, server-side campaign — never a hardcoded public bypass.
+PROMO_CODES: dict[str, dict[str, Any]] = {}
 
 
 def plan_list_price_inr(plan: dict[str, Any]) -> float:
@@ -198,15 +206,15 @@ def build_manage_options(sub: UserSubscription | None) -> dict[str, Any]:
 
 
 def get_plan_by_id(plan_id: str) -> dict[str, Any] | None:
-    return next((plan for plan in PRICING_PLANS if plan["id"] == plan_id), None)
+    return next((plan for plan in (*PRICING_PLANS, *LEGACY_WEALTH_PLANS) if plan["id"] == plan_id), None)
 
 
 def resolve_checkout_amount(db: Session, user_id: str, plan_id: str) -> dict[str, Any]:
     from app.services.billing_pricing_service import get_effective_plan_price
 
     plan = get_plan_by_id(plan_id)
-    if not plan or plan["id"] == "free":
-        raise HTTPException(status_code=400, detail="Unknown plan.")
+    if not plan or plan["id"] == "free" or str(plan["id"]).startswith("wealth_"):
+        raise HTTPException(status_code=400, detail="Choose a PocketFi Pro plan.")
 
     priced_plan = dict(plan)
     priced_plan["price_inr"] = get_effective_plan_price(db, user_id, plan_id)
@@ -299,7 +307,7 @@ def activate_subscription_from_plan(
             send_subscription_activated_email(
                 to_email=profile.email,
                 name=profile.name or "PocketFi Member",
-                plan_name=plan.get("name") or "PocketFi Wealth",
+                plan_name=plan.get("name") or "PocketFi Pro",
                 billing_cycle=cycle,
                 period_end_date=period_end,
             )
@@ -331,6 +339,64 @@ def create_pending_payment(
     return payment
 
 
+def _record_gateway_id(payment: Payment, gateway_id: str | None) -> None:
+    """Store Razorpay order and payment ids separately. Never replace an order id with a pay_ id."""
+    if not gateway_id:
+        return
+    gid = str(gateway_id)
+    if gid.startswith("order_"):
+        payment.razorpay_order_id = gid
+        payment.provider_payment_id = gid
+        return
+    payment.razorpay_payment_id = gid
+    if not (payment.provider_payment_id or "").startswith("order_"):
+        payment.provider_payment_id = payment.provider_payment_id or gid
+
+
+def get_payment_for_razorpay_order(
+    db: Session,
+    order_id: str,
+    *,
+    user_id: str | None = None,
+    lock: bool = False,
+) -> Payment | None:
+    query = db.query(Payment).filter(
+        or_(
+            Payment.razorpay_order_id == order_id,
+            Payment.provider_payment_id == order_id,
+        )
+    )
+    if user_id:
+        query = query.filter(Payment.user_id == user_id)
+    if lock:
+        query = query.with_for_update()
+    return query.first()
+
+
+def claim_webhook_event(
+    db: Session,
+    *,
+    event_id: str,
+    event_type: str,
+    payload: str,
+) -> bool:
+    """Insert the event id once. False means a concurrent or earlier delivery already claimed it."""
+    payload = minimize_payment_payload(payload) or ""
+    stmt = (
+        pg_insert(ProcessedWebhookEvent)
+        .values(
+            event_id=event_id,
+            provider="razorpay",
+            event_type=event_type,
+            status="processed",
+            payload=payload[:4000],
+        )
+        .on_conflict_do_nothing(index_elements=["event_id"])
+        .returning(ProcessedWebhookEvent.event_id)
+    )
+    return db.execute(stmt).first() is not None
+
+
 def fulfill_payment(
     db: Session,
     payment: Payment,
@@ -340,7 +406,7 @@ def fulfill_payment(
     raw_reference: str | None,
     status: str,
 ) -> dict[str, Any]:
-    if payment.status == "captured":
+    if payment.status in {"captured", "success"}:
         sub = db.query(UserSubscription).filter(UserSubscription.user_id == payment.user_id).first()
         entitlement = db.query(UserEntitlement).filter(UserEntitlement.user_id == payment.user_id).first()
         return {
@@ -352,7 +418,7 @@ def fulfill_payment(
 
     if status.lower() != "success":
         payment.status = "failed"
-        payment.raw_reference = raw_reference
+        payment.raw_reference = minimize_payment_payload(raw_reference)
         db.commit()
         raise HTTPException(status_code=400, detail="Payment was not successful.")
 
@@ -361,10 +427,10 @@ def fulfill_payment(
         raise HTTPException(status_code=400, detail="Plan linked to payment no longer exists.")
 
     payment.status = "captured"
-    payment.provider_payment_id = provider_payment_id
+    _record_gateway_id(payment, provider_payment_id)
     payment.payment_method = payment_method
     payment.paid_at = datetime.utcnow()
-    payment.raw_reference = raw_reference
+    payment.raw_reference = minimize_payment_payload(raw_reference)
     db.commit()
 
     sub = activate_subscription_from_plan(

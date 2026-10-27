@@ -258,7 +258,7 @@ export const EngagementTopBarIcons: React.FC<EngagementTopBarIconsProps> = ({
           <div className="h-full bg-gradient-to-r from-ai to-brand transition-all duration-700" style={{ width: `${creditsProgress}%` }} />
         </div>
         <p className="mt-2 text-[10px] pf-text-muted">
-          {engagement.credits_cycles_completed} credit cycle{engagement.credits_cycles_completed === 1 ? '' : 's'} completed
+          {engagement.credit_points} of {engagement.credits_target || 100} until your next goal. Up to 2 extra goals.
         </p>
       </div>
 

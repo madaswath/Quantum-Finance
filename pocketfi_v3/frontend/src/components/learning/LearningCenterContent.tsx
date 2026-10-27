@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { BookOpen, CheckCircle2, ArrowRight, HelpCircle, Check } from 'lucide-react'
+import { CheckCircle2, ArrowRight, HelpCircle, Check } from 'lucide-react'
 import {
   fetchLearningLessons,
   fetchLessonDetail,
@@ -108,16 +108,6 @@ export const LearningCenterContent: React.FC<LearningCenterContentProps> = ({
 
   return (
     <div className={`space-y-5 font-sans ${className}`}>
-      <div className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-xl bg-brand-bg border border-brand-border flex items-center justify-center text-brand">
-          <BookOpen className="w-5 h-5" />
-        </div>
-        <div>
-          <h1 className="text-xl font-extrabold pf-text tracking-tight">Financial Learning</h1>
-          <p className="text-sm pf-text-muted">Micro-lessons and interactive trivia — earn XP as you go</p>
-        </div>
-      </div>
-
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
         {lessons.map((lesson) => {
           const isSelected = selectedSlug === lesson.slug

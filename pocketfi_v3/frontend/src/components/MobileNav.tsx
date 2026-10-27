@@ -172,7 +172,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
             if ('action' in tab && tab.action === 'quick') {
               const Icon = tab.icon as LucideIcon
               return (
-                <div key={tab.id} className="flex flex-col items-center justify-end pb-0.5">
+                <div key={tab.id} className="flex flex-col items-center justify-end pb-1">
                   <button
                     type="button"
                     onClick={() => {
@@ -180,14 +180,14 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                       setQuickOpen((o) => !o)
                     }}
                     className={cn(
-                      'flex items-center justify-center w-[3.25rem] h-[3.25rem] -mt-5 rounded-full border shadow-modal touch-manipulation transition-transform',
+                      'flex items-center justify-center w-11 h-11 rounded-full border shadow-modal touch-manipulation transition-transform',
                       quickOpen
                         ? 'bg-expense border-expense-border rotate-45'
                         : 'bg-brand border-brand-border',
                     )}
                     style={{ color: quickOpen ? 'var(--pf-expense-fg)' : 'var(--pf-brand-fg)' }}
                     aria-expanded={quickOpen}
-                    aria-label="Quick actions"
+                    aria-label="Add"
                   >
                     <Icon className="w-6 h-6" />
                   </button>
@@ -210,7 +210,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                     setMoreOpen((o) => !o)
                   }}
                   className={cn(
-                    'flex flex-col items-center justify-center gap-0.5 py-2 min-h-[3.25rem] touch-manipulation',
+                    'relative z-10 flex flex-col items-center justify-center gap-0.5 py-2 min-h-[3.25rem] touch-manipulation',
                     active || moreOpen ? 'text-brand' : 'pf-text-muted',
                   )}
                   aria-expanded={moreOpen}
@@ -237,7 +237,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                   navigate(pathTab.path)
                 }}
                 className={cn(
-                  'flex flex-col items-center justify-center gap-0.5 py-2 min-h-[3.25rem] touch-manipulation',
+                  'relative z-10 flex flex-col items-center justify-center gap-0.5 py-2 min-h-[3.25rem] touch-manipulation',
                   active ? 'text-brand' : 'pf-text-muted',
                 )}
               >

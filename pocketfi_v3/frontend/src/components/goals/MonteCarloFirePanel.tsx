@@ -11,8 +11,8 @@ import {
 } from 'recharts'
 import { Sparkles, Loader2, RefreshCw, TrendingUp, ChevronRight, ChevronDown, HelpCircle } from 'lucide-react'
 import { GlassCard } from '../GlassCard'
-import { PremiumGate } from '../billing/PremiumGate'
 import { usePremiumAccess } from '../../core/billing/usePremiumAccess'
+import { refreshBilling } from '../../core/billing/billingStore'
 import { simulateMonteCarloFIRE } from '../../services/api'
 import { formatINR, formatINRAxis } from '../../utils/formatCurrency'
 import { getFireProbabilityBand } from '../arthur/ArthurStructuredMessage'
@@ -24,9 +24,16 @@ type MonteCarloFirePanelProps = {
   onTargetRetireAgeChange?: (age: number) => void
   portfolioValue: number
   monthlyInflow: number
+  monthlyInvestment?: number
   onMonthlyInflowChange?: (amount: number) => void
   monthlyExpense: number
   onMonthlyExpenseChange?: (amount: number) => void
+  monthlyEmi?: number
+  loans?: Array<{ outstanding: number; annual_interest_rate: number; monthly_emi: number; months_to_close?: number; kind?: 'term' | 'interest'; months_remaining?: number }>
+  loanGaps?: Array<{ name: string; reason: string }>
+  incomeHikeRate?: number
+  onOpenLoans?: () => void
+  ready?: boolean
   /** Open panel by default (FIRE tab on mobile). */
   defaultExpanded?: boolean
 }
@@ -42,6 +49,10 @@ type MonteCarloPayload = {
   inflation_rate: number
   swr_rate: number
   simulation_count: number
+  monthly_income: number
+  monthly_living_ex_emi: number
+  income_growth_rate: number
+  loans: Array<{ outstanding: number; annual_interest_rate: number; monthly_emi: number; kind?: string; months_remaining?: number }>
 }
 
 type MonteCarloResult = {
@@ -93,24 +104,42 @@ const RISK_PRESETS: Record<RiskPreset, { label: string; expected_return_rate: nu
 }
 
 const WHAT_IF_SCENARIOS = [
-  { id: 'sip_10k', label: '+₹10K/month savings', apply: (p: MonteCarloPayload) => ({ ...p, monthly_investment: p.monthly_investment + 10_000 }) },
+  { id: 'sip_10k', label: '+₹10K/month savings', apply: (p: MonteCarloPayload) => ({ ...p, monthly_investment: p.monthly_investment + 10_000, monthly_income: p.monthly_income + 10_000 }) },
   { id: 'retire_later', label: 'Retire 2 years later', apply: (p: MonteCarloPayload) => ({ ...p, target_retirement_age: Math.min(100, p.target_retirement_age + 2) }) },
-  { id: 'lower_expense', label: 'Spend 10% less', apply: (p: MonteCarloPayload) => ({ ...p, current_annual_expense: p.current_annual_expense * 0.9 }) },
+  { id: 'lower_expense', label: 'Spend 10% less', apply: (p: MonteCarloPayload) => ({ ...p, current_annual_expense: p.current_annual_expense * 0.9, monthly_living_ex_emi: p.monthly_living_ex_emi * 0.9 }) },
 ] as const
 
 function buildPayload(
-  props: Pick<MonteCarloFirePanelProps, 'currentAge' | 'targetRetireAge' | 'portfolioValue' | 'monthlyInflow' | 'monthlyExpense'>,
+  props: Pick<MonteCarloFirePanelProps, 'currentAge' | 'targetRetireAge' | 'portfolioValue' | 'monthlyInflow' | 'monthlyExpense' | 'monthlyInvestment' | 'monthlyEmi' | 'loans' | 'incomeHikeRate'>,
   risk: RiskPreset,
   extras: { inflation: number; swr: number; simulationCount: number },
 ): MonteCarloPayload {
   const preset = RISK_PRESETS[risk]
-  const monthlySurplus = Math.max(0, props.monthlyInflow - props.monthlyExpense)
+  const emi = Math.max(0, props.monthlyEmi || 0)
+  const livingExEmi = Math.max(0, props.monthlyExpense - emi)
+  const years = Math.max(1, props.targetRetireAge - props.currentAge)
+  const emiAtRetirement = (props.loans || []).reduce((sum, loan) => {
+    const months = loan.months_to_close ?? 0
+    return sum + (months > years * 12 ? loan.monthly_emi : 0)
+  }, 0)
+  const cashLeft = Math.max(0, props.monthlyInflow - props.monthlyExpense)
+  const monthlySurplus = props.monthlyInflow > 0 ? cashLeft : Math.max(0, props.monthlyInvestment ?? cashLeft)
   return {
     current_age: props.currentAge,
     target_retirement_age: props.targetRetireAge,
-    current_annual_expense: Math.max(0, props.monthlyExpense) * 12,
+    current_annual_expense: (livingExEmi + emiAtRetirement) * 12,
     current_portfolio_value: Math.max(0, props.portfolioValue),
     monthly_investment: monthlySurplus,
+    monthly_income: Math.max(0, props.monthlyInflow),
+    monthly_living_ex_emi: livingExEmi,
+    income_growth_rate: props.incomeHikeRate ?? 8,
+    loans: (props.loans || []).map((loan) => ({
+      outstanding: loan.outstanding,
+      annual_interest_rate: loan.annual_interest_rate,
+      monthly_emi: loan.monthly_emi,
+      kind: loan.kind || 'term',
+      months_remaining: loan.months_remaining ?? loan.months_to_close ?? 0,
+    })),
     expected_return_rate: preset.expected_return_rate,
     volatility: preset.volatility,
     inflation_rate: extras.inflation,
@@ -133,19 +162,25 @@ function detectRiskPreset(params: MonteCarloPayload): RiskPreset {
 
 export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
   currentAge,
-  onCurrentAgeChange,
   targetRetireAge,
-  onTargetRetireAgeChange,
   portfolioValue,
   monthlyInflow,
-  onMonthlyInflowChange,
+  monthlyInvestment,
   monthlyExpense,
-  onMonthlyExpenseChange,
+  monthlyEmi = 0,
+  loans = [],
+  loanGaps = [],
+  incomeHikeRate = 8,
+  onOpenLoans,
+  ready = true,
   defaultExpanded = false,
 }) => {
-  const { canAccess } = usePremiumAccess()
+  const { canAccess, billing } = usePremiumAccess()
   const hasMonteCarloAccess = canAccess('monte_carlo_fire')
-  const monthlySurplus = Math.max(0, monthlyInflow - monthlyExpense)
+  const earned = (billing.entitlements as { earned_access?: { monte_carlo_weekly?: { unlocked?: boolean; remaining?: number } } } | null)
+    ?.earned_access?.monte_carlo_weekly
+  const weeklyRemaining = earned?.remaining ?? 0
+  const canUseWeeklyPreview = !hasMonteCarloAccess && Boolean(earned?.unlocked) && weeklyRemaining > 0
 
   const [riskPreset, setRiskPreset] = useState<RiskPreset>('balanced')
   const [params, setParams] = useState<MonteCarloPayload>(() =>
@@ -165,11 +200,12 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
   const [baselineProb, setBaselineProb] = useState<number | null>(null)
   const [activeWhatIf, setActiveWhatIf] = useState<string | null>(null)
   const simRequestRef = useRef(0)
+  const monthlySurplus = params.monthly_investment
 
   useEffect(() => {
     setParams((prev) => ({
       ...buildPayload(
-        { currentAge, targetRetireAge, portfolioValue, monthlyInflow, monthlyExpense },
+        { currentAge, targetRetireAge, portfolioValue, monthlyInflow, monthlyExpense, monthlyInvestment, monthlyEmi, loans, incomeHikeRate },
         detectRiskPreset(prev),
         {
           inflation: prev.inflation_rate,
@@ -178,7 +214,7 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
         },
       ),
     }))
-  }, [currentAge, targetRetireAge, portfolioValue, monthlyInflow, monthlyExpense])
+  }, [currentAge, targetRetireAge, portfolioValue, monthlyInflow, monthlyExpense, monthlyInvestment, monthlyEmi, loans, incomeHikeRate])
 
   const runSimulation = useCallback(async (payload: MonteCarloPayload, trackBaseline = false) => {
     const requestId = ++simRequestRef.current
@@ -188,6 +224,7 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
       const data = (await simulateMonteCarloFIRE(payload)) as MonteCarloResult
       if (requestId !== simRequestRef.current) return
       setResult(data)
+      if (!hasMonteCarloAccess) void refreshBilling()
       if (trackBaseline) {
         setBaselineProb(Math.round(data.success_probability * 100))
         setActiveWhatIf(null)
@@ -198,16 +235,16 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
     } finally {
       if (requestId === simRequestRef.current) setLoading(false)
     }
-  }, [])
+  }, [hasMonteCarloAccess])
 
   useEffect(() => {
-    if (!hasMonteCarloAccess) return
+    if (!hasMonteCarloAccess || !ready || loanGaps.length > 0) return
     if (params.current_portfolio_value <= 0 && params.current_annual_expense <= 0) return
     const timer = window.setTimeout(() => {
       runSimulation(params, true)
     }, 400)
     return () => window.clearTimeout(timer)
-  }, [params, runSimulation, hasMonteCarloAccess])
+  }, [params, runSimulation, hasMonteCarloAccess, ready, loanGaps.length])
 
   const applyRiskPreset = (preset: RiskPreset) => {
     setRiskPreset(preset)
@@ -284,7 +321,7 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
       {
         title: 'Step 4 — Your success score',
         body: probPct != null
-          ? `${probPct}% of scenarios hit ${formatINR(target)} before retirement and still had money left through retirement.`
+          ? `${probPct}% of scenarios have at least ${formatINR(target)} saved at age ${params.target_retirement_age}, before retirement spending starts.`
           : 'Run the simulation to see what share of paths reach your target on time.',
       },
     ]
@@ -329,6 +366,46 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
       ]
     : []
 
+  if (!hasMonteCarloAccess) {
+    if (!canUseWeeklyPreview && !result) {
+      if (earned?.unlocked) {
+        return (
+          <GlassCard elevated className="pf-fire-panel p-3 sm:p-4">
+            <p className="text-sm font-semibold pf-text">This week&apos;s FIRE simulation is used.</p>
+            <p className="mt-1 text-xs pf-text-secondary">A new one opens next week. Pro runs it on every visit to Goals.</p>
+          </GlassCard>
+        )
+      }
+      return null
+    }
+    const previewPct = result ? Math.round(result.success_probability * 100) : null
+    return (
+      <GlassCard elevated className="pf-fire-panel p-3 sm:p-4">
+        <p className="text-[10px] font-mono uppercase tracking-wide pf-text-muted">Weekly FIRE simulation</p>
+        <p className="mt-1 text-sm pf-text-secondary">
+          Level 8 opens one simulation each week. This run uses the same income, loans, and savings as your plan.
+        </p>
+        {loanGaps.length > 0 && (
+          <p className="mt-2 text-xs text-warning">Fill in the loans before this run counts.</p>
+        )}
+        {!result && (
+          <button
+            type="button"
+            disabled={!ready || loanGaps.length > 0 || loading}
+            onClick={() => void runSimulation(params, true)}
+            className="mt-3 rounded-lg bg-brand px-3 py-2 text-xs font-bold text-brand-foreground disabled:opacity-50"
+          >
+            {loading ? 'Running…' : 'Run this week’s simulation'}
+          </button>
+        )}
+        {previewPct !== null && (
+          <p className="mt-3 text-sm font-semibold pf-text">{previewPct}% of paths reach the target on this run.</p>
+        )}
+        {error && <p className="mt-2 text-xs text-warning">{error}</p>}
+      </GlassCard>
+    )
+  }
+
   return (
     <GlassCard elevated className="pf-fire-panel p-3 sm:p-4">
       <button
@@ -348,8 +425,7 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
             <TrendingUp className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-bold pf-text">Will I have enough? (Monte Carlo)</h3>
-            <p className="text-[10px] pf-text-muted mt-0.5 hidden sm:block">Stress-test your FIRE plan with thousands of market scenarios</p>
+            <h3 className="text-sm font-bold pf-text">Will I have enough?</h3>
           </div>
         </div>
         {!isExpanded && probPct !== null && (
@@ -359,13 +435,7 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
         )}
       </button>
 
-      {isExpanded && !hasMonteCarloAccess && (
-        <div className="mt-3">
-          <PremiumGate feature="monte_carlo_fire" layout="section" />
-        </div>
-      )}
-
-      {isExpanded && hasMonteCarloAccess && (
+      {isExpanded && (
         <div className="mt-3 space-y-3.5">
           {/* How it works toggle */}
           <div className="rounded-xl border border-border-subtle bg-surface-muted p-3">
@@ -394,76 +464,34 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
             )}
           </div>
 
+          {loanGaps.length > 0 && (
+            <div className="rounded-xl border border-warning-border bg-warning-muted p-3 text-xs">
+              <p className="font-bold pf-text">Add the missing loan details before this chance is calculated.</p>
+              <ul className="mt-2 space-y-1 pf-text-secondary">
+                {loanGaps.map((gap) => (
+                  <li key={gap.name}>{gap.name}: {gap.reason}.</li>
+                ))}
+              </ul>
+              <p className="mt-2 pf-text-secondary">A credit card is left out because it is paid every month. A term loan needs its EMI, tenure in months, and start date. A gold or jewel loan needs its interest rate and the date it ends.</p>
+              {onOpenLoans && (
+                <button type="button" className="mt-2 text-sm font-bold text-brand" onClick={onOpenLoans}>
+                  Fill in the loans
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Simple inputs */}
           <div className="rounded-xl border border-border-subtle bg-surface-muted p-3">
-            <p className="mb-2 text-xs font-bold pf-text">Your plan</p>
-            <p className="mb-2 text-[10px] pf-text-muted">
-              Defaults from Settings profile & ledger. Adjust here to see how your FIRE number changes.
-            </p>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="space-y-1 text-[11px]">
-                <span className="pf-text-muted">Your age</span>
-                <input
-                  type="number"
-                  min={18}
-                  max={100}
-                  value={currentAge}
-                  onChange={(e) => {
-                    const age = parseInt(e.target.value, 10) || currentAge
-                    onCurrentAgeChange?.(age)
-                    updateParam('current_age', age)
-                  }}
-                  className="w-full rounded-lg border border-border-subtle bg-surface-muted p-1.5 text-xs pf-text"
-                />
-              </label>
-              <label className="space-y-1 text-[11px]">
-                <span className="pf-text-muted">Monthly inflow (settings)</span>
-                <input
-                  type="number"
-                  min={0}
-                  value={Math.round(monthlyInflow)}
-                  onChange={(e) => {
-                    const amount = parseFloat(e.target.value) || 0
-                    onMonthlyInflowChange?.(amount)
-                  }}
-                  className="w-full rounded-lg border border-success-border bg-surface-muted p-1.5 text-xs text-success"
-                />
-              </label>
-              <label className="space-y-1 text-[11px]">
-                <span className="pf-text-muted">Monthly expense</span>
-                <input
-                  type="number"
-                  min={0}
-                  value={Math.round(monthlyExpense)}
-                  onChange={(e) => {
-                    const amount = parseFloat(e.target.value) || 0
-                    onMonthlyExpenseChange?.(amount)
-                  }}
-                  className="w-full rounded-lg border border-danger-border bg-surface-muted p-1.5 text-xs text-danger"
-                />
-              </label>
-              <label className="space-y-1 text-[11px]">
-                <span className="pf-text-muted">Retire at age</span>
-                <input
-                  type="number"
-                  min={currentAge + 1}
-                  max={100}
-                  value={params.target_retirement_age}
-                  onChange={(e) => {
-                    const age = parseInt(e.target.value, 10) || targetRetireAge
-                    onTargetRetireAgeChange?.(age)
-                    updateParam('target_retirement_age', age)
-                  }}
-                  className="w-full rounded-lg border border-warning-border bg-surface-muted p-1.5 text-xs text-warning"
-                />
-              </label>
-            </div>
-            <p className="mt-2 text-[10px] pf-text-muted">
-              Investable surplus: <span className="font-bold text-brand">{formatINR(monthlySurplus)}/mo</span>
-              {' '}· FIRE target updates when expense or retirement age changes
-            </p>
-
-            <div className="mt-3">
+            {ready && (
+              <>
+                <p className="text-xs font-bold pf-text">From your accounts</p>
+                <p className="mt-1 text-[11px] pf-text-secondary">
+                  Income {formatINR(monthlyInflow)}/mo, rising {incomeHikeRate}% a year. Living {formatINR(monthlyExpense)}/mo. Corpus {formatINR(portfolioValue)} after the reserve. Term-loan EMIs run until the balance is gone. A gold or jewel loan accrues interest and is repaid on its end date. Credit cards are paid every month and are not in this schedule.
+                </p>
+              </>
+            )}
+            <div className={ready ? 'mt-3' : ''}>
               <span className="text-[11px] pf-text-muted">Market assumption</span>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {(Object.keys(RISK_PRESETS) as RiskPreset[]).map((key) => (
@@ -578,12 +606,12 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
                 )}
               </div>
               <p className="text-xs leading-relaxed pf-text-secondary">
-                If you keep investing about{' '}
-                <strong className="pf-text">{formatINR(plainLanguageSummary.monthlySurplus)}/month</strong> from your
-                surplus, about{' '}
+                This run starts at{' '}
+                <strong className="pf-text">{formatINR(plainLanguageSummary.monthlySurplus)}/month</strong> after living
+                cost, and income rises {params.income_growth_rate}% a year. Term-loan EMIs stop when the balance is gone. A gold or jewel loan is repaid with its accrued interest on the end date. About{' '}
                 <strong className="text-brand">{plainLanguageSummary.probPct} out of 100</strong> similar futures
                 reach{' '}
-                <strong className="pf-text">{formatINR(plainLanguageSummary.target)}</strong> before age{' '}
+                <strong className="pf-text">{formatINR(plainLanguageSummary.target)}</strong> by age{' '}
                 {plainLanguageSummary.retireAge}.
               </p>
               {plainLanguageSummary.likelyAge != null && plainLanguageSummary.likelyYear ? (
@@ -624,28 +652,31 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
               </p>
             </div>
 
-            <div className="rounded-xl border border-border-subtle bg-black/30 p-3 lg:col-span-2">
-              <p className="mb-0.5 text-xs font-bold pf-text">How your portfolio might grow</p>
-              <p className="mb-2 text-[10px] pf-text-muted">
+            <div className="rounded-xl border border-border-subtle bg-surface p-3 lg:col-span-2">
+              <p className="mb-0.5 text-sm font-semibold pf-text">How your portfolio might grow</p>
+              <p className="mb-3 text-xs pf-text-muted">
                 Light band = possible range · Yellow line = middle outcome (not a promise)
               </p>
-              <div className="h-40 sm:h-44 w-full">
+              <div className="h-56 sm:h-64 w-full">
                 {chartData.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={chartData} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
-                      <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
-                      <XAxis dataKey="year" tick={{ fill: '#86868b', fontSize: 10 }} />
+                    <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
+                      <CartesianGrid stroke="var(--pf-chart-grid)" strokeDasharray="4 4" vertical={false} />
+                      <XAxis dataKey="year" tick={{ fill: 'var(--pf-chart-axis)', fontSize: 11 }} tickLine={false} axisLine={false} />
                       <YAxis
                         tickFormatter={(v) => formatINRAxis(v)}
-                        tick={{ fill: '#86868b', fontSize: 10 }}
-                        width={48}
+                        tick={{ fill: 'var(--pf-chart-axis)', fontSize: 11 }}
+                        tickLine={false}
+                        axisLine={false}
+                        width={72}
                       />
                       <Tooltip
                         contentStyle={{
-                          background: '#111827',
-                          border: '1px solid rgba(255,255,255,0.1)',
+                          background: 'var(--pf-surface-elevated)',
+                          border: '1px solid var(--pf-border)',
                           borderRadius: 12,
-                          fontSize: 11,
+                          fontSize: 12,
+                          color: 'var(--pf-text)',
                         }}
                         formatter={(value: number, name: string) => {
                           const labels: Record<string, string> = {
@@ -716,13 +747,16 @@ export const MonteCarloFirePanel: React.FC<MonteCarloFirePanelProps> = ({
                 <span className="text-[10px] pf-text-muted">{probBand.disclaimer}</span>
               </div>
               <p className="mt-1 leading-relaxed pf-text-secondary">
-                <strong className="pf-text">{probPct}% chance</strong> your plan still works under these assumptions.
-                In plain terms: out of 100 similar futures, about {probPct} reach the target.
-                With your current surplus of {formatINR(monthlySurplus)}/month, there is a{' '}
-                <strong className="pf-text">{probPct}%</strong> chance you reach {formatINR(fireTargetBreakdown.target)} before age{' '}
-                {params.target_retirement_age}.
+                About {probPct} of 100 similar futures reach {formatINR(fireTargetBreakdown.target)} by age{' '}
+                {params.target_retirement_age}. Income starts at {formatINR(params.monthly_income)} a month and rises{' '}
+                {params.income_growth_rate}% a year. The corpus starts at {formatINR(params.current_portfolio_value)} after
+                the reserve. Term-loan EMIs run until the balance is gone. A gold or jewel loan is repaid with accrued interest on its end date.
               </p>
-              <p className="mt-2 pf-text-muted text-[11px]">What could change this? Lower returns, higher inflation, or lower monthly savings.</p>
+              <p className="mt-2 pf-text-muted text-[11px]">
+                {probPct >= 75
+                  ? 'A lower return, higher inflation, or a smaller monthly amount would bring this down.'
+                  : 'A higher monthly amount, more years, or a lower living cost would raise this.'}
+              </p>
             </div>
           )}
 

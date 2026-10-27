@@ -23,6 +23,7 @@ import { parsePositiveMoney, parseRetirementAge } from '../utils/onboardingValid
 import { ALL_ASSET_CATEGORIES, COMMON_LIABILITY_TYPES, ASSET_CATEGORIES, LIABILITY_TYPES, getAssetSubcategories, getAssetSubcategoryGroups } from '../utils/taxonomy'
 import { GroupedSelectOptions } from './TaxonomySelectOptions'
 import { AccountResolutionForm } from './AccountResolutionForm'
+import { peekConversionIntent } from '../services/conversionIntent'
 
 interface OnboardingWizardProps {
   profile: UserProfile
@@ -50,6 +51,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
     profile.planned_retirement_age ? String(profile.planned_retirement_age) : '55'
   )
   const [primaryGoal, setPrimaryGoal] = useState<'home' | 'fire' | 'safety' | 'wealth'>('fire')
+  const savedCalculator = peekConversionIntent()
 
   const GOAL_OPTIONS = [
     { id: 'home' as const, label: 'Home', icon: Landmark, hint: 'Save for a home' },
@@ -163,44 +165,44 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
   const tourSlides = [
     {
       icon: Sparkles,
-      badge: 'Welcome to PocketFi',
-      title: 'Your Financial Operating System',
-      description: 'PocketFi transforms complex multi-account finances into liquid-glass real-time intelligence.',
+      badge: 'Your money',
+      title: 'Spending, budget, and goals together',
+      description: 'PocketFi keeps the ledger, the monthly budget, and the retirement number in one place. You add the figures, or you upload a statement and review it first.',
       color: 'from-cyan-500 to-blue-600'
     },
     {
       icon: LayoutDashboard,
-      badge: 'Executive Dashboard',
-      title: 'Realtime Portfolio & Run-Rate',
-      description: 'Track net worth, monthly salary inflows, and live category expense run-rates at a glance.',
+      badge: 'This month',
+      title: 'What is left to spend',
+      description: 'The budget starts from take-home pay. Loan EMIs sit inside the living cost used for goals.',
       color: 'from-purple-500 to-indigo-600'
     },
     {
       icon: PieChart,
-      badge: 'Asset & Debt Ledger',
-      title: 'Integrated Asset Allocation',
-      description: 'Monitor stock holdings, mutual funds, gold, real estate, and active EMI liabilities.',
+      badge: 'What you own',
+      title: 'Cash, investments, and property',
+      description: 'Accounts, holdings, and loans stay linked. Editing a loan updates the matching liability.',
       color: 'from-emerald-500 to-teal-600'
     },
     {
       icon: ArrowUpDown,
-      badge: 'Automated Ledger',
-      title: 'Transaction Tracker & Parser',
-      description: 'Categorize spending automatically with integrated SMS and CSV statement parsing wizards.',
+      badge: 'Bring a file',
+      title: 'Review before anything is saved',
+      description: 'Upload a bank statement or an investment export. PocketFi shows the rows before they change your budget or portfolio.',
       color: 'from-amber-500 to-orange-600'
     },
     {
       icon: Target,
-      badge: 'FIRE Goal Calculator',
-      title: 'Retirement Horizon Tracker',
-      description: 'Project financial independence targets based on your planned retirement age and corpus.',
+      badge: 'A number you can explain',
+      title: 'Retirement from your budget',
+      description: 'The FIRE target uses your income, your budget caps, and your EMIs. It waits if age or living cost is missing.',
       color: 'from-rose-500 to-pink-600'
     },
     {
       icon: LifeBuoy,
-      badge: 'Arthur AI Assistant',
-      title: '24/7 Fiduciary Advisor',
-      description: 'Ask Arthur AI anything about budget allocation, tax planning, and investment strategies.',
+      badge: 'Arthur',
+      title: 'Questions about your own numbers',
+      description: 'Arthur explains the ledger and the plan you stored. He does not move money and does not give regulated investment advice.',
       color: 'from-cyan-400 to-success'
     }
   ]
@@ -567,35 +569,35 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
 
   const stepTitle =
     step === 1
-      ? 'Personal & Financial Profile'
+      ? 'Who you are'
       : step === 2
-        ? 'Connect Your Money'
+        ? 'This month’s money'
         : step === 3
-          ? 'Your Financial Snapshot'
-          : 'Interactive App Tour'
+          ? 'Your first number'
+          : 'How the app helps'
 
   const stepSubtitle =
     step === 1
-      ? 'Step 1: Set your demographics & FIRE horizon'
+      ? 'Income, age, and the age you plan to stop working. Goals use these.'
       : step === 2
-        ? 'Step 2: Add accounts, assets, liabilities, or import CSV'
+        ? 'Add one account, or upload one file. You can skip the rest and add it later.'
         : step === 3
-          ? 'Step 3: PocketFi calculates your wealth baseline'
-          : 'Step 4: Discover PocketFi features'
+          ? 'Net worth from what you just entered. Illustrative until a statement is confirmed.'
+          : 'A short look at budget, portfolio, and goals. Setup stays open until you finish it.'
 
   return (
     <div
-      className="pf-onboarding-backdrop fixed inset-0 z-[var(--z-overlay)] bg-black/85 backdrop-blur-xl font-sans"
+      className="pf-onboarding-backdrop fixed inset-0 z-[var(--z-overlay)] bg-black/85 backdrop-blur-xl font-sans flex items-center justify-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="pf-onboarding-title"
     >
-      <div className="pf-onboarding-shell mx-auto flex h-[100dvh] max-h-[100dvh] w-full max-w-3xl flex-col sm:h-auto sm:max-h-[min(92dvh,calc(100dvh-1rem))] sm:py-3 sm:px-3">
+      <div className="pf-onboarding-shell mx-auto flex h-[100dvh] max-h-[100dvh] w-full max-w-3xl flex-col sm:h-auto sm:max-h-[92vh]">
         <GlassCard
           elevated
-          className="pf-onboarding-card relative flex min-h-0 flex-1 flex-col overflow-hidden border border-brand/30 sm:rounded-3xl sm:shadow-2xl"
+          className="pf-onboarding-card !p-0 relative flex min-h-0 flex-1 flex-col overflow-hidden border border-brand/30 sm:rounded-3xl sm:shadow-2xl"
         >
-          <header className="flex-shrink-0 border-b border-border-subtle px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-8 sm:pt-5">
+          <header className="flex-shrink-0 border-b border-border-subtle bg-surface px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-8 sm:pt-5">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-brand-muted border border-brand/40 text-brand flex items-center justify-center font-extrabold text-sm flex-shrink-0">
                 {step} / 4
@@ -613,7 +615,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                     onClick={onDismiss}
                     className="hidden sm:inline text-xs font-bold text-brand hover:underline min-h-[44px] px-2"
                   >
-                    Skip for now
+                    Skip for now — we’ll ask again next visit
                   </button>
                 )}
                 {onDismiss && (
@@ -644,13 +646,13 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                   onClick={onDismiss}
                   className="sm:hidden text-xs font-bold text-brand min-h-[44px] px-1 whitespace-nowrap"
                 >
-                  Skip setup
+                  Skip — ask again next visit
                 </button>
               )}
             </div>
           </header>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-8 sm:py-5">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-8 sm:py-5 pb-8">
             {!onboardingHydrated && (
               <p className="text-center text-xs pf-text-muted py-6">Restoring your onboarding progress…</p>
             )}
@@ -671,7 +673,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
             )}
             <div>
               <p className="pf-section-label mb-2">What are you building toward?</p>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {GOAL_OPTIONS.map((goal) => {
                   const Icon = goal.icon
                   const selected = primaryGoal === goal.id
@@ -680,19 +682,19 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                       key={goal.id}
                       type="button"
                       onClick={() => setPrimaryGoal(goal.id)}
-                      className={`p-4 rounded-xl border text-left transition-all touch-manipulation min-h-[88px] ${
-                        selected ? 'border-brand bg-brand-bg ring-2 ring-brand/30' : 'border-border-subtle bg-surface-muted'
+                      className={`p-3 rounded-xl border text-left transition-all touch-manipulation min-h-[72px] ${
+                        selected ? 'border-brand bg-brand-bg ring-2 ring-brand/30' : 'border-border-subtle bg-surface-muted hover:border-brand/40'
                       }`}
                     >
-                      <Icon className={`w-5 h-5 mb-2 ${selected ? 'text-brand' : 'pf-text-muted'}`} />
-                      <p className="font-bold pf-text">{goal.label}</p>
-                      <p className="text-[10px] pf-text-muted mt-0.5">{goal.hint}</p>
+                      <Icon className={`w-4 h-4 mb-1.5 ${selected ? 'text-brand' : 'pf-text-muted'}`} />
+                      <p className="font-bold pf-text text-xs">{goal.label}</p>
+                      <p className="text-[10px] pf-text-muted mt-0.5 leading-tight">{goal.hint}</p>
                     </button>
                   )
                 })}
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="block pf-text-muted mb-1 font-mono">Full Name *</label>
                 <div className="relative">
@@ -740,6 +742,14 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
               </div>
 
               <div>
+                {savedCalculator?.payload && (
+                  <p className="mb-2 text-[11px] pf-text-secondary">
+                    From the calculator
+                    {savedCalculator.payload.monthly_sip ? `: monthly SIP ₹${Number(savedCalculator.payload.monthly_sip).toLocaleString('en-IN')}` : ''}
+                    {savedCalculator.payload.fire_number ? `: retirement target ₹${Number(savedCalculator.payload.fire_number).toLocaleString('en-IN')}` : ''}
+                    . Saving this step is what updates the budget.
+                  </p>
+                )}
                 <label className="block pf-text-muted mb-1 font-mono">Monthly Gross Income (₹ Inflow) *</label>
                 <div className="relative">
                   <IndianRupee className="w-4 h-4 text-brand absolute left-3 top-3" />
@@ -857,8 +867,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                   </button>
                 </div>
 
-                {/* Parameters Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Parameters Form Card */}
+                <div className="p-4 rounded-2xl bg-surface-muted/40 border border-border-subtle space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {mainCategory === 'asset' ? (
                     <>
                       <div>
@@ -1060,17 +1071,17 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ profile, onC
                       </div>
                     </>
                   )}
-                </div>
-
-                <div className="flex justify-end pt-2">
-                  <button
-                    type="button"
-                    onClick={handleAddItemManual}
-                    className="px-6 py-2.5 rounded-xl bg-emerald-500 text-black font-bold hover:bg-emerald-400 cursor-pointer flex items-center gap-2"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Add {mainCategory === 'asset' ? 'Asset' : 'Liability'} Item</span>
-                  </button>
+                  </div>
+                  <div className="flex justify-end pt-1">
+                    <button
+                      type="button"
+                      onClick={handleAddItemManual}
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-brand text-brand-foreground font-bold hover:brightness-110 cursor-pointer flex items-center justify-center gap-2 text-xs shadow-md min-h-[44px]"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add {mainCategory === 'asset' ? 'Asset' : 'Liability'} Item</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Added Items List */}

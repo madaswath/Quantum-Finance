@@ -42,6 +42,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [email, setEmail] = useState(() => pendingOtp?.email || initialEmail)
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [acceptPrivacy, setAcceptPrivacy] = useState(false)
+  const [acceptSharing, setAcceptSharing] = useState(false)
   const [otpCode, setOtpCode] = useState('')
 
   const [loading, setLoading] = useState(false)
@@ -124,6 +126,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       setErrorMsg('Passwords do not match! Please verify password and re-enter password.')
       return
     }
+    if (!acceptPrivacy || !acceptSharing) {
+      setErrorMsg('Accept the privacy policy and the data-sharing statement to create an account.')
+      return
+    }
 
     setLoading(true)
     try {
@@ -131,7 +137,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         username,
         email,
         password,
-        confirm_password: confirmPassword
+        confirm_password: confirmPassword,
+        accept_privacy_policy: acceptPrivacy,
+        accept_data_sharing: acceptSharing,
       })
       setOtpPurpose('signup')
       setAuthMode('otp')
@@ -263,7 +271,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
       {/* Brand Header */}
       <div className="mb-8 z-10">
-        <PocketFiLogo size="lg" tagline="financial operating system" />
+        <PocketFiLogo size="lg" tagline="Your money in one place" />
       </div>
 
       {/* Main Enterprise Login / Signup Card */}
@@ -292,8 +300,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               : authMode === 'reset'
               ? 'Enter OTP from email and choose a new password'
               : authMode === 'signup'
-              ? 'Enter username, email, and password to receive OTP code'
-              : 'Authenticate with your email and password'}
+              ? 'Create a free account. You can upgrade to Pro when you need more.'
+              : 'Use the email and password for your PocketFi account.'}
           </p>
         </div>
 
@@ -536,6 +544,27 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 />
               </div>
             </div>
+
+            <label className="flex items-start gap-2 text-[11px] pf-text-muted">
+              <input
+                type="checkbox"
+                checked={acceptPrivacy}
+                onChange={(e) => setAcceptPrivacy(e.target.checked)}
+                className="mt-0.5 h-4 w-4"
+                required
+              />
+              <span>I agree to PocketFi storing my profile and the ledger I enter, and to the retention periods shown in Settings after signup.</span>
+            </label>
+            <label className="flex items-start gap-2 text-[11px] pf-text-muted">
+              <input
+                type="checkbox"
+                checked={acceptSharing}
+                onChange={(e) => setAcceptSharing(e.target.checked)}
+                className="mt-0.5 h-4 w-4"
+                required
+              />
+              <span>I agree that payments go through Razorpay, email through the mail provider, and Arthur receives my ledger only while that control stays on in Settings.</span>
+            </label>
 
             <button
               type="submit"

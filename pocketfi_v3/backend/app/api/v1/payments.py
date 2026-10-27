@@ -11,8 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.config import payments_enabled, settings
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.models.billing import Payment
-from app.services.billing_service import fulfill_payment, get_plan_by_id
+from app.services.billing_service import fulfill_payment, get_payment_for_razorpay_order, get_plan_by_id
 from app.services.razorpay_service import (
     MIN_AMOUNT_PAISE,
     RazorpayAuthError,
@@ -117,13 +116,11 @@ def payments_verify_payment(
     except RazorpayNotConfiguredError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    payment = (
-        db.query(Payment)
-        .filter(
-            Payment.provider_payment_id == payload.razorpay_order_id,
-            Payment.user_id == current_user["user_id"],
-        )
-        .first()
+    payment = get_payment_for_razorpay_order(
+        db,
+        payload.razorpay_order_id,
+        user_id=current_user["user_id"],
+        lock=True,
     )
 
     if payment and payment.status not in {"captured", "success"}:
@@ -138,8 +135,12 @@ def payments_verify_payment(
             payment_method = remote.get("method")
         except HTTPException:
             raise
-        except Exception:
-            pass
+        except Exception as exc:
+            if settings.RAZORPAY_MODE != "test":
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Could not confirm payment with Razorpay: {exc}",
+                ) from exc
 
         fulfill_payment(
             db,

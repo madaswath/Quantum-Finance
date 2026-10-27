@@ -14,7 +14,7 @@ type Props = {
   filename: string
   preview: FileImportPreviewResponse
   onDismiss: () => void
-  onCommitted?: (payload: { rowCount: number; imported: boolean }) => void
+  onCommitted?: (payload: { rowCount: number; imported: boolean; netWorth?: number | null }) => void
   onChangeType?: () => void
 }
 
@@ -80,8 +80,13 @@ export const HoldingsImportReview: React.FC<Props> = ({ filename, preview, onDis
         idempotency_key: idempotencyKey,
       })
       const imported = (result.stats?.created ?? 0) + (result.stats?.updated ?? 0)
-      toast.success(`Imported ${imported} holding(s)`)
-      onCommitted?.({ rowCount: imported, imported: true })
+      const netWorth = typeof result.net_worth === 'number' ? result.net_worth : null
+      toast.success(
+        netWorth == null
+          ? `Imported ${imported} holding(s)`
+          : `${imported} holdings saved. Net worth is now ${formatINRCompact(netWorth)}.`,
+      )
+      onCommitted?.({ rowCount: imported, imported: true, netWorth })
       onDismiss()
     } catch (e: any) {
       const detail = e.response?.data?.detail

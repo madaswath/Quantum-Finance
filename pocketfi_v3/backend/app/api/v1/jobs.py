@@ -9,6 +9,9 @@ from app.models.finance import BackgroundJob
 
 router = APIRouter(prefix="/jobs", tags=["Background Jobs"])
 
+# User-enqueued work. Monte Carlo FIRE stays on POST /fire/monte-carlo, which checks entitlements.
+ALLOWED_USER_JOB_TYPES = frozenset({"reconciliation", "sms_batch_parse"})
+
 
 @router.post("")
 def create_job(
@@ -23,8 +26,8 @@ def create_job(
     """
     user_id = current_user["user_id"]
     job_type = payload.get("job_type")
-    if not job_type:
-        raise HTTPException(status_code=400, detail="Missing required field: job_type")
+    if job_type not in ALLOWED_USER_JOB_TYPES:
+        raise HTTPException(status_code=400, detail="Unsupported job type.")
 
     idempotency_key = payload.get("idempotency_key")
     job_payload = payload.get("payload", {})

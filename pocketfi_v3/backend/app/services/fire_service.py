@@ -1,4 +1,5 @@
 from app.schemas.finance import FIRESimulationRequest, FIRESimulationResponse
+from app.services.monte_carlo_fire_service import yearly_net_cashflow
 
 
 def calculate_fire_metrics(req: FIRESimulationRequest) -> FIRESimulationResponse:
@@ -21,6 +22,18 @@ def calculate_fire_metrics(req: FIRESimulationRequest) -> FIRESimulationResponse
     )
 
     portfolio = req.current_portfolio_value
+    cashflows = None
+    if req.monthly_income > 0:
+        cashflows = yearly_net_cashflow(
+            years=max(years, 40),
+            current_age=req.current_age,
+            target_retirement_age=req.target_retirement_age,
+            monthly_income=req.monthly_income,
+            monthly_living_ex_emi=req.monthly_living_ex_emi,
+            income_growth_rate=req.income_growth_rate,
+            inflation_rate=req.inflation_rate,
+            loans=list(req.loans or []),
+        )
     projected_corpus = round(portfolio * ((1 + expected_return) ** years), 2)
 
     monthly_return = expected_return / 12.0
@@ -37,18 +50,33 @@ def calculate_fire_metrics(req: FIRESimulationRequest) -> FIRESimulationResponse
     target = fire_number
     months = 0
     contribution = req.monthly_investment
-    while corpus < target and months < 600:
-        corpus = corpus * (1 + (monthly_return if monthly_return > 0 else 0.005)) + contribution
-        months += 1
-    years_to_fire = round(months / 12.0, 1) if corpus >= target else float(years)
+    if cashflows is not None:
+        running = portfolio
+        hit_year = None
+        for year_idx, cashflow in enumerate(cashflows):
+            if req.current_age + year_idx >= req.target_retirement_age:
+                break
+            running = running * (1 + expected_return) + cashflow
+            if hit_year is None and running >= target:
+                hit_year = year_idx + 1
+        years_to_fire = float(hit_year) if hit_year is not None else float(years)
+        projected_corpus = round(running, 2)
+    else:
+        while corpus < target and months < 600:
+            corpus = corpus * (1 + (monthly_return if monthly_return > 0 else 0.005)) + contribution
+            months += 1
+        years_to_fire = round(months / 12.0, 1) if corpus >= target else float(years)
 
     chart = []
     running = portfolio
     for yr in range(0, years + 1):
         chart.append({"year": req.current_age + yr, "corpus": round(running, 2)})
         if yr < years:
-            for _ in range(12):
-                running = running * (1 + (monthly_return if monthly_return > 0 else 0.005)) + contribution
+            if cashflows is not None:
+                running = running * (1 + expected_return) + cashflows[yr]
+            else:
+                for _ in range(12):
+                    running = running * (1 + (monthly_return if monthly_return > 0 else 0.005)) + contribution
 
     is_fire_achievable = portfolio >= (annual_expense_today * swr_multiplier) or corpus >= target
 

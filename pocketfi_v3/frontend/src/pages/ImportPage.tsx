@@ -16,6 +16,7 @@ import { statementPeriodFromRows } from '../components/import/importWizardUtils'
 import type { EditableImportRow } from '../components/import/importWizardUtils'
 import { consumeQuickAction, QUICK_ACTION_EVENT, type QuickAction } from '../utils/quickActions'
 import { importHashForIntent, parseImportHash, type ImportIntent } from '../components/import/importUxUtils'
+import { PageIntro } from '../components/navigation/PageIntro'
 
 export const ImportPage: React.FC = () => {
   const [intent, setIntent] = useState<ImportIntent>(() => parseImportHash(window.location.hash))
@@ -106,19 +107,7 @@ export const ImportPage: React.FC = () => {
 
   return (
     <div data-testid="import-page" className="mobile-page max-w-3xl mx-auto pb-12 space-y-6 font-sans">
-      <header className="space-y-2">
-        <h1 className="text-xl font-extrabold pf-text">Import financial data</h1>
-        <p className="text-sm pf-text-muted leading-relaxed">
-          Bring your financial data into PocketFi from banks, brokers and other finance apps. You&apos;ll review
-          everything before anything is added.
-        </p>
-        <p className="text-xs pf-text-muted">
-          <span className="font-semibold pf-text">CSV</span> · <span className="font-semibold pf-text">XLSX</span>
-        </p>
-        <p className="text-[11px] pf-text-muted">
-          Your file is analyzed securely. PocketFi will show what it understood before importing anything.
-        </p>
-      </header>
+      <PageIntro title="Import" subtitle="Confirm the rows before they update spending or holdings." />
 
       <ImportIntentSelector intent={intent} onIntentChange={setIntentAndHash} />
 

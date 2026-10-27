@@ -1,7 +1,7 @@
 import uuid
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user
@@ -87,9 +87,9 @@ def create_goal(
     )
 
 @router.put("/{id}", response_model=GoalResponse)
-def update_goal(
+async def update_goal(
     id: str,
-    payload: GoalBase,
+    request: Request,
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -101,6 +101,10 @@ def update_goal(
     goal = db.query(Goal).filter(Goal.id == parsed_id, Goal.user_id == user_id).first()
     if not goal:
         raise HTTPException(status_code=404, detail="Goal not found")
+    try:
+        payload = GoalBase.model_validate(await request.json())
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors()) from exc
 
     goal.title = payload.title
     goal.target_amount = payload.target_amount
@@ -155,7 +159,7 @@ def get_master_planner_summary(
     user_id = current_user["user_id"]
     inputs = load_user_financial_inputs(db, user_id)
 
-    return calculate_master_financial_plan(
+    plan = calculate_master_financial_plan(
         monthly_inflows=inputs["monthly_inflows"],
         monthly_outflows=inputs["monthly_outflows"],
         current_age=inputs["current_age"],
@@ -164,6 +168,9 @@ def get_master_planner_summary(
         liquid_assets=inputs["liquid_assets"],
         goals=inputs["goals"],
     )
+    plan["cashflow_summary"]["budget_living_monthly"] = inputs["budget_living_monthly"]
+    plan["cashflow_summary"]["spent_living_monthly"] = inputs["spent_living_monthly"]
+    return plan
 
 @router.post("/fire-simulate", response_model=FIRESimulationResponse)
 def simulate_fire(

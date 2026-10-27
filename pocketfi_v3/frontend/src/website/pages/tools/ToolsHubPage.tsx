@@ -1,12 +1,13 @@
 import React from 'react'
-import { PUBLIC_TOOL_PATHS } from '../../../routing/paths'
+import { PUBLIC_PATHS, PUBLIC_TOOL_PATHS } from '../../../routing/paths'
 import { PublicLink as Link } from '../../../routing/PublicLink'
 import type { NavigateFn } from '../../../routing/navigation'
+import { ToolBackLink } from '../../components/ToolBackLink'
 import { publicPageTitle, publicToolLinkCard } from '../../publicPageClasses'
 
 const TOOLS = [
-  { href: PUBLIC_TOOL_PATHS.fire, title: 'FIRE Calculator', blurb: 'Retirement corpus and timeline using PocketFi’s FIRE engine.' },
-  { href: PUBLIC_TOOL_PATHS.retirement, title: 'Retirement Calculator', blurb: 'Same FIRE engine with retirement-focused defaults.' },
+  { href: PUBLIC_TOOL_PATHS.fire, title: 'FIRE Calculator', blurb: 'How soon work can become optional, and the corpus that takes.' },
+  { href: PUBLIC_TOOL_PATHS.retirement, title: 'Retirement Calculator', blurb: 'What you need by the age you plan to stop. Same math as FIRE, later default age.' },
   { href: PUBLIC_TOOL_PATHS.sip, title: 'SIP Calculator', blurb: 'Project wealth from monthly SIPs with compounding.' },
   { href: PUBLIC_TOOL_PATHS.stepUpSip, title: 'Step-up SIP', blurb: 'Model annual SIP increases.' },
   { href: PUBLIC_TOOL_PATHS.goal, title: 'Goal Calculator', blurb: 'Monthly SIP for inflation-adjusted goals.' },
@@ -22,10 +23,11 @@ interface ToolsHubPageProps {
 }
 
 export const ToolsHubPage: React.FC<ToolsHubPageProps> = ({ navigate }) => (
-  <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+  <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8">
+    <ToolBackLink href={PUBLIC_PATHS.home} label="Home" />
     <h1 className={publicPageTitle}>Free financial tools</h1>
     <p className="mt-3 max-w-2xl pf-text-secondary">
-      Same calculation engines as PocketFi — built for SEO, sharing, and signup conversion.
+      Work out a SIP, a loan, a cash buffer, or the corpus that lets you stop working. Each result shows the number and the path behind it.
     </p>
     <div className="mt-10 grid gap-4 sm:grid-cols-2">
       {TOOLS.map((tool) => (

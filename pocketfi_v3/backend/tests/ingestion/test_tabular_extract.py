@@ -80,6 +80,17 @@ def test_multi_sheet_workbook_picks_transactions():
     assert primary.candidate_score > readme.candidate_score
 
 
+def test_pocketfi_investment_csv_is_holdings():
+    content = """name,asset_class,quantity,unit_price,current_value,invested_value,notes
+Nifty index fund,Index Funds & Equity ETFs,420,1000,420000,380000,Sample demat holding
+HDFC Salary,Savings Bank Account,1,48000,48000,48000,Bank balance
+""".encode("utf-8")
+    doc = extract_tabular_document(filename="sample-investments.csv", content=content)
+    sheet = select_primary_sheet(doc)
+    assert sheet.detected_header_index == 0
+    assert sheet.sheet_kind == "holdings"
+
+
 def test_holdings_workbook():
     wb = Workbook()
     ws = wb.active

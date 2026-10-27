@@ -490,6 +490,8 @@ CREATE TABLE otp_verifications (
 	verify_fail_count INTEGER DEFAULT '0' NOT NULL, 
 	last_sent_at TIMESTAMP WITH TIME ZONE, 
 	otp_purpose VARCHAR DEFAULT 'signup' NOT NULL, 
+	privacy_policy_accepted BOOLEAN DEFAULT false NOT NULL, 
+	data_sharing_accepted BOOLEAN DEFAULT false NOT NULL, 
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	PRIMARY KEY (id)
 )
@@ -554,6 +556,7 @@ CREATE TABLE profiles (
 	onboarding_completed_at TIMESTAMP WITH TIME ZONE, 
 	onboarding_state TEXT, 
 	notification_preferences TEXT, 
+	privacy_preferences TEXT, 
 	token_version INTEGER DEFAULT '1' NOT NULL, 
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
 	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 

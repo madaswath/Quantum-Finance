@@ -13,6 +13,7 @@ import {
   fetchAccounts,
   exportAccountData, fetchBillingStatus, fetchBillingPlans, upgradeBillingPlan, redeemBillingPromo,
   changeBillingPlan, cancelBillingSubscription, reactivateBillingSubscription, createBillingCheckout,
+  getPrivacyPreferences, updatePrivacyPreferences,
 } from '../services/api'
 import { launchRazorpayCheckout } from '../utils/razorpayCheckout'
 import { appUrl } from '../routing/appOrigin'
@@ -47,40 +48,101 @@ type SettingsTab = 'profile' | 'privacy' | 'wealth' | 'appearance' | 'recurring'
 type WealthSubTab = 'overview' | 'plans' | 'subscription'
 
 const PrivacyConsentPanel: React.FC = () => {
-  const [personalizedInsights, setPersonalizedInsights] = useState(() => localStorage.getItem('pocketfi.consent.insights.v1') !== '0')
-  const [arthurContext, setArthurContext] = useState(() => localStorage.getItem('pocketfi.consent.arthur.v1') !== '0')
+  const [prefs, setPrefs] = useState<Record<string, boolean> | null>(null)
+  const [policy, setPolicy] = useState<{ summary?: string; data_sharing?: string; retention?: { item: string; period: string }[] } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
-  const toggle = (key: string, value: boolean, setter: (v: boolean) => void) => {
-    setter(value)
-    localStorage.setItem(key, value ? '1' : '0')
+  useEffect(() => {
+    let cancelled = false
+    getPrivacyPreferences()
+      .then((data) => {
+        if (cancelled) return
+        setPrefs(data.preferences || {})
+        setPolicy(data.policy || null)
+      })
+      .catch(() => {
+        if (!cancelled) setError('Privacy settings could not be loaded.')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const toggle = async (key: string, value: boolean) => {
+    if (!prefs) return
+    const next = { ...prefs, [key]: value }
+    setPrefs(next)
+    setSaving(true)
+    setError('')
+    try {
+      const data = await updatePrivacyPreferences({ [key]: value })
+      setPrefs(data.preferences || next)
+    } catch {
+      setPrefs(prefs)
+      setError('Could not save that choice.')
+    } finally {
+      setSaving(false)
+    }
   }
+
+  if (!prefs) {
+    return <p className="text-xs pf-text-muted">{error || 'Loading privacy settings…'}</p>
+  }
+
+  const rows: { key: string; title: string; detail: string }[] = [
+    {
+      key: 'store_bank_sms',
+      title: 'Store bank SMS text',
+      detail: 'Off by default. When on, the original SMS is kept for 30 days, then deleted.',
+    },
+    {
+      key: 'store_full_loan_numbers',
+      title: 'Store full loan account numbers',
+      detail: 'Off stores only the last 4 digits. Turning this off masks numbers already saved.',
+    },
+    {
+      key: 'arthur_ledger_context',
+      title: 'Share ledger with Arthur',
+      detail: 'Lets Arthur use your budgets, goals, and recent transactions when you ask a question.',
+    },
+    {
+      key: 'personalized_insights',
+      title: 'Personalized insights',
+      detail: 'Uses your own activity for summaries. PocketFi does not sell this data.',
+    },
+  ]
 
   return (
     <div className="space-y-4 text-sm">
-      <label className="flex items-start justify-between gap-4 p-3 rounded-xl border border-border-subtle bg-surface-muted">
-        <div>
-          <p className="font-bold pf-text">Personalized insights</p>
-          <p className="text-xs pf-text-muted mt-1">Used to provide personalized financial insights based on your activity — not sold to third parties.</p>
+      {policy?.summary ? <p className="text-xs pf-text-muted">{policy.summary}</p> : null}
+      {policy?.data_sharing ? <p className="text-xs pf-text-muted">{policy.data_sharing}</p> : null}
+      {rows.map((row) => (
+        <label key={row.key} className="flex items-start justify-between gap-4 p-3 rounded-xl border border-border-subtle bg-surface-muted">
+          <div>
+            <p className="font-bold pf-text">{row.title}</p>
+            <p className="text-xs pf-text-muted mt-1">{row.detail}</p>
+          </div>
+          <input
+            type="checkbox"
+            checked={Boolean(prefs[row.key])}
+            disabled={saving}
+            onChange={(e) => toggle(row.key, e.target.checked)}
+            className="mt-1 h-5 w-5"
+          />
+        </label>
+      ))}
+      {policy?.retention?.length ? (
+        <div className="rounded-xl border border-border-subtle p-3 space-y-2">
+          <p className="font-bold pf-text">Retention</p>
+          {policy.retention.map((item) => (
+            <p key={item.item} className="text-xs pf-text-muted">
+              <span className="font-semibold pf-text">{item.item}.</span> {item.period}
+            </p>
+          ))}
         </div>
-        <input
-          type="checkbox"
-          checked={personalizedInsights}
-          onChange={(e) => toggle('pocketfi.consent.insights.v1', e.target.checked, setPersonalizedInsights)}
-          className="mt-1 h-5 w-5"
-        />
-      </label>
-      <label className="flex items-start justify-between gap-4 p-3 rounded-xl border border-border-subtle bg-surface-muted">
-        <div>
-          <p className="font-bold pf-text">Arthur AI profile context</p>
-          <p className="text-xs pf-text-muted mt-1">Allows Arthur to reference your budgets, goals, and ledger when answering questions you ask.</p>
-        </div>
-        <input
-          type="checkbox"
-          checked={arthurContext}
-          onChange={(e) => toggle('pocketfi.consent.arthur.v1', e.target.checked, setArthurContext)}
-          className="mt-1 h-5 w-5"
-        />
-      </label>
+      ) : null}
+      {error ? <p className="text-xs text-expense">{error}</p> : null}
     </div>
   )
 }
@@ -193,6 +255,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [occupation, setOccupation] = useState('')
   const [organisation, setOrganisation] = useState('')
   const [monthlyTakeHome, setMonthlyTakeHome] = useState('350000')
+  const [savedTakeHome, setSavedTakeHome] = useState('350000')
+  const [retirementAge, setRetirementAge] = useState('60')
   const [savingProfile, setSavingProfile] = useState(false)
   const [profileSuccessMsg, setProfileSuccessMsg] = useState('')
   const [profileCurrency, setProfileCurrency] = useState('INR')
@@ -284,6 +348,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         setOccupation((prof as any).occupation || '')
         setOrganisation((prof as any).organisation || '')
         setMonthlyTakeHome(((prof as any).monthly_take_home || 350000).toString())
+        setSavedTakeHome(((prof as any).monthly_take_home || 350000).toString())
+        setRetirementAge(String((prof as any).planned_retirement_age || 60))
         setProfileCurrency(prof.currency || 'INR')
       }
 
@@ -516,17 +582,28 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     e.preventDefault()
     setSavingProfile(true)
     setProfileSuccessMsg('')
+    const nextTakeHome = parseFloat(monthlyTakeHome) || 0
+    const previousTakeHome = parseFloat(savedTakeHome) || 0
+    if (nextTakeHome !== previousTakeHome) {
+      const ok = window.confirm('Saving a new take-home recalculates the budget category caps to that income.')
+      if (!ok) {
+        setSavingProfile(false)
+        return
+      }
+    }
     try {
       await updateUserProfile({
         name,
         dob,
         occupation,
         organisation,
-        monthly_take_home: parseFloat(monthlyTakeHome) || 350000,
+        monthly_take_home: nextTakeHome || 350000,
+        planned_retirement_age: parseFloat(retirementAge) || 60,
       })
       const freshProfile = await fetchCurrentProfile()
       onProfileSaved?.(freshProfile)
-      setProfileSuccessMsg('Profile and Monthly Inflow updated successfully!')
+      setProfileSuccessMsg('Profile saved. Budget uses take-home. Goals use date of birth and retirement age.')
+      setSavedTakeHome(String(nextTakeHome || 350000))
       setTimeout(() => setProfileSuccessMsg(''), 3000)
     } catch (err) {
       console.error(err)
@@ -682,7 +759,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   }
 
   const settingsTabs: { id: SettingsTab; label: string; icon: LucideIcon }[] = [
-    { id: 'profile', label: 'Profile & Inflow', icon: User },
+    { id: 'profile', label: 'Profile', icon: User },
     { id: 'privacy', label: 'Privacy & Consent', icon: ShieldCheck },
     { id: 'wealth', label: 'PocketFi Pro', icon: Crown },
     { id: 'appearance', label: 'Theme & Appearance', icon: Palette },
@@ -712,9 +789,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <GlassCard elevated>
             <SettingsTabHeader
               icon={User}
-              title="Personal Profile & Monthly Take-Home Salary Inflow"
-              mobileTitle="Profile"
-              subtitle="Updates to monthly take-home salary auto-recalculate budget caps and investment surplus"
+              title="Monthly income"
+              mobileTitle="Income"
+              subtitle="This amount updates your budget caps."
             />
 
             {profileSuccessMsg && (
@@ -738,7 +815,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   <input type="text" disabled value={email} className="w-full min-w-0 max-w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text-muted font-mono text-sm box-border" />
                 </div>
                 <div className="min-w-0 max-w-full overflow-hidden">
-                  <label className={LABEL_CLASS}>Date of Birth</label>
+                  <label className={LABEL_CLASS}>Date of birth · used by Goals</label>
                   <div className="relative min-w-0 max-w-full">
                     <Calendar className="w-4 h-4 pf-text-muted absolute left-3 top-3 pointer-events-none z-[1]" />
                     <input
@@ -764,7 +841,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   </div>
                 </div>
                 <div className="min-w-0 md:col-span-2">
-                 <label className={`${LABEL_CLASS} font-semibold text-brand`}>Monthly Take-Home Salary (₹ Inflow) *</label>
+                 <label className={`${LABEL_CLASS} font-semibold text-brand`}>Monthly take-home · used by Budget</label>
                   <div className="relative">
                     <IndianRupee className="w-4 h-4 text-brand absolute left-3 top-3" />
                     <input
@@ -776,7 +853,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       className={`${FIELD_CLASS} pl-9 font-mono font-semibold`}
                     />
                   </div>
-
+                  <p className="mt-1 text-[11px] pf-text-secondary">Changing this recalculates the budget caps to the new income.</p>
+                </div>
+                <div className="min-w-0">
+                  <label className={LABEL_CLASS}>Retirement age · used by Goals</label>
+                  <input
+                    type="number"
+                    min={40}
+                    max={80}
+                    value={retirementAge}
+                    onChange={(e) => setRetirementAge(e.target.value)}
+                    className={FIELD_CLASS}
+                  />
                 </div>
               </div>
               <div className="pt-2 flex flex-wrap items-center justify-end gap-2">
@@ -1332,7 +1420,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     list="category-main-hints"
                     value={catMainName}
                     onChange={(e) => setCatMainName(e.target.value)}
-                    placeholder="e.g. Food & Dining or Pet Care"
+                    placeholder="e.g. Food or Pet Care"
                     className={FIELD_CLASS}
                   />
                   <datalist id="category-main-hints">

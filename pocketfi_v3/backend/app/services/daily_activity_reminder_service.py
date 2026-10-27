@@ -100,8 +100,8 @@ def _create_in_app_reminder(db: Session, user_id: str, day: date) -> Notificatio
         user_id=user_id,
         title="Log today's money",
         message=(
-            f"{marker}|Sign in to PocketFi and add today's expenses or income "
-            f"so your dashboard stays accurate."
+            f"{marker}|Log today's spending or income. "
+            f"You earn XP and credit points. 100 credits unlocks an extra goal."
         ),
         type=REMINDER_TYPE,
         status="pending",
@@ -142,7 +142,8 @@ def _send_reminder_email(profile: Profile, day: date) -> None:
     body = (
         f"Hi {profile.name},\n\n"
         f"We didn't see any transactions logged for {day.strftime('%d %b %Y')} yet.\n\n"
-        f"Open PocketFi and record today's spending or income to keep your ledger and insights up to date.\n\n"
+        f"Open PocketFi and record today's spending or income. "
+        f"You earn XP and credit points. 100 credits unlocks an extra goal, up to two extra goals.\n\n"
         f"— PocketFi\n"
         f"You can turn off these reminders in Settings → Notifications."
     )
@@ -236,6 +237,33 @@ def run_daily_activity_reminder_batch(db: Session, *, force: bool = False) -> di
     return {"skipped": 0, "emailed": emailed, "profiles": scanned, "reason": "ok"}
 
 
+def reward_logged_spending(db: Session, user_id: str, day: date) -> None:
+    """Once per day, logging a transaction earns XP and credit points and keeps the streak."""
+    from app.services.engagement_service import award_credits, award_xp, update_daily_streak
+
+    key = f"daily_spend_{user_id}_{day.isoformat()}"
+    try:
+        award_xp(
+            db,
+            user_id,
+            "daily_spend",
+            10,
+            idempotency_key=key,
+            metadata={"day": day.isoformat()},
+        )
+        award_credits(
+            db,
+            user_id,
+            5,
+            idempotency_key=f"{key}:credits",
+            activity_type="daily_spend_credits",
+            metadata={"day": day.isoformat()},
+        )
+        update_daily_streak(db, user_id, day)
+    except Exception:
+        logger.exception("Daily spend reward skipped for user %s", user_id)
+
+
 def on_transaction_logged(db: Session, user_id: str, transaction_date: date | None = None) -> None:
     """Suppress stale daily reminders once the user logs a transaction for today (IST) or transaction_date."""
     today = _today_ist()
@@ -243,3 +271,5 @@ def on_transaction_logged(db: Session, user_id: str, transaction_date: date | No
     resolve_daily_activity_reminders_for_user(db, user_id, day=target_day)
     if target_day != today and user_has_transaction_on_date(db, user_id, today):
         resolve_daily_activity_reminders_for_user(db, user_id, day=today)
+    if target_day == today:
+        reward_logged_spending(db, user_id, today)

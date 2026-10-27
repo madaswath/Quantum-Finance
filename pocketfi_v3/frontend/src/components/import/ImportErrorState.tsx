@@ -36,8 +36,8 @@ export const ImportErrorState: React.FC<Props> = ({ kind, detail, onTryAnother, 
     },
     wrong_intent: {
       title: 'This file looks like transactions',
-      body: 'Switch to Transactions to import bank or card activity from this file.',
-      primary: 'Go to Transactions',
+      body: 'Switch to Bank statement to import this file.',
+      primary: 'Open bank statement',
     },
     generic: {
       title: 'Something went wrong',

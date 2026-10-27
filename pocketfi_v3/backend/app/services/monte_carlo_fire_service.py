@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 import random
 import time
+
+import numpy as np
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -155,6 +157,81 @@ def compute_fire_target(
     return max(0.0, future_annual_expense * swr_multiplier)
 
 
+def yearly_net_cashflow(
+    *,
+    years: int,
+    current_age: int,
+    target_retirement_age: int,
+    monthly_income: float,
+    monthly_living_ex_emi: float,
+    income_growth_rate: float,
+    inflation_rate: float,
+    loans: list[Any],
+) -> list[float]:
+    """Income rises each working year. Term loans pay EMI until the balance is gone.
+    Interest loans, such as a jewel loan, accrue simple interest and are repaid at the end of their term.
+    """
+    balances = [max(0.0, float(getattr(loan, "outstanding", 0) or 0)) for loan in loans]
+    principals = list(balances)
+    rates = [max(0.0, float(getattr(loan, "annual_interest_rate", 0) or 0)) / 100.0 / 12.0 for loan in loans]
+    emis = [max(0.0, float(getattr(loan, "monthly_emi", 0) or 0)) for loan in loans]
+    kinds = [str(getattr(loan, "kind", "term") or "term") for loan in loans]
+    months_left = [max(0, int(getattr(loan, "months_remaining", 0) or 0)) for loan in loans]
+    initial_term_months = list(months_left)
+    accrued = [0.0 for _ in loans]
+    for balance, rate, emi, kind, remaining in zip(balances, rates, emis, kinds, months_left):
+        if balance <= 1:
+            continue
+        if kind == "interest":
+            if rate <= 0 or remaining <= 0:
+                raise ValueError(
+                    "A jewel or gold loan needs an interest rate and the date it ends."
+                )
+            continue
+        if emi <= 0 or (remaining <= 0 and emi <= balance * rate + 0.5):
+            raise ValueError(
+                "A term loan needs an EMI. Without a tenure, the EMI also has to cover the interest."
+            )
+
+    hike = income_growth_rate / 100.0
+    inflation = inflation_rate / 100.0
+    cashflows: list[float] = []
+    for year_idx in range(years):
+        working = (current_age + year_idx) < target_retirement_age
+        income_annual = monthly_income * ((1 + hike) ** year_idx) * 12.0 if working else 0.0
+        living_annual = monthly_living_ex_emi * ((1 + inflation) ** year_idx) * 12.0
+        paid = 0.0
+        for _month in range(12):
+            for index, balance in enumerate(balances):
+                if balance <= 1:
+                    balances[index] = 0.0
+                    continue
+                if kinds[index] == "interest":
+                    if months_left[index] <= 0:
+                        continue
+                    accrued[index] += principals[index] * rates[index]
+                    months_left[index] -= 1
+                    if months_left[index] == 0:
+                        paid += balances[index] + accrued[index]
+                        balances[index] = 0.0
+                        accrued[index] = 0.0
+                    continue
+                limited = initial_term_months[index] > 0
+                if limited and months_left[index] <= 0:
+                    balances[index] = 0.0
+                    continue
+                interest = balance * rates[index]
+                pay = min(emis[index], balance + interest)
+                balances[index] = max(0.0, balance - (pay - interest))
+                paid += pay
+                if limited:
+                    months_left[index] -= 1
+                    if months_left[index] <= 0:
+                        balances[index] = 0.0
+        cashflows.append((income_annual - living_annual - paid) if working else -(living_annual + paid))
+    return cashflows
+
+
 def sample_annual_return(rng: random.Random, expected_return: float, volatility: float) -> float:
     """Log-normal annual return; inputs are decimals (0.10 = 10%)."""
     if volatility <= 0:
@@ -207,7 +284,8 @@ def simulate_single_path(
         if age < target_retirement_age and fire_year is None and portfolio >= fire_target:
             fire_year = base_calendar_year + year_idx + 1
 
-        if year_idx == years_to_retire:
+        # Corpus at the end of the last working year, before retirement spending starts.
+        if year_idx == years_to_retire - 1:
             portfolio_at_retirement = portfolio
             reached_by_retirement = portfolio >= fire_target
 
@@ -219,6 +297,73 @@ def simulate_single_path(
         "reached_by_retirement": reached_by_retirement,
         "portfolio_at_retirement": round(portfolio_at_retirement, 2),
         "survived_retirement": survived_retirement,
+    }
+
+
+def _simulate_paths_vectorized(
+    *,
+    seed: int | None,
+    n_paths: int,
+    current_age: int,
+    target_retirement_age: int,
+    current_annual_expense: float,
+    current_portfolio_value: float,
+    monthly_investment: float,
+    expected_return: float,
+    volatility: float,
+    inflation: float,
+    fire_target: float,
+    horizon_years: int,
+    base_calendar_year: int,
+    net_cashflow: list[float] | None = None,
+) -> dict[str, Any]:
+    """Same accumulation/withdrawal model as simulate_single_path, across all paths at once."""
+    rng = np.random.default_rng(seed)
+    years_to_retire = max(0, target_retirement_age - current_age)
+    annual_contribution = max(0.0, monthly_investment) * 12.0
+    portfolio = np.empty((n_paths, horizon_years + 1), dtype=np.float64)
+    portfolio[:, 0] = max(0.0, current_portfolio_value)
+
+    if volatility <= 0:
+        annual_returns = np.full((n_paths, horizon_years), expected_return, dtype=np.float64)
+    else:
+        mu = math.log(1 + expected_return) - 0.5 * volatility * volatility
+        annual_returns = np.exp(rng.normal(mu, volatility, size=(n_paths, horizon_years))) - 1.0
+        np.clip(annual_returns, -0.95, 1.5, out=annual_returns)
+
+    inflation_factors = np.array(
+        [(1 + inflation) ** year_idx for year_idx in range(horizon_years)],
+        dtype=np.float64,
+    )
+    fire_year = np.full(n_paths, -1, dtype=np.int64)
+    portfolio_at_retirement = np.full(n_paths, portfolio[:, 0], dtype=np.float64)
+    reached = np.zeros(n_paths, dtype=bool)
+
+    for year_idx in range(horizon_years):
+        age = current_age + year_idx
+        nxt = portfolio[:, year_idx] * (1.0 + annual_returns[:, year_idx])
+        if net_cashflow is not None:
+            nxt = nxt + net_cashflow[year_idx]
+        elif age < target_retirement_age:
+            nxt = nxt + annual_contribution
+        else:
+            nxt = nxt - current_annual_expense * inflation_factors[year_idx]
+        np.maximum(nxt, 0.0, out=nxt)
+        portfolio[:, year_idx + 1] = nxt
+        if age < target_retirement_age:
+            newly = (fire_year < 0) & (nxt >= fire_target)
+            fire_year[newly] = base_calendar_year + year_idx + 1
+        # Corpus at the end of the last working year, before retirement spending starts.
+        if year_idx == years_to_retire - 1:
+            portfolio_at_retirement = nxt.copy()
+            reached = nxt >= fire_target
+
+    return {
+        "portfolio": portfolio,
+        "fire_years": fire_year[fire_year >= 0].astype(int).tolist(),
+        "portfolios_at_retirement": portfolio_at_retirement.tolist(),
+        "success_count": int(reached.sum()),
+        "survival_count": int((portfolio[:, -1] > 0.0).sum()),
     }
 
 
@@ -243,47 +388,51 @@ def run_monte_carlo_core(req: MonteCarloFireRequest) -> dict[str, Any]:
     expected_return = assumptions.expected_return_rate / 100.0
     volatility = assumptions.volatility / 100.0
     inflation = assumptions.inflation_rate / 100.0
-
-    rng = random.Random(req.random_seed)
-
-    yearly_buckets: list[list[float]] = [[] for _ in range(horizon + 1)]
-    fire_years: list[int] = []
-    portfolios_at_retirement: list[float] = []
-    success_count = 0
-    survival_count = 0
-
-    for _ in range(assumptions.simulation_count):
-        outcome = simulate_single_path(
-            rng=rng,
+    net_cashflow = None
+    if req.monthly_income > 0:
+        net_cashflow = yearly_net_cashflow(
+            years=horizon,
             current_age=req.current_age,
             target_retirement_age=req.target_retirement_age,
-            current_annual_expense=max(0.0, req.current_annual_expense),
-            current_portfolio_value=max(0.0, req.current_portfolio_value),
-            monthly_investment=max(0.0, req.monthly_investment),
-            expected_return=expected_return,
-            volatility=volatility,
-            inflation=inflation,
-            fire_target=fire_target,
-            horizon_years=horizon,
-            base_calendar_year=base_calendar_year,
+            monthly_income=req.monthly_income,
+            monthly_living_ex_emi=req.monthly_living_ex_emi,
+            income_growth_rate=req.income_growth_rate,
+            inflation_rate=assumptions.inflation_rate,
+            loans=list(req.loans or []),
         )
 
-        path = outcome["yearly_values"]
-        for idx, value in enumerate(path):
-            if idx < len(yearly_buckets):
-                yearly_buckets[idx].append(value)
+    paths = _simulate_paths_vectorized(
+        seed=req.random_seed,
+        n_paths=assumptions.simulation_count,
+        current_age=req.current_age,
+        target_retirement_age=req.target_retirement_age,
+        current_annual_expense=max(0.0, req.current_annual_expense),
+        current_portfolio_value=max(0.0, req.current_portfolio_value),
+        monthly_investment=max(0.0, req.monthly_investment),
+        expected_return=expected_return,
+        volatility=volatility,
+        inflation=inflation,
+        fire_target=fire_target,
+        horizon_years=horizon,
+        base_calendar_year=base_calendar_year,
+        net_cashflow=net_cashflow,
+    )
+    portfolio = paths["portfolio"]
+    fire_years = paths["fire_years"]
+    portfolios_at_retirement = paths["portfolios_at_retirement"]
+    success_count = paths["success_count"]
+    survival_count = paths["survival_count"]
 
-        if outcome["reached_by_retirement"]:
-            success_count += 1
-        if outcome["fire_year"] is not None:
-            fire_years.append(int(outcome["fire_year"]))
-        portfolios_at_retirement.append(float(outcome["portfolio_at_retirement"]))
-        if outcome["survived_retirement"]:
-            survival_count += 1
-
+    percentiles = np.percentile(portfolio, [10, 25, 50, 75, 90], axis=0)
     yearly_distribution: list[YearlyDistributionPoint] = []
-    for idx, bucket in enumerate(yearly_buckets):
-        stats = _percentile_stats(bucket)
+    for idx in range(horizon + 1):
+        stats = PercentileStats(
+            p10=round(float(percentiles[0, idx]), 2),
+            p25=round(float(percentiles[1, idx]), 2),
+            p50=round(float(percentiles[2, idx]), 2),
+            p75=round(float(percentiles[3, idx]), 2),
+            p90=round(float(percentiles[4, idx]), 2),
+        )
         yearly_distribution.append(
             YearlyDistributionPoint(
                 year=base_calendar_year + idx,

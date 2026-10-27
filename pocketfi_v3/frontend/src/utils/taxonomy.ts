@@ -58,100 +58,44 @@ export const INCOME_CATEGORIES = flattenGroups(
 
 export const EXPENSE_TAXONOMY: Record<string, ExpenseCategoryDef> = {
   Food: {
-    label: 'Food & Dining',
-    description: 'Prepared meals, delivery, and dining out',
-    groups: [
-      {
-        label: 'Meals',
-        items: ['Restaurant Dining', 'Food Delivery', 'Cafes & Snacks', 'Office / Work Meals'],
-      },
-    ],
-  },
-  Groceries: {
-    label: 'Groceries & Essentials',
-    description: 'Home groceries and daily essentials',
-    groups: [
-      {
-        label: 'Groceries',
-        items: ['Supermarket Groceries', 'Milk & Dairy', 'Fruits & Vegetables', 'Household Staples'],
-      },
-    ],
+    label: 'Food',
+    description: 'Groceries and meals',
+    groups: [{ label: 'Food', items: ['Groceries', 'Dining'] }],
   },
   Housing: {
-    label: 'Housing & Utilities',
-    description: 'Rent, utilities, and home services',
-    groups: [
-      { label: 'Housing', items: ['Rent / Mortgage', 'Society Maintenance', 'Home Repairs'] },
-      { label: 'Utilities', items: ['Electricity', 'Water & Gas', 'Internet & Broadband', 'Mobile & DTH'] },
-      { label: 'Services', items: ['Maid & Domestic Help', 'Pest Control & Cleaning'] },
-    ],
-  },
-  Health: {
-    label: 'Health & Medical',
-    description: 'Medical care and wellness',
-    groups: [
-      { label: 'Care', items: ['Doctor Consultation', 'Medicines & Pharmacy', 'Diagnostics & Lab Tests', 'Hospital & Procedures'] },
-      { label: 'Coverage & Fitness', items: ['Health Insurance Premium', 'Fitness & Gym'] },
-    ],
-  },
-  Shopping: {
-    label: 'Shopping & Personal',
-    description: 'Retail and personal purchases',
-    groups: [
-      {
-        label: 'Retail',
-        items: ['Clothing & Footwear', 'Electronics & Gadgets', 'Home & Appliances', 'Personal Care & Beauty', 'Online Marketplace'],
-      },
-    ],
+    label: 'Home',
+    description: 'Rent and utilities',
+    groups: [{ label: 'Home', items: ['Rent', 'Utilities'] }],
   },
   Travel: {
-    label: 'Travel & Transport',
-    description: 'Commute and travel',
-    groups: [
-      { label: 'Daily Commute', items: ['Fuel & Charging', 'Cab & Ride Share', 'Public Transport', 'Parking & Toll'] },
-      { label: 'Trips', items: ['Flights', 'Trains & Bus', 'Hotels & Stay'] },
-      { label: 'Vehicle', items: ['Vehicle Service & Maintenance'] },
-    ],
+    label: 'Transport',
+    description: 'Commute and trips',
+    groups: [{ label: 'Transport', items: ['Commute', 'Travel'] }],
   },
-  Bills: {
-    label: 'Bills & Subscriptions',
-    description: 'Recurring bills and subscriptions',
-    groups: [
-      { label: 'Payments', items: ['Credit Card Bill', 'Insurance Premium (Non-Health)', 'Taxes & Government Fees'] },
-      { label: 'Subscriptions', items: ['OTT & Streaming', 'Software & Cloud', 'Memberships'] },
-    ],
+  Health: {
+    label: 'Health',
+    description: 'Medical care and fitness',
+    groups: [{ label: 'Health', items: ['Medical', 'Fitness'] }],
   },
-  Education: {
-    label: 'Education & Learning',
-    description: 'Schooling and skill development',
-    groups: [
-      { label: 'Academic', items: ['School & Tuition', 'Books & Stationery', 'Coaching & Exams'] },
-      { label: 'Professional', items: ['Courses & Certifications'] },
-    ],
-  },
-  Investments: {
-    label: 'Investments & Savings',
-    description: 'Outbound investments and savings transfers',
-    groups: [
-      { label: 'Market', items: ['Mutual Fund SIP', 'Stock & ETF Purchase'] },
-      { label: 'Deposits', items: ['Fixed Deposit (FD)', 'Recurring Deposit (RD)', 'PPF / NPS / EPF'] },
-      { label: 'Transfers', items: ['Family Transfer', 'Wallet Top-up'] },
-    ],
+  Shopping: {
+    label: 'Shopping',
+    description: 'Clothes and personal purchases',
+    groups: [{ label: 'Shopping', items: ['Clothes', 'Personal care'] }],
   },
   Social: {
-    label: 'Entertainment & Social',
-    description: 'Leisure, events, and social spending',
-    groups: [
-      { label: 'Leisure', items: ['Movies & Events', 'Outings & Recreation', 'Hobbies & Clubs'] },
-      { label: 'Gifting', items: ['Gifts & Celebrations'] },
-    ],
+    label: 'Fun',
+    description: 'Outings and subscriptions',
+    groups: [{ label: 'Fun', items: ['Outings', 'Subscriptions'] }],
+  },
+  Investments: {
+    label: 'Savings',
+    description: 'SIPs and deposits',
+    groups: [{ label: 'Savings', items: ['SIPs', 'Deposits'] }],
   },
   Misc: {
-    label: 'Miscellaneous',
-    description: 'Other or uncategorized spending',
-    groups: [
-      { label: 'Other', items: ['Cash Withdrawal', 'Charity & Donations', 'Bank Charges & Fees', 'Uncategorized Expense'] },
-    ],
+    label: 'Other',
+    description: 'Fees and everything else',
+    groups: [{ label: 'Other', items: ['Fees', 'Other'] }],
   },
 }
 
@@ -259,63 +203,122 @@ export const COMMON_LIABILITY_TYPES = [
 // --- Legacy label mapping (existing DB / CSV rows) ---
 
 export const EXPENSE_CATEGORY_ALIASES: Record<string, string> = {
-  'Household & Utilities': 'Housing & Utilities',
-  'Shopping & Clothes': 'Shopping & Personal',
-  'Social Life & Entertainment': 'Entertainment & Social',
-  'Bills & Utilities': 'Bills & Subscriptions',
-  Investments: 'Investments & Savings',
-  General: 'Miscellaneous',
-  Food: 'Food & Dining',
-  Household: 'Housing & Utilities',
-  Health: 'Health & Medical',
-  Shopping: 'Shopping & Personal',
-  Travel: 'Travel & Transport',
-  Bills: 'Bills & Subscriptions',
-  Education: 'Education & Learning',
-  Social: 'Entertainment & Social',
-  Misc: 'Miscellaneous',
+  'Food & Dining': 'Food',
+  'Groceries & Essentials': 'Food',
+  Groceries: 'Food',
+  'Housing & Utilities': 'Home',
+  'Household & Utilities': 'Home',
+  Household: 'Home',
+  'Travel & Transport': 'Transport',
+  'Health & Medical': 'Health',
+  'Shopping & Personal': 'Shopping',
+  'Shopping & Clothes': 'Shopping',
+  'Entertainment & Social': 'Fun',
+  'Social Life & Entertainment': 'Fun',
+  'Bills & Subscriptions': 'Other',
+  'Bills & Utilities': 'Other',
+  Bills: 'Other',
+  'Education & Learning': 'Other',
+  Education: 'Other',
+  'Investments & Savings': 'Savings',
+  Investments: 'Savings',
+  Miscellaneous: 'Other',
+  General: 'Other',
   Income: 'Other Income',
 }
 
 export const EXPENSE_SUBCATEGORY_ALIASES: Record<string, string> = {
-  'Groceries & Vegetables': 'Supermarket Groceries',
-  Groceries: 'Supermarket Groceries',
-  'Vegetables & Milk': 'Fruits & Vegetables',
-  'Snacks & Tea': 'Cafes & Snacks',
-  Breakfast: 'Restaurant Dining',
-  Lunch: 'Restaurant Dining',
-  Dinner: 'Restaurant Dining',
-  'Eating out & Swiggy': 'Food Delivery',
-  'Electricity & Water': 'Electricity',
-  'Internet & Mobile': 'Internet & Broadband',
-  'Maid & Maintenance': 'Maid & Domestic Help',
-  'Hospital & Dressing': 'Hospital & Procedures',
-  'Medicines & Huggies': 'Medicines & Pharmacy',
-  'Apparel & Shoes': 'Clothing & Footwear',
-  'Electronics & Gadgets': 'Electronics & Gadgets',
-  'Home Appliances': 'Home & Appliances',
-  'Personal Care': 'Personal Care & Beauty',
-  'Online Shopping': 'Online Marketplace',
-  'Fuel & Petrol': 'Fuel & Charging',
-  'Cab & Auto': 'Cab & Ride Share',
-  'Flight & Train': 'Flights',
-  'Vehicle Maintenance': 'Vehicle Service & Maintenance',
-  'Mobile Recharge': 'Mobile & DTH',
-  'OTT Subscriptions': 'OTT & Streaming',
-  'Credit Card Bill': 'Credit Card Bill',
-  'Insurance Premium': 'Insurance Premium (Non-Health)',
-  'Taxes & Fees': 'Taxes & Government Fees',
-  'Tuition & School': 'School & Tuition',
-  'Stock Purchase': 'Stock & ETF Purchase',
-  'Mutual Fund SIP': 'Mutual Fund SIP',
-  'Fixed Deposit (FD)': 'Fixed Deposit (FD)',
-  'Recurring Deposit (RD)': 'Recurring Deposit (RD)',
-  'PPF / NPS': 'PPF / NPS / EPF',
-  'Movies & Events': 'Movies & Events',
-  'Outings & Drinks': 'Outings & Recreation',
-  'Flowers & Others': 'Gifts & Celebrations',
-  'Transfers to Family': 'Family Transfer',
-  'Uncategorized Expense': 'Uncategorized Expense',
+  'Supermarket Groceries': 'Groceries',
+  'Milk & Dairy': 'Groceries',
+  'Fruits & Vegetables': 'Groceries',
+  'Household Staples': 'Groceries',
+  'Groceries & Vegetables': 'Groceries',
+  'Vegetables & Milk': 'Groceries',
+  'Restaurant Dining': 'Dining',
+  'Food Delivery': 'Dining',
+  'Cafes & Snacks': 'Dining',
+  'Office / Work Meals': 'Dining',
+  'Snacks & Tea': 'Dining',
+  Breakfast: 'Dining',
+  Lunch: 'Dining',
+  Dinner: 'Dining',
+  'Eating out & Swiggy': 'Dining',
+  'Rent / Mortgage': 'Rent',
+  'Society Maintenance': 'Rent',
+  'Home Repairs': 'Rent',
+  'Maid & Domestic Help': 'Rent',
+  'Pest Control & Cleaning': 'Rent',
+  'Maid & Maintenance': 'Rent',
+  Electricity: 'Utilities',
+  'Water & Gas': 'Utilities',
+  'Internet & Broadband': 'Utilities',
+  'Mobile & DTH': 'Utilities',
+  'Electricity & Water': 'Utilities',
+  'Internet & Mobile': 'Utilities',
+  'Mobile Recharge': 'Utilities',
+  'Doctor Consultation': 'Medical',
+  'Medicines & Pharmacy': 'Medical',
+  'Diagnostics & Lab Tests': 'Medical',
+  'Hospital & Procedures': 'Medical',
+  'Health Insurance Premium': 'Medical',
+  'Hospital & Dressing': 'Medical',
+  'Medicines & Huggies': 'Medical',
+  'Fitness & Gym': 'Fitness',
+  'Clothing & Footwear': 'Clothes',
+  'Apparel & Shoes': 'Clothes',
+  'Electronics & Gadgets': 'Personal care',
+  'Home & Appliances': 'Personal care',
+  'Home Appliances': 'Personal care',
+  'Personal Care & Beauty': 'Personal care',
+  'Personal Care': 'Personal care',
+  'Online Marketplace': 'Personal care',
+  'Online Shopping': 'Personal care',
+  'Fuel & Charging': 'Commute',
+  'Cab & Ride Share': 'Commute',
+  'Public Transport': 'Commute',
+  'Parking & Toll': 'Commute',
+  'Vehicle Service & Maintenance': 'Commute',
+  'Fuel & Petrol': 'Commute',
+  'Cab & Auto': 'Commute',
+  'Vehicle Maintenance': 'Commute',
+  Flights: 'Travel',
+  'Trains & Bus': 'Travel',
+  'Hotels & Stay': 'Travel',
+  'Flight & Train': 'Travel',
+  'Movies & Events': 'Outings',
+  'Outings & Recreation': 'Outings',
+  'Hobbies & Clubs': 'Outings',
+  'Gifts & Celebrations': 'Outings',
+  'Outings & Drinks': 'Outings',
+  'Flowers & Others': 'Outings',
+  'OTT & Streaming': 'Subscriptions',
+  'Software & Cloud': 'Subscriptions',
+  Memberships: 'Subscriptions',
+  'OTT Subscriptions': 'Subscriptions',
+  'Mutual Fund SIP': 'SIPs',
+  'Stock & ETF Purchase': 'SIPs',
+  'Stock Purchase': 'SIPs',
+  'Fixed Deposit (FD)': 'Deposits',
+  'Recurring Deposit (RD)': 'Deposits',
+  'PPF / NPS / EPF': 'Deposits',
+  'PPF / NPS': 'Deposits',
+  'Family Transfer': 'Deposits',
+  'Wallet Top-up': 'Deposits',
+  'Transfers to Family': 'Deposits',
+  'Credit Card Bill': 'Fees',
+  'Insurance Premium (Non-Health)': 'Fees',
+  'Insurance Premium': 'Fees',
+  'Taxes & Government Fees': 'Fees',
+  'Taxes & Fees': 'Fees',
+  'Bank Charges & Fees': 'Fees',
+  'Cash Withdrawal': 'Fees',
+  'School & Tuition': 'Other',
+  'Books & Stationery': 'Other',
+  'Coaching & Exams': 'Other',
+  'Courses & Certifications': 'Other',
+  'Tuition & School': 'Other',
+  'Charity & Donations': 'Other',
+  'Uncategorized Expense': 'Other',
   'Business / Freelance': 'Freelance / Consulting',
 }
 
@@ -363,6 +366,38 @@ export const CASH_SAVINGS_ASSET_CLASSES = new Set([
   'Digital Wallet',
   'Savings Bank Account',
 ])
+
+export type PortfolioMoneyBucket = 'cash' | 'investments' | 'property'
+
+/** Cash, investments, and property — the three groups a household can scan. */
+export function portfolioMoneyBucket(assetClass: string): PortfolioMoneyBucket {
+  const normalized = (assetClass || '').trim().toLowerCase()
+  if (/property|real estate|land|reit|plot/.test(normalized)) return 'property'
+  if (isCashSavingsAssetClass(assetClass) || /cash|wallet|savings/.test(normalized)) return 'cash'
+  return 'investments'
+}
+
+export function portfolioBucketLabel(bucket: PortfolioMoneyBucket): string {
+  if (bucket === 'cash') return 'Cash'
+  if (bucket === 'property') return 'Property'
+  return 'Investments'
+}
+
+export function netWorthMonthChange(
+  history: Array<{ snapshot_date: string; net_worth: number }>,
+  today = new Date(),
+): number | null {
+  if (!history || history.length < 2) return null
+  const monthStart = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`
+  const sorted = [...history].sort((a, b) => a.snapshot_date.localeCompare(b.snapshot_date))
+  const latest = sorted[sorted.length - 1]
+  const before = sorted.filter((row) => row.snapshot_date < monthStart)
+  const baseline = before.length
+    ? before[before.length - 1]
+    : sorted.find((row) => row.snapshot_date >= monthStart && row.snapshot_date !== latest.snapshot_date)
+  if (!baseline || baseline.snapshot_date === latest.snapshot_date) return null
+  return Math.round((latest.net_worth - baseline.net_worth) * 100) / 100
+}
 
 export const isCashSavingsAssetClass = (assetClass: string): boolean => {
   const normalized = (assetClass || '').trim().toLowerCase()
@@ -454,7 +489,7 @@ export const parseRuleAccountId = (value: string): string => value.slice(RULE_AC
 
 export const inferCategoryFromText = (text: string, txType: 'income' | 'expense' | 'transfer' = 'expense'): string => {
   const lower = (text || '').trim().toLowerCase()
-  if (!lower) return txType === 'income' ? 'Salary' : 'Miscellaneous'
+  if (!lower) return txType === 'income' ? 'Salary' : 'Other'
 
   if (txType === 'income') {
     if (['salary', 'payroll', 'wage', 'stipend', 'bonus'].some((k) => lower.includes(k))) return 'Salary'
@@ -466,36 +501,33 @@ export const inferCategoryFromText = (text: string, txType: 'income' | 'expense'
   }
 
   if (['swiggy', 'zomato', 'restaurant', 'cafe', 'dine', 'breakfast', 'lunch', 'dinner'].some((k) => lower.includes(k))) {
-    return 'Food & Dining'
+    return 'Food'
   }
   if (['grocery', 'grocer', 'supermarket', 'milk', 'vegetable', 'bigbasket', 'blinkit'].some((k) => lower.includes(k))) {
-    return 'Groceries & Essentials'
+    return 'Food'
   }
   if (['rent', 'electricity', 'wifi', 'broadband', 'water', 'gas', 'maid', 'maintenance', 'society'].some((k) => lower.includes(k))) {
-    return 'Housing & Utilities'
+    return 'Home'
   }
   if (['uber', 'ola', 'fuel', 'petrol', 'diesel', 'fastag', 'metro', 'cab', 'flight', 'irctc'].some((k) => lower.includes(k))) {
-    return 'Travel & Transport'
+    return 'Transport'
   }
   if (['zerodha', 'groww', 'sip', 'mutual fund', 'stock', 'fd', 'deposit', 'ppf', 'nps'].some((k) => lower.includes(k))) {
-    return 'Investments & Savings'
+    return 'Savings'
   }
   if (['amazon', 'flipkart', 'myntra', 'shopping', 'mall', 'apparel'].some((k) => lower.includes(k))) {
-    return 'Shopping & Personal'
+    return 'Shopping'
   }
   if (['hospital', 'pharmacy', 'medical', 'doctor', 'health', 'diagnostic'].some((k) => lower.includes(k))) {
-    return 'Health & Medical'
+    return 'Health'
   }
   if (['netflix', 'spotify', 'movie', 'entertainment', 'prime video'].some((k) => lower.includes(k))) {
-    return 'Entertainment & Social'
+    return 'Fun'
   }
-  if (['recharge', 'subscription', 'insurance premium', 'tax', 'credit card bill'].some((k) => lower.includes(k))) {
-    return 'Bills & Subscriptions'
+  if (['recharge', 'subscription', 'insurance premium', 'tax', 'credit card bill', 'school', 'tuition', 'coaching', 'course', 'certification', 'book'].some((k) => lower.includes(k))) {
+    return 'Other'
   }
-  if (['school', 'tuition', 'coaching', 'course', 'certification', 'book'].some((k) => lower.includes(k))) {
-    return 'Education & Learning'
-  }
-  return 'Miscellaneous'
+  return 'Other'
 }
 
 export const normalizeTransactionCategory = (params: {

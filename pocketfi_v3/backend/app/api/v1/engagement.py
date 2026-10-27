@@ -12,6 +12,7 @@ from app.services.engagement_service import (
     review_weekly_recap,
     process_daily_checkin,
     submit_daily_trivia,
+    submit_portfolio_call,
     get_dashboard_engagement,
     get_profile_tasks,
     claim_profile_task,
@@ -159,6 +160,20 @@ def daily_trivia_submit(
     except (TypeError, ValueError):
         raise HTTPException(status_code=400, detail="selected_index must be an integer")
     return submit_daily_trivia(db, current_user["user_id"], selected_index=selected_index)
+
+
+@router.post("/daily-pulse/call")
+def daily_pulse_call(
+    payload: Dict[str, Any] = Body(...),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Call today's net-worth move: up, down, or flat."""
+    called = str(payload.get("direction") or "").strip().lower()
+    result = submit_portfolio_call(db, current_user["user_id"], called)
+    if result.get("status") == "error":
+        raise HTTPException(status_code=400, detail=result.get("message") or "Invalid call")
+    return result
 
 
 @router.get("/dashboard-hub")

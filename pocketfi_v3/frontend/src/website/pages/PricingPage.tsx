@@ -2,7 +2,7 @@ import React from 'react'
 import { APP_PATHS, PUBLIC_PATHS } from '../../routing/paths'
 import type { NavigateFn } from '../../routing/navigation'
 import { AnchorLink, FinalCtaBand, PrimaryCta, PublicHero, PublicSection } from '../components/PublicUi'
-import { PLAN_FEATURE_MATRIX, PLAN_SUMMARY, cellLabel, planColumnClass } from '../publicPricing'
+import { PLAN_FEATURE_MATRIX, PLAN_SUMMARY, cellLabel } from '../publicPricing'
 
 export const PricingPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) => (
   <>
@@ -12,28 +12,27 @@ export const PricingPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) =>
     />
 
     <PublicSection title="Plans">
-      <div className="grid gap-6 lg:grid-cols-3">
-        {(['free', 'premium', 'pro'] as const).map((key) => {
+      <div className="grid gap-6 lg:grid-cols-2 max-w-3xl">
+        {(['free', 'pro'] as const).map((key) => {
           const plan = PLAN_SUMMARY[key]
           return (
-            <article key={key} className={`rounded-2xl border p-6 ${planColumnClass(key)}`}>
-              <h3 className="text-xl font-semibold pf-text">{plan.name}</h3>
-              <p className="mt-2 text-3xl font-bold text-brand">{key === 'free' ? plan.price : plan.monthlyFrom}</p>
+            <article
+              key={key}
+              className={`rounded-2xl border p-6 ${key === 'pro' ? 'border-brand bg-surface' : 'border-border-subtle bg-surface'}`}
+            >
+              <h3 className="text-sm font-semibold uppercase tracking-[0.14em] pf-text-muted">{plan.name}</h3>
+              <p className="mt-2 text-4xl font-semibold tabular-nums pf-text">{key === 'free' ? plan.price : plan.monthlyFrom}</p>
               <p className="mt-1 text-sm pf-text-muted">{plan.tagline}</p>
-              {key === 'premium' && (
-                <ul className="mt-4 space-y-1 text-xs pf-text-muted">
-                  <li>{PLAN_SUMMARY.premium.quarterly}</li>
-                  <li>{PLAN_SUMMARY.premium.semiannual}</li>
-                  <li>{PLAN_SUMMARY.premium.annual}</li>
-                </ul>
+              {key === 'free' && (
+                <p className="mt-3 text-xs leading-relaxed pf-text-secondary">
+                  First week: 5 statement uploads, a budget from take-home, the FIRE number, 2 goals, and up to 2 more when 100 credit points fill.
+                </p>
               )}
               {key === 'pro' && (
                 <ul className="mt-4 space-y-1 text-xs pf-text-muted">
                   <li>{PLAN_SUMMARY.pro.quarterly}</li>
                   <li>{PLAN_SUMMARY.pro.semiannual}</li>
-                  <li>
-                    {PLAN_SUMMARY.pro.annual} (list {PLAN_SUMMARY.pro.annualList}, 20% off yearly)
-                  </li>
+                  <li>{PLAN_SUMMARY.pro.annual}</li>
                 </ul>
               )}
               <div className="mt-6">
@@ -46,13 +45,12 @@ export const PricingPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) =>
     </PublicSection>
 
     <PublicSection title="Feature comparison">
-      <div className="overflow-x-auto rounded-xl border border-border-subtle">
+      <div className="overflow-x-auto border-t border-border-subtle">
         <table className="min-w-full text-left text-sm">
           <thead>
             <tr className="border-b border-border-subtle pf-text-muted">
               <th className="p-3 font-semibold">Feature</th>
               <th className="p-3 font-semibold">Free</th>
-              <th className="p-3 font-semibold">Premium</th>
               <th className="p-3 font-semibold">Pro</th>
             </tr>
           </thead>
@@ -61,7 +59,6 @@ export const PricingPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) =>
               <tr key={row.label} className="border-b border-border-subtle">
                 <td className="p-3 pf-text-secondary">{row.label}</td>
                 <td className="p-3 pf-text-muted">{cellLabel(row.free)}</td>
-                <td className="p-3 pf-text-muted">{cellLabel(row.premium)}</td>
                 <td className="p-3 pf-text-muted">{cellLabel(row.pro)}</td>
               </tr>
             ))}
@@ -73,7 +70,7 @@ export const PricingPage: React.FC<{ navigate: NavigateFn }> = ({ navigate }) =>
     <PublicSection title="Billing & policies">
       <ul className="space-y-3 text-sm pf-text-muted max-w-3xl">
         <li>
-          <strong className="pf-text-secondary">Billing frequency:</strong> Premium and Pro support monthly, quarterly,
+          <strong className="pf-text-secondary">Billing frequency:</strong> Pro supports monthly, quarterly,
           half-year, and yearly billing cycles selected at checkout.
         </li>
         <li>
