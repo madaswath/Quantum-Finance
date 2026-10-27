@@ -507,7 +507,7 @@ jobs:
           GHCR_USER: ${{ github.actor }}
         run: |
           CMD="export GHCR_TOKEN='$GHCR_TOKEN' GHCR_USER='$GHCR_USER' && cd ~/Quantum-Finance/pocketfi_v3 && chmod +x scripts/deploy-tested-images.sh scripts/run-alembic-migrate.sh && ./scripts/deploy-tested-images.sh '$RELEASE_SHA' production"
-          gcloud compute ssh "$INSTANCE" \
+          gcloud compute ssh "madaswath@$INSTANCE" \
             --project "$PROJECT_ID" \
             --zone "$ZONE" \
             --tunnel-through-iap \
