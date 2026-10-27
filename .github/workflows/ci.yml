@@ -56,7 +56,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     steps:
     - name: SSH Deploy and Restart Containers
-      uses: appleboy/ssh-action@v1.0.3
+      uses: appleboy/ssh-action@v1.2.5
       with:
         host: ${{ secrets.SERVER_IP }}
         username: ${{ secrets.SERVER_USER }}
