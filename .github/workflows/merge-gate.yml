@@ -1,0 +1,514 @@
+# Required merge gate for PocketFi v3 — enable as a branch protection check on "Merge Gate".
+name: Merge Gate
+
+on:
+  pull_request:
+    paths:
+      - 'pocketfi_v3/**'
+      - '.github/**'
+      - '.gitleaks.toml'
+      - '.trivyignore'
+  push:
+    branches: [main, master, pocketfi_v3]
+    paths:
+      - 'pocketfi_v3/**'
+      - '.github/**'
+      - '.gitleaks.toml'
+      - '.trivyignore'
+  workflow_dispatch:
+
+concurrency:
+  group: merge-gate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+  dependency-audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: pip-audit (backend lockfile)
+        run: |
+          python -m pip install --upgrade pip pip-audit
+          pip-audit -r pocketfi_v3/backend/requirements.lock.txt --desc on -f json -o /tmp/pip-audit.json || true
+          python pocketfi_v3/backend/scripts/ci/pip_audit_gate.py /tmp/pip-audit.json --allowlist pocketfi_v3/backend/ci/pip-audit-allowlist.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: pocketfi_v3/frontend/package-lock.json
+
+      - name: npm audit (frontend)
+        working-directory: pocketfi_v3/frontend
+        run: |
+          npm ci
+          npm audit --audit-level=critical
+
+  e2e-public:
+    name: E2E smoke (public SPA)
+    runs-on: ubuntu-latest
+    needs: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: |
+            pocketfi_v3/frontend/package-lock.json
+            pocketfi_v3/e2e/package-lock.json
+
+      - name: Build SPA & serve
+        working-directory: pocketfi_v3/frontend
+        env:
+          VITE_API_URL: /api/v1
+          VITE_APP_URL: https://pocketfi.in
+          VITE_CLERK_PUBLISHABLE_KEY: pk_test_ci_placeholder
+        run: |
+          npm ci
+          npm run build
+          npx --yes serve -s dist -l 4173 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+
+      - name: Playwright public smoke
+        working-directory: pocketfi_v3/e2e
+        env:
+          E2E_BASE_URL: http://127.0.0.1:4173
+        run: |
+          npm ci
+          npx playwright install chromium --with-deps
+          npx playwright test tests/public-smoke.spec.ts tests/readiness-browser.spec.ts
+
+  # Job-level `if` cannot use `env` or `secrets`; detect credentials in a step, gate via `needs`.
+  e2e-authenticated-gate:
+    name: E2E auth credentials (gate)
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - id: check
+        env:
+          E2E_CLERK_TEST_EMAIL: ${{ secrets.E2E_CLERK_TEST_EMAIL }}
+          E2E_CLERK_TEST_PASSWORD: ${{ secrets.E2E_CLERK_TEST_PASSWORD }}
+        run: |
+          if [ -n "$E2E_CLERK_TEST_EMAIL" ] && [ -n "$E2E_CLERK_TEST_PASSWORD" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "E2E Clerk test credentials not set; authenticated E2E will be skipped."
+          fi
+
+  e2e-authenticated:
+    name: E2E critical path (authenticated)
+    runs-on: ubuntu-latest
+    needs: [frontend, e2e-authenticated-gate]
+    if: needs.e2e-authenticated-gate.outputs.configured == 'true'
+    env:
+      E2E_CLERK_TEST_EMAIL: ${{ secrets.E2E_CLERK_TEST_EMAIL }}
+      E2E_CLERK_TEST_PASSWORD: ${{ secrets.E2E_CLERK_TEST_PASSWORD }}
+      VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
+      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+      CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pocketfi_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Start API (PostgreSQL + migrations)
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pocketfi_e2e
+          ENVIRONMENT: development
+          REDIS_ENABLED: 'false'
+          JWT_SECRET_KEY: ci-e2e-jwt-secret-key-minimum-32-chars
+          FRONTEND_URL: http://127.0.0.1:4173
+          E2E_CLERK_TEST_EMAIL: ${{ env.E2E_CLERK_TEST_EMAIL }}
+          E2E_CLERK_TEST_PASSWORD: ${{ env.E2E_CLERK_TEST_PASSWORD }}
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r pocketfi_v3/backend/requirements.txt uvicorn
+          cd pocketfi_v3/backend
+          python -m alembic upgrade head
+          PYTHONPATH=. python scripts/ci/seed_e2e_user.py
+          nohup python -m uvicorn main:app --host 127.0.0.1 --port 8000 > /tmp/pocketfi-api.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8000/health/ready && break
+            sleep 1
+          done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: |
+            pocketfi_v3/frontend/package-lock.json
+            pocketfi_v3/e2e/package-lock.json
+
+      - name: Build SPA & serve
+        working-directory: pocketfi_v3/frontend
+        env:
+          VITE_API_URL: http://127.0.0.1:8000/api/v1
+          VITE_APP_URL: http://127.0.0.1:4173
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ env.VITE_CLERK_PUBLISHABLE_KEY }}
+        run: |
+          npm ci
+          npm run build
+          npx --yes serve -s dist -l 4173 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+
+      - name: Playwright authenticated system path
+        working-directory: pocketfi_v3/e2e
+        env:
+          E2E_BASE_URL: http://127.0.0.1:4173
+          E2E_API_URL: http://127.0.0.1:8000/api/v1
+        run: |
+          npm ci
+          npx playwright install chromium --with-deps
+          npx playwright test tests/critical-path.spec.ts
+
+  frontend:
+    name: Frontend lint & build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: pocketfi_v3/frontend/package-lock.json
+
+      - name: Install & lint (tsc)
+        working-directory: pocketfi_v3/frontend
+        run: |
+          npm ci
+          npm run lint
+
+      - name: Production build
+        working-directory: pocketfi_v3/frontend
+        env:
+          VITE_API_URL: /api/v1
+          VITE_APP_URL: https://pocketfi.in
+          VITE_CLERK_PUBLISHABLE_KEY: pk_test_ci_placeholder
+        run: npm run build
+
+  backend-tests:
+    name: Backend tests (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pocketfi_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r pocketfi_v3/backend/requirements.txt pytest httpx
+
+      - name: Alembic upgrade head
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pocketfi_test
+        working-directory: pocketfi_v3/backend
+        run: python -m alembic upgrade head
+
+      - name: pytest
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pocketfi_test
+          REDIS_ENABLED: 'false'
+          ENVIRONMENT: test
+        working-directory: pocketfi_v3/backend
+        run: python -m pytest tests/ -q
+
+  schema-equivalence:
+    name: Schema contract (Alembic vs schema.sql)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r pocketfi_v3/backend/requirements.txt
+
+      - name: Validate schema.sql vs Alembic
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: python pocketfi_v3/db/validate_schema.py --base-url "$DATABASE_URL"
+
+  container-scan:
+    name: Container scan (Trivy, backend)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build backend image
+        run: |
+          docker build \
+            --build-arg GIT_SHA="${{ github.sha }}" \
+            --build-arg BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            -t pocketfi-v3-backend:ci \
+            pocketfi_v3/backend
+
+      - name: Trivy scan
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          image-ref: pocketfi-v3-backend:ci
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+          trivyignores: .trivyignore
+
+  release-images:
+    name: Build release images (immutable tags)
+    runs-on: ubuntu-latest
+    needs:
+      - secret-scan
+      - dependency-audit
+      - frontend
+      - backend-tests
+      - schema-equivalence
+      - container-scan
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Meta tags
+        id: meta
+        run: |
+          REPO_LC=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "backend=ghcr.io/${REPO_LC}/pocketfi-v3-backend" >> "$GITHUB_OUTPUT"
+          echo "frontend=ghcr.io/${REPO_LC}/pocketfi-v3-frontend" >> "$GITHUB_OUTPUT"
+          echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+
+      - name: Build & push backend (production)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        uses: docker/build-push-action@v6
+        with:
+          context: pocketfi_v3/backend
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.backend }}:${{ steps.meta.outputs.sha }}
+            ${{ steps.meta.outputs.backend }}:main
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            BUILD_TIME=${{ github.run_id }}
+
+      - name: Build & push frontend (production)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        uses: docker/build-push-action@v6
+        with:
+          context: pocketfi_v3/frontend
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.frontend }}:${{ steps.meta.outputs.sha }}-prod
+            ${{ steps.meta.outputs.frontend }}:main-prod
+          build-args: |
+            VITE_API_URL=/api/v1
+            VITE_APP_URL=https://pocketfi.in
+            VITE_CLERK_PUBLISHABLE_KEY=${{ secrets.VITE_CLERK_PUBLISHABLE_KEY_PROD }}
+
+      - name: Record image digests
+        run: |
+          REPO_LC=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          SHA="${{ github.sha }}"
+          REF="${{ github.ref_name }}"
+          {
+            echo "## Release images (immutable)"
+            echo ""
+            echo "Deploy with \`scripts/deploy-tested-images.sh ${SHA} production\` — do not rebuild on the VM."
+            echo ""
+            echo "| Service | Tag |"
+            echo "|---------|-----|"
+            echo "| backend | \`ghcr.io/${REPO_LC}/pocketfi-v3-backend:${SHA}\` |"
+            if [ "$REF" = "main" ] || [ "$REF" = "master" ]; then
+              echo "| frontend (prod) | \`ghcr.io/${REPO_LC}/pocketfi-v3-frontend:${SHA}-prod\` |"
+            fi
+            echo "| worker | Same backend image, entrypoint \`python worker.py\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  merge-gate:
+    name: Merge Gate
+    runs-on: ubuntu-latest
+    needs:
+      - secret-scan
+      - dependency-audit
+      - frontend
+      - e2e-public
+      - e2e-authenticated
+      - backend-tests
+      - schema-equivalence
+      - container-scan
+    if: always()
+    steps:
+      - name: Require all checks
+        run: |
+          check() {
+            local name="$1"
+            local result="$2"
+            if [ "$result" = "success" ] || [ "$result" = "skipped" ]; then
+              echo "OK  $name ($result)"
+              return 0
+            fi
+            echo "FAIL $name ($result)"
+            return 1
+          }
+          failed=0
+          check secret-scan "${{ needs.secret-scan.result }}" || failed=1
+          check dependency-audit "${{ needs.dependency-audit.result }}" || failed=1
+          check frontend "${{ needs.frontend.result }}" || failed=1
+          check e2e-public "${{ needs.e2e-public.result }}" || failed=1
+          check e2e-authenticated "${{ needs.e2e-authenticated.result }}" || failed=1
+          check backend-tests "${{ needs.backend-tests.result }}" || failed=1
+          check schema-equivalence "${{ needs.schema-equivalence.result }}" || failed=1
+          check container-scan "${{ needs.container-scan.result }}" || failed=1
+          exit "$failed"
+
+  deploy-production:
+    name: Deploy production (gated)
+    runs-on: ubuntu-latest
+    needs: [merge-gate, release-images]
+    if: success() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref_name == 'main' || github.ref_name == 'master')
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR (verify images exist)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify release images for SHA
+        env:
+          REPO_LC: ${{ github.repository }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          OWNER="$(echo "$REPO_LC" | tr '[:upper:]' '[:lower:]')"
+          BACKEND="ghcr.io/${OWNER}/pocketfi-v3-backend:${RELEASE_SHA}"
+          FRONTEND="ghcr.io/${OWNER}/pocketfi-v3-frontend:${RELEASE_SHA}-prod"
+          docker manifest inspect "$BACKEND"
+          docker manifest inspect "$FRONTEND"
+          echo "backend_image=$BACKEND" >> "$GITHUB_ENV"
+          echo "frontend_image=$FRONTEND" >> "$GITHUB_ENV"
+
+      - uses: google-github-actions/auth@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT || secrets.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy to production VM
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          ZONE: ${{ vars.GCP_ZONE }}
+          INSTANCE: ${{ vars.GCP_INSTANCE }}
+          RELEASE_SHA: ${{ github.sha }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          CMD="export GHCR_TOKEN='$GHCR_TOKEN' GHCR_USER='$GHCR_USER' && cd ~/Quantum-Finance/pocketfi_v3 && chmod +x scripts/deploy-tested-images.sh scripts/run-alembic-migrate.sh && ./scripts/deploy-tested-images.sh '$RELEASE_SHA' production"
+          gcloud compute ssh "$INSTANCE" \
+            --project "$PROJECT_ID" \
+            --zone "$ZONE" \
+            --tunnel-through-iap \
+            --command "if [ -d /home/madaswath/Quantum-Finance/pocketfi_v3 ]; then sudo -u madaswath -i bash -c \"$CMD\"; else $CMD; fi"

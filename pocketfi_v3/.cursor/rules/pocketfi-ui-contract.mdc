@@ -1,0 +1,34 @@
+---
+description: PocketFi v3 responsive UI — follow THEME_V3 and UX 2.0 invariants
+globs:
+  - pocketfi_v3/frontend/**/*
+alwaysApply: false
+---
+
+# PocketFi v3 UI Contract
+
+Before implementing or changing responsive layout, mobile components, navigation, FABs, PremiumGate, or page shells, read:
+
+- **`pocketfi_v3/docs/architecture/DOMAIN_ARCHITECTURE.md`** — public site vs `/app`, routing
+- **`pocketfi_v3/frontend/docs/UI_IMPLEMENTATION_CONTRACT.md`** — UX invariants and layout contract
+- **`pocketfi_v3/frontend/docs/THEME_REFACTOR.md`** — tokens and theme (sections as needed)
+
+## Non-negotiables
+
+- **Trust before intelligence.** Financial state before Arthur/AI.
+- **Desktop = analysis & management.** **Mobile = monitoring & action.** Never compress desktop tables into mobile.
+- **One data layer → shared hooks/view models → breakpoint-specific presentation.** Use `useAsyncState` + `AsyncStateView`; no ad-hoc spinners per page.
+- **Primary breakpoint: `lg` (1024px).** Pattern: `lg:hidden` mobile tree + `hidden lg:block` desktop tree.
+- **44px minimum touch targets** on interactive controls (`pf-touch-target`, `min-h-[44px]`).
+- **Max 1 primary + 2 semantic accent families** per screen unless semantically justified.
+- **PremiumGate parity** across mobile and desktop for the same feature key.
+- **Mobile bottom nav:** Home · Portfolio · Ledger · Arthur · More (Budget, Goals, Settings in More).
+- **Arthur undo** requires server-backed `operation_id` revert — never client-only financial undo.
+- **Backend is authoritative** for entitlement, payment, and ledger settlement state.
+
+## When editing pages
+
+1. Extract shared state to a hook if adding new mobile/desktop branches.
+2. Keep modals single-instance (not duplicated in both trees).
+3. Use `components/ui/*` primitives and `mobile/mobileLayout.tsx` patterns.
+4. Use semantic paired tokens from `frontend/docs/THEME_REFACTOR.md`; do not add ad-hoc Tailwind color patches.

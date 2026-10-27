@@ -1,0 +1,237 @@
+/**
+ * 50/30/20 budgeting: Needs 50%, Wants 30%, Invest 20% (monthly surplus).
+ * Investment Category Allocations on Goals split the 20% invest surplus.
+ */
+
+export type BudgetBucket = 'need' | 'want' | 'invest'
+
+export type CategoryCapRule =
+  | { bucket: BudgetBucket; weight: number }
+  | { bucket: 'fixed'; amount: number }
+
+/** Main expense category → 50/30/20 bucket + share within that bucket (or fixed ₹). */
+export const CATEGORY_CAP_RULES: Record<string, CategoryCapRule> = {
+  Food: { bucket: 'need', weight: 0.40 },
+  Home: { bucket: 'need', weight: 0.40 },
+  Transport: { bucket: 'need', weight: 0.12 },
+  Health: { bucket: 'need', weight: 0.08 },
+  Shopping: { bucket: 'want', weight: 0.50 },
+  Fun: { bucket: 'want', weight: 0.50 },
+  Savings: { bucket: 'invest', weight: 1.0 },
+}
+
+/** How to split the 20% monthly invest surplus on Goals (Investment Category Allocations). */
+export const INVESTMENT_ALLOCATION_PLAN = [
+  {
+    id: 'equity',
+    type: 'Equity & Direct Stocks',
+    sharePct: 40,
+    color: 'text-brand',
+    bg: 'bg-brand-muted',
+    border: 'border-brand/30',
+    keywords: ['stock', 'equity', 'etf', 'direct'],
+  },
+  {
+    id: 'mf',
+    type: 'Mutual Funds & Index SIPs',
+    sharePct: 30,
+    color: 'text-income',
+    bg: 'bg-income-muted',
+    border: 'border-income-border',
+    keywords: ['mutual', 'mf', 'sip', 'index', 'fund'],
+  },
+  {
+    id: 'debt',
+    type: 'Fixed Income / FD / RD / PPF',
+    sharePct: 20,
+    color: 'text-ai',
+    bg: 'bg-ai-muted',
+    border: 'border-ai-border',
+    keywords: ['fd', 'rd', 'ppf', 'nps', 'epf', 'fixed', 'deposit', 'debt'],
+  },
+  {
+    id: 'gold',
+    type: 'Gold & Sovereign Gold Bonds',
+    sharePct: 10,
+    color: 'text-warning',
+    bg: 'bg-warning-muted',
+    border: 'border-warning-border',
+    keywords: ['gold', 'sgb', 'sovereign'],
+  },
+] as const
+
+const POOL_SHARE: Record<BudgetBucket, number> = {
+  need: 0.5,
+  want: 0.3,
+  invest: 0.2,
+}
+
+const BUCKET_LABELS: Record<BudgetBucket, string> = {
+  need: 'Need (50%)',
+  want: 'Want (30%)',
+  invest: 'Invest (20% surplus)',
+}
+
+const BUCKET_BADGE: Record<BudgetBucket, string> = {
+  need: 'bg-success-muted text-success border-success-border font-semibold',
+  want: 'bg-ai-muted text-ai border-ai-border font-semibold',
+  invest: 'bg-brand-muted text-brand border-brand/30 font-semibold',
+}
+
+export function getCategoryBucket(categoryName: string): BudgetBucket {
+  const rule = CATEGORY_CAP_RULES[categoryName]
+  if (rule && rule.bucket !== 'fixed') return rule.bucket
+  const lower = categoryName.toLowerCase()
+  if (lower.includes('invest') || lower.includes('saving') || lower.includes('sip')) return 'invest'
+  if (
+    lower.includes('food')
+    || lower.includes('grocer')
+    || lower.includes('house')
+    || lower.includes('utilit')
+    || lower.includes('travel')
+    || lower.includes('transport')
+    || lower.includes('health')
+    || lower.includes('medical')
+    || lower.includes('education')
+  ) {
+    return 'need'
+  }
+  return 'want'
+}
+
+export function getCategoryCapRule(categoryName: string): CategoryCapRule | null {
+  if (CATEGORY_CAP_RULES[categoryName]) return CATEGORY_CAP_RULES[categoryName]
+  return null
+}
+
+export function getRecommendedCategoryCap(categoryName: string, monthlyInflow: number): number {
+  const rule = getCategoryCapRule(categoryName)
+  if (!rule) {
+    const bucket = getCategoryBucket(categoryName)
+    if (bucket === 'invest') return Math.round(monthlyInflow * POOL_SHARE.invest)
+    return 0
+  }
+  if (rule.bucket === 'fixed') return Math.round(rule.amount)
+  const pool = monthlyInflow * POOL_SHARE[rule.bucket]
+  return Math.round(pool * rule.weight)
+}
+
+export function getMonthlyInvestSurplus(monthlyInflow: number): number {
+  return Math.round(monthlyInflow * POOL_SHARE.invest)
+}
+
+export function get503020Summary(monthlyInflow: number) {
+  const needPool = Math.round(monthlyInflow * POOL_SHARE.need)
+  const wantPool = Math.round(monthlyInflow * POOL_SHARE.want)
+  const investSurplus = getMonthlyInvestSurplus(monthlyInflow)
+  return {
+    monthlyInflow,
+    needPool,
+    wantPool,
+    investSurplus,
+    needLabel: BUCKET_LABELS.need,
+    wantLabel: BUCKET_LABELS.want,
+    investLabel: BUCKET_LABELS.invest,
+  }
+}
+
+export function getCategoryGroupBadge(categoryName: string) {
+  const bucket = getCategoryBucket(categoryName)
+  return { label: BUCKET_LABELS[bucket], cls: BUCKET_BADGE[bucket], bucket }
+}
+
+export function buildDefaultCategoryCaps(monthlyInflow: number): Record<string, number> {
+  const income = Math.round(monthlyInflow)
+  const caps: Record<string, number> = {}
+  if (income <= 0) return caps
+  for (const [category, rule] of Object.entries(CATEGORY_CAP_RULES)) {
+    if (rule.bucket === 'fixed') {
+      caps[category] = Math.round(rule.amount)
+    } else {
+      caps[category] = Math.round(income * POOL_SHARE[rule.bucket] * rule.weight)
+    }
+  }
+  const names = Object.keys(caps)
+  const drift = income - names.reduce((sum, name) => sum + caps[name], 0)
+  const adjust = caps.Savings != null ? 'Savings' : names[names.length - 1]
+  if (adjust) caps[adjust] = Math.max(0, caps[adjust] + drift)
+  return caps
+}
+
+export type InvestmentAllocationRow = {
+  id: string
+  type: string
+  sharePct: number
+  suggestedAmount: number
+  doneAmount: number
+  color: string
+  bg: string
+  border: string
+}
+
+function matchInvestKeyword(text: string, keywords: readonly string[]) {
+  const lower = text.toLowerCase()
+  return keywords.some((k) => lower.includes(k))
+}
+
+/** Monthly amount aimed at each bucket. Uses the household invest figure when the ledger and budget set one. */
+export function buildInvestmentAllocations(
+  monthlyInflow: number,
+  committed: { budgets: Array<{ category?: string; allocated_amount?: number | string }>; recurring: Array<{ title?: string; amount?: number | string }>; goals: Array<{ monthly_sip?: number | string }> },
+  investAmount?: number,
+): InvestmentAllocationRow[] {
+  const investSurplus = investAmount != null ? Math.round(investAmount) : getMonthlyInvestSurplus(monthlyInflow)
+
+  const investBudgetRows = committed.budgets.filter((b) => {
+    const cat = String(b.category || '').toLowerCase()
+    return cat.includes('invest') || cat.includes('saving') || cat.includes('sip')
+  })
+  const totalInvestBudget = investBudgetRows.reduce((s, b) => s + parseFloat(String(b.allocated_amount || 0)), 0)
+
+  const recurringInvest = committed.recurring
+    .filter((r) => matchInvestKeyword(String(r.title || ''), ['sip', 'mf', 'fund', 'stock', 'invest', 'ppf', 'fd', 'gold']))
+    .reduce((s, r) => s + parseFloat(String(r.amount || 0)), 0)
+
+  const goalSips = committed.goals.reduce((s, g) => s + parseFloat(String(g.monthly_sip || 0)), 0)
+  const totalCommitted = Math.max(totalInvestBudget, recurringInvest + goalSips)
+
+  return INVESTMENT_ALLOCATION_PLAN.map((plan) => {
+    let doneAmount = 0
+    for (const b of investBudgetRows) {
+      const cat = String(b.category || '')
+      if (matchInvestKeyword(cat, plan.keywords)) {
+        doneAmount += parseFloat(String(b.allocated_amount || 0))
+      }
+    }
+    for (const r of committed.recurring) {
+      if (matchInvestKeyword(String(r.title || ''), plan.keywords)) {
+        doneAmount += parseFloat(String(r.amount || 0))
+      }
+    }
+    if (doneAmount === 0 && totalCommitted > 0) {
+      doneAmount = Math.round(totalCommitted * (plan.sharePct / 100))
+    }
+
+    return {
+      id: plan.id,
+      type: plan.type,
+      sharePct: plan.sharePct,
+      suggestedAmount: Math.round(investSurplus * (plan.sharePct / 100)),
+      doneAmount,
+      color: plan.color,
+      bg: plan.bg,
+      border: plan.border,
+    }
+  })
+}
+
+export function sumAllocatedByBucket(
+  budgets: Array<{ category?: string; allocated_amount?: number | string }>,
+  bucket: BudgetBucket,
+  monthlyInflow: number,
+) {
+  return budgets
+    .filter((b) => !String(b.category || '').includes(' - '))
+    .filter((b) => getCategoryBucket(String(b.category || '')) === bucket)
+    .reduce((sum, b) => sum + parseFloat(String(b.allocated_amount || 0)), 0)
+}

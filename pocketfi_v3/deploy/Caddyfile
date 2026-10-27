@@ -1,0 +1,42 @@
+# Host reverse proxy — install Caddy on the GCP VM (not inside Docker).
+# Terminates HTTPS for pocketfi.in and forwards to docker compose on :3000.
+
+pocketfi.in, www.pocketfi.in {
+    encode gzip zstd
+
+    # Enforce 10 MB maximum request body size for streaming/chunked requests
+    request_body {
+        max_size 10MB
+    }
+
+    # Security Headers
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        X-XSS-Protection "1; mode=block"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://*.clerk.accounts.dev https://clerk.pocketfi.in https://challenges.cloudflare.com https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.clerk.com https://img.clerk.com; connect-src 'self' https://pocketfi.in https://api.pocketfi.in https://*.clerk.accounts.dev https://clerk.pocketfi.in https://api.clerk.com https://api.razorpay.com; frame-src https://challenges.cloudflare.com https://api.razorpay.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';"
+    }
+
+    reverse_proxy 127.0.0.1:3000
+}
+
+# Optional: direct API subdomain (if configured)
+api.pocketfi.in {
+    encode gzip zstd
+
+    request_body {
+        max_size 10MB
+    }
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        X-XSS-Protection "1; mode=block"
+    }
+
+    reverse_proxy 127.0.0.1:8000
+}
+

@@ -1,0 +1,14 @@
+.env*
+.git
+.gitignore
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/tests/
+backend/load_tests/results/
+frontend/node_modules/
+frontend/dist/
+frontend/src/tests/
+backups/
+*.log
+.DS_Store

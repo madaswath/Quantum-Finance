@@ -1,0 +1,29 @@
+title = "PocketFi gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Only documented non-secret placeholder strings — never whole paths"
+regexTarget = "line"
+regexes = [
+  '''(?i)^JWT_SECRET_KEY=REPLACE_WITH_RANDOM_64_CHAR_HEX$''',
+  '''(?i)^POSTGRES_PASSWORD=REPLACE_WITH_STRONG_PASSWORD$''',
+  '''(?i)^DATABASE_URL=postgresql://postgres:REPLACE_WITH_STRONG_PASSWORD@''',
+  '''(?i)^CLERK_PUBLISHABLE_KEY=pk_test_REPLACE$''',
+  '''(?i)^CLERK_SECRET_KEY=sk_test_REPLACE$''',
+  '''(?i)^CLERK_PUBLISHABLE_KEY=pk_live_REPLACE$''',
+  '''(?i)^CLERK_SECRET_KEY=sk_live_REPLACE$''',
+  '''(?i)^VITE_CLERK_PUBLISHABLE_KEY=pk_(test|live)_REPLACE$''',
+  '''(?i)^CLERK_ISSUER=https://REPLACE\.clerk\.accounts\.dev$''',
+  '''(?i)^CLERK_ISSUER=https://clerk\.example\.com$''',
+  '''(?i)^GEMINI_API_KEY=$''',
+  '''(?i)^GROQ_API_KEY=$''',
+  '''(?i)^JEV_API_KEY=$''',
+  '''(?i)^RAZORPAY_KEY_(ID|SECRET)=$''',
+  '''(?i)^SMTP_PASSWORD=$''',
+  '''(?i)^METRICS_SECRET_TOKEN=REPLACE_WITH_RANDOM_TOKEN$''',
+  '''(?i)pk_test_ci_placeholder''',
+  '''(?i)sk_test_ci_placeholder''',
+  '''(?i)REPLACE_WITH_''',
+]

@@ -4,6 +4,14 @@
 .env*
 !.env.example
 
+# Legacy product tree & archive folder (not v3 deploy line)
+pocketfi_v2/
+image/
+archive/
+
+# Local UAT / evaluation workbooks (keep on disk only)
+*.xlsx
+
 # Compiled output
 **/dist/
 **/tmp/
@@ -45,6 +53,10 @@ yarn-error.log
 # System files
 .DS_Store
 Thumbs.db
+*~
+*.swp
+*.swo
+
 # Python
 **/venv/
 **/.venv/

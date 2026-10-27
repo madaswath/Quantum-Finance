@@ -1,0 +1,88 @@
+# ============================================================
+# PocketFi v3 — Cursor Context Optimization
+# ============================================================
+
+# Dependencies
+node_modules/
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Python tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# Frontend build/cache
+dist/
+build/
+.vite/
+coverage/
+.cache/
+
+# Test artifacts
+test-results/
+playwright-report/
+.nyc_output/
+
+# Runtime logs
+*.log
+logs/
+
+# Local runtime/database data
+postgres_data/
+redis_data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporary files
+tmp/
+temp/
+.tmp/
+
+# Generated files
+generated/
+generated-data/
+
+# IDE metadata
+.idea/
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Archives / large binary files
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# Environment/secrets
+.env
+.env.*
+!.env.example
+!.env.local.example
+!.env.production.example
+
+# Certificates/keys
+*.pem
+*.key
+*.crt
+
+# Large exported data
+*.csv
+*.parquet
+
+# Build/deployment artifacts
+docker-compose.override.yml

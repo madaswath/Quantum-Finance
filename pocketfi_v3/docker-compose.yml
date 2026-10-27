@@ -1,0 +1,135 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: pocketfi_v3_db
+    restart: always
+    env_file:
+      - .env
+    volumes:
+      - postgres_v3_data:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    networks:
+      - pocketfi_v3_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" || pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  backend:
+    image: ${POCKETFI_BACKEND_IMAGE:-pocketfi-v3-backend:local}
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pocketfi_v3_backend
+    restart: always
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY}
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      GROQ_MODEL: ${GROQ_MODEL}
+      JEV_API_KEY: ${JEV_API_KEY}
+      JEV_API_URL: ${JEV_API_URL}
+      JEV_MODEL: ${JEV_MODEL}
+      JEV_CONFIDENCE_HIGH: ${JEV_CONFIDENCE_HIGH}
+      JEV_CONFIDENCE_MEDIUM: ${JEV_CONFIDENCE_MEDIUM}
+      IMPORT_JEV_COLUMN_MAPPING_ENABLED: ${IMPORT_JEV_COLUMN_MAPPING_ENABLED}
+      IMPORT_JEV_NATURE_ENABLED: ${IMPORT_JEV_NATURE_ENABLED}
+      IMPORT_JEV_CATEGORY_ENABLED: ${IMPORT_JEV_CATEGORY_ENABLED}
+      IMPORT_JEV_ACCOUNT_ENABLED: ${IMPORT_JEV_ACCOUNT_ENABLED}
+      IMPORT_JEV_MAX_CALLS_PER_PREVIEW: ${IMPORT_JEV_MAX_CALLS_PER_PREVIEW}
+      IMPORT_JEV_BATCH_ENABLED: ${IMPORT_JEV_BATCH_ENABLED}
+      IMPORT_JEV_BATCH_CHUNK_SIZE: ${IMPORT_JEV_BATCH_CHUNK_SIZE}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET}
+      RAZORPAY_MODE: ${RAZORPAY_MODE}
+      FRONTEND_URL: ${FRONTEND_URL}
+      API_PUBLIC_URL: ${API_PUBLIC_URL}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - pocketfi_v3_network
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=8)",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 45s
+
+  worker:
+    image: ${POCKETFI_BACKEND_IMAGE:-pocketfi-v3-backend:local}
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pocketfi_v3_worker
+    entrypoint: ["python", "worker.py"]
+    restart: always
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      WORKER_HEARTBEAT_PATH: /tmp/pocketfi_worker_heartbeat
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    networks:
+      - pocketfi_v3_network
+    healthcheck:
+      test: ["CMD", "python", "scripts/worker_healthcheck.py"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  frontend:
+    image: ${POCKETFI_FRONTEND_IMAGE:-pocketfi-v3-frontend:local}
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL}
+        VITE_CLERK_PUBLISHABLE_KEY: ${VITE_CLERK_PUBLISHABLE_KEY}
+        VITE_APP_URL: ${VITE_APP_URL}
+    container_name: pocketfi_v3_frontend
+    restart: always
+    environment:
+      NGINX_SSL_MODE: ${NGINX_SSL_MODE}
+    ports:
+      - "127.0.0.1:3000:80"
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - pocketfi_v3_network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+networks:
+  pocketfi_v3_network:
+    driver: bridge
+
+volumes:
+  postgres_v3_data:

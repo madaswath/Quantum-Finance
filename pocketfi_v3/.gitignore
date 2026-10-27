@@ -1,0 +1,43 @@
+# PocketFi v3 — secrets, dependencies, build output, local ops artifacts
+
+# Environment (templates tracked via !.env.*.example)
+.env
+.env.local
+.env.native
+.env.production
+.env.uat
+!.env.example
+!.env.local.example
+!.env.production.example
+!.env.uat.example
+frontend/.env
+frontend/.env.local
+
+# Python
+.venv/
+venv/
+backend/.venv/
+**/__pycache__/
+*.py[cod]
+
+# Frontend
+frontend/node_modules/
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
+frontend/dist/
+frontend/build/
+*.tsbuildinfo
+
+# Documentation (local — not shipped in deploy repo; ops/governance tracked for launch)
+docs/*
+frontend/docs/
+
+# DR drill output (scripts/db/* stay in git)
+backups/
+
+# Logs / temp / archive
+*.log
+*.tmp
+*.bak
+archive/

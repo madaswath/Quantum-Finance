@@ -1,0 +1,88 @@
+{
+  "expense": {
+    "Food": {
+      "label": "Food",
+      "subcategories": ["Groceries", "Dining"]
+    },
+    "Housing": {
+      "label": "Home",
+      "subcategories": ["Rent", "Utilities"]
+    },
+    "Travel": {
+      "label": "Transport",
+      "subcategories": ["Commute", "Travel"]
+    },
+    "Health": {
+      "label": "Health",
+      "subcategories": ["Medical", "Fitness"]
+    },
+    "Shopping": {
+      "label": "Shopping",
+      "subcategories": ["Clothes", "Personal care"]
+    },
+    "Social": {
+      "label": "Fun",
+      "subcategories": ["Outings", "Subscriptions"]
+    },
+    "Investments": {
+      "label": "Savings",
+      "subcategories": ["SIPs", "Deposits"]
+    },
+    "Misc": {
+      "label": "Other",
+      "subcategories": ["Fees", "Other"]
+    }
+  },
+  "income": {
+    "Earned": {
+      "label": "Earned Income",
+      "subcategories": [
+        "Salary",
+        "Bonus & Incentives",
+        "Business Income",
+        "Freelance / Consulting"
+      ]
+    },
+    "Investment": {
+      "label": "Investment Income",
+      "subcategories": [
+        "Dividends",
+        "Interest Income",
+        "Capital Gains",
+        "Rental Income"
+      ]
+    },
+    "Other": {
+      "label": "Other Income",
+      "subcategories": [
+        "Refunds & Cashbacks",
+        "Gifts & Allowances",
+        "Other Income"
+      ]
+    }
+  },
+  "expense_category_aliases": {
+    "Food & Dining": "Food",
+    "Groceries & Essentials": "Food",
+    "Groceries": "Food",
+    "Housing & Utilities": "Home",
+    "Household & Utilities": "Home",
+    "Household": "Home",
+    "Travel & Transport": "Transport",
+    "Health & Medical": "Health",
+    "Shopping & Personal": "Shopping",
+    "Shopping & Clothes": "Shopping",
+    "Entertainment & Social": "Fun",
+    "Social Life & Entertainment": "Fun",
+    "Bills & Subscriptions": "Other",
+    "Bills & Utilities": "Other",
+    "Bills": "Other",
+    "Education & Learning": "Other",
+    "Education": "Other",
+    "Investments & Savings": "Savings",
+    "Investments": "Savings",
+    "Miscellaneous": "Other",
+    "General": "Other",
+    "Income": "Other Income"
+  }
+}
