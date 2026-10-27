@@ -28,6 +28,20 @@ import {
   type SnapshotField,
 } from '../components/portfolio/PortfolioHoldingSnapshot'
 import { LoadingState } from '../components/ui/LoadingState'
+import { AssetCategoryFields, LiabilityCategoryFields } from '../components/portfolio/CategoryHoldingFields'
+import {
+  assetExtrasFromRow,
+  assetExtrasPayload,
+  assetFieldProfile,
+  emptyAssetExtras,
+  emptyLiabilityExtras,
+  isMutualFundClass,
+  liabilityExtrasFromRow,
+  liabilityExtrasPayload,
+  liabilityFieldProfile,
+  savedValueLabel,
+  type AssetExtraValues,
+} from '../utils/holdingProfile'
 
 import { APP_PATHS } from '../routing/paths'
 import { resolvePortfolioSubTab, type PortfolioSubTab } from '../routing/appNavigation'
@@ -106,6 +120,8 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
   const [assetInterestRate, setAssetInterestRate] = useState('')
   const [assetStartDate, setAssetStartDate] = useState('')
   const [heldInAccountId, setHeldInAccountId] = useState('')
+  const [assetExtras, setAssetExtras] = useState<AssetExtraValues>(emptyAssetExtras())
+  const [liabExtras, setLiabExtras] = useState(emptyLiabilityExtras())
 
   // Liability Form State (Step 2)
   const [liabName, setLiabName] = useState('')
@@ -141,6 +157,8 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
   const [accLenderBank, setAccLenderBank] = useState('')
   const [accLoanAccountNo, setAccLoanAccountNo] = useState('')
   const [accBalAsOf, setAccBalAsOf] = useState(new Date().toISOString().split('T')[0])
+  const [accAssetExtras, setAccAssetExtras] = useState<AssetExtraValues>(emptyAssetExtras())
+  const [accLiabExtras, setAccLiabExtras] = useState(emptyLiabilityExtras())
 
   const [duplicateWarning, setDuplicateWarning] = useState('')
 
@@ -311,6 +329,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
     const currVal = parseFloat(currentVal) || (invVal + accrued)
     const balanceAsOf = new Date().toISOString().split('T')[0]
 
+    const extras = assetExtrasPayload(assetExtras)
     try {
       if (editingAssetId) {
         await updateAsset(editingAssetId, {
@@ -323,6 +342,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
           accrued_interest: accrued,
           held_in_account_id: heldInAccountId || null,
           currency: 'INR',
+          ...extras,
         })
       } else if (isCashSavingsAssetClass(assetClass)) {
         await createAccount({
@@ -337,6 +357,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
           interest_rate: rate,
           start_date: assetStartDate || null,
           accrued_interest: accrued,
+          ...extras,
         })
       } else {
         await createAsset({
@@ -348,14 +369,16 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
           start_date: assetStartDate || null,
           accrued_interest: accrued,
           held_in_account_id: heldInAccountId || null,
-          currency: 'INR'
+          currency: 'INR',
+          ...extras,
         })
       }
 
-      if (saveAndAddAnother) {
+        if (saveAndAddAnother) {
         setAssetName('')
         setCurrentVal('')
         setInvestedVal('')
+        setAssetExtras(emptyAssetExtras())
         setWizardStep(1)
       } else {
         setShowAddModal(false)
@@ -401,6 +424,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
         lender_bank: lenderBank || null,
         loan_account_no: loanAccountNo || null,
         currency: 'INR',
+        ...liabilityExtrasPayload(liabExtras),
       }
       if (editingLiabilityId) {
         await updateLiability(editingLiabilityId, liabilityPayload)
@@ -431,6 +455,8 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
     setEditingLiabilityId(null)
     setWizardStep(1)
     setDuplicateWarning('')
+    setAssetExtras(emptyAssetExtras())
+    setLiabExtras(emptyLiabilityExtras())
   }
 
   const openAddHoldingWizard = (tab: 'asset' | 'liability' = 'asset') => {
@@ -462,6 +488,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
     setAssetInterestRate(row.interest_rate ? String(row.interest_rate) : '')
     setAssetStartDate(row.start_date || '')
     setHeldInAccountId(row.held_in_account_id ? String(row.held_in_account_id) : '')
+    setAssetExtras(assetExtrasFromRow(row))
     setWizardStep(2)
     setDuplicateWarning('')
     setShowAddModal(true)
@@ -488,6 +515,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
     setLiabDueDate(row.due_date || new Date().toISOString().split('T')[0])
     setLenderBank(row.lender_bank || '')
     setLoanAccountNo(row.loan_account_no || '')
+    setLiabExtras(liabilityExtrasFromRow(row))
     setWizardStep(2)
     setDuplicateWarning('')
     setShowAddModal(true)
@@ -530,38 +558,77 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
     }
   }
 
-  const assetSnapshotFields = (a: any, inv: number, curr: number): SnapshotField[] => [
-    { label: 'Type', value: a.asset_class || '—' },
-    { label: 'Invested', value: `₹${formatINRShort(inv)}` },
-    { label: 'Current value', value: `₹${formatINRShort(curr)}` },
-    {
-      label: 'Interest rate',
-      value: a.interest_rate > 0 ? `${a.interest_rate}% p.a.` : '—',
-    },
-    { label: 'Start date', value: formatPortfolioDisplayDate(a.start_date) },
-    {
+  const assetSnapshotFields = (a: any, inv: number, curr: number): SnapshotField[] => {
+    const profile = assetFieldProfile(a.asset_class || '')
+    const fields: SnapshotField[] = [
+      { label: 'Type', value: a.asset_class || '—' },
+      { label: savedValueLabel(a.asset_class || ''), value: `₹${formatINRShort(curr)}` },
+    ]
+    if (isMutualFundClass(a.asset_class || '')) {
+      fields.push({
+        label: 'Saved on',
+        value: formatPortfolioDisplayDate(a.value_recorded_on),
+      })
+    }
+    if (a.scheme_code) fields.push({ label: 'Scheme code', value: String(a.scheme_code) })
+    if (profile.showInvested) fields.push({ label: 'Invested', value: `₹${formatINRShort(inv)}` })
+    if (profile.showRate) {
+      fields.push({
+        label: 'Interest rate',
+        value: a.interest_rate > 0 ? `${a.interest_rate}% p.a.` : '—',
+      })
+    }
+    if (profile.showStart) fields.push({ label: 'Start date', value: formatPortfolioDisplayDate(a.start_date) })
+    if (a.symbol) fields.push({ label: 'Symbol', value: String(a.symbol) })
+    if (a.units) fields.push({ label: 'Units', value: String(a.units) })
+    if (a.folio) fields.push({ label: 'Folio', value: String(a.folio) })
+    if (a.installment_amount) fields.push({ label: 'Installment', value: `₹${formatINRShort(parseFloat(a.installment_amount))}` })
+    if (a.maturity_date) fields.push({ label: 'Maturity', value: formatPortfolioDisplayDate(a.maturity_date) })
+    if (a.tenure_months) fields.push({ label: 'Tenure', value: `${a.tenure_months} months` })
+    if (a.weight_grams) fields.push({ label: 'Weight', value: `${a.weight_grams} g` })
+    if (a.purity) fields.push({ label: 'Purity', value: String(a.purity) })
+    if (a.tier) fields.push({ label: 'Tier', value: String(a.tier) })
+    if (a.annual_contribution) fields.push({ label: 'This year', value: `₹${formatINRShort(parseFloat(a.annual_contribution))}` })
+    if (a.employee_share) fields.push({ label: 'Employee share', value: `₹${formatINRShort(parseFloat(a.employee_share))}` })
+    if (a.employer_share) fields.push({ label: 'Employer share', value: `₹${formatINRShort(parseFloat(a.employer_share))}` })
+    if (a.city) fields.push({ label: 'City', value: String(a.city) })
+    if (a.counterparty) fields.push({ label: 'Held by', value: String(a.counterparty) })
+    fields.push({
       label: 'Source',
       value: a.source === 'account' ? 'Linked account' : 'Manual holding',
-    },
-  ]
+    })
+    return fields
+  }
 
-  const liabilitySnapshotFields = (l: any, orig: number, out: number): SnapshotField[] => [
-    { label: 'Type', value: l.liability_type || '—' },
-    { label: 'Outstanding', value: `₹${formatINRShort(out)}` },
-    { label: 'Principal', value: `₹${formatINRShort(orig)}` },
-    {
-      label: 'Interest rate',
-      value: l.interest_rate > 0 ? `${l.interest_rate}%` : '—',
-    },
-    {
-      label: 'Monthly EMI',
-      value: l.emi_amount > 0 ? `₹${formatINRShort(parseFloat(l.emi_amount))}` : '—',
-    },
-    { label: 'Start date', value: formatPortfolioDisplayDate(l.start_date) },
-    { label: 'Tenure', value: l.tenure_months ? `${l.tenure_months} months` : '—' },
-    { label: 'Due date', value: formatPortfolioDisplayDate(l.due_date) },
-    ...(l.lender_bank ? [{ label: 'Lender', value: l.lender_bank }] : []),
-  ]
+  const liabilitySnapshotFields = (l: any, orig: number, out: number): SnapshotField[] => {
+    const profile = liabilityFieldProfile(l.liability_type || '')
+    const fields: SnapshotField[] = [
+      { label: 'Type', value: l.liability_type || '—' },
+      { label: 'Outstanding', value: `₹${formatINRShort(out)}` },
+    ]
+    if (profile.showPrincipal) fields.push({ label: 'Principal', value: `₹${formatINRShort(orig)}` })
+    if (profile.showRate) {
+      fields.push({
+        label: 'Interest rate',
+        value: l.interest_rate > 0 ? `${l.interest_rate}%` : '—',
+      })
+    }
+    if (profile.showEmi) {
+      fields.push({
+        label: 'Monthly EMI',
+        value: l.emi_amount > 0 ? `₹${formatINRShort(parseFloat(l.emi_amount))}` : '—',
+      })
+    }
+    if (profile.showStart) fields.push({ label: 'Start date', value: formatPortfolioDisplayDate(l.start_date) })
+    if (profile.showTenure) fields.push({ label: 'Tenure', value: l.tenure_months ? `${l.tenure_months} months` : '—' })
+    if (profile.showDue) fields.push({ label: 'Due date', value: formatPortfolioDisplayDate(l.due_date) })
+    if (l.credit_limit) fields.push({ label: 'Credit limit', value: `₹${formatINRShort(parseFloat(l.credit_limit))}` })
+    if (l.statement_amount) fields.push({ label: 'Statement', value: `₹${formatINRShort(parseFloat(l.statement_amount))}` })
+    if (l.billing_day) fields.push({ label: 'Billing day', value: String(l.billing_day) })
+    if (l.payment_due_day) fields.push({ label: 'Payment due day', value: String(l.payment_due_day) })
+    if (l.lender_bank) fields.push({ label: 'Lender', value: l.lender_bank })
+    return fields
+  }
 
   useEffect(() => {
     const pending = consumeQuickAction()
@@ -596,6 +663,8 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
       if (matchingLiab?.due_date) setAccDueDate(matchingLiab.due_date)
       setAccLenderBank(matchingLiab?.lender_bank || '')
       setAccLoanAccountNo(matchingLiab?.loan_account_no || '')
+      setAccLiabExtras(liabilityExtrasFromRow(matchingLiab))
+      setAccAssetExtras(emptyAssetExtras())
     } else {
       setAccMainCat('Debt')
       setAccSubcat(matchingAst?.asset_class || inferAssetClassFromAccount(acc))
@@ -603,6 +672,8 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
       setAccInterestRate((matchingAst?.interest_rate || 0).toString())
       if (matchingAst?.start_date) setAccStartDate(matchingAst.start_date)
       else setAccStartDate(new Date().toISOString().split('T')[0])
+      setAccAssetExtras(assetExtrasFromRow(matchingAst))
+      setAccLiabExtras(emptyLiabilityExtras())
     }
 
     setAccBalAsOf(acc.balance_as_of || new Date().toISOString().split('T')[0])
@@ -642,6 +713,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
         interest_rate: rate,
         start_date: accStartDate || null,
         accrued_interest: accrued,
+        ...assetExtrasPayload(accAssetExtras),
       }
     }
 
@@ -656,6 +728,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
       due_date: accDueDate || null,
       lender_bank: accLenderBank || null,
       loan_account_no: accLoanAccountNo || null,
+      ...liabilityExtrasPayload(accLiabExtras),
     }
   }
 
@@ -776,7 +849,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
             name: a.name,
             value: parseFloat(String(a.balance || 0)),
             subtitle: a.type,
-            syncStatus: a.needs_reauth ? 'needs_reauth' : a.last_synced_at ? 'connected' : 'unknown',
+            syncStatus: (a.needs_reauth ? 'needs_reauth' : a.last_synced_at ? 'connected' : 'unknown') as 'connected' | 'needs_reauth' | 'unknown',
             lastSyncedAt: a.last_synced_at || null,
           }))
 
@@ -1205,7 +1278,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                       <th className="pb-3">Asset Class / Subcategory</th>
                       <th className="pb-3 text-right">Invested Capital</th>
                       <th className="pb-3 text-right">Interest / Rate</th>
-                      <th className="pb-3 text-right">Current Value</th>
+                      <th className="pb-3 text-right">Value</th>
                       <th className="pb-3 text-right">Unrealized P&L</th>
                       <th className="pb-3 text-right">Allocation %</th>
                     </tr>
@@ -1233,7 +1306,17 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           <td className="py-3"><span className="px-2 py-0.5 rounded bg-surface-muted text-brand font-sans">{a.asset_class}</span></td>
                           <td className="py-3 text-right pf-text-muted">{cashBalance ? '—' : `₹${formatINRShort(inv)}`}</td>
                           <td className="py-3 text-right text-warning">
-                            {a.interest_rate > 0 ? `${a.interest_rate}% p.a.` : '-'}
+                            {a.interest_rate > 0
+                              ? `${a.interest_rate}% p.a.`
+                              : a.symbol
+                                ? String(a.symbol)
+                                : a.units
+                                  ? `${a.units} units`
+                                  : a.folio
+                                    ? String(a.folio)
+                                    : a.maturity_date
+                                      ? formatPortfolioDisplayDate(a.maturity_date)
+                                      : '—'}
                             {a.accrued_interest > 0 && <span className="block text-[10px] text-success">+₹{formatINRShort(a.accrued_interest)} accrued</span>}
                           </td>
                           <td className="py-3 text-right font-bold pf-text">₹{formatINRShort(curr)}</td>
@@ -1348,8 +1431,14 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           <td className="py-3"><span className="px-2 py-0.5 rounded bg-danger-muted border border-danger-border text-danger font-sans">{l.liability_type}</span></td>
                           <td className="py-3 text-right pf-text-muted">₹{formatINRShort(orig)}</td>
                           <td className="py-3 text-right text-warning">
-                            {l.interest_rate > 0 ? `${l.interest_rate}%` : '-'}
-                            {l.emi_amount > 0 && <span className="block text-[10px] text-slate-300">EMI: ₹{formatINRShort(l.emi_amount)}/mo</span>}
+                            {l.credit_limit
+                              ? `Limit ₹${formatINRShort(parseFloat(l.credit_limit))}`
+                              : l.interest_rate > 0
+                                ? `${l.interest_rate}%`
+                                : '—'}
+                            {l.billing_day
+                              ? <span className="block text-[10px] text-slate-300">Bill day {l.billing_day}</span>
+                              : l.emi_amount > 0 && <span className="block text-[10px] text-slate-300">EMI: ₹{formatINRShort(l.emi_amount)}/mo</span>}
                           </td>
                           <td className="py-3 text-right font-extrabold text-danger">₹{formatINRShort(out)}</td>
                           <td className="py-3 text-right">
@@ -1512,8 +1601,18 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         <td className="py-3 pf-text-muted">₹{formatINRShort(acc.opening_balance || 0)}</td>
                         <td className="py-3 pf-text">
                           {holdingType === 'liability'
-                            ? (Number(linkedLiab?.interest_rate) > 0 ? `${linkedLiab.interest_rate}%` : '—')
-                            : (Number(linkedAsset?.interest_rate) > 0 ? `${linkedAsset.interest_rate}%` : '—')}
+                            ? (linkedLiab?.credit_limit
+                              ? `Limit ₹${formatINRShort(parseFloat(linkedLiab.credit_limit))}`
+                              : Number(linkedLiab?.interest_rate) > 0
+                                ? `${linkedLiab.interest_rate}%`
+                                : '—')
+                            : (Number(linkedAsset?.interest_rate) > 0
+                              ? `${linkedAsset.interest_rate}%`
+                              : linkedAsset?.symbol
+                                ? String(linkedAsset.symbol)
+                                : linkedAsset?.folio
+                                  ? String(linkedAsset.folio)
+                                  : '—')}
                         </td>
                         <td className="py-3 pf-text-muted">
                           {holdingType === 'liability'
@@ -1810,7 +1909,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block pf-text-muted mb-1">Current Value (₹) *</label>
+                        <label className="block pf-text-muted mb-1">{savedValueLabel(assetClass)} (₹) *</label>
                         <input
                           type="number"
                           step="0.01"
@@ -1820,22 +1919,29 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                           placeholder="Total value"
                         />
+                        {isMutualFundClass(assetClass) && (
+                          <p className="mt-1 text-[11px] pf-text-muted">The amount you last saved. PocketFi does not refresh this from a market feed.</p>
+                        )}
                       </div>
 
-                      <div>
-                        <label className="block pf-text-muted mb-1">Amount Deposited / Invested Amount (₹)</label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          value={investedVal}
-                          onChange={(e) => setInvestedVal(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
-                          placeholder="Total deposits"
-                        />
-                      </div>
+                      {assetFieldProfile(assetClass).showInvested && (
+                        <div>
+                          <label className="block pf-text-muted mb-1">Amount Deposited / Invested Amount (₹)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={investedVal}
+                            onChange={(e) => setInvestedVal(e.target.value)}
+                            className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
+                            placeholder="Total deposits"
+                          />
+                        </div>
+                      )}
                     </div>
 
+                    {(assetFieldProfile(assetClass).showRate || assetFieldProfile(assetClass).showStart) && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {assetFieldProfile(assetClass).showRate && (
                       <div>
                         <label className="block pf-text-muted mb-1">Interest Rate (%) p.a.</label>
                         <input
@@ -1847,7 +1953,9 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           placeholder="e.g. 7.5"
                         />
                       </div>
+                      )}
 
+                      {assetFieldProfile(assetClass).showStart && (
                       <div>
                         <label className="block pf-text-muted mb-1">Deposit / Start Date</label>
                         <input
@@ -1857,7 +1965,11 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
+                      )}
                     </div>
+                    )}
+
+                    <AssetCategoryFields category={assetClass} values={assetExtras} onChange={setAssetExtras} />
 
                     <div className="flex items-center justify-between pt-4 border-t border-border-subtle">
                       <button
@@ -1933,6 +2045,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         />
                       </div>
 
+                      {liabilityFieldProfile(liabType).showRate && (
                       <div>
                         <label className="block pf-text-muted mb-1">Interest Rate (%) *</label>
                         <input
@@ -1945,9 +2058,12 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           placeholder="e.g. 8.5"
                         />
                       </div>
+                      )}
                     </div>
 
+                    {(liabilityFieldProfile(liabType).showEmi || liabilityFieldProfile(liabType).showStart) && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {liabilityFieldProfile(liabType).showEmi && (
                       <div>
                         <label className="block pf-text-muted mb-1">Monthly EMI (₹)</label>
                         <input
@@ -1963,7 +2079,9 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           Add this EMI as a monthly recurring payment
                         </label>
                       </div>
+                      )}
 
+                      {liabilityFieldProfile(liabType).showStart && (
                       <div>
                         <label className="block pf-text-muted mb-1">Start Date *</label>
                         <input
@@ -1974,7 +2092,8 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
-                      {scheduleKind(liabType) === 'term' && (
+                      )}
+                      {liabilityFieldProfile(liabType).showTenure && (
                         <div>
                           <label className="block pf-text-muted mb-1">Tenure (months) *</label>
                           <input
@@ -1990,8 +2109,11 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         </div>
                       )}
                     </div>
+                    )}
 
+                    {(liabilityFieldProfile(liabType).showPrincipal || liabilityFieldProfile(liabType).showDue) && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {liabilityFieldProfile(liabType).showPrincipal && (
                       <div>
                         <label className="block pf-text-muted mb-1">Principal Amount (Original loan amount ₹)</label>
                         <input
@@ -2003,7 +2125,9 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           placeholder="Original loan amount"
                         />
                       </div>
+                      )}
 
+                      {liabilityFieldProfile(liabType).showDue && (
                       <div>
                         <label className="block pf-text-muted mb-1">Due Date</label>
                         <input
@@ -2013,8 +2137,13 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                           className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         />
                       </div>
+                      )}
                     </div>
+                    )}
 
+                    <LiabilityCategoryFields category={liabType} values={liabExtras} onChange={setLiabExtras} />
+
+                    {(liabilityFieldProfile(liabType).showLender || liabilityFieldProfile(liabType).showAccountNo || liabilityFieldProfile(liabType).showEmi) && (
                     <button
                       type="button"
                       onClick={() => setShowMoreDetails(!showMoreDetails)}
@@ -2022,9 +2151,11 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                     >
                       {showMoreDetails ? '▲ Less details' : '▼ More details (Lender, Account No, First EMI Date)'}
                     </button>
+                    )}
 
-                    {showMoreDetails && (
+                    {showMoreDetails && (liabilityFieldProfile(liabType).showLender || liabilityFieldProfile(liabType).showAccountNo || liabilityFieldProfile(liabType).showEmi) && (
                       <div className="space-y-3 p-3 rounded-xl bg-surface-muted border border-border-subtle">
+                        {liabilityFieldProfile(liabType).showEmi && (
                         <div>
                           <label className="block pf-text-muted mb-1">First EMI Date</label>
                           <input
@@ -2034,8 +2165,10 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                             className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                           />
                         </div>
+                        )}
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {liabilityFieldProfile(liabType).showLender && (
                           <div>
                             <label className="block pf-text-muted mb-1">Lender / Bank</label>
                             <input
@@ -2046,7 +2179,9 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                               placeholder="e.g. SBI, HDFC"
                             />
                           </div>
+                          )}
 
+                          {liabilityFieldProfile(liabType).showAccountNo && (
                           <div>
                             <label className="block pf-text-muted mb-1">Loan Account No.</label>
                             <input
@@ -2057,6 +2192,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                               placeholder="e.g. GL20250101"
                             />
                           </div>
+                          )}
                         </div>
                       </div>
                     )}
@@ -2203,7 +2339,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block pf-text-muted mb-1">Current Value / Balance (₹) *</label>
+                      <label className="block pf-text-muted mb-1">{savedValueLabel(accSubcat)} / Balance (₹) *</label>
                       <input
                         type="number"
                         step="0.01"
@@ -2213,8 +2349,12 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                         placeholder="Total value"
                       />
+                      {isMutualFundClass(accSubcat) && (
+                        <p className="mt-1 text-[11px] pf-text-muted">The amount you last saved. PocketFi does not refresh this from a market feed.</p>
+                      )}
                     </div>
 
+                    {assetFieldProfile(accSubcat).showInvested && (
                     <div>
                       <label className="block pf-text-muted mb-1">Amount Deposited / Invested Amount (₹)</label>
                       <input
@@ -2226,9 +2366,12 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         placeholder="Total deposits"
                       />
                     </div>
+                    )}
                   </div>
 
+                  {(assetFieldProfile(accSubcat).showRate || assetFieldProfile(accSubcat).showStart) && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {assetFieldProfile(accSubcat).showRate && (
                     <div>
                       <label className="block pf-text-muted mb-1">Interest Rate (%) p.a.</label>
                       <input
@@ -2240,7 +2383,9 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         placeholder="e.g. 7.5"
                       />
                     </div>
+                    )}
 
+                    {assetFieldProfile(accSubcat).showStart && (
                     <div>
                       <label className="block pf-text-muted mb-1">Deposit / Start Date</label>
                       <input
@@ -2250,13 +2395,16 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                       />
                     </div>
+                    )}
                   </div>
+                  )}
+                  <AssetCategoryFields category={accSubcat} values={accAssetExtras} onChange={setAccAssetExtras} />
                 </>
               ) : (
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block pf-text-muted mb-1">Outstanding Amount (₹) *</label>
+                      <label className="block pf-text-muted mb-1">{liabilityFieldProfile(accSubcat).showLimit ? 'Amount owed (₹) *' : 'Outstanding Amount (₹) *'}</label>
                       <input
                         type="number"
                         step="0.01"
@@ -2268,6 +2416,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                       />
                     </div>
 
+                    {liabilityFieldProfile(accSubcat).showPrincipal && (
                     <div>
                       <label className="block pf-text-muted mb-1">Principal Amount (Original loan ₹)</label>
                       <input
@@ -2279,11 +2428,16 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         placeholder="Original principal"
                       />
                     </div>
+                    )}
                   </div>
 
+                  <LiabilityCategoryFields category={accSubcat} values={accLiabExtras} onChange={setAccLiabExtras} />
+
+                  {(liabilityFieldProfile(accSubcat).showRate || liabilityFieldProfile(accSubcat).showEmi || liabilityFieldProfile(accSubcat).showStart) && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {liabilityFieldProfile(accSubcat).showRate && (
                     <div>
-                      <label className="block pf-text-muted mb-1">Interest Rate (%) *</label>
+                      <label className="block pf-text-muted mb-1">Interest Rate (%)</label>
                       <input
                         type="number"
                         step="0.01"
@@ -2293,7 +2447,9 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         placeholder="e.g. 8.5"
                       />
                     </div>
+                    )}
 
+                    {liabilityFieldProfile(accSubcat).showEmi && (
                     <div>
                       <label className="block pf-text-muted mb-1">Monthly EMI (₹)</label>
                       <input
@@ -2305,7 +2461,9 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         placeholder="Monthly EMI"
                       />
                     </div>
+                    )}
 
+                    {liabilityFieldProfile(accSubcat).showStart && (
                     <div>
                       <label className="block pf-text-muted mb-1">Start Date</label>
                       <input
@@ -2315,7 +2473,8 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
                       />
                     </div>
-                    {scheduleKind(accSubcat) === 'term' && (
+                    )}
+                    {liabilityFieldProfile(accSubcat).showTenure && (
                       <div>
                         <label className="block pf-text-muted mb-1">Tenure (months)</label>
                         <input
@@ -2328,9 +2487,23 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         />
                       </div>
                     )}
+                    {liabilityFieldProfile(accSubcat).showDue && (
+                      <div>
+                        <label className="block pf-text-muted mb-1">Due date</label>
+                        <input
+                          type="date"
+                          value={accDueDate}
+                          onChange={(e) => setAccDueDate(e.target.value)}
+                          className="w-full p-2.5 rounded-xl bg-surface-muted border border-border-subtle pf-text font-mono"
+                        />
+                      </div>
+                    )}
                   </div>
+                  )}
 
+                  {(liabilityFieldProfile(accSubcat).showLender || liabilityFieldProfile(accSubcat).showAccountNo) && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {liabilityFieldProfile(accSubcat).showLender && (
                     <div>
                       <label className="block pf-text-muted mb-1">Lender / Bank</label>
                       <input
@@ -2341,7 +2514,9 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         placeholder="e.g. SBI, HDFC"
                       />
                     </div>
+                    )}
 
+                    {liabilityFieldProfile(accSubcat).showAccountNo && (
                     <div>
                       <label className="block pf-text-muted mb-1">Loan Account No.</label>
                       <input
@@ -2352,7 +2527,9 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ locationHash = '' 
                         placeholder="e.g. GL20250101"
                       />
                     </div>
+                    )}
                   </div>
+                  )}
                 </>
               )}
 

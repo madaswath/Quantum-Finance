@@ -20,7 +20,11 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.add_column("liabilities", sa.Column("tenure_months", sa.Integer(), nullable=True))
+    bind = op.get_bind()
+    inspector = sa.inspect(bind)
+    names = {col["name"] for col in inspector.get_columns("liabilities")}
+    if "tenure_months" not in names:
+        op.add_column("liabilities", sa.Column("tenure_months", sa.Integer(), nullable=True))
 
 
 def downgrade() -> None:

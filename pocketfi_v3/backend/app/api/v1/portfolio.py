@@ -11,6 +11,7 @@ from app.schemas.finance import AssetCreate, AssetResponse, LiabilityCreate, Lia
 from app.services.privacy_service import mask_loan_account, read_preferences
 from app.api.v1.accounts import ensure_all_account_portfolio_holdings, sync_asset_to_account, sync_liability_to_account
 
+from app.services.holding_fields import apply_asset_extras, apply_liability_extras
 from app.services.portfolio_aggregation_service import (
     cleanup_duplicate_account_portfolio_records,
     assert_unique_portfolio_name,
@@ -67,8 +68,10 @@ def create_asset(
         accrued_interest=payload.accrued_interest,
         held_in_account_id=payload.held_in_account_id,
         units=payload.units,
-        currency=payload.currency
+        currency=payload.currency,
+        value_recorded_on=date.today(),
     )
+    apply_asset_extras(asset, payload.model_dump())
     db.add(asset)
     db.commit()
     db.refresh(asset)
@@ -106,6 +109,7 @@ def update_asset(
         asset.asset_class = payload["asset_class"]
     if "current_value" in payload:
         asset.current_value = float(payload["current_value"])
+        asset.value_recorded_on = date.today()
     if "invested_value" in payload:
         asset.invested_value = float(payload["invested_value"])
     if "interest_rate" in payload:
@@ -123,6 +127,7 @@ def update_asset(
         asset.units = payload["units"]
     if "currency" in payload:
         asset.currency = payload["currency"]
+    apply_asset_extras(asset, payload)
 
     db.commit()
     db.refresh(asset)
@@ -188,6 +193,7 @@ def create_liability(
         loan_account_no=_loan_number_for_storage(db, user_id, payload.loan_account_no),
         currency=payload.currency
     )
+    apply_liability_extras(liability, payload.model_dump())
     db.add(liability)
     db.commit()
     db.refresh(liability)
@@ -253,6 +259,7 @@ def update_liability(
         liability.lender_bank = payload["lender_bank"]
     if "loan_account_no" in payload:
         liability.loan_account_no = _loan_number_for_storage(db, user_id, payload["loan_account_no"])
+    apply_liability_extras(liability, payload)
     if "currency" in payload:
         liability.currency = payload["currency"]
 

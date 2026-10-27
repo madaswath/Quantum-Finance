@@ -93,9 +93,27 @@ class AssetBase(BaseModel):
     accrued_interest: Optional[float] = 0.0
     held_in_account_id: Optional[UUID] = None
     isin: Optional[str] = None
+    scheme_code: Optional[str] = None
     symbol: Optional[str] = None
     units: Optional[float] = None
+    maturity_date: Optional[date] = None
+    tenure_months: Optional[int] = None
+    installment_amount: Optional[float] = None
+    installment_day: Optional[int] = None
+    payout_type: Optional[str] = None
+    folio: Optional[str] = None
+    weight_grams: Optional[float] = None
+    purity: Optional[str] = None
+    tier: Optional[str] = None
+    annual_contribution: Optional[float] = None
+    maturity_year: Optional[int] = None
+    lock_in_end: Optional[date] = None
+    city: Optional[str] = None
+    counterparty: Optional[str] = None
+    employee_share: Optional[float] = None
+    employer_share: Optional[float] = None
     currency: str = "INR"
+    value_recorded_on: Optional[date] = None
 
 class AssetCreate(AssetBase):
     pass
@@ -120,6 +138,10 @@ class LiabilityBase(BaseModel):
     first_emi_date: Optional[date] = None
     lender_bank: Optional[str] = None
     loan_account_no: Optional[str] = None
+    credit_limit: Optional[float] = None
+    billing_day: Optional[int] = None
+    payment_due_day: Optional[int] = None
+    statement_amount: Optional[float] = None
     currency: str = "INR"
 
 class LiabilityCreate(LiabilityBase):

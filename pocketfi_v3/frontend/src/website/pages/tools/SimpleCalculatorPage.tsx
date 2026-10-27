@@ -256,7 +256,7 @@ export const renderEmergency = (r: any, values: Record<string, number | string>)
   </>
 )
 
-export const renderAllocation = (r: any) => (
+export const renderAllocation = (r: any, values: Record<string, number | string>) => (
   <>
     <p className="pf-text-secondary">{r.rationale}</p>
     <PublicShareBar

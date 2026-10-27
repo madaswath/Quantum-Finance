@@ -11,6 +11,7 @@ from app.models.finance import Account, Transaction, Asset, Liability
 from app.models.user import Profile
 from app.services.privacy_service import mask_loan_account, read_preferences
 from app.schemas.finance import AccountResponse
+from app.services.holding_fields import apply_asset_extras, apply_liability_extras
 from app.services.portfolio_aggregation_service import (
     CASH_ACCOUNT_TYPES,
     cleanup_duplicate_account_portfolio_records,
@@ -137,6 +138,7 @@ def _apply_holding_to_asset(asset: Asset, acc: Account, holding: Dict[str, Any])
     asset.name = acc.name
     asset.held_in_account_id = acc.id
     asset.current_value = acc.balance
+    asset.value_recorded_on = date.today()
     asset.invested_value = float(holding["invested_value"]) if "invested_value" in holding else acc.opening_balance
     if holding.get("asset_class"):
         asset.asset_class = holding["asset_class"]
@@ -146,6 +148,7 @@ def _apply_holding_to_asset(asset: Asset, acc: Account, holding: Dict[str, Any])
         asset.start_date = _parse_optional_date(holding.get("start_date"))
     if "accrued_interest" in holding:
         asset.accrued_interest = float(holding["accrued_interest"])
+    apply_asset_extras(asset, holding)
 
 
 def _apply_holding_to_liability(
@@ -183,6 +186,7 @@ def _apply_holding_to_liability(
             holding["loan_account_no"],
             store_full=bool(prefs.get("store_full_loan_numbers")),
         )
+    apply_liability_extras(liability, holding)
 
 
 def ensure_asset_for_account(
@@ -404,6 +408,29 @@ def _extract_holding_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
         "due_date",
         "lender_bank",
         "loan_account_no",
+        "maturity_date",
+        "tenure_months",
+        "installment_amount",
+        "installment_day",
+        "payout_type",
+        "folio",
+        "weight_grams",
+        "purity",
+        "tier",
+        "annual_contribution",
+        "maturity_year",
+        "lock_in_end",
+        "city",
+        "counterparty",
+        "employee_share",
+        "employer_share",
+        "symbol",
+        "scheme_code",
+        "units",
+        "credit_limit",
+        "billing_day",
+        "payment_due_day",
+        "statement_amount",
     )
     return {key: payload[key] for key in keys if key in payload}
 

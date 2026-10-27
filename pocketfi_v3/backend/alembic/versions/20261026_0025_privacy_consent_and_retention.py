@@ -19,13 +19,23 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
+def _add_column_if_missing(table: str, column: sa.Column) -> None:
+    bind = op.get_bind()
+    inspector = sa.inspect(bind)
+    if table not in inspector.get_table_names():
+        return
+    names = {col["name"] for col in inspector.get_columns(table)}
+    if column.name not in names:
+        op.add_column(table, column)
+
+
 def upgrade() -> None:
-    op.add_column("profiles", sa.Column("privacy_preferences", sa.Text(), nullable=True))
-    op.add_column(
+    _add_column_if_missing("profiles", sa.Column("privacy_preferences", sa.Text(), nullable=True))
+    _add_column_if_missing(
         "otp_verifications",
         sa.Column("privacy_policy_accepted", sa.Boolean(), nullable=False, server_default=sa.false()),
     )
-    op.add_column(
+    _add_column_if_missing(
         "otp_verifications",
         sa.Column("data_sharing_accepted", sa.Boolean(), nullable=False, server_default=sa.false()),
     )

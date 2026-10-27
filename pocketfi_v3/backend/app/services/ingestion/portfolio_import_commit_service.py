@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 import uuid
+from datetime import date
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -78,6 +79,7 @@ def _apply_row_to_asset(asset: Asset, row: dict[str, Any]) -> None:
         asset.units = float(qty)
     if val is not None:
         asset.current_value = float(val)
+        asset.value_recorded_on = date.today()
     if avg is not None and qty is not None:
         asset.invested_value = float(avg) * float(qty)
     elif avg is not None:
