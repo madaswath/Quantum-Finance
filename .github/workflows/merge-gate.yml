@@ -50,7 +50,7 @@ jobs:
           pip-audit -r pocketfi_v3/backend/requirements.lock.txt --desc on -f json -o /tmp/pip-audit.json || true
           python pocketfi_v3/backend/scripts/ci/pip_audit_gate.py /tmp/pip-audit.json --allowlist pocketfi_v3/backend/ci/pip-audit-allowlist.txt
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '20'
           cache: npm
@@ -69,7 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '20'
           cache: npm
@@ -170,7 +170,7 @@ jobs:
             sleep 1
           done
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '20'
           cache: npm
@@ -206,7 +206,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '20'
           cache: npm
