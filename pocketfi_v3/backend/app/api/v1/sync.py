@@ -17,6 +17,8 @@ from app.services.domain_event_service import emit_domain_event
 
 router = APIRouter(prefix="/sync", tags=["Offline Sync"])
 
+_OWNERSHIP_DETAIL_MARKERS = ("not found or access denied", "invalid account id")
+
 
 class OfflineMutation(BaseModel):
     local_id: str
@@ -29,6 +31,22 @@ class OfflineMutation(BaseModel):
 
 class OfflineSyncRequest(BaseModel):
     mutations: list[OfflineMutation] = Field(default_factory=list, max_length=50)
+
+
+def _client_safe_error(
+    *,
+    local_id: str,
+    error_code: str,
+    detail: str,
+    status: str = "error",
+) -> dict[str, Any]:
+    """Build a sync result that never echoes raw SQL / FK driver text."""
+    return {
+        "local_id": local_id,
+        "status": status,
+        "error_code": error_code,
+        "detail": detail,
+    }
 
 
 @router.post("/offline-mutations")
@@ -104,12 +122,14 @@ def sync_offline_mutations(
                             }
                         )
                         continue
+                # Ownership / FK / other constraints are not idempotency conflicts.
                 results.append(
-                    {
-                        "local_id": mutation.local_id,
-                        "status": "error",
-                        "detail": "Idempotency conflict — mutation already applied",
-                    }
+                    _client_safe_error(
+                        local_id=mutation.local_id,
+                        status="rejected",
+                        error_code="constraint_violation",
+                        detail="Mutation rejected due to a data constraint.",
+                    )
                 )
                 continue
             emit_domain_event(
@@ -121,9 +141,36 @@ def sync_offline_mutations(
             db.commit()
             results.append({**outcome, "local_id": mutation.local_id, "status": "applied"})
         except HTTPException as exc:
-            results.append({"local_id": mutation.local_id, "status": "error", "detail": exc.detail})
-        except Exception as exc:
-            results.append({"local_id": mutation.local_id, "status": "error", "detail": str(exc)})
+            detail = str(exc.detail or "")
+            detail_l = detail.lower()
+            if exc.status_code in (400, 404) and any(m in detail_l for m in _OWNERSHIP_DETAIL_MARKERS):
+                results.append(
+                    _client_safe_error(
+                        local_id=mutation.local_id,
+                        status="rejected",
+                        error_code="account_ownership",
+                        detail="Account not found or access denied",
+                    )
+                )
+            else:
+                results.append(
+                    _client_safe_error(
+                        local_id=mutation.local_id,
+                        status="error",
+                        error_code="command_rejected",
+                        detail=detail or "Command rejected",
+                    )
+                )
+        except Exception:
+            db.rollback()
+            results.append(
+                _client_safe_error(
+                    local_id=mutation.local_id,
+                    status="error",
+                    error_code="internal_error",
+                    detail="Mutation failed due to an internal error.",
+                )
+            )
 
     invalidate_user_caches(user_id)
     return {"results": results}
