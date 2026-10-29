@@ -5,7 +5,13 @@ from typing import Dict, Any, Literal
 from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import get_current_user, verify_clerk_token, fetch_clerk_user_email, extract_clerk_jwt_email
+from app.core.security import (
+    get_current_user,
+    verify_clerk_token,
+    fetch_clerk_user_verified_email,
+    extract_clerk_jwt_email,
+    clerk_jwt_email_is_verified,
+)
 from app.core.password import hash_password, verify_password, is_legacy_plaintext
 from app.models.user import Profile, OTPVerification, DeletedEmail
 from app.services.auth_security_service import (
@@ -266,15 +272,18 @@ def sso_login_user(response: Response, payload: Dict[str, Any] = Body(...), db: 
     if not clerk_user_id:
         raise HTTPException(status_code=401, detail="Invalid SSO token: missing subject (sub) claim.")
 
-    # 2. Extract verified email strictly from token claims or Clerk Backend API
-    clean_email = extract_clerk_jwt_email(decoded)
+    # 2. Require a verified email from JWT claim and/or Clerk Backend API.
+    # Never trust request-body email/name for identity.
+    clean_email = None
+    if clerk_jwt_email_is_verified(decoded):
+        clean_email = extract_clerk_jwt_email(decoded)
     if not clean_email:
-        clean_email = fetch_clerk_user_email(clerk_user_id)
+        clean_email = fetch_clerk_user_verified_email(clerk_user_id)
 
     if not clean_email or "@" not in clean_email:
         raise HTTPException(
             status_code=401,
-            detail="Could not verify an authenticated email address from the SSO provider.",
+            detail="SSO requires a verified email address from the identity provider.",
         )
 
     clean_email = normalize_email(clean_email)
@@ -285,7 +294,12 @@ def sso_login_user(response: Response, payload: Dict[str, Any] = Body(...), db: 
             detail="This account was deleted. Please sign up again with email and password.",
         )
 
-    user_name = decoded.get("name") or payload.get("name") or clean_email.split("@")[0].capitalize()
+    # Display name comes from Clerk claims only (never from the request body).
+    user_name = (
+        decoded.get("name")
+        or decoded.get("full_name")
+        or clean_email.split("@")[0].capitalize()
+    )
     try:
         profile = db.query(Profile).filter(Profile.email == clean_email).first()
     except Exception as exc:

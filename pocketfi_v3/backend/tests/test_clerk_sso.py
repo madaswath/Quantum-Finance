@@ -109,6 +109,7 @@ class TestSSOLoginEndpoint:
         mock_verify.return_value = {
             "sub": "user_test_clerk_12345",
             "email": "test_sso_automated@pocketfi.in",
+            "email_verified": True,
             "iss": settings.CLERK_ISSUER.rstrip("/"),
             "name": "Automated SSO Tester",
         }
