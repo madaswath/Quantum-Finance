@@ -10,6 +10,7 @@ Integration branch: `next-migration`. Production was not contacted, and no migra
 - Production database is Supabase on the transaction pooler, port 6543. The filled env files are outside the working tree. Templates now say the same, with `sslmode=require`. The Compose `db` service is local only. Upload path is `~/.pocketfi-secrets`.
 - Layout decision: `docs/adr/0001-next-app-beside-vite.md`.
 - Phase A security fixes from `phase-a-verification`: empty admin allowlist with a production boot check; Clerk email must be verified and the request body name is ignored; a token with `sub` does not fall back to email; portfolio, commands, and offline sync reject another user's account; error bodies omit SQL text; `/parser/sms` requires a session; `/metrics` requires a token in every environment. Evidence: `backend/tests/test_phase_a_security.py`.
+- Budgets move under Money. Decision: `docs/adr/0002-budgets-under-money.md`.
 
 ## Not done
 
@@ -31,8 +32,8 @@ Every product route is **not started**. The table is `docs/PARITY.md`. Summary:
 | Public site | `/`, `/pricing`, `/features`, `/security`, `/about`, `/contact`, `/faq`, legal, `/tools/*`, `/learn/*` | same paths | not started |
 | Auth | `/app/login`, `/app/signup`, `/app/sso/callback` | `/login`, `/signup`, `/sso/callback` | not started |
 | Home | `/app/overview` | `/home` | not started |
-| Money | `/app/ledger`, `/app/import`, `/app/assets#accounts` | `/money`, `/money/import`, `/money/accounts`, `/money/review` | not started |
-| Plan | `/app/goals`, `/app/fire`, `/app/budget`, `/app/assets` | `/plan/goals`, `/plan/fire`, `/plan/budgets`, `/plan/portfolio`, `/plan/review` | not started |
+| Money | `/app/ledger`, `/app/import`, `/app/budget`, `/app/assets#accounts` | `/money`, `/money/import`, `/money/budgets`, `/money/accounts`, `/money/review` | not started |
+| Plan | `/app/goals`, `/app/fire`, `/app/assets` | `/plan/goals`, `/plan/fire`, `/plan/portfolio`, `/plan/review` | not started |
 | Arthur | `/app/arthur` | `/arthur` | not started |
 | You | `/app/settings`, `/app/feedback`, `/app/learning` | `/you`, `/you/support`, `/you/learn` | not started |
 | Billing returns | `/app/billing/success`, `/failure`, `/pending` | same paths | not started |
