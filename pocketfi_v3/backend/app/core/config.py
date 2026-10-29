@@ -5,6 +5,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # pocketfi_v3 root directory
 _POCKETFI_V3_ROOT = Path(__file__).resolve().parents[3]
 
+# Historical source default — never ship as Settings default; reject in production.
+LEGACY_ADMIN_EMAILS_DEFAULT = "support@pocketfi.in,madaswath@gmail.com"
+
 
 def _resolve_env_file() -> str | None:
     for candidate in (
@@ -104,7 +107,7 @@ class Settings(BaseSettings):
     FRONTEND_URL: str = "http://localhost:3000"
     API_PUBLIC_URL: str = "http://localhost:8000/api/v1"
 
-    ADMIN_EMAILS: str = "support@pocketfi.in,madaswath@gmail.com"
+    ADMIN_EMAILS: str = ""
 
     SMTP_HOST: str = ""
     SMTP_PORT: int = 465
@@ -192,6 +195,17 @@ class Settings(BaseSettings):
                 raise RuntimeError(
                     "FATAL SECURITY CONFIGURATION ERROR: RAZORPAY_WEBHOOK_SECRET is required in production "
                     "when Razorpay API keys are configured."
+                )
+            admin_raw = (self.ADMIN_EMAILS or "").strip()
+            if not admin_raw:
+                raise RuntimeError(
+                    "FATAL SECURITY CONFIGURATION ERROR: ADMIN_EMAILS must be explicitly set in production "
+                    "(comma-separated). An empty default is not allowed."
+                )
+            if admin_raw.lower() == LEGACY_ADMIN_EMAILS_DEFAULT.lower():
+                raise RuntimeError(
+                    "FATAL SECURITY CONFIGURATION ERROR: ADMIN_EMAILS must not equal the historical source "
+                    "default. Set an explicit production allowlist via environment variables."
                 )
 
 
