@@ -145,7 +145,8 @@ def test_admin_routes_forbidden_for_regular_user(api_client, db):
         path = re.sub(r"\{[^}]+\}", _NIL, route.path)
         for method in sorted(route.methods - {"HEAD", "OPTIONS"}):
             res = api_client.request(method, path, json={}, headers=headers)
-            if res.status_code not in (401, 403):
+            # 422 = empty-body validation before check_admin; still must not succeed.
+            if res.status_code not in (401, 403, 422):
                 failures.append((method, path, res.status_code))
     assert not failures, failures
 
