@@ -73,7 +73,7 @@ if [[ -f .env.production ]]; then
 fi
 if [[ ! -f .env ]]; then
   echo "Missing pocketfi_v3/.env on VM."
-  echo "From Cloud Shell, upload .env.production then redeploy:"
+  echo "From the laptop, upload the quarantined production env, then redeploy:"
   echo "  ./scripts/sync-env-to-vm.sh && ./scripts/deploy-gcp.sh"
   exit 1
 fi
@@ -86,15 +86,13 @@ EOF
 )
 
 sync_env_to_vm() {
-  local root env_file
-  root="$(cd "$(dirname "$0")/.." && pwd)"
-  if [[ -f "$root/.env.production" ]]; then
-    env_file="$root/.env.production"
-  elif [[ -f "$root/.env" ]]; then
-    env_file="$root/.env"
-  else
-    echo "WARN: No .env.production or .env at $root — upload with ./scripts/sync-env-to-vm.sh" >&2
-    return 0
+  local env_file secrets_dir
+  secrets_dir="${POCKETFI_SECRETS_DIR:-$HOME/.pocketfi-secrets}"
+  env_file="${POCKETFI_ENV_FILE:-$secrets_dir/.env.production}"
+  if [[ ! -f "$env_file" ]]; then
+    echo "ERROR: Production env file not found at $env_file" >&2
+    echo "Keep it outside the repo (POCKETFI_SECRETS_DIR or POCKETFI_ENV_FILE). Do not put it back in the working tree." >&2
+    return 1
   fi
   echo "==> Uploading $(basename "$env_file") to ${GCP_INSTANCE} (~/Quantum-Finance/pocketfi_v3/.env.production)"
   local remote_base="~/Quantum-Finance/pocketfi_v3"

@@ -2,7 +2,7 @@
 
 **Branch model:** `feature/* → pocketfi_v3` (UAT) → `main` (production). See [uat-production-pipeline.md](./uat-production-pipeline.md).
 
-Production uses a **GCP VM**, **host Caddy** for HTTPS, and **Docker Compose** (frontend on `127.0.0.1:3000`, backend internal). UAT uses a **separate VM** and `uat.pocketfi.in`.
+Production uses a **GCP VM**, **host Caddy** for HTTPS, and **Docker Compose** for the app containers (frontend on `127.0.0.1:3000`, backend internal). The database is **Supabase**, reached through the transaction pooler on port **6543** with `sslmode=require`. The Compose service named `db` is local development only. UAT uses a **separate VM** and `uat.pocketfi.in`, and its database is not the production Supabase project.
 
 ```
 Internet → pocketfi.in → Caddy (:443) → 127.0.0.1:3000 (nginx in frontend container)
@@ -51,7 +51,7 @@ There is **no automated blue/green rollback script** in the minimal scripts set.
 
 ## Secrets
 
-- Production values live in **`.env.production`** (laptop) → copied to VM **`.env`** (never commit).
+- Production values live outside the repo, in `~/.pocketfi-secrets/.env.production` (or `POCKETFI_SECRETS_DIR`). `scripts/sync-env-to-vm.sh` and `scripts/deploy-gcp.sh` upload that file to the VM as `.env.production`, then copy it to `.env`. Do not keep the filled file in the working tree.
 - Frontend build-time vars: `VITE_*` in the same env file used at `docker compose build`.
 
 ## Migrations

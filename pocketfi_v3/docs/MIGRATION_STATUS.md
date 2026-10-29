@@ -7,14 +7,13 @@ Integration branch: `next-migration`. Production was not contacted, and no migra
 - Inventory of v3 routes, pages, component groups, API operations, frontend API paths, and 260 UAT cases. Checklist: `docs/PARITY.md`.
 - Classification is PORT as-is, PORT with redesign, or DROP. The only DROP is the public Wealth plan card, and it waits for the flagged P5 mapping. No live route is removed.
 - Active local file is `pocketfi_v3/.env`: development, local Postgres port 5432, Clerk `accounts.dev`, Clerk test key prefixes, Razorpay test mode. `SECRET_KEY` is not a setting here; the name in use is `JWT_SECRET_KEY`.
-- Production database, from the env file the deploy script uploads: Supabase transaction pooler, port 6543. That file, `.env.uat`, and `.env.supabase.bak` are not in the working tree.
+- Production database is Supabase on the transaction pooler, port 6543. The filled env files are outside the working tree. Templates now say the same, with `sslmode=require`. The Compose `db` service is local only. Upload path is `~/.pocketfi-secrets`.
 - Layout decision: `docs/adr/0001-next-app-beside-vite.md`.
 - Phase A security fixes from `phase-a-verification`: empty admin allowlist with a production boot check; Clerk email must be verified and the request body name is ignored; a token with `sub` does not fall back to email; portfolio, commands, and offline sync reject another user's account; error bodies omit SQL text; `/parser/sms` requires a session; `/metrics` requires a token in every environment. Evidence: `backend/tests/test_phase_a_security.py`.
 
 ## Not done
 
-- Transaction-pooler test against a local pgbouncer. The driver is psycopg2, which does not prepare statements by default. `prepare_threshold` is a psycopg 3 setting and is not used.
-- Stale templates still describe a Compose database. See `docs/PARITY.md`.
+- Transaction-pooler test against a local pgbouncer. The driver is psycopg2, which does not prepare statements by default. `prepare_threshold` is a psycopg 3 setting and is not used. `tests/test_database_pooler.py` locks that choice without opening a connection.
 - Next.js app, proxy, generated client, and every later phase.
 - `phase-b-next-public` is not in this branch. Decision on reusing that public shell is still open.
 
