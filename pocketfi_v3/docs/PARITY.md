@@ -96,7 +96,7 @@ Old `/app/*` URLs redirect. Razorpay return paths stay as real pages because pay
 | `/app/assets#accounts` | `/money/accounts` | PORT with redesign | Accounts move under Money. | 04_Portfolio |
 | `/app/import` | `/money/import` | PORT with redesign | CSV and file preview, bulk fix, accept, what changed, SMS paste. | 05_Ledger |
 | `/app/assets` | `/plan/portfolio` | PORT with redesign | Portfolio and liabilities, net-worth history. | 04_Portfolio |
-| `/app/budget` | `/plan/budgets` | PORT with redesign | Auto-allocate stays. The blueprint puts budgets under Money; this plan puts them under Plan. | 06_Budget |
+| `/app/budget` | `/money/budgets` | PORT with redesign | Auto-allocate stays. Budgets sit under Money, next to transactions and the review inbox. | 06_Budget |
 | `/app/goals` | `/plan/goals` | PORT with redesign | Templates and progress. | 07_Goals & FIRE |
 | `/app/fire` | `/plan/fire` | PORT with redesign | Monte Carlo bands, three levers, show calculation. Old URL redirects. | 07_Goals & FIRE |
 | `/app/arthur` | `/arthur` | PORT with redesign | Prompt chips and proposal cards. | 11_Arthur AI |
@@ -142,7 +142,7 @@ Public pages: `HomePage`, `PricingPage`, `FeaturesPage`, `SecurityPage`, `AboutP
 | portfolio | 3 | /plan/portfolio |
 | navigation | 3 | Shell |
 | admin | 1 | /admin |
-| budget | 1 | /plan/budgets |
+| budget | 1 | /money/budgets |
 | learning | 1 | /you/learn |
 | conversion | 1 | Paywall (402) state |
 | overlays | 1 | Command palette. Keep if the API command route stays. |
@@ -491,18 +491,18 @@ Frontend `services/api.ts` calls 75 path literals. The generated client replaces
 | LD-014 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
 | LD-015 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
 | LD-016 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
-| BG-001 | 06_Budget | /plan/budgets | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| BG-002 | 06_Budget | /plan/budgets | not started | PORT with redesign | Budgets stay, with auto-allocate. Placed under Plan, per the phase plan. |
-| BG-003 | 06_Budget | /plan/budgets | not started | PORT with redesign | Budgets stay, with auto-allocate. Placed under Plan, per the phase plan. |
-| BG-004 | 06_Budget | /plan/budgets | not started | PORT with redesign | Budgets stay, with auto-allocate. Placed under Plan, per the phase plan. |
-| BG-005 | 06_Budget | /plan/budgets | not started | PORT with redesign | Budgets stay, with auto-allocate. Placed under Plan, per the phase plan. |
-| BG-006 | 06_Budget | /plan/budgets | not started | PORT with redesign | Budgets stay, with auto-allocate. Placed under Plan, per the phase plan. |
-| BG-007 | 06_Budget | /plan/budgets | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| BG-008 | 06_Budget | /plan/budgets | not started | PORT with redesign | Budgets stay, with auto-allocate. Placed under Plan, per the phase plan. |
-| BG-009 | 06_Budget | /plan/budgets | not started | PORT with redesign | Budgets stay, with auto-allocate. Placed under Plan, per the phase plan. |
-| BG-010 | 06_Budget | /plan/budgets | not started | PORT with redesign | Budgets stay, with auto-allocate. Placed under Plan, per the phase plan. |
-| BG-011 | 06_Budget | /plan/budgets | not started | PORT with redesign | Budgets stay, with auto-allocate. Placed under Plan, per the phase plan. |
-| BG-012 | 06_Budget | /plan/budgets | not started | PORT with redesign | Budgets stay, with auto-allocate. Placed under Plan, per the phase plan. |
+| BG-001 | 06_Budget | /money/budgets | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| BG-002 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-003 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-004 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-005 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-006 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-007 | 06_Budget | /money/budgets | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| BG-008 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-009 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-010 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-011 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-012 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
 | GF-001 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
 | GF-002 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
 | GF-003 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
