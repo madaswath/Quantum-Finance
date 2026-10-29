@@ -57,6 +57,11 @@ def create_asset(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    if payload.held_in_account_id:
+        from app.services.ownership import require_owned_account
+
+        require_owned_account(db, user_id, payload.held_in_account_id)
+
     asset = Asset(
         user_id=user_id,
         name=clean_name,
@@ -121,7 +126,10 @@ def update_asset(
             pass
     if "accrued_interest" in payload:
         asset.accrued_interest = float(payload["accrued_interest"])
-    if "held_in_account_id" in payload:
+    if "held_in_account_id" in payload and payload["held_in_account_id"]:
+        from app.services.ownership import require_owned_account
+
+        require_owned_account(db, user_id, payload["held_in_account_id"])
         asset.held_in_account_id = payload["held_in_account_id"]
     if "units" in payload:
         asset.units = payload["units"]

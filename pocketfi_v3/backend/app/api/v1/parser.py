@@ -181,7 +181,11 @@ def _stream_preview_from_bytes(
 
 
 @router.post("/sms", response_model=SMSParseResponse)
-def parse_sms(payload: SMSParseRequest):
+def parse_sms(
+    payload: SMSParseRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    del current_user
     return parse_bank_sms(payload.sms_text)
 
 @router.post("/csv-preview")

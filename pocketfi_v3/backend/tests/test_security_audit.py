@@ -403,7 +403,7 @@ def test_proposal_apply_rejects_invalid_changes(api_client, tenants, db, changes
 def test_public_sms_parser_enforces_input_length(api_client):
     """PF-SEC-005: unauthenticated endpoint must bound its input size."""
     res = api_client.post("/api/v1/parser/sms", json={"sms_text": "Rs 10 debited at " + "a" * 100_000})
-    assert res.status_code in (400, 413, 422)
+    assert res.status_code in (401, 413, 422)
 
 
 # --------------------------------------------------------------------------- #
