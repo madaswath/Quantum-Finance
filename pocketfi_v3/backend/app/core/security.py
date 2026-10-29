@@ -161,8 +161,17 @@ def verify_clerk_token(token: str) -> Dict[str, Any]:
         )
 
 
+def _clerk_email_verification_is_verified(email_entry: Dict[str, Any]) -> bool:
+    """True when Clerk Backend API marks the email address as verified."""
+    verification = email_entry.get("verification") or {}
+    if not isinstance(verification, dict):
+        return False
+    status_value = str(verification.get("status") or "").strip().lower()
+    return status_value == "verified"
+
+
 def fetch_clerk_user_email(clerk_user_id: str) -> Optional[str]:
-    """Fetch authoritative verified email from Clerk Backend API."""
+    """Fetch primary email from Clerk Backend API (may be unverified)."""
     if not settings.CLERK_SECRET_KEY:
         return None
     import httpx
@@ -183,6 +192,41 @@ def fetch_clerk_user_email(clerk_user_id: str) -> Optional[str]:
         pass
     return None
 
+
+def fetch_clerk_user_verified_email(clerk_user_id: str) -> Optional[str]:
+    """Fetch primary email from Clerk Backend API only if verification.status == verified."""
+    if not settings.CLERK_SECRET_KEY:
+        return None
+    import httpx
+    try:
+        url = f"https://api.clerk.com/v1/users/{clerk_user_id}"
+        resp = httpx.get(
+            url,
+            headers={"Authorization": f"Bearer {settings.CLERK_SECRET_KEY}"},
+            timeout=10.0,
+        )
+        if resp.status_code == 200:
+            user_data = resp.json()
+            primary_id = user_data.get("primary_email_address_id")
+            for em in user_data.get("email_addresses", []):
+                if em.get("id") == primary_id or not primary_id:
+                    if not _clerk_email_verification_is_verified(em):
+                        return None
+                    email = (em.get("email_address") or "").lower().strip()
+                    return email or None
+    except Exception:
+        pass
+    return None
+
+
+def clerk_jwt_email_is_verified(decoded: Dict[str, Any]) -> bool:
+    """True when the Clerk JWT asserts the email is verified."""
+    claim = decoded.get("email_verified")
+    if claim is True:
+        return True
+    if isinstance(claim, str) and claim.strip().lower() in {"true", "1", "yes"}:
+        return True
+    return False
 
 
 def extract_clerk_jwt_email(decoded: Dict[str, Any]) -> Optional[str]:
