@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.finance import Budget, Transaction
+from app.services.account_ownership import require_owned_account
 from app.services.cache_service import invalidate_user_caches
 from app.services.domain_event_service import emit_domain_event
 from app.services.ledger_audit_service import log_audit_event
@@ -39,9 +40,11 @@ def execute_command(
 
     if command_type == "create_transaction":
         canonical = normalize_raw_transaction(payload, user_id=user_id, source=payload.get("source") or "manual")
+        owned_account_id = require_owned_account(db, user_id, canonical.get("account_id"))
+        owned_to_account_id = require_owned_account(db, user_id, canonical.get("to_account_id"))
         tx = Transaction(
             user_id=user_id,
-            account_id=canonical.get("account_id"),
+            account_id=owned_account_id,
             amount=canonical["amount"],
             type=canonical["type"],
             category=canonical["category"],
@@ -50,6 +53,8 @@ def execute_command(
             description=canonical.get("description"),
             transaction_date=canonical["transaction_date"],
         )
+        if owned_to_account_id is not None and hasattr(Transaction, "to_account_id"):
+            tx.to_account_id = owned_to_account_id
         if hasattr(Transaction, "source"):
             tx.source = canonical.get("source")
         if hasattr(Transaction, "external_id"):
@@ -81,7 +86,11 @@ def execute_command(
                         "transaction_id": str(existing.id),
                         "duplicate": True,
                     }
-            raise
+            # Never surface raw SQL / FK text to API clients.
+            raise HTTPException(
+                status_code=409,
+                detail="Transaction could not be created due to a data constraint.",
+            ) from None
         emit_domain_event(
             db,
             user_id=user_id,
