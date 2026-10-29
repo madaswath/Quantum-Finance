@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
 from urllib.parse import urlparse
+import logging
 import jwt
 from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -11,6 +12,7 @@ from app.core.database import get_db
 from app.models.user import Profile
 
 security = HTTPBearer(auto_error=False)
+_auth_log = logging.getLogger("pocketfi.auth")
 
 
 def create_access_token(
@@ -37,9 +39,9 @@ def create_access_token(
 def decode_access_token(token: str) -> Dict[str, Any]:
     """Decode and verify a signed PocketFi JWT token."""
     until_logout = settings.SESSION_UNTIL_SIGN_OUT
-    options: Dict[str, Any] = {"verify_signature": True, "require": ["sub"]}
+    options: Dict[str, Any] = {"verify_signature": True}
     if not until_logout:
-        options["require"].append("exp")
+        options["require"] = ["exp"]
     return jwt.decode(
         token,
         settings.SECRET_KEY,
@@ -161,8 +163,30 @@ def verify_clerk_token(token: str) -> Dict[str, Any]:
         )
 
 
+def _verified_clerk_address(addresses: list, primary_id: Optional[str]) -> Optional[str]:
+    verified = []
+    for em in addresses:
+        if not isinstance(em, dict):
+            continue
+        verification = em.get("verification") or {}
+        if not isinstance(verification, dict) or verification.get("status") != "verified":
+            continue
+        address = str(em.get("email_address") or "").lower().strip()
+        if "@" not in address:
+            continue
+        verified.append((em.get("id"), address))
+    if not verified:
+        return None
+    for address_id, address in verified:
+        if primary_id and address_id == primary_id:
+            return address
+    if not primary_id:
+        return verified[0][1]
+    return None
+
+
 def fetch_clerk_user_email(clerk_user_id: str) -> Optional[str]:
-    """Fetch authoritative verified email from Clerk Backend API."""
+    """Fetch an email from the Clerk Backend API only when that address is verified."""
     if not settings.CLERK_SECRET_KEY:
         return None
     import httpx
@@ -175,10 +199,10 @@ def fetch_clerk_user_email(clerk_user_id: str) -> Optional[str]:
         )
         if resp.status_code == 200:
             user_data = resp.json()
-            primary_id = user_data.get("primary_email_address_id")
-            for em in user_data.get("email_addresses", []):
-                if em.get("id") == primary_id or not primary_id:
-                    return em.get("email_address", "").lower().strip()
+            return _verified_clerk_address(
+                user_data.get("email_addresses") or [],
+                user_data.get("primary_email_address_id"),
+            )
     except Exception:
         pass
     return None
@@ -209,6 +233,21 @@ def extract_clerk_jwt_email(decoded: Dict[str, Any]) -> Optional[str]:
         if "email" in str(key).lower() and value and isinstance(value, str) and "@" in value:
             return value.lower().strip()
     return None
+
+
+def clerk_email_is_verified(decoded: Dict[str, Any]) -> bool:
+    """Accept only an email the identity provider has marked verified."""
+    if decoded.get("email_verified") is True:
+        return True
+    addresses = decoded.get("email_addresses")
+    if isinstance(addresses, list):
+        for item in addresses:
+            if not isinstance(item, dict):
+                continue
+            verification = item.get("verification") or {}
+            if isinstance(verification, dict) and verification.get("status") == "verified":
+                return True
+    return False
 
 
 def _assert_token_version_matches(profile: Profile, payload: Dict[str, Any]) -> None:
@@ -255,7 +294,14 @@ def get_current_user(
         email = pocketfi_payload.get("email")
         if sub:
             profile = db.query(Profile).filter(Profile.user_id == sub).first()
-        if not profile and email:
+            if profile is None and email:
+                # Issued sessions set sub to profile.user_id. A miss here is a
+                # stale or mismatched token. Do not attach the email's account.
+                # Keep this log until 2026-12-31, then drop it if the count is zero.
+                _auth_log.warning("auth.sub_mismatch")
+        elif email:
+            # Legacy tokens issued before `sub` existed. A token that has a
+            # subject must not attach to a different account by email.
             profile = db.query(Profile).filter(Profile.email == str(email).lower().strip()).first()
     except jwt.ExpiredSignatureError:
         raise HTTPException(

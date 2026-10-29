@@ -1,26 +1,27 @@
 # Migration status
 
-Integration branch: `next-migration`. This file is the P0 record. Production was not contacted, and no migration was run.
+Integration branch: `next-migration`. Production was not contacted, and no migration was run.
 
 ## Done
 
 - Inventory of v3 routes, pages, component groups, API operations, frontend API paths, and 260 UAT cases. Checklist: `docs/PARITY.md`.
 - Classification is PORT as-is, PORT with redesign, or DROP. The only DROP is the public Wealth plan card, and it waits for the flagged P5 mapping. No live route is removed.
-- Active local file is `pocketfi_v3/.env`: development, local Postgres port 5432, Clerk `accounts.dev`, Clerk test key prefixes, Razorpay test mode. `SECRET_KEY` is not a setting here; the name in use is `JWT_SECRET_KEY` (set, local).
-- Production database, from the env file `scripts/deploy-gcp.sh` uploads: Supabase transaction pooler, port 6543. `.env.local` and `.env.supabase.bak` match that host, port, database, and user fingerprint. They were not opened.
-- Tracked template `.env.production.example` still says Compose host `db` port 5432. The disagreement list is in `docs/PARITY.md`.
+- Active local file is `pocketfi_v3/.env`: development, local Postgres port 5432, Clerk `accounts.dev`, Clerk test key prefixes, Razorpay test mode. `SECRET_KEY` is not a setting here; the name in use is `JWT_SECRET_KEY`.
+- Production database, from the env file the deploy script uploads: Supabase transaction pooler, port 6543. That file, `.env.uat`, and `.env.supabase.bak` are not in the working tree.
 - Layout decision: `docs/adr/0001-next-app-beside-vite.md`.
+- Phase A security fixes from `phase-a-verification`: empty admin allowlist with a production boot check; Clerk email must be verified and the request body name is ignored; a token with `sub` does not fall back to email; portfolio, commands, and offline sync reject another user's account; error bodies omit SQL text; `/parser/sms` requires a session; `/metrics` requires a token in every environment. Evidence: `backend/tests/test_phase_a_security.py`.
 
 ## Not done
 
-- Transaction-pooler test. The only port-6543 URLs on disk match production, so they were not opened. The driver still has no explicit prepare-statement switch. That change waits for a local pooler, not the production URL.
+- Transaction-pooler test against a local pgbouncer. The driver is psycopg2, which does not prepare statements by default. `prepare_threshold` is a psycopg 3 setting and is not used.
+- Stale templates still describe a Compose database. See `docs/PARITY.md`.
 - Next.js app, proxy, generated client, and every later phase.
-- Port of `phase-a-verification` and `phase-b-next-public`.
+- `phase-b-next-public` is not in this branch. Decision on reusing that public shell is still open.
 
 ## Blocked until a human decides
 
 - Production steps, DNS, secrets, GST treatment, legal sign-off on notices, and the merge to `main`.
-- Whether `.env.local` should be replaced with a copy of the local `.env` so a mis-ordered env load cannot reach production. This branch does not edit gitignored secrets.
+- Rotating the live `JWT_SECRET_KEY`. The local value was the same as production and has been replaced locally. The production value was not changed.
 
 ## Route parity
 
@@ -40,4 +41,8 @@ Every product route is **not started**. The table is `docs/PARITY.md`. Summary:
 
 ## Local database test
 
-Session mode, `pocketfi_v3/.env`, port 5432, psycopg2 from `backend/.venv`: `SELECT 1` returned 1, and `PREPARE` / `EXECUTE` returned 1. No URL or row data was printed. Transaction-pooler mode was not run.
+Session mode, local `DATABASE_URL`, port 5432, psycopg2: `SELECT 1` returned 1, and `PREPARE` / `EXECUTE` returned 1. No URL or row data was printed. Transaction-pooler mode was not run.
+
+## UAT baseline
+
+Not recorded on this branch. The production-line pytest run is in the baseline pull request.

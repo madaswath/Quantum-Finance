@@ -122,8 +122,8 @@ def sync_offline_mutations(
             results.append({**outcome, "local_id": mutation.local_id, "status": "applied"})
         except HTTPException as exc:
             results.append({"local_id": mutation.local_id, "status": "error", "detail": exc.detail})
-        except Exception as exc:
-            results.append({"local_id": mutation.local_id, "status": "error", "detail": str(exc)})
+        except Exception:
+            results.append({"local_id": mutation.local_id, "status": "error", "detail": "Could not apply this change."})
 
     invalidate_user_caches(user_id)
     return {"results": results}

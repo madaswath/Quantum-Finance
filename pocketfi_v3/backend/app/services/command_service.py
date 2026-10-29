@@ -39,6 +39,10 @@ def execute_command(
 
     if command_type == "create_transaction":
         canonical = normalize_raw_transaction(payload, user_id=user_id, source=payload.get("source") or "manual")
+        if canonical.get("account_id"):
+            from app.services.ownership import require_owned_account
+
+            require_owned_account(db, user_id, canonical.get("account_id"))
         tx = Transaction(
             user_id=user_id,
             account_id=canonical.get("account_id"),

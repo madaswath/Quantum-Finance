@@ -112,12 +112,12 @@ jsonPayload.request_id="e1b85292-9112-4eb6-a5ce-f4e9a1170d74"
 ## 5. Prometheus Metrics Scraping (`/metrics`)
 
 ### Production Security Policy:
-- In development/testing environments, `/metrics` is open for scraping.
-- In production, `/metrics` requires bearer authentication via `METRICS_SECRET_TOKEN`:
+- `/metrics` requires `METRICS_SECRET_TOKEN` in every environment, including development.
+- A scrape without that token receives `403`.
 ```bash
-curl -H "Authorization: Bearer <METRICS_SECRET_TOKEN>" https://api.pocketfi.in/metrics
+curl -H "Authorization: Bearer <METRICS_SECRET_TOKEN>" https://pocketfi.in/metrics
 ```
-- If no token is configured in production, `/metrics` returns `403 Forbidden` to prevent public telemetry leakage.
+- If `METRICS_SECRET_TOKEN` is empty, `/metrics` returns `403` in every environment.
 
 ### Available Metrics:
 - `http_requests_total{method="...", route="...", status="..."}`: Total request counter.
