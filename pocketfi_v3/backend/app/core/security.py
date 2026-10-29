@@ -35,9 +35,14 @@ def create_access_token(
 
 
 def decode_access_token(token: str) -> Dict[str, Any]:
-    """Decode and verify a signed PocketFi JWT token."""
+    """Decode and verify a signed PocketFi JWT token.
+
+    `sub` is preferred for identity resolution but not required at decode time so
+    legacy email-only tokens can still be verified; get_current_user decides
+    whether email fallback is allowed.
+    """
     until_logout = settings.SESSION_UNTIL_SIGN_OUT
-    options: Dict[str, Any] = {"verify_signature": True, "require": ["sub"]}
+    options: Dict[str, Any] = {"verify_signature": True, "require": []}
     if not until_logout:
         options["require"].append("exp")
     return jwt.decode(
@@ -254,8 +259,16 @@ def get_current_user(
         sub = pocketfi_payload.get("sub")
         email = pocketfi_payload.get("email")
         if sub:
+            # Modern tokens carry sub: resolve by user_id only. Do not fall back to
+            # email when sub is present but unknown (prevents email-claim takeover).
             profile = db.query(Profile).filter(Profile.user_id == sub).first()
-        if not profile and email:
+            if not profile:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="User account not found or session revoked. Please sign in again.",
+                )
+        elif email:
+            # Legacy tokens with no sub may resolve by email once.
             profile = db.query(Profile).filter(Profile.email == str(email).lower().strip()).first()
     except jwt.ExpiredSignatureError:
         raise HTTPException(
