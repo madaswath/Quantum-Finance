@@ -12,6 +12,10 @@ Integration branch: `next-migration`. Production was not contacted, and no migra
 - Phase A security fixes from `phase-a-verification`: empty admin allowlist with a production boot check; Clerk email must be verified and the request body name is ignored; a token with `sub` does not fall back to email; portfolio, commands, and offline sync reject another user's account; error bodies omit SQL text; `/parser/sms` requires a session; `/metrics` requires a token in every environment. Evidence: `backend/tests/test_phase_a_security.py`.
 - Budgets move under Money. Decision: `docs/adr/0002-budgets-under-money.md`.
 
+## UAT baseline
+
+Local backend suite at `db28acf`: 237 passed, 1 failed, 1 skipped. The failure is `test_batch_run_claim_is_idempotent` (`first` was `None`). It was not fixed. The 260 workbook cases were not run one by one. Their status in `docs/PARITY.md` is **not run**.
+
 ## Not done
 
 - Transaction-pooler test against a local pgbouncer. The driver is psycopg2, which does not prepare statements by default. `prepare_threshold` is a psycopg 3 setting and is not used. `tests/test_database_pooler.py` locks that choice without opening a connection.
