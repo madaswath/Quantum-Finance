@@ -2,7 +2,7 @@
 
 Source commit: `db28acf` on `pocketfi_v3` (29 Oct 2026). This is the production application line. Nothing here was checked by calling production.
 
-Status for every row is **not started**. The Next app does not exist on this branch yet.
+Status for every Next route is **not started**. Each UAT case below is **not run** as a case. The only execution is the backend suite recorded under UAT.
 
 ## Environment (names and type only)
 
@@ -413,268 +413,281 @@ Frontend `services/api.ts` calls 75 path literals. The generated client replaces
 
 260 cases from `docs/launch/github_projects_export/PocketFi_v3_GitHub_Projects_UAT_Import.csv`. There is no `docs/launch/uat-cases/` directory on this commit. A case whose title says Wealth is still ported: the behavior moves to Pro, and the public Wealth SKU is the only drop.
 
+The workbook is not an automated suite. `scripts/uat/run_uat_validation.py` maps only a handful of gate IDs to a whole pytest run, and it does not mark a case passed because a related suite passed. This baseline does not invent that mapping.
+
+Executed on 29 Oct 2026 against local v3 at `db28acf`, using `pocketfi_v3/.env` (local Postgres, Mailpit SMTP, AI keys unset):
+
+`pytest tests -q` in `backend/` — **237 passed, 1 failed, 1 skipped** (9.84s).
+
+| Result | Test | What happened |
+| --- | --- | --- |
+| fail | `tests/test_daily_activity_reminder.py::test_batch_run_claim_is_idempotent` | `first` was `None` at the claim assertion. Not fixed. |
+| skip | `tests/test_offline_sync_integration.py::test_concurrent_identical_replays_one_transaction` | Skipped: parallel TestClient sessions against one pool are flaky. |
+
+No other UAT case was executed. Browser, Razorpay, production, and legal cases were not run. Do not treat the 237 passes as 237 UAT passes.
+
 | UAT | Area | Next route | Status | Class | Reason |
 | --- | --- | --- | --- | --- | --- |
-| TS-001 | 00_Test Summary | — | not started | PORT as-is | Stack and viewport gates stay on the existing backend and Compose setup. |
-| TS-002 | 00_Test Summary | — | not started | PORT as-is | Stack and viewport gates stay on the existing backend and Compose setup. |
-| TS-003 | 00_Test Summary | — | not started | PORT as-is | Stack and viewport gates stay on the existing backend and Compose setup. |
-| TS-004 | 00_Test Summary | — | not started | PORT as-is | Stack and viewport gates stay on the existing backend and Compose setup. |
-| TS-005 | 00_Test Summary | — | not started | PORT as-is | Stack and viewport gates stay on the existing backend and Compose setup. |
-| LA-001 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-002 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-003 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-004 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-005 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-006 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-007 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-008 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-009 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-010 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-011 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-012 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-013 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-014 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-015 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-016 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| LA-017 | 01_Login & Auth | /login, /signup, /sso/callback | not started | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
-| OB-001 | 02_Onboarding | /onboarding | not started | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
-| OB-002 | 02_Onboarding | /onboarding | not started | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
-| OB-003 | 02_Onboarding | /onboarding | not started | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
-| OB-004 | 02_Onboarding | /onboarding | not started | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
-| OB-005 | 02_Onboarding | /onboarding | not started | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
-| OB-006 | 02_Onboarding | /onboarding | not started | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
-| OB-007 | 02_Onboarding | /onboarding | not started | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
-| OB-008 | 02_Onboarding | /onboarding | not started | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
-| OB-009 | 02_Onboarding | /onboarding | not started | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
-| OB-010 | 02_Onboarding | /onboarding | not started | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
-| DB-001 | 03_Dashboard | /home | not started | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
-| DB-002 | 03_Dashboard | /home | not started | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
-| DB-003 | 03_Dashboard | /home | not started | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
-| DB-004 | 03_Dashboard | /home | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| DB-005 | 03_Dashboard | /home | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| DB-006 | 03_Dashboard | /home | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| DB-007 | 03_Dashboard | /home | not started | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
-| DB-008 | 03_Dashboard | /home | not started | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
-| DB-009 | 03_Dashboard | /home | not started | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
-| DB-010 | 03_Dashboard | /home | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| DB-011 | 03_Dashboard | /home | not started | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
-| DB-012 | 03_Dashboard | /home | not started | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
-| DB-013 | 03_Dashboard | /home | not started | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
-| DB-014 | 03_Dashboard | /home | not started | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
-| PF-001 | 04_Portfolio | /plan/portfolio | not started | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
-| PF-002 | 04_Portfolio | /plan/portfolio | not started | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
-| PF-003 | 04_Portfolio | /plan/portfolio | not started | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
-| PF-004 | 04_Portfolio | /plan/portfolio | not started | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
-| PF-005 | 04_Portfolio | /plan/portfolio | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| PF-006 | 04_Portfolio | /plan/portfolio | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| PF-007 | 04_Portfolio | /plan/portfolio | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| PF-008 | 04_Portfolio | /plan/portfolio | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| PF-009 | 04_Portfolio | /plan/portfolio | not started | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
-| PF-010 | 04_Portfolio | /plan/portfolio | not started | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
-| PF-011 | 04_Portfolio | /plan/portfolio | not started | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
-| PF-012 | 04_Portfolio | /plan/portfolio | not started | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
-| PF-013 | 04_Portfolio | /plan/portfolio | not started | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
-| PF-014 | 04_Portfolio | /plan/portfolio | not started | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
-| LD-001 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
-| LD-002 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
-| LD-003 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
-| LD-004 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
-| LD-005 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
-| LD-006 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
-| LD-007 | 05_Ledger | /money | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| LD-008 | 05_Ledger | /money | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| LD-009 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
-| LD-010 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
-| LD-011 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
-| LD-012 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
-| LD-013 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
-| LD-014 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
-| LD-015 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
-| LD-016 | 05_Ledger | /money | not started | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
-| BG-001 | 06_Budget | /money/budgets | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| BG-002 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
-| BG-003 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
-| BG-004 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
-| BG-005 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
-| BG-006 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
-| BG-007 | 06_Budget | /money/budgets | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| BG-008 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
-| BG-009 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
-| BG-010 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
-| BG-011 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
-| BG-012 | 06_Budget | /money/budgets | not started | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
-| GF-001 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
-| GF-002 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
-| GF-003 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| GF-004 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
-| GF-005 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| GF-006 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| GF-007 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| GF-008 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
-| GF-009 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
-| GF-010 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
-| GF-011 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
-| GF-012 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
-| GF-013 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
-| GF-014 | 07_Goals & FIRE | /plan/goals, /plan/fire | not started | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
-| BL-001 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
-| BL-002 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| BL-003 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| BL-004 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
-| BL-005 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| BL-006 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| BL-007 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
-| BL-008 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
-| BL-009 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
-| BL-010 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
-| BL-011 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
-| BL-012 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
-| BL-013 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
-| BL-014 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
-| BL-015 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
-| BL-016 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not started | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
-| ST-001 | 09_Settings | /you | not started | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
-| ST-002 | 09_Settings | /you | not started | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
-| ST-003 | 09_Settings | /you | not started | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
-| ST-004 | 09_Settings | /you | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| ST-005 | 09_Settings | /you | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| ST-006 | 09_Settings | /you | not started | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
-| ST-007 | 09_Settings | /you | not started | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
-| ST-008 | 09_Settings | /you | not started | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
-| ST-009 | 09_Settings | /you | not started | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
-| ST-010 | 09_Settings | /you | not started | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
-| ST-011 | 09_Settings | /you | not started | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
-| AD-001 | 10_Admin Console | /admin | not started | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
-| AD-002 | 10_Admin Console | /admin | not started | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
-| AD-003 | 10_Admin Console | /admin | not started | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
-| AD-004 | 10_Admin Console | /admin | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| AD-005 | 10_Admin Console | /admin | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| AD-006 | 10_Admin Console | /admin | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| AD-007 | 10_Admin Console | /admin | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| AD-008 | 10_Admin Console | /admin | not started | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
-| AD-009 | 10_Admin Console | /admin | not started | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
-| AD-010 | 10_Admin Console | /admin | not started | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
-| AD-011 | 10_Admin Console | /admin | not started | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
-| AD-012 | 10_Admin Console | /admin | not started | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
-| AD-013 | 10_Admin Console | /admin | not started | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
-| AA-001 | 11_Arthur AI | /arthur | not started | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
-| AA-002 | 11_Arthur AI | /arthur | not started | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
-| AA-003 | 11_Arthur AI | /arthur | not started | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
-| AA-004 | 11_Arthur AI | /arthur | not started | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
-| AA-005 | 11_Arthur AI | /arthur | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| AA-006 | 11_Arthur AI | /arthur | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| AA-007 | 11_Arthur AI | /arthur | not started | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
-| AA-008 | 11_Arthur AI | /arthur | not started | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
-| AA-009 | 11_Arthur AI | /arthur | not started | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
-| AA-010 | 11_Arthur AI | /arthur | not started | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
-| AA-011 | 11_Arthur AI | /arthur | not started | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
-| AA-012 | 11_Arthur AI | /arthur | not started | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
-| LN-001 | 12_Layout & Nav | app shell | not started | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
-| LN-002 | 12_Layout & Nav | app shell | not started | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
-| LN-003 | 12_Layout & Nav | app shell | not started | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
-| LN-004 | 12_Layout & Nav | app shell | not started | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
-| LN-005 | 12_Layout & Nav | app shell | not started | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
-| LN-006 | 12_Layout & Nav | app shell | not started | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
-| LN-007 | 12_Layout & Nav | app shell | not started | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
-| LN-008 | 12_Layout & Nav | app shell | not started | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
-| LN-009 | 12_Layout & Nav | app shell | not started | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
-| API-001 | 13_Backend API | same /api/v1 | not started | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
-| API-002 | 13_Backend API | same /api/v1 | not started | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
-| API-003 | 13_Backend API | same /api/v1 | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| API-004 | 13_Backend API | same /api/v1 | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| API-005 | 13_Backend API | same /api/v1 | not started | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
-| API-006 | 13_Backend API | same /api/v1 | not started | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
-| API-007 | 13_Backend API | same /api/v1 | not started | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
-| API-008 | 13_Backend API | same /api/v1 | not started | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
-| API-009 | 13_Backend API | same /api/v1 | not started | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
-| API-010 | 13_Backend API | same /api/v1 | not started | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
-| API-011 | 13_Backend API | same /api/v1 | not started | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
-| E2E-001 | 14_E2E Integration | Playwright on the Next routes | not started | PORT with redesign | The same journeys, against the new screens. |
-| E2E-002 | 14_E2E Integration | Playwright on the Next routes | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| E2E-003 | 14_E2E Integration | Playwright on the Next routes | not started | PORT with redesign | The same journeys, against the new screens. |
-| E2E-004 | 14_E2E Integration | Playwright on the Next routes | not started | PORT with redesign | The same journeys, against the new screens. |
-| E2E-005 | 14_E2E Integration | Playwright on the Next routes | not started | PORT with redesign | The same journeys, against the new screens. |
-| E2E-006 | 14_E2E Integration | Playwright on the Next routes | not started | PORT with redesign | The same journeys, against the new screens. |
-| WEB-001 | 18_Website Home & Nav | / and public header | not started | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
-| WEB-002 | 18_Website Home & Nav | / and public header | not started | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
-| WEB-003 | 18_Website Home & Nav | / and public header | not started | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
-| WEB-004 | 18_Website Home & Nav | / and public header | not started | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
-| WEB-005 | 18_Website Home & Nav | / and public header | not started | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
-| WEB-006 | 18_Website Home & Nav | / and public header | not started | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
-| WEB-007 | 18_Website Home & Nav | / and public header | not started | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
-| WEB-008 | 18_Website Home & Nav | / and public header | not started | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
-| WEB-029 | 18_Website Home & Nav | / and public header | not started | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
-| WEB-030 | 18_Website Home & Nav | / and public header | not started | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
-| WEB-009 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not started | PORT with redesign | Copy stays unless a later legal review changes it. |
-| WEB-010 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not started | PORT with redesign | Copy stays unless a later legal review changes it. |
-| WEB-011 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not started | PORT with redesign | Copy stays unless a later legal review changes it. |
-| WEB-012 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not started | PORT with redesign | Copy stays unless a later legal review changes it. |
-| WEB-013 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not started | PORT with redesign | Copy stays unless a later legal review changes it. |
-| WEB-014 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not started | PORT with redesign | Copy stays unless a later legal review changes it. |
-| WEB-015 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not started | PORT with redesign | Copy stays unless a later legal review changes it. |
-| WEB-016 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not started | PORT with redesign | Copy stays unless a later legal review changes it. |
-| WEB-017 | 20_Website Pricing & Legal | /pricing, /terms, /privacy, /refund-policy, /cancellation-policy | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| WEB-018 | 20_Website Pricing & Legal | /pricing, /terms, /privacy, /refund-policy, /cancellation-policy | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| WEB-019 | 20_Website Pricing & Legal | /pricing, /terms, /privacy, /refund-policy, /cancellation-policy | not started | PORT with redesign | Public catalog becomes Free and Pro in P5. Legal text is unchanged until sign-off. |
-| WEB-020 | 20_Website Pricing & Legal | /pricing, /terms, /privacy, /refund-policy, /cancellation-policy | not started | PORT with redesign | Public catalog becomes Free and Pro in P5. Legal text is unchanged until sign-off. |
-| WEB-021 | 20_Website Pricing & Legal | /pricing, /terms, /privacy, /refund-policy, /cancellation-policy | not started | PORT with redesign | Public catalog becomes Free and Pro in P5. Legal text is unchanged until sign-off. |
-| WEB-022 | 20_Website Pricing & Legal | /pricing, /terms, /privacy, /refund-policy, /cancellation-policy | not started | PORT with redesign | Public catalog becomes Free and Pro in P5. Legal text is unchanged until sign-off. |
-| WEB-031 | 20_Website Pricing & Legal | /pricing, /terms, /privacy, /refund-policy, /cancellation-policy | not started | PORT with redesign | Public catalog becomes Free and Pro in P5. Legal text is unchanged until sign-off. |
-| WEB-023 | 21_Website SEO & Performance | same public URLs | not started | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
-| WEB-024 | 21_Website SEO & Performance | same public URLs | not started | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
-| WEB-025 | 21_Website SEO & Performance | same public URLs | not started | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
-| WEB-026 | 21_Website SEO & Performance | same public URLs | not started | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
-| WEB-027 | 21_Website SEO & Performance | same public URLs | not started | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
-| WEB-028 | 21_Website SEO & Performance | same public URLs | not started | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
-| WEB-032 | 21_Website SEO & Performance | same public URLs | not started | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
-| WEB-033 | 21_Website SEO & Performance | same public URLs | not started | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
-| V3R-001 | 22_v3 App Routing | redirects from /app/* | not started | PORT as-is | Every old app URL keeps working. |
-| V3R-002 | 22_v3 App Routing | redirects from /app/* | not started | PORT as-is | Every old app URL keeps working. |
-| V3R-003 | 22_v3 App Routing | redirects from /app/* | not started | PORT as-is | Every old app URL keeps working. |
-| V3R-004 | 22_v3 App Routing | redirects from /app/* | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| V3R-005 | 22_v3 App Routing | redirects from /app/* | not started | PORT as-is | Every old app URL keeps working. |
-| V3A-001 | 23_v3 Arthur & Security | same API guards | not started | PORT as-is | SEBI refusals, session cookie, and CSRF stay on the API. |
-| V3A-002 | 23_v3 Arthur & Security | same API guards | not started | PORT as-is | SEBI refusals, session cookie, and CSRF stay on the API. |
-| V3A-003 | 23_v3 Arthur & Security | same API guards | not started | PORT as-is | SEBI refusals, session cookie, and CSRF stay on the API. |
-| V3A-004 | 23_v3 Arthur & Security | same API guards | not started | PORT as-is | SEBI refusals, session cookie, and CSRF stay on the API. |
-| V3A-005 | 23_v3 Arthur & Security | same API guards | not started | PORT as-is | SEBI refusals, session cookie, and CSRF stay on the API. |
-| V3A-006 | 23_v3 Arthur & Security | same API guards | not started | PORT as-is | SEBI refusals, session cookie, and CSRF stay on the API. |
-| V3P-001 | 24_v3 Production Launch | — | not started | PORT as-is | Release checks. Not a new screen. |
-| V3P-002 | 24_v3 Production Launch | — | not started | PORT as-is | Release checks. Not a new screen. |
-| V3P-003 | 24_v3 Production Launch | — | not started | PORT as-is | Release checks. Not a new screen. |
-| V3P-004 | 24_v3 Production Launch | — | not started | PORT as-is | Release checks. Not a new screen. |
-| V3P-005 | 24_v3 Production Launch | — | not started | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
-| V3P-006 | 24_v3 Production Launch | — | not started | PORT as-is | Release checks. Not a new screen. |
-| V3P-007 | 24_v3 Production Launch | — | not started | PORT as-is | Release checks. Not a new screen. |
-| V3P-008 | 24_v3 Production Launch | — | not started | PORT as-is | Release checks. Not a new screen. |
-| V3P-009 | 24_v3 Production Launch | — | not started | PORT as-is | Release checks. Not a new screen. |
-| V3P-010 | 24_v3 Production Launch | — | not started | PORT as-is | Release checks. Not a new screen. |
-| V3P-011 | 24_v3 Production Launch | — | not started | PORT as-is | Release checks. Not a new screen. |
-| V3P-012 | 24_v3 Production Launch | — | not started | PORT as-is | Release checks. Not a new screen. |
-| V3P-013 | 24_v3 Production Launch | — | not started | PORT as-is | Release checks. Not a new screen. |
-| GATE-001 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-002 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-003 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-004 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-005 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-006 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-007 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-008 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-009 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-010 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-011 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-012 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-013 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-014 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-015 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-016 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-017 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-018 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-019 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-020 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-021 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-022 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
-| GATE-023 | 25_PreLaunch Gates | — | not started | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| TS-001 | 00_Test Summary | — | not run | PORT as-is | Stack and viewport gates stay on the existing backend and Compose setup. |
+| TS-002 | 00_Test Summary | — | not run | PORT as-is | Stack and viewport gates stay on the existing backend and Compose setup. |
+| TS-003 | 00_Test Summary | — | not run | PORT as-is | Stack and viewport gates stay on the existing backend and Compose setup. |
+| TS-004 | 00_Test Summary | — | not run | PORT as-is | Stack and viewport gates stay on the existing backend and Compose setup. |
+| TS-005 | 00_Test Summary | — | not run | PORT as-is | Stack and viewport gates stay on the existing backend and Compose setup. |
+| LA-001 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-002 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-003 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-004 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-005 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-006 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-007 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-008 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-009 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-010 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-011 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-012 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-013 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-014 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-015 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-016 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| LA-017 | 01_Login & Auth | /login, /signup, /sso/callback | not run | PORT with redesign | Same email, OTP, and Clerk exchange. Screens follow Flow A. |
+| OB-001 | 02_Onboarding | /onboarding | not run | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
+| OB-002 | 02_Onboarding | /onboarding | not run | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
+| OB-003 | 02_Onboarding | /onboarding | not run | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
+| OB-004 | 02_Onboarding | /onboarding | not run | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
+| OB-005 | 02_Onboarding | /onboarding | not run | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
+| OB-006 | 02_Onboarding | /onboarding | not run | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
+| OB-007 | 02_Onboarding | /onboarding | not run | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
+| OB-008 | 02_Onboarding | /onboarding | not run | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
+| OB-009 | 02_Onboarding | /onboarding | not run | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
+| OB-010 | 02_Onboarding | /onboarding | not run | PORT with redesign | Three questions, first FIRE insight, then a goal. Data entry stays optional. |
+| DB-001 | 03_Dashboard | /home | not run | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
+| DB-002 | 03_Dashboard | /home | not run | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
+| DB-003 | 03_Dashboard | /home | not run | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
+| DB-004 | 03_Dashboard | /home | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| DB-005 | 03_Dashboard | /home | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| DB-006 | 03_Dashboard | /home | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| DB-007 | 03_Dashboard | /home | not run | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
+| DB-008 | 03_Dashboard | /home | not run | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
+| DB-009 | 03_Dashboard | /home | not run | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
+| DB-010 | 03_Dashboard | /home | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| DB-011 | 03_Dashboard | /home | not run | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
+| DB-012 | 03_Dashboard | /home | not run | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
+| DB-013 | 03_Dashboard | /home | not run | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
+| DB-014 | 03_Dashboard | /home | not run | PORT with redesign | Home becomes net worth, one next action, this month, goals, bills, Arthur chips. |
+| PF-001 | 04_Portfolio | /plan/portfolio | not run | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
+| PF-002 | 04_Portfolio | /plan/portfolio | not run | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
+| PF-003 | 04_Portfolio | /plan/portfolio | not run | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
+| PF-004 | 04_Portfolio | /plan/portfolio | not run | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
+| PF-005 | 04_Portfolio | /plan/portfolio | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| PF-006 | 04_Portfolio | /plan/portfolio | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| PF-007 | 04_Portfolio | /plan/portfolio | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| PF-008 | 04_Portfolio | /plan/portfolio | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| PF-009 | 04_Portfolio | /plan/portfolio | not run | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
+| PF-010 | 04_Portfolio | /plan/portfolio | not run | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
+| PF-011 | 04_Portfolio | /plan/portfolio | not run | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
+| PF-012 | 04_Portfolio | /plan/portfolio | not run | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
+| PF-013 | 04_Portfolio | /plan/portfolio | not run | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
+| PF-014 | 04_Portfolio | /plan/portfolio | not run | PORT with redesign | Assets, liabilities, and net-worth history move under Plan. |
+| LD-001 | 05_Ledger | /money | not run | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
+| LD-002 | 05_Ledger | /money | not run | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
+| LD-003 | 05_Ledger | /money | not run | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
+| LD-004 | 05_Ledger | /money | not run | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
+| LD-005 | 05_Ledger | /money | not run | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
+| LD-006 | 05_Ledger | /money | not run | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
+| LD-007 | 05_Ledger | /money | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| LD-008 | 05_Ledger | /money | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| LD-009 | 05_Ledger | /money | not run | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
+| LD-010 | 05_Ledger | /money | not run | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
+| LD-011 | 05_Ledger | /money | not run | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
+| LD-012 | 05_Ledger | /money | not run | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
+| LD-013 | 05_Ledger | /money | not run | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
+| LD-014 | 05_Ledger | /money | not run | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
+| LD-015 | 05_Ledger | /money | not run | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
+| LD-016 | 05_Ledger | /money | not run | PORT with redesign | Search, filters, bulk categorize, swipe actions, SMS paste, review inbox. |
+| BG-001 | 06_Budget | /money/budgets | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| BG-002 | 06_Budget | /money/budgets | not run | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-003 | 06_Budget | /money/budgets | not run | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-004 | 06_Budget | /money/budgets | not run | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-005 | 06_Budget | /money/budgets | not run | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-006 | 06_Budget | /money/budgets | not run | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-007 | 06_Budget | /money/budgets | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| BG-008 | 06_Budget | /money/budgets | not run | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-009 | 06_Budget | /money/budgets | not run | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-010 | 06_Budget | /money/budgets | not run | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-011 | 06_Budget | /money/budgets | not run | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| BG-012 | 06_Budget | /money/budgets | not run | PORT with redesign | Budgets sit under Money, next to transactions and the review inbox. |
+| GF-001 | 07_Goals & FIRE | /plan/goals, /plan/fire | not run | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
+| GF-002 | 07_Goals & FIRE | /plan/goals, /plan/fire | not run | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
+| GF-003 | 07_Goals & FIRE | /plan/goals, /plan/fire | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| GF-004 | 07_Goals & FIRE | /plan/goals, /plan/fire | not run | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
+| GF-005 | 07_Goals & FIRE | /plan/goals, /plan/fire | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| GF-006 | 07_Goals & FIRE | /plan/goals, /plan/fire | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| GF-007 | 07_Goals & FIRE | /plan/goals, /plan/fire | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| GF-008 | 07_Goals & FIRE | /plan/goals, /plan/fire | not run | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
+| GF-009 | 07_Goals & FIRE | /plan/goals, /plan/fire | not run | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
+| GF-010 | 07_Goals & FIRE | /plan/goals, /plan/fire | not run | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
+| GF-011 | 07_Goals & FIRE | /plan/goals, /plan/fire | not run | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
+| GF-012 | 07_Goals & FIRE | /plan/goals, /plan/fire | not run | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
+| GF-013 | 07_Goals & FIRE | /plan/goals, /plan/fire | not run | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
+| GF-014 | 07_Goals & FIRE | /plan/goals, /plan/fire | not run | PORT with redesign | Goals, range bands, three levers, and a show-calculation drawer. |
+| BL-001 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
+| BL-002 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| BL-003 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| BL-004 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
+| BL-005 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| BL-006 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| BL-007 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
+| BL-008 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
+| BL-009 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
+| BL-010 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
+| BL-011 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
+| BL-012 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
+| BL-013 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
+| BL-014 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
+| BL-015 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
+| BL-016 | 08_Billing & Subscriptions | /you/billing; keep /app/billing/success|failure|pending | not run | PORT with redesign | Checkout stays on Razorpay test locally. Result URLs stay reachable. |
+| ST-001 | 09_Settings | /you | not run | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
+| ST-002 | 09_Settings | /you | not run | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
+| ST-003 | 09_Settings | /you | not run | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
+| ST-004 | 09_Settings | /you | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| ST-005 | 09_Settings | /you | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| ST-006 | 09_Settings | /you | not run | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
+| ST-007 | 09_Settings | /you | not run | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
+| ST-008 | 09_Settings | /you | not run | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
+| ST-009 | 09_Settings | /you | not run | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
+| ST-010 | 09_Settings | /you | not run | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
+| ST-011 | 09_Settings | /you | not run | PORT with redesign | Plan meters, privacy, notifications, export, delete, support. |
+| AD-001 | 10_Admin Console | /admin | not run | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
+| AD-002 | 10_Admin Console | /admin | not run | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
+| AD-003 | 10_Admin Console | /admin | not run | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
+| AD-004 | 10_Admin Console | /admin | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| AD-005 | 10_Admin Console | /admin | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| AD-006 | 10_Admin Console | /admin | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| AD-007 | 10_Admin Console | /admin | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| AD-008 | 10_Admin Console | /admin | not run | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
+| AD-009 | 10_Admin Console | /admin | not run | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
+| AD-010 | 10_Admin Console | /admin | not run | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
+| AD-011 | 10_Admin Console | /admin | not run | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
+| AD-012 | 10_Admin Console | /admin | not run | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
+| AD-013 | 10_Admin Console | /admin | not run | PORT with redesign | Users, billing, pricing, support replies, health. Maker-checker is P5. |
+| AA-001 | 11_Arthur AI | /arthur | not run | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
+| AA-002 | 11_Arthur AI | /arthur | not run | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
+| AA-003 | 11_Arthur AI | /arthur | not run | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
+| AA-004 | 11_Arthur AI | /arthur | not run | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
+| AA-005 | 11_Arthur AI | /arthur | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| AA-006 | 11_Arthur AI | /arthur | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| AA-007 | 11_Arthur AI | /arthur | not run | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
+| AA-008 | 11_Arthur AI | /arthur | not run | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
+| AA-009 | 11_Arthur AI | /arthur | not run | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
+| AA-010 | 11_Arthur AI | /arthur | not run | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
+| AA-011 | 11_Arthur AI | /arthur | not run | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
+| AA-012 | 11_Arthur AI | /arthur | not run | PORT with redesign | Answers cite the user's numbers. Proposals get Apply, Edit, Dismiss, Undo. |
+| LN-001 | 12_Layout & Nav | app shell | not run | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
+| LN-002 | 12_Layout & Nav | app shell | not run | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
+| LN-003 | 12_Layout & Nav | app shell | not run | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
+| LN-004 | 12_Layout & Nav | app shell | not run | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
+| LN-005 | 12_Layout & Nav | app shell | not run | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
+| LN-006 | 12_Layout & Nav | app shell | not run | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
+| LN-007 | 12_Layout & Nav | app shell | not run | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
+| LN-008 | 12_Layout & Nav | app shell | not run | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
+| LN-009 | 12_Layout & Nav | app shell | not run | PORT with redesign | Bottom tabs on phones, sidebar on wide screens. Five destinations. |
+| API-001 | 13_Backend API | same /api/v1 | not run | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
+| API-002 | 13_Backend API | same /api/v1 | not run | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
+| API-003 | 13_Backend API | same /api/v1 | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| API-004 | 13_Backend API | same /api/v1 | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| API-005 | 13_Backend API | same /api/v1 | not run | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
+| API-006 | 13_Backend API | same /api/v1 | not run | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
+| API-007 | 13_Backend API | same /api/v1 | not run | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
+| API-008 | 13_Backend API | same /api/v1 | not run | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
+| API-009 | 13_Backend API | same /api/v1 | not run | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
+| API-010 | 13_Backend API | same /api/v1 | not run | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
+| API-011 | 13_Backend API | same /api/v1 | not run | PORT as-is | FastAPI stays. The Next app calls it through a same-origin proxy. |
+| E2E-001 | 14_E2E Integration | Playwright on the Next routes | not run | PORT with redesign | The same journeys, against the new screens. |
+| E2E-002 | 14_E2E Integration | Playwright on the Next routes | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| E2E-003 | 14_E2E Integration | Playwright on the Next routes | not run | PORT with redesign | The same journeys, against the new screens. |
+| E2E-004 | 14_E2E Integration | Playwright on the Next routes | not run | PORT with redesign | The same journeys, against the new screens. |
+| E2E-005 | 14_E2E Integration | Playwright on the Next routes | not run | PORT with redesign | The same journeys, against the new screens. |
+| E2E-006 | 14_E2E Integration | Playwright on the Next routes | not run | PORT with redesign | The same journeys, against the new screens. |
+| WEB-001 | 18_Website Home & Nav | / and public header | not run | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
+| WEB-002 | 18_Website Home & Nav | / and public header | not run | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
+| WEB-003 | 18_Website Home & Nav | / and public header | not run | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
+| WEB-004 | 18_Website Home & Nav | / and public header | not run | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
+| WEB-005 | 18_Website Home & Nav | / and public header | not run | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
+| WEB-006 | 18_Website Home & Nav | / and public header | not run | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
+| WEB-007 | 18_Website Home & Nav | / and public header | not run | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
+| WEB-008 | 18_Website Home & Nav | / and public header | not run | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
+| WEB-029 | 18_Website Home & Nav | / and public header | not run | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
+| WEB-030 | 18_Website Home & Nav | / and public header | not run | PORT with redesign | Same URLs. New tokens, metadata, and server rendering. |
+| WEB-009 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not run | PORT with redesign | Copy stays unless a later legal review changes it. |
+| WEB-010 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not run | PORT with redesign | Copy stays unless a later legal review changes it. |
+| WEB-011 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not run | PORT with redesign | Copy stays unless a later legal review changes it. |
+| WEB-012 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not run | PORT with redesign | Copy stays unless a later legal review changes it. |
+| WEB-013 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not run | PORT with redesign | Copy stays unless a later legal review changes it. |
+| WEB-014 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not run | PORT with redesign | Copy stays unless a later legal review changes it. |
+| WEB-015 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not run | PORT with redesign | Copy stays unless a later legal review changes it. |
+| WEB-016 | 19_Website Content Pages | /features, /security, /about, /contact, /faq, /learn | not run | PORT with redesign | Copy stays unless a later legal review changes it. |
+| WEB-017 | 20_Website Pricing & Legal | /pricing, /terms, /privacy, /refund-policy, /cancellation-policy | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| WEB-018 | 20_Website Pricing & Legal | /pricing, /terms, /privacy, /refund-policy, /cancellation-policy | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| WEB-019 | 20_Website Pricing & Legal | /pricing, /terms, /privacy, /refund-policy, /cancellation-policy | not run | PORT with redesign | Public catalog becomes Free and Pro in P5. Legal text is unchanged until sign-off. |
+| WEB-020 | 20_Website Pricing & Legal | /pricing, /terms, /privacy, /refund-policy, /cancellation-policy | not run | PORT with redesign | Public catalog becomes Free and Pro in P5. Legal text is unchanged until sign-off. |
+| WEB-021 | 20_Website Pricing & Legal | /pricing, /terms, /privacy, /refund-policy, /cancellation-policy | not run | PORT with redesign | Public catalog becomes Free and Pro in P5. Legal text is unchanged until sign-off. |
+| WEB-022 | 20_Website Pricing & Legal | /pricing, /terms, /privacy, /refund-policy, /cancellation-policy | not run | PORT with redesign | Public catalog becomes Free and Pro in P5. Legal text is unchanged until sign-off. |
+| WEB-031 | 20_Website Pricing & Legal | /pricing, /terms, /privacy, /refund-policy, /cancellation-policy | not run | PORT with redesign | Public catalog becomes Free and Pro in P5. Legal text is unchanged until sign-off. |
+| WEB-023 | 21_Website SEO & Performance | same public URLs | not run | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
+| WEB-024 | 21_Website SEO & Performance | same public URLs | not run | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
+| WEB-025 | 21_Website SEO & Performance | same public URLs | not run | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
+| WEB-026 | 21_Website SEO & Performance | same public URLs | not run | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
+| WEB-027 | 21_Website SEO & Performance | same public URLs | not run | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
+| WEB-028 | 21_Website SEO & Performance | same public URLs | not run | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
+| WEB-032 | 21_Website SEO & Performance | same public URLs | not run | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
+| WEB-033 | 21_Website SEO & Performance | same public URLs | not run | PORT as-is | Canonicals, sitemap, robots, and redirects must keep the current URLs. |
+| V3R-001 | 22_v3 App Routing | redirects from /app/* | not run | PORT as-is | Every old app URL keeps working. |
+| V3R-002 | 22_v3 App Routing | redirects from /app/* | not run | PORT as-is | Every old app URL keeps working. |
+| V3R-003 | 22_v3 App Routing | redirects from /app/* | not run | PORT as-is | Every old app URL keeps working. |
+| V3R-004 | 22_v3 App Routing | redirects from /app/* | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| V3R-005 | 22_v3 App Routing | redirects from /app/* | not run | PORT as-is | Every old app URL keeps working. |
+| V3A-001 | 23_v3 Arthur & Security | same API guards | not run | PORT as-is | SEBI refusals, session cookie, and CSRF stay on the API. |
+| V3A-002 | 23_v3 Arthur & Security | same API guards | not run | PORT as-is | SEBI refusals, session cookie, and CSRF stay on the API. |
+| V3A-003 | 23_v3 Arthur & Security | same API guards | not run | PORT as-is | SEBI refusals, session cookie, and CSRF stay on the API. |
+| V3A-004 | 23_v3 Arthur & Security | same API guards | not run | PORT as-is | SEBI refusals, session cookie, and CSRF stay on the API. |
+| V3A-005 | 23_v3 Arthur & Security | same API guards | not run | PORT as-is | SEBI refusals, session cookie, and CSRF stay on the API. |
+| V3A-006 | 23_v3 Arthur & Security | same API guards | not run | PORT as-is | SEBI refusals, session cookie, and CSRF stay on the API. |
+| V3P-001 | 24_v3 Production Launch | — | not run | PORT as-is | Release checks. Not a new screen. |
+| V3P-002 | 24_v3 Production Launch | — | not run | PORT as-is | Release checks. Not a new screen. |
+| V3P-003 | 24_v3 Production Launch | — | not run | PORT as-is | Release checks. Not a new screen. |
+| V3P-004 | 24_v3 Production Launch | — | not run | PORT as-is | Release checks. Not a new screen. |
+| V3P-005 | 24_v3 Production Launch | — | not run | PORT with redesign | Wealth-gated behavior moves to Pro. The public Wealth SKU is dropped in P5. |
+| V3P-006 | 24_v3 Production Launch | — | not run | PORT as-is | Release checks. Not a new screen. |
+| V3P-007 | 24_v3 Production Launch | — | not run | PORT as-is | Release checks. Not a new screen. |
+| V3P-008 | 24_v3 Production Launch | — | not run | PORT as-is | Release checks. Not a new screen. |
+| V3P-009 | 24_v3 Production Launch | — | not run | PORT as-is | Release checks. Not a new screen. |
+| V3P-010 | 24_v3 Production Launch | — | not run | PORT as-is | Release checks. Not a new screen. |
+| V3P-011 | 24_v3 Production Launch | — | not run | PORT as-is | Release checks. Not a new screen. |
+| V3P-012 | 24_v3 Production Launch | — | not run | PORT as-is | Release checks. Not a new screen. |
+| V3P-013 | 24_v3 Production Launch | — | not run | PORT as-is | Release checks. Not a new screen. |
+| GATE-001 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-002 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-003 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-004 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-005 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-006 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-007 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-008 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-009 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-010 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-011 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-012 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-013 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-014 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-015 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-016 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-017 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-018 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-019 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-020 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-021 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-022 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
+| GATE-023 | 25_PreLaunch Gates | — | not run | PORT as-is | Security and supply-chain gates. They move to P7, not into a page. |
 
 ## Behavior changes for people already on v3
 

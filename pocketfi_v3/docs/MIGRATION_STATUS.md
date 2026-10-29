@@ -12,6 +12,10 @@ Integration branch: `next-migration`. This file is the P0 record. Production was
 - Layout decision: `docs/adr/0001-next-app-beside-vite.md`.
 - Budgets move under Money. Decision: `docs/adr/0002-budgets-under-money.md`.
 
+## UAT baseline
+
+Local backend suite at `db28acf`: 237 passed, 1 failed, 1 skipped. The failure is `test_batch_run_claim_is_idempotent` (`first` was `None`). It was not fixed. The 260 workbook cases were not run one by one. Their status in `docs/PARITY.md` is **not run**.
+
 ## Not done
 
 - Transaction-pooler test. The only port-6543 URLs on disk match production, so they were not opened. The driver still has no explicit prepare-statement switch. That change waits for a local pooler, not the production URL.
