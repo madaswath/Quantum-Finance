@@ -1,3 +1,6 @@
+# The `db` service is local development Postgres. Production DATABASE_URL is an
+# external Supabase transaction pooler (port 6543, sslmode=require). See
+# .env.production.example. Do not point this file's `db` service at production.
 services:
   db:
     image: postgres:16-alpine

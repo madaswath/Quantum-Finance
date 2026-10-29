@@ -8,7 +8,7 @@ Integration branch: `next-migration`. This file is the P0 record. Production was
 - Classification is PORT as-is, PORT with redesign, or DROP. The only DROP is the public Wealth plan card, and it waits for the flagged P5 mapping. No live route is removed.
 - Active local file is `pocketfi_v3/.env`: development, local Postgres port 5432, Clerk `accounts.dev`, Clerk test key prefixes, Razorpay test mode. `SECRET_KEY` is not a setting here; the name in use is `JWT_SECRET_KEY` (set, local).
 - Production database, from the env file `scripts/deploy-gcp.sh` uploads: Supabase transaction pooler, port 6543. `.env.local` and `.env.supabase.bak` match that host, port, database, and user fingerprint. They were not opened.
-- Tracked template `.env.production.example` still says Compose host `db` port 5432. The disagreement list is in `docs/PARITY.md`.
+- Tracked templates now say production is Supabase on the transaction pooler, port 6543, with `sslmode=require`. The Compose `db` service is local only. Upload path is `~/.pocketfi-secrets`, not the working tree.
 - Layout decision: `docs/adr/0001-next-app-beside-vite.md`.
 
 ## Not done

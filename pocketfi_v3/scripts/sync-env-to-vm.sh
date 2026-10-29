@@ -2,7 +2,8 @@
 # Upload a local env file to a VM (legacy / bootstrap).
 # CI deploy uses deploy-tested-images.sh → Secret Manager pocketfi-uat-env | pocketfi-production-env.
 # Prefer updating secrets in GCP; use this only when seeding a VM before secrets exist.
-# DEPLOY_TARGET=uat selects .env.uat; production selects .env.production.
+# DEPLOY_TARGET=uat selects ~/.pocketfi-secrets/.env.uat; production selects .env.production there.
+# Override the directory with POCKETFI_SECRETS_DIR. Do not read these files from the repo.
 set -euo pipefail
 
 DEPLOY_TARGET="${DEPLOY_TARGET:-production}"
@@ -17,11 +18,11 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 case "$DEPLOY_TARGET" in
   uat)
-    DEFAULT_ENV_FILE="$REPO_ROOT/.env.uat"
+    DEFAULT_ENV_FILE="${POCKETFI_SECRETS_DIR:-$HOME/.pocketfi-secrets}/.env.uat"
     REMOTE_ENV_NAME=".env.uat"
     ;;
   production)
-    DEFAULT_ENV_FILE="$REPO_ROOT/.env.production"
+    DEFAULT_ENV_FILE="${POCKETFI_SECRETS_DIR:-$HOME/.pocketfi-secrets}/.env.production"
     REMOTE_ENV_NAME=".env.production"
     ;;
   *)

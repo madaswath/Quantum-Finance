@@ -68,12 +68,11 @@ Thumbs.db
 *.7z
 *.rar
 
-# Environment/secrets
-.env
-.env.*
+# Environment/secrets. Examples stay readable. Everything else named .env* does not.
+.env*
 !.env.example
-!.env.local.example
-!.env.production.example
+!.env*.example
+*.bak
 
 # Certificates/keys
 *.pem
