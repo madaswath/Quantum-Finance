@@ -16,6 +16,7 @@ from app.api.v1.accounts import ensure_asset_for_account
 from app.services.ingestion.recategorize_stored import recategorize_stored_transactions
 from app.services.ledger_audit_service import log_audit_event, reconcile_user_balances, get_audit_trail
 from app.services.operation_service import register_applied_operation
+from app.services.account_ownership import require_owned_account as _require_owned_account
 from app.services.proposal_service import (
     apply_ledger_proposal,
     create_ledger_proposal,
@@ -65,20 +66,6 @@ class _TxBalanceSnapshot:
     type: str
     account_id: Optional[str]
     to_account_id: Optional[str]
-
-
-def _require_owned_account(db: Session, user_id: str, account_id: Optional[str]):
-    """Return the account UUID when it belongs to this user. Reject cross-tenant ids."""
-    if account_id in (None, "", "null"):
-        return None
-    try:
-        parsed = uuid.UUID(str(account_id))
-    except (ValueError, TypeError, AttributeError):
-        raise HTTPException(status_code=400, detail="Invalid account id")
-    acc = db.query(Account).filter(Account.id == parsed, Account.user_id == user_id).first()
-    if not acc:
-        raise HTTPException(status_code=404, detail="Account not found or access denied")
-    return acc.id
 
 
 def _snapshot_tx_balance(tx: Transaction) -> _TxBalanceSnapshot:
