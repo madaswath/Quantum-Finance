@@ -31,6 +31,10 @@ frontend/build/
 
 # Documentation (local — not shipped in deploy repo; ops/governance tracked for launch)
 docs/*
+!docs/PARITY.md
+!docs/MIGRATION_STATUS.md
+!docs/adr/
+!docs/adr/**
 frontend/docs/
 
 # DR drill output (scripts/db/* stay in git)
