@@ -9,6 +9,7 @@ from app.core.security import (
     _allowed_clerk_issuers,
     _frontend_api_host_from_publishable_key,
     extract_clerk_jwt_email,
+    fetch_clerk_user_email,
 )
 
 import base64
@@ -109,6 +110,7 @@ class TestSSOLoginEndpoint:
         mock_verify.return_value = {
             "sub": "user_test_clerk_12345",
             "email": "test_sso_automated@pocketfi.in",
+            "email_verified": True,
             "iss": settings.CLERK_ISSUER.rstrip("/"),
             "name": "Automated SSO Tester",
         }
@@ -127,3 +129,49 @@ class TestSSOLoginEndpoint:
         assert settings.SESSION_COOKIE_NAME in res.cookies
         assert "profile" in data
         assert data["profile"]["email"] == "test_sso_automated@pocketfi.in"
+
+
+class TestClerkBackendEmailVerification:
+    def test_unverified_backend_address_is_rejected(self, monkeypatch):
+        monkeypatch.setattr(settings, "CLERK_SECRET_KEY", "sk_test_ci_placeholder")
+        payload = {
+            "primary_email_address_id": "idn_1",
+            "email_addresses": [
+                {
+                    "id": "idn_1",
+                    "email_address": "unverified@pocketfi.test",
+                    "verification": {"status": "unverified"},
+                }
+            ],
+        }
+
+        class Response:
+            status_code = 200
+
+            def json(self):
+                return payload
+
+        with patch("httpx.get", return_value=Response()):
+            assert fetch_clerk_user_email("user_unverified") is None
+
+    def test_verified_backend_address_is_accepted(self, monkeypatch):
+        monkeypatch.setattr(settings, "CLERK_SECRET_KEY", "sk_test_ci_placeholder")
+        payload = {
+            "primary_email_address_id": "idn_1",
+            "email_addresses": [
+                {
+                    "id": "idn_1",
+                    "email_address": "verified@pocketfi.test",
+                    "verification": {"status": "verified"},
+                }
+            ],
+        }
+
+        class Response:
+            status_code = 200
+
+            def json(self):
+                return payload
+
+        with patch("httpx.get", return_value=Response()):
+            assert fetch_clerk_user_email("user_verified") == "verified@pocketfi.test"
