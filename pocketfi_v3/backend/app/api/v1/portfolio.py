@@ -12,6 +12,7 @@ from app.services.privacy_service import mask_loan_account, read_preferences
 from app.api.v1.accounts import ensure_all_account_portfolio_holdings, sync_asset_to_account, sync_liability_to_account
 
 from app.services.holding_fields import apply_asset_extras, apply_liability_extras
+from app.services.account_ownership import require_owned_account
 from app.services.portfolio_aggregation_service import (
     cleanup_duplicate_account_portfolio_records,
     assert_unique_portfolio_name,
@@ -57,6 +58,10 @@ def create_asset(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    owned_held_in = require_owned_account(
+        db, user_id, str(payload.held_in_account_id) if payload.held_in_account_id else None
+    )
+
     asset = Asset(
         user_id=user_id,
         name=clean_name,
@@ -66,7 +71,7 @@ def create_asset(
         interest_rate=payload.interest_rate,
         start_date=payload.start_date,
         accrued_interest=payload.accrued_interest,
-        held_in_account_id=payload.held_in_account_id,
+        held_in_account_id=owned_held_in,
         units=payload.units,
         currency=payload.currency,
         value_recorded_on=date.today(),
@@ -122,7 +127,9 @@ def update_asset(
     if "accrued_interest" in payload:
         asset.accrued_interest = float(payload["accrued_interest"])
     if "held_in_account_id" in payload:
-        asset.held_in_account_id = payload["held_in_account_id"]
+        asset.held_in_account_id = require_owned_account(
+            db, user_id, payload.get("held_in_account_id")
+        )
     if "units" in payload:
         asset.units = payload["units"]
     if "currency" in payload:
