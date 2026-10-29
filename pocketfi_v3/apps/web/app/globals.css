@@ -1,0 +1,35 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f6f4ef;
+  --ink: #1c1915;
+  --muted: #5c564c;
+  --card: #fffdf8;
+  --line: #e4ddd0;
+  --accent: #0f6e56;
+  --font: "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141311;
+    --ink: #f4efe6;
+    --muted: #c8bfb2;
+    --card: #1e1c19;
+    --line: #3a342c;
+    --accent: #8fd9c4;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+}
+
+a { color: inherit; }
+.wrap { max-width: 720px; margin: 0 auto; padding: 32px 20px 80px; }
+nav { display: flex; gap: 16px; margin-bottom: 32px; }
+.amount { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin: 12px 0; }
+.muted { color: var(--muted); }
