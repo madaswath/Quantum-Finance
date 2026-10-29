@@ -104,7 +104,7 @@ class Settings(BaseSettings):
     FRONTEND_URL: str = "http://localhost:3000"
     API_PUBLIC_URL: str = "http://localhost:8000/api/v1"
 
-    ADMIN_EMAILS: str = "support@pocketfi.in,madaswath@gmail.com"
+    ADMIN_EMAILS: str = ""
 
     SMTP_HOST: str = ""
     SMTP_PORT: int = 465
@@ -181,6 +181,11 @@ class Settings(BaseSettings):
             if not self.DATABASE_URL:
                 raise RuntimeError(
                     "FATAL DATABASE CONFIGURATION ERROR: Production requires a configured DATABASE_URL."
+                )
+            if not self.admin_emails_set:
+                raise RuntimeError(
+                    "FATAL SECURITY CONFIGURATION ERROR: ADMIN_EMAILS must be set in the environment. "
+                    "There is no default admin allowlist."
                 )
             if (self.CLERK_PUBLISHABLE_KEY or self.CLERK_SECRET_KEY) and not self.CLERK_ISSUER:
                 # Require explicit CLERK_ISSUER in production to enforce strict tenant binding

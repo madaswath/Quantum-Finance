@@ -278,18 +278,12 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
     metrics_registry.inc_counter("http_exceptions_total", labels={"category": ErrorCategory.INTERNAL.value})
 
-    if settings.is_production:
-        return JSONResponse(
-            status_code=500,
-            content={
-                "detail": "An internal server error occurred. Please contact support@pocketfi.in if the problem persists.",
-                "request_id": request_id,
-            },
-            headers={"X-Request-ID": request_id},
-        )
     return JSONResponse(
         status_code=500,
-        content={"detail": str(exc), "request_id": request_id},
+        content={
+            "detail": "An internal server error occurred. Please contact support@pocketfi.in if the problem persists.",
+            "request_id": request_id,
+        },
         headers={"X-Request-ID": request_id},
     )
 
@@ -420,16 +414,13 @@ def readiness_check():
 
 
 def _require_metrics_token(request: Request) -> None:
-    if not settings.is_production:
-        return
     token = getattr(settings, "METRICS_SECRET_TOKEN", "")
-    if token:
-        auth_header = request.headers.get("Authorization", "")
-        metrics_header = request.headers.get("X-Metrics-Token", "")
-        if auth_header != f"Bearer {token}" and metrics_header != token:
-            raise HTTPException(status_code=403, detail="Forbidden: Invalid or missing metrics authentication token.")
-    else:
+    if not token:
         raise HTTPException(status_code=403, detail="Forbidden: Metrics endpoint is not publicly exposed.")
+    auth_header = request.headers.get("Authorization", "")
+    metrics_header = request.headers.get("X-Metrics-Token", "")
+    if auth_header != f"Bearer {token}" and metrics_header != token:
+        raise HTTPException(status_code=403, detail="Forbidden: Invalid or missing metrics authentication token.")
 
 
 # ---------------------------------------------------------------------------

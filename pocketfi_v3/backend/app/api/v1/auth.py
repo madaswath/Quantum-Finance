@@ -5,7 +5,13 @@ from typing import Dict, Any, Literal
 from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import get_current_user, verify_clerk_token, fetch_clerk_user_email, extract_clerk_jwt_email
+from app.core.security import (
+    clerk_email_is_verified,
+    extract_clerk_jwt_email,
+    fetch_clerk_user_email,
+    get_current_user,
+    verify_clerk_token,
+)
 from app.core.password import hash_password, verify_password, is_legacy_plaintext
 from app.models.user import Profile, OTPVerification, DeletedEmail
 from app.services.auth_security_service import (
@@ -267,8 +273,12 @@ def sso_login_user(response: Response, payload: Dict[str, Any] = Body(...), db: 
         raise HTTPException(status_code=401, detail="Invalid SSO token: missing subject (sub) claim.")
 
     # 2. Extract verified email strictly from token claims or Clerk Backend API
-    clean_email = extract_clerk_jwt_email(decoded)
-    if not clean_email:
+    token_email = extract_clerk_jwt_email(decoded)
+    if token_email:
+        if not clerk_email_is_verified(decoded):
+            raise HTTPException(status_code=401, detail="The SSO email address is not verified.")
+        clean_email = token_email
+    else:
         clean_email = fetch_clerk_user_email(clerk_user_id)
 
     if not clean_email or "@" not in clean_email:
@@ -285,7 +295,8 @@ def sso_login_user(response: Response, payload: Dict[str, Any] = Body(...), db: 
             detail="This account was deleted. Please sign up again with email and password.",
         )
 
-    user_name = decoded.get("name") or payload.get("name") or clean_email.split("@")[0].capitalize()
+    token_name = decoded.get("name")
+    user_name = token_name.strip() if isinstance(token_name, str) and token_name.strip() else None
     try:
         profile = db.query(Profile).filter(Profile.email == clean_email).first()
     except Exception as exc:
@@ -328,19 +339,20 @@ def sso_login_user(response: Response, payload: Dict[str, Any] = Body(...), db: 
         profile = Profile(
             user_id=user_id,
             email=clean_email,
-            name=user_name,
+            name=user_name or clean_email.split("@")[0],
             type="personal",
             currency="INR",
             is_admin=is_admin_email(clean_email),
             status="active",
-            monthly_take_home=350000.0,
+            monthly_take_home=None,
             password_hash=hash_password(secrets.token_urlsafe(32)),
         )
         db.add(profile)
         db.commit()
         db.refresh(profile)
 
-    profile.name = user_name or profile.name
+    if user_name:
+        profile.name = user_name
     profile.is_admin = is_admin_email(clean_email)
     db.commit()
     db.refresh(profile)
@@ -523,7 +535,7 @@ def verify_otp(payload: VerifyOTPRequest, response: Response, db: Session = Depe
             currency="INR",
             is_admin=is_admin_email(clean_email),
             status="active",
-            monthly_take_home=350000.0,
+            monthly_take_home=None,
             password_hash=otp_record.password_hash,
             privacy_preferences=dump_preferences(
                 default_preferences(
@@ -818,7 +830,7 @@ def sync_user_profile(
             currency="INR",
             is_admin=is_admin_email(email),
             status="active",
-            monthly_take_home=350000.0,
+            monthly_take_home=None,
         )
         db.add(profile)
         db.commit()
@@ -865,8 +877,8 @@ def update_user_profile(
         profile.occupation = payload.occupation
     if payload.organisation is not None:
         profile.organisation = payload.organisation
-    if payload.monthly_take_home is not None:
-        profile.monthly_take_home = float(payload.monthly_take_home)
+    if "monthly_take_home" in payload.model_fields_set:
+        profile.monthly_take_home = None if payload.monthly_take_home is None else float(payload.monthly_take_home)
     if payload.planned_retirement_age is not None:
         profile.planned_retirement_age = float(payload.planned_retirement_age)
     if payload.onboarding_completed is not None:
